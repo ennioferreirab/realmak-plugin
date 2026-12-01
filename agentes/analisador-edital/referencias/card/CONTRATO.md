@@ -172,6 +172,16 @@ Acréscimos:
 Exemplo dos quatro arquivos: [exemplo/analise/](exemplo/analise/).
 
 
+### Comentário do analista e retomada
+
+Disparo manual pela seção IA do card pode levar comentário de quem pediu, e o Histórico permite continuar uma tarefa de onde parou com comentário. O daemon entrega (sem comentário, nada disso existe e a rodada é a de sempre):
+
+- no prompt do gestor e dos itens da rodada, a linha `Comentário de <nome> (pedido manual): <texto>`;
+- `fontes/comentario.json` na pasta do agente, removido nas rodadas sem comentário: `{"texto": "", "por": "nome de quem pediu", "em": "AAAA-MM-DDTHH:MM:SS"}`;
+- na retomada, `retomar = {tarefa_id, de}` (`de` é o id do portão ou da etapa: `G1`, `G2`, `G3`, `E2`…) e a linha `Retomada da tarefa <tarefa_id> a partir de <de>`. O daemon mantém os itens já concluídos e roda o gestor/etapa `de`; o plugin não refaz o que veio antes.
+
+O gestor e as skills tratam o comentário como decisão humana ([GESTOR.md](../../GESTOR.md#comentário-do-analista-e-retomada)). Quando ele mudou ou sustentou o portão, o `porque` da decisão (que vai para `decisoes.json`) começa com `Decidido com o comentário de <nome>: <texto curto>`. Divergência entre comentário e edital vira risco em `atencao[]` do `edital.json` (ou no `porque`, se o portão já passou), sem travar. Prazo novo dado pelo comentário corrige só o campo do `edital.json` (`prazos`) com `fonte: "Comentário de <nome>"`.
+
 ### Campos aditivos do card enxuto
 
 Todos são opcionais para leitura de análises antigas. O analisador preenche quando houver base:

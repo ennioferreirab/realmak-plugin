@@ -1,0 +1,60 @@
+"""Comentário do analista e retomada: contrato e instruções do gestor (docs são o contrato)."""
+
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+ANALISADOR = RAIZ / "agentes" / "analisador-edital"
+SKILL_PRECO = RAIZ / "plugins" / "realmak" / "skills" / "precificar-proposta-exequibilidade" / "SKILL.md"
+
+
+def ler(caminho: Path) -> str:
+    return caminho.read_text(encoding="utf-8")
+
+
+def test_gestor_trata_comentario_e_retomada():
+    gestor = ler(ANALISADOR / "GESTOR.md")
+    secao = gestor.split("## Comentário do analista e retomada", 1)[1].split("\n## ", 1)[0]
+    for trecho in (
+        "Comentário de <nome> (pedido manual): <texto>",
+        "fontes/comentario.json",
+        "decisão humana",
+        "sessão adiada",
+        "Decidido com o comentário de <nome>:",
+        "retomar = {tarefa_id, de}",
+        "não refaça nem reabra E0/E1",
+        "risco",
+        "Sem comentário, nada muda",
+    ):
+        assert trecho in secao, trecho
+    # a regra de prazo vencido do G1 aponta para o comentário
+    assert "Comentário do analista que adia ou reabre o prazo tira o `parar`" in gestor
+
+
+def test_contrato_registra_nomes_combinados_com_o_crm():
+    contrato = ler(ANALISADOR / "referencias" / "card" / "CONTRATO.md")
+    secao = contrato.split("### Comentário do analista e retomada", 1)[1].split("\n### ", 1)[0]
+    for trecho in (
+        '{"texto": "", "por": "nome de quem pediu", "em": "AAAA-MM-DDTHH:MM:SS"}',
+        "retomar = {tarefa_id, de}",
+        "Retomada da tarefa <tarefa_id> a partir de <de>",
+        "Decidido com o comentário de <nome>",
+    ):
+        assert trecho in secao, trecho
+
+
+def test_agente_e_precificacao_leem_o_comentario():
+    agente = ler(ANALISADOR / "AGENTS.md")
+    assert "Comentário do pedido manual e retomada" in agente and "fontes/comentario.json" in agente
+    skill = ler(SKILL_PRECO)
+    assert "Comentário de <nome> (pedido manual)" in skill and "vale como o recado" in skill
+    assert "| 15 | 2026-12-01 | Comentário em disparo manual" in ler(ANALISADOR / "DECISOES.md")
+
+
+def test_fluxo_nao_ganha_etapa_nem_portao_novo():
+    # a retomada reaproveita E0/E1: o plugin não muda a ordem do fluxo nem as decisões do G1
+    import json
+
+    fluxo = json.loads(ler(ANALISADOR / "fluxo.json"))
+    g1 = next(e for e in fluxo["etapas"] if e["id"] == "G1")
+    assert g1["decisoes"] == ["seguir", "parar", "humano"]
+    assert [e["id"] for e in fluxo["etapas"][:3]] == ["E0", "E1", "G1"]
