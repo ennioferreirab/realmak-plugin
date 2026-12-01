@@ -63,4 +63,7 @@ def test_fluxo_nao_ganha_etapa_nem_portao_novo():
 def test_prefixo_do_porque_e_obrigatorio_com_comentario():
     gestor = ler(ANALISADOR / "GESTOR.md")
     intro = gestor.split("## Regras que valem sempre", 1)[0]
+    assert gestor.index("REGRA DE ENTRADA") < gestor.index("Em cada portão, leia o pedido")
+    assert "Exemplo exato: `Decidido com o comentário de Ennio: a sessão foi adiada" in intro
+    assert "decisoes.json" not in gestor
     assert 'o `porque` deve COMEÇAR, literalmente, por "Decidido com o comentário de <nome>:' in intro
