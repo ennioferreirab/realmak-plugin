@@ -530,4 +530,8 @@ def build_cerebro_server() -> FastMCP:
     mcp.tool(cerebro_envios, tags={"cerebro"}, annotations=ro)
     mcp.tool(cerebro_comentar, tags={"cerebro"}, annotations=escrita)
     mcp.tool(cerebro_comentarios, tags={"cerebro"}, annotations=ro)
+    if load_settings().cerebro_modo == "v2":
+        from .v2 import registrar
+
+        registrar(mcp)
     return mcp

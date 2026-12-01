@@ -30,10 +30,11 @@ CONTEXTO_ENVIO_MAX_BYTES = 8 * 1024
 class GaleedApiError(Exception):
     """Erro do gateway com o status HTTP preservado (0 = falha de rede ou tempo)."""
 
-    def __init__(self, status: int, message: str, body: str = "") -> None:
+    def __init__(self, status: int, message: str, body: str = "", codigo: str = "") -> None:
         super().__init__(message)
         self.status = status
         self.body = body
+        self.codigo = codigo
 
 
 class GaleedClient:
@@ -196,6 +197,10 @@ class GaleedClient:
             params["caminho"] = caminho
         return await self._request("GET", "/documentos/comentarios", params=params or None)
 
+    async def buscar_texto(self, corpo: dict[str, Any]) -> Any:
+        """Cérebro v2 (a base do cliente termina em /v2): busca por texto em todos os documentos úteis."""
+        return await self._request("POST", "/cerebro/texto/buscar", json_body=corpo)
+
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self._token}", **({"X-Galeed-Act-As": self._act_as} if self._act_as else {})}
 
@@ -205,10 +210,13 @@ class GaleedClient:
         text = resp.text
         if resp.status_code >= 300 or (expected_status is not None and resp.status_code != expected_status):
             server_msg = text
+            codigo = ""
             try:
                 parsed = json.loads(text)
                 if isinstance(parsed, dict) and isinstance(parsed.get("error"), str):
                     server_msg = parsed["error"]
+                if isinstance(parsed, dict) and isinstance(parsed.get("codigo"), str):
+                    codigo = parsed["codigo"][:60]
             except ValueError:
                 pass
             server_msg = server_msg.replace(self._token, "***")[:500]
@@ -216,6 +224,7 @@ class GaleedClient:
                 resp.status_code if resp.status_code >= 300 else 502,
                 f"{method} {path} -> HTTP {resp.status_code}: {server_msg}",
                 server_msg,
+                codigo,
             )
         if not text:
             return None
