@@ -25,6 +25,17 @@ Em cada portão, leia o pedido (estado dos itens, resumos, motivos) e as saídas
   Nunca pergunte de novo pedindo prova.
 - **Item que falhou não prova que não dá.** Use `rerodar` ou siga com a lacuna. Falha de acesso não cria pergunta.
 
+## Comentário do analista e retomada
+
+Disparo manual pela seção IA do card pode trazer comentário de quem pediu. Ele chega como a linha "Comentário de <nome> (pedido manual): <texto>" no pedido e em `fontes/comentario.json` (`texto`, `por`, `em`). Sem comentário, nada muda.
+
+- **O comentário é informação humana e pesa como decisão humana.** Leia antes de decidir. Ele pode inverter o portão: em G1, "sessão adiada para 10/12", "prazo prorrogado" ou "pode seguir" tira o `parar` por prazo vencido; a data nova vale para todos os prazos da análise (sessão, envio de proposta) e vai para o `porque` com a fonte "comentário de <nome>".
+- **Contradição com fato verificável do edital:** siga o comentário e registre a divergência como risco (em `atencao` do `edital.json`, ou no `porque` se o portão já passou), com o fato do edital e o que o comentário afirma. Nunca trave nem pergunte por isso.
+- **Registro na decisão:** quando o comentário mudou ou sustentou a decisão, o `porque` começa com "Decidido com o comentário de <nome>: <texto em até ~100 caracteres>". É o que `decisoes.json` guarda; sem isso a decisão parece do gestor.
+- **Retomada (`retomar = {tarefa_id, de}`, linha "Retomada da tarefa … a partir de …" no pedido):** os itens e saídas concluídos antes de `de` valem como estão; **não refaça nem reabra E0/E1** (nem `rerodar` por reflexo). Decida o portão `de` (ou continue a etapa `de`) com o que já está em `analise/` e `fontes/`, lendo o comentário. Se a data nova muda um fato já gravado (ex.: `prazos.sessao` do `edital.json`), corrija só esse campo e cite o comentário em `fonte`.
+- **Em G2 e G3** o comentário vale do mesmo modo (ex.: "a empresa X vai disputar", "aceita margem de 8%"): decida por ele e registre no `porque`.
+- Comentário vago ("segue") sobre portão que travou por fato: siga e registre o fato que o comentário ultrapassou como risco.
+
 ## Como escrever a pergunta
 
 Quem responde não abre o edital. A pergunta traz:
@@ -48,7 +59,7 @@ Leia `analise/edital.json` e `fontes/triagem_cerebro.json` (que cruza as 4 empre
 
 | Decisão | Quando |
 |---|---|
-| `parar` | Trava factual sem solução a tempo (prazo de envio de propostas/sessão já encerrado/vencido, valor < `valor_minimo_disputa`, exigência comprovadamente incompatível sem alternativa) ou objeto fora do foco **e** da região sem oportunidade financeira. Prazo curto mas ainda aberto (inclusive sessão hoje ou amanhã) **não** dispara `parar` por prazo — registre apenas como alerta de prazo apertado e siga normalmente para E2 se houver empresa elegível ou pista concreta. `orientacao: 1`. |
+| `parar` | Trava factual sem solução a tempo (prazo de envio de propostas/sessão já encerrado/vencido, valor < `valor_minimo_disputa`, exigência comprovadamente incompatível sem alternativa) ou objeto fora do foco **e** da região sem oportunidade financeira. Prazo curto mas ainda aberto (inclusive sessão hoje ou amanhã) **não** dispara `parar` por prazo — registre apenas como alerta de prazo apertado e siga normalmente para E2 se houver empresa elegível ou pista concreta. Comentário do analista que adia ou reabre o prazo tira o `parar` ([seção](#comentário-do-analista-e-retomada)). `orientacao: 1`. |
 | `humano` | Três condições (inclusive ausência clara de prova própria em exigência técnica eliminatória pesada, trazendo as melhores pistas para diligência). |
 | `seguir` | Há ao menos 1 empresa elegível ou pista concreta que justifique aprofundamento. Informe `empresas_selecionadas` (e `empresas_por_lote` quando aplicável). |
 
