@@ -58,3 +58,9 @@ def test_fluxo_nao_ganha_etapa_nem_portao_novo():
     g1 = next(e for e in fluxo["etapas"] if e["id"] == "G1")
     assert g1["decisoes"] == ["seguir", "parar", "humano"]
     assert [e["id"] for e in fluxo["etapas"][:3]] == ["E0", "E1", "G1"]
+
+
+def test_prefixo_do_porque_e_obrigatorio_com_comentario():
+    gestor = ler(ANALISADOR / "GESTOR.md")
+    intro = gestor.split("## Regras que valem sempre", 1)[0]
+    assert 'o `porque` deve COMEÇAR, literalmente, por "Decidido com o comentário de <nome>:' in intro
