@@ -30,10 +30,11 @@ CONTEXTO_ENVIO_MAX_BYTES = 8 * 1024
 class GaleedApiError(Exception):
     """Erro do gateway com o status HTTP preservado (0 = falha de rede ou tempo)."""
 
-    def __init__(self, status: int, message: str, body: str = "") -> None:
+    def __init__(self, status: int, message: str, body: str = "", codigo: str = "") -> None:
         super().__init__(message)
         self.status = status
         self.body = body
+        self.codigo = codigo
 
 
 class GaleedClient:
@@ -196,6 +197,42 @@ class GaleedClient:
             params["caminho"] = caminho
         return await self._request("GET", "/documentos/comentarios", params=params or None)
 
+    async def buscar_texto(self, corpo: dict[str, Any]) -> Any:
+        """Cérebro v2 (a base do cliente termina em /v2): busca por texto em todos os documentos úteis."""
+        return await self._request("POST", "/cerebro/texto/buscar", json_body=corpo)
+
+    async def habilitacao(self, params: dict[str, Any]) -> Any:
+        """Cérebro v2: ficha de habilitação da empresa na data de referência."""
+        return await self._request("GET", "/cerebro/habilitacao", params=params)
+
+    async def buscar_fichas(self, corpo: dict[str, Any]) -> Any:
+        """Cérebro v2: busca estruturada nas fichas dos documentos da empresa."""
+        return await self._request("POST", "/cerebro/fichas/buscar", json_body=corpo)
+
+    async def provar(self, params: dict[str, Any]) -> Any:
+        """Cérebro v2: prova campos extraídos e busca páginas de um documento."""
+        return await self._request("GET", "/cerebro/provar", params=params)
+
+    async def mapa(self, params: dict[str, Any]) -> Any:
+        """Cérebro v2: mapa de pastas/grupos e contagem de documentos da empresa."""
+        return await self._request("GET", "/cerebro/mapa", params=params)
+
+    async def relacoes(self, params: dict[str, Any]) -> Any:
+        """Cérebro v2: relações de uma entidade nos documentos da empresa."""
+        return await self._request("GET", "/cerebro/entidades/relacoes", params=params)
+
+    async def rt_comprovado(self, params: dict[str, Any]) -> Any:
+        """Cérebro v2: responsável técnico comprovado da empresa na data de referência."""
+        return await self._request("GET", "/cerebro/entidades/rt", params=params)
+
+    async def documentos_da_entidade(self, params: dict[str, Any]) -> Any:
+        """Cérebro v2: documentos da empresa em que uma entidade aparece."""
+        return await self._request("GET", "/cerebro/entidades/documentos", params=params)
+
+    async def documentos_ligados(self, params: dict[str, Any]) -> Any:
+        """Cérebro v2: documentos ligados a um documento pelas mesmas chaves (ART, CAT, contrato, ata)."""
+        return await self._request("GET", "/cerebro/documentos/ligados", params=params)
+
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self._token}", **({"X-Galeed-Act-As": self._act_as} if self._act_as else {})}
 
@@ -205,10 +242,13 @@ class GaleedClient:
         text = resp.text
         if resp.status_code >= 300 or (expected_status is not None and resp.status_code != expected_status):
             server_msg = text
+            codigo = ""
             try:
                 parsed = json.loads(text)
                 if isinstance(parsed, dict) and isinstance(parsed.get("error"), str):
                     server_msg = parsed["error"]
+                if isinstance(parsed, dict) and isinstance(parsed.get("codigo"), str):
+                    codigo = parsed["codigo"][:60]
             except ValueError:
                 pass
             server_msg = server_msg.replace(self._token, "***")[:500]
@@ -216,6 +256,7 @@ class GaleedClient:
                 resp.status_code if resp.status_code >= 300 else 502,
                 f"{method} {path} -> HTTP {resp.status_code}: {server_msg}",
                 server_msg,
+                codigo,
             )
         if not text:
             return None

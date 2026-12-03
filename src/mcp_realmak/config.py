@@ -49,6 +49,14 @@ def _int_env(name: str, default: int) -> int:
     return value if value > 0 else default
 
 
+def _cerebro_modo() -> str:
+    """v1 (padrão) = cérebro atual; v2 = cérebro novo. Qualquer outro valor fica em v1."""
+    modo = _env("MCP_CEREBRO_MODO").lower()
+    if modo and modo not in ("v1", "v2"):
+        log.warning("MCP_CEREBRO_MODO inválido (%r): usando v1", modo)
+    return "v2" if modo == "v2" else "v1"
+
+
 @dataclass(frozen=True)
 class Settings:
     galeed_api_url: str
@@ -81,6 +89,14 @@ class Settings:
     visualizador_url: str = ""
     arquivo_max_bytes: int = 50 * 1024 * 1024
     links_db_path: str = ""
+    cerebro_modo: str = "v1"
+    galeed_v2_service_key: str = field(default="", repr=False)
+
+    @property
+    def galeed_v2_url(self) -> str:
+        """Base das rotas do cérebro v2: o mesmo gateway, com /v2 no lugar de /v1."""
+        base = self.galeed_api_url
+        return (base[: -len("/v1")] if base.endswith("/v1") else base) + "/v2"
 
     @property
     def licitacao_configured(self) -> bool:
@@ -159,4 +175,6 @@ def load_settings() -> Settings:
         visualizador_url=_env("MCP_REALMAK_VISUALIZADOR_URL").rstrip("/"),
         arquivo_max_bytes=_int_env("MCP_REALMAK_ARQUIVO_MAX_MB", 50) * 1024 * 1024,
         links_db_path=_env("MCP_REALMAK_LINKS_DB"),
+        cerebro_modo=_cerebro_modo(),
+        galeed_v2_service_key=_env("GALEED_V2_SERVICE_KEY"),
     )
