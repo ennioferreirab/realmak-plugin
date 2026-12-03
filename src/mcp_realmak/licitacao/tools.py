@@ -1,4 +1,4 @@
-"""Ferramentas das licitações da Realmak no Odoo (`licitacao_*`).
+"""Ferramentas das licitações do grupo no Odoo (`licitacao_*`).
 
 Cada chamada vai ao Odoo como a pessoa que entrou pelo login de pessoa (OAuth): valem as permissões dela no Odoo.
 Chave de bot (`gld_live_...`) não carrega e-mail, então não usa estas ferramentas. Toda escrita fica registrada na
@@ -167,7 +167,7 @@ async def licitacao_buscar(
     limite: Annotated[int | None, Field(ge=1, le=50, description="Máximo de resultados (padrão 20).")] = None,
     inicio: Annotated[int | None, Field(ge=0, description="Deslocamento para paginar.")] = None,
 ) -> str:
-    """Busca licitações da Realmak no Odoo (as que você pode ver). Devolve id, chave, fonte, empresa disputante e caminho da pasta de origem, além dos dados resumidos. Use a chave ou id em licitacao_pasta."""
+    """Busca licitações do grupo no Odoo (as que você pode ver). Devolve id, chave, fonte, empresa disputante e caminho da pasta de origem, além dos dados resumidos. Use a chave ou id em licitacao_pasta."""
     return await _chamar("buscar", {
         "texto": texto, "uf": uf, "uasg": uasg, "etapa": etapa, "analista": analista, "disputa_de": disputa_de,
         "disputa_ate": disputa_ate, "novidade": novidade, "situacao_documental": situacao_documental,
@@ -355,7 +355,7 @@ async def visao_geral_licitacao(
 
 
 INSTRUCOES = (
-    "Licitações da Realmak no Odoo (licitacao_*), como a pessoa que entrou:\n"
+    "Licitações do grupo no Odoo (licitacao_*), como a pessoa que entrou:\n"
     "- Comece por licitacao_pasta (ou licitacao_buscar para achar a licitação). O JSON traz ids de documentos.\n"
     "- Para acompanhar pendências e prazos de Análise humana e Disputa, use visao_geral_pendencias; para o detalhe "
     "calculado de um card na Visão geral, use visao_geral_licitacao (ambas somente leitura).\n"
@@ -372,7 +372,7 @@ INSTRUCOES = (
     "- Arquivo original: licitacao_link_arquivo devolve link curto (válido por 30 minutos; abre a visualização "
     "com botão para baixar, ou '?b=1' para baixar direto). Entregue em markdown ([Visualizar](link)), sem a URL por extenso.\n"
     "- Registre achados com licitacao_registrar e anexe entregas com licitacao_enviar_arquivo.\n"
-    "- conlicitacao_* é o site externo do ConLicitação; licitacao_* é a licitação dentro da plataforma da Realmak.\n"
+    "- conlicitacao_* é o site externo do ConLicitação; licitacao_* é a licitação dentro da plataforma do grupo (Odoo).\n"
     "- precificacao_base_custos traz a base de custos do grupo (salários, tributos, encargos) para precificar; "
     "é sigilosa e só abre para quem tem a base liberada. precificacao_enviar_base_custos dá o link para enviar "
     "uma nova competência."

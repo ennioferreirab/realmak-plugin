@@ -20,7 +20,7 @@ from ..config import BRAINS_EMPRESAS, EMPRESAS, NOMES_EMPRESAS, Settings, load_s
 from .client import GaleedApiError, GaleedClient
 
 Empresa = Literal["realmak", "aforca", "nortfort", "una", "sublime"]
-EMPRESA_DESC = "Empresa cujo cérebro consultar. Padrão realmak. Veja cerebro_empresas."
+EMPRESA_DESC = "Empresa do grupo cujo cérebro consultar (obrigatória, sem empresa padrão: realmak, aforca, nortfort, una ou sublime). Veja cerebro_empresas."
 
 
 def _hash(value: str) -> str:
@@ -49,7 +49,7 @@ class Descoberta:
 
     def publico(self) -> dict:
         ids = [e.empresa for e in self.empresas]
-        padrao = "realmak" if "realmak" in ids else ids[0] if len(ids) == 1 else None
+        padrao = ids[0] if len(ids) == 1 else None
         return {"empresas": [e.publico() for e in self.empresas], "indisponiveis": self.indisponiveis, "padrao": padrao}
 
 

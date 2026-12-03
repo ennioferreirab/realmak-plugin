@@ -110,8 +110,8 @@ async def test_cada_chamada_usa_a_chave_do_proprio_usuario(servidor):
     rota = servidor.galeed.post(f"{GALEED}/retrieve").mock(
         return_value=httpx.Response(200, json={"hits": [{"trecho": "x"}]})
     )
-    await call_tool(servidor, "cerebro_buscar", {"query": "atestado", "os": "windows"}, "gld_live_boa")
-    await call_tool(servidor, "cerebro_buscar", {"query": "atestado"}, "gld_live_outra")
+    await call_tool(servidor, "cerebro_buscar", {"query": "atestado", "empresa": "realmak", "os": "windows"}, "gld_live_boa")
+    await call_tool(servidor, "cerebro_buscar", {"query": "atestado", "empresa": "realmak"}, "gld_live_outra")
     chaves = [c.request.headers["authorization"] for c in rota.calls]
     assert chaves == ["Bearer gld_live_boa", "Bearer gld_live_outra"]
     corpo = rota.calls[0].request.content.decode()
@@ -123,7 +123,7 @@ async def test_cada_chamada_usa_a_chave_do_proprio_usuario(servidor):
 async def test_resultado_enorme_e_cortado_no_teto(servidor):
     grande = {"hits": [{"trecho": "a" * 1000} for _ in range(300)]}
     servidor.galeed.post(f"{GALEED}/retrieve").mock(return_value=httpx.Response(200, json=grande))
-    r = await call_tool(servidor, "cerebro_buscar", {"query": "x"})
+    r = await call_tool(servidor, "cerebro_buscar", {"query": "x", "empresa": "realmak"})
     texto = r["content"][0]["text"]
     assert len(texto) < 100_000 + 300
     assert "Resultado cortado" in texto
@@ -138,7 +138,7 @@ async def test_erros_de_registros_sao_claros(servidor, status, trecho):
     servidor.galeed.post(f"{GALEED}/consulta").mock(
         return_value=httpx.Response(status, json={"error": "detalhe do gateway"})
     )
-    r = await call_tool(servidor, "cerebro_consulta", {"sql": "select 1"})
+    r = await call_tool(servidor, "cerebro_consulta", {"sql": "select 1", "empresa": "realmak"})
     assert r["isError"] is True
     assert trecho in r["content"][0]["text"]
 
@@ -148,7 +148,7 @@ async def test_consulta_400_aponta_o_esquema(servidor):
     servidor.galeed.post(f"{GALEED}/consulta").mock(
         return_value=httpx.Response(400, json={"error": "coluna x não existe"})
     )
-    r = await call_tool(servidor, "cerebro_consulta", {"sql": "select x from y"})
+    r = await call_tool(servidor, "cerebro_consulta", {"sql": "select x from y", "empresa": "realmak"})
     assert "cerebro_esquema" in r["content"][0]["text"]
     assert "coluna x não existe" in r["content"][0]["text"]
 

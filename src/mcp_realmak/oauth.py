@@ -1,7 +1,7 @@
 """OAuth 2.1 para o botão Connect dos aplicativos (Claude Desktop, Cowork), com login de pessoa.
 
 Bots continuam usando `Authorization: Bearer gld_live_...` direto. O OAuth é a porta das
-pessoas: o Connect abre uma página da Realmak, a pessoa prova o e-mail (Google Workspace,
+pessoas: o Connect abre a página de autenticação do grupo, a pessoa prova o e-mail (Google Workspace,
 conta do Galeed ou código por e-mail) e o servidor confere no Galeed se esse e-mail tem
 acesso ao cérebro. As consultas dela vão ao Galeed com a chave de serviço do servidor e o
 header X-Galeed-Act-As, então vale o grant da própria pessoa e revogar no painel vale na hora.
@@ -243,7 +243,7 @@ class OAuthServer:
             return _page(
                 _msg_html(
                     "Sem acesso",
-                    f"O e-mail {email} não tem acesso ao cérebro nem às licitações da Realmak. "
+                    f"O e-mail {email} não tem acesso ao cérebro nem às licitações do grupo. "
                     "Peça acesso a quem administra o Galeed ou o Odoo.",
                 ),
                 403,
@@ -347,9 +347,9 @@ class OAuthServer:
         if s is None:
             raise RuntimeError("SMTP não configurado")
         msg = EmailMessage()
-        msg["From"], msg["To"], msg["Subject"] = s.sender, to, f"Código de acesso Realmak: {code}"
+        msg["From"], msg["To"], msg["Subject"] = s.sender, to, f"Código de acesso — Licitações do Grupo: {code}"
         msg.set_content(
-            f"Seu código para conectar ao servidor da Realmak é {code}.\n\n"
+            f"Seu código para conectar ao servidor de licitações do grupo é {code}.\n\n"
             "Ele vale por 10 minutos. Se não foi você que pediu, ignore este e-mail."
         )
 
@@ -604,7 +604,7 @@ def _shell(inner: str) -> str:
     return (
         '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f"<title>Conectar à Realmak</title><style>{_CSS}</style></head><body><main>{inner}</main></body></html>"
+        f"<title>Conectar — Licitações do Grupo</title><style>{_CSS}</style></head><body><main>{inner}</main></body></html>"
     )
 
 
@@ -634,8 +634,8 @@ def _chooser_html(txn: str, client_name: str, host: str, methods: list[str], err
         )
     aviso = f'<p class="err">{html.escape(erro)}</p>' if erro else ""
     return _shell(
-        "<h1>Conectar à Realmak</h1>"
-        f"<p><strong>{html.escape(client_name)}</strong> ({html.escape(host)}) quer acessar o cérebro da Realmak "
+        "<h1>Conectar — Licitações do Grupo</h1>"
+        f"<p><strong>{html.escape(client_name)}</strong> ({html.escape(host)}) quer acessar o cérebro e as licitações do grupo "
         "em seu nome. Só continue se foi você que clicou em Connect.</p>"
         f"{aviso}{'<hr>'.join(partes) or '<p class=\"err\">Nenhuma forma de login está configurada.</p>'}"
     )

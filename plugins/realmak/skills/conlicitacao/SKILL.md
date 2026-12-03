@@ -1,11 +1,11 @@
 ---
 name: conlicitacao
-description: Use para consultar o ConLicitação da Realmak pelas ferramentas conlicitacao_* do servidor MCP da Realmak. Acha uma licitação (por UASG com número do edital, processo, órgão, objeto ou UF), mostra itens, datas, situação, impugnações e esclarecimentos, lê boletins do filtro e acompanha pregões monitorados e suas mensagens. Somente leitura.
+description: Use para consultar o ConLicitação do grupo pelas ferramentas conlicitacao_* do servidor MCP de licitações do grupo. Acha uma licitação (por UASG com número do edital, processo, órgão, objeto ou UF), mostra itens, datas, situação, impugnações e esclarecimentos, lê boletins do filtro e acompanha pregões monitorados e suas mensagens. Somente leitura.
 ---
 
 # Consultar o ConLicitação
 
-O servidor `realmak` guarda o login e o token do ConLicitação. O analista não informa nem vê credenciais. Tudo aqui é leitura: não há como favoritar, comentar, monitorar ou desmonitorar nada.
+O servidor MCP guarda o login e o token do ConLicitação. O analista não informa nem vê credenciais. Tudo aqui é leitura: não há como favoritar, comentar, monitorar ou desmonitorar nada.
 
 Existem dois caminhos, que o servidor escolhe sozinho conforme a ferramenta:
 
@@ -27,7 +27,7 @@ Comece pelo dado mais exato que estiver no edital:
 
 Sem esses dados, filtre por `orgao`, `objeto` ou `itens` (texto), com `busca_exata=true` para não aceitar variações, e restrinja por `uf` (sigla) e `modalidade` (`dispensa`, `pregao_eletronico` ou `concorrencia`). Cada página traz até 20 licitações; use `pagina` para avançar.
 
-Limite importante: a busca do site só alcança licitações classificadas nas atividades contratadas pela Realmak. Se a licitação procurada estiver fora desse perfil, a busca não a mostra. Diga isso ao analista e sugira o PNCP (skill `compras-publicas`).
+Limite importante: a busca do site só alcança licitações classificadas nas atividades contratadas pelo grupo. Se a licitação procurada estiver fora desse perfil, a busca não a mostra. Diga isso ao analista e sugira o PNCP (skill `compras-publicas`).
 
 Ao citar uma licitação, entregue sempre o campo `link`, que abre a licitação no site. O analista precisa estar logado no ConLicitação no navegador.
 
@@ -53,7 +53,7 @@ Envie o inteiro `id_conlicitacao` retornado pela busca; não use `licitacao_id` 
 
 ## Boletins
 
-1. `conlicitacao_listar_filtros` dá o filtro da Realmak e o último boletim fechado.
+1. `conlicitacao_listar_filtros` dá os filtros do grupo e o último boletim fechado.
 2. `conlicitacao_listar_boletins` lista os boletins do filtro (paginado, mais recentes primeiro).
 3. `conlicitacao_ler_boletim` lê um boletim em páginas de até 50 itens. Um boletim tem centenas de licitações: use `busca` para achar um termo e `pagina` para avançar. `secao="acompanhamentos"` mostra resultados e atas das licitações já acompanhadas.
 

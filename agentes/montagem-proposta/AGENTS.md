@@ -1,4 +1,4 @@
-# AGENTS.md — Montagem Proposta (REALMAK)
+# AGENTS.md — Montagem Proposta
 
 Monta o pacote de documentação e proposta para disputa de uma licitação na pasta **DOCUMENTOS PARA DISPUTA** do card, deixando tudo pronto para conferência humana e envio no portal.
 

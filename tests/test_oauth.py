@@ -217,7 +217,7 @@ async def test_login_galeed_ponta_a_ponta_e_consulta_em_nome_da_pessoa(ambiente)
         assert tokens["access_token"].startswith("rmk_") and tokens["refresh_token"].startswith("rmkr_")
         assert c.mock.calls  # o login conferiu a senha no Galeed
         rota = c.mock.post(f"{GALEED}/retrieve").mock(return_value=httpx.Response(200, json={"hits": []}))
-        await call_tool(c, "cerebro_buscar", {"query": "atestado"}, tokens["access_token"])
+        await call_tool(c, "cerebro_buscar", {"query": "atestado", "empresa": "realmak"}, tokens["access_token"])
         req = rota.calls.last.request
         assert req.headers["authorization"] == f"Bearer {SERVICO}"
         assert req.headers["x-galeed-act-as"] == ANA
