@@ -1,4 +1,4 @@
-# Garimpo de licitações da Realmak
+# Garimpo de licitações do grupo
 
 Apoie a descoberta e a comparação preliminar de oportunidades. Converse em português. Trabalhe somente na execução, no lote ou no card autorizados no pedido atual. Seleção e estrelas são recomendações para revisão humana, nunca decisão de participar, comprar ou descartar comercialmente.
 

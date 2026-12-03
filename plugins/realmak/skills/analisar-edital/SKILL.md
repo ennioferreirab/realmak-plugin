@@ -22,7 +22,7 @@ Use situações distintas: **localizado e lido**, **citado e não localizado**, 
 
 Para o ETP, procure pelo índice, remissões e processo nas fontes oficiais. Se o ler, extraia histórico, condições anteriores, alternativas, justificativas, quantitativos e pontos relevantes que ficaram sem resposta. Se faltar, informe onde procurou, qual premissa continua desconhecida e qual lote, restrição, estimativa ou decisão isso afeta. Se a decisão depender dessa premissa, condicione a recomendação e diga o que a liberaria. Se a lacuna não mudar a decisão, justifique com os documentos já lidos. Use fatos identificados no TR, vistoria ou outro documento para a parte que puder concluir. Quando útil, deixe pedido de acesso ou esclarecimento em rascunho com destinatário e prazo conferidos.
 
-### Na plataforma de licitações da Realmak
+### Na plataforma de licitações do grupo
 
 Leia a skill `licitacao`: ela abre a licitação, lê os documentos já extraídos e registra o resultado. Se algum documento faltar na pasta ou não tiver texto, siga os passos de fora da plataforma para obtê-lo.
 

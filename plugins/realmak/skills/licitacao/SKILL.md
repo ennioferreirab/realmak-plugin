@@ -1,17 +1,17 @@
 ---
 name: licitacao
-description: "Use quando o analista da Realmak pedir para trabalhar numa licitação da plataforma (Odoo): abrir a pasta, ler o edital e os anexos já extraídos, ver as análises dos agentes, registrar achados, pendências e decisões, anexar arquivos à licitação ou deixar o status do trabalho no card. Ferramentas licitacao_* do servidor MCP da Realmak."
+description: "Use quando o analista pedir para trabalhar numa licitação da plataforma do grupo (Odoo): abrir a pasta, ler o edital e os anexos já extraídos, ver as análises dos agentes, registrar achados, pendências e decisões, anexar arquivos à licitação ou deixar o status do trabalho no card. Ferramentas licitacao_* do servidor MCP de licitações do grupo."
 ---
 
 # Trabalhar numa licitação da plataforma
 
-As ferramentas `licitacao_*` agem no Odoo da Realmak como a pessoa que entrou pelo login de pessoa (botão Connect). Valem as permissões dela. Tudo que for escrito fica com o nome dela, como "Claude de <nome>". Com a chave de bot elas não aparecem.
+As ferramentas `licitacao_*` agem no Odoo do grupo como a pessoa que entrou pelo login de pessoa (botão Connect). Valem as permissões dela. Tudo que for escrito fica com o nome dela, como "Claude de <nome>". Com a chave de bot elas não aparecem.
 
 `conlicitacao_*` é o site externo do ConLicitação. `licitacao_*` é a licitação dentro da plataforma, com os documentos já baixados e extraídos.
 
 ## Parâmetros e identificadores
 
-- Estas ferramentas operam o Odoo da Realmak; não recebem o seletor `empresa` dos cérebros nem `os`. Consultar o cérebro da AForça, por exemplo, não muda a empresa do Odoo.
+- Estas ferramentas operam o Odoo do grupo; não recebem o seletor `empresa` dos cérebros nem `os`. Consultar o cérebro da AForça, por exemplo, não muda a empresa do Odoo.
 - `licitacao_pasta`: envie `licitacao_id` (inteiro do Odoo) ou `conlicitacao_id` (inteiro do ConLicitação), conforme a origem. Não troque esses campos.
 - Nas ferramentas de leitura, registro, envio e status, `licitacao_id` é o id do Odoo retornado pela pasta. `documento_id` é o inteiro listado nos documentos dessa pasta; não é um id de registro do cérebro.
 - `licitacao_buscar` e `licitacao_ler_texto` paginam com `inicio` e `limite`. Para texto, use o `proximo_inicio` devolvido, sem calcular uma página.
