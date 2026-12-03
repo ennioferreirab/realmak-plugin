@@ -13,7 +13,7 @@ Em falha transitória, peça link novo pelo ID e tente de novo. Quando a prova n
 
 ## Reconciliar resultados de recuperação
 
-Resultados de busca e de provas são fontes independentes. Uma resposta vazia ou falha em provas não apaga link ou SHA-256 já obtidos em busca na mesma empresa.
+Resultados de busca e de provas são fontes independentes. Com Cérebro v2 disponível, priorize `cerebro_provar(empresa, documento, campo?, consulta?)` e `cerebro_documentos_ligados(empresa, documento)` (sempre com `empresa` explícita) para confirmar o documento, os campos extraídos e os documentos ligados; use o fluxo SQL v1 abaixo como reserva quando v2 não estiver disponível. Uma resposta vazia ou falha em provas não apaga link ou SHA-256 já obtidos em busca na mesma empresa.
 
 1. Use `python scripts/reconciliar_original.py consulta <ID>` para obter a consulta a `registro_documentos` pelo ID exato. Rode-a no `cerebro_consulta` da empresa da fila com limite 50. Se houver 50 linhas ou truncamento, use `--apos <último-SHA>` e continue até a última página. Não selecione a primeira de múltiplas versões sem um SHA esperado conferido.
 2. Execute `python scripts/reconciliar_original.py resolver`, passando pelo stdin um JSON com `empresa`, `id`, `paginas` e, se disponível na origem conferida, `sha256_esperado`. Cada página contém `empresa`, `id`, `apos` (nulo na primeira), `linhas` e `truncado`. Passe também as listas independentes `provas` e `busca` em ordem estável, com `empresa`, `sha256` e `tem_link` (ou `tem_link_baixar`) por resultado, sem URLs. Um hash esperado precisa vir do registro ou referência autorizada, não do próprio candidato de busca usado para decidir.

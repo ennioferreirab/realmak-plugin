@@ -52,6 +52,8 @@ async def _resposta(request: Request) -> JSONResponse:
         return JSONResponse({"tabelas": []})
     if request.url.path.endswith("/retrieve"):
         return JSONResponse({"hits": [{"trecho": "exemplo"}]})
+    if request.url.path.endswith("/cerebro/fichas/buscar"):
+        return JSONResponse({"empresa": "aforca", "total": 1, "resultados": [{"documento": "AF_DOC_1"}]})
     return JSONResponse({"facts": []})
 
 
@@ -77,18 +79,23 @@ async def principal() -> None:
     from fastmcp import Client
     from fastmcp.client.transports import StreamableHttpTransport
 
-    porta_galeed, porta_mcp = porta_livre(), porta_livre()
+    porta_galeed, porta_mcp, porta_mcp_v2 = porta_livre(), porta_livre(), porta_livre()
     galeed = Starlette(
         routes=[
             Route("/v1/{rest:path}", _resposta, methods=["GET", "POST"]),
+            Route("/v2/{rest:path}", _resposta, methods=["GET", "POST"]),
         ]
     )
     servir(galeed, porta_galeed)
     os.environ["GALEED_API_URL"] = f"http://127.0.0.1:{porta_galeed}/v1"
 
-    os.environ["GALEED_SERVICE_KEYS"] = f"realmak={CHAVE_VALIDA}"
+    os.environ["GALEED_SERVICE_KEYS"] = f"realmak={CHAVE_VALIDA},aforca={CHAVE_VALIDA}"
+    os.environ.pop("MCP_CEREBRO_MODO", None)
 
+    from mcp_realmak.cerebro.v2 import FERRAMENTAS_V2
     from mcp_realmak.server import build_app
+
+    nomes_v2 = {f.__name__ for f in FERRAMENTAS_V2}
 
     servir(build_app(), porta_mcp)
     base = f"http://127.0.0.1:{porta_mcp}"
@@ -106,6 +113,10 @@ async def principal() -> None:
         )
         conferir(r.status_code == 401, f"POST /mcp com chave recusada devolve 401 (veio {r.status_code})")
 
+    skill = Path(__file__).resolve().parents[1] / "plugins/realmak/skills/cerebro/SKILL.md"
+    exemplos = [json.loads(bloco) for bloco in re.findall(r"```json\s*\n(.*?)\n```", skill.read_text(), re.DOTALL)]
+    conferir(bool(exemplos), "a skill cerebro contém exemplos de argumentos")
+
     transporte = StreamableHttpTransport(
         f"{base}/mcp", headers={"Authorization": f"Bearer {CHAVE_VALIDA}"}
     )
@@ -113,28 +124,50 @@ async def principal() -> None:
         ferramentas = await cliente.list_tools()
         nomes = sorted(t.name for t in ferramentas)
         esquemas = {t.name: t.input_schema for t in ferramentas}
-        skill = Path(__file__).resolve().parents[1] / "plugins/realmak/skills/cerebro/SKILL.md"
-        exemplos = re.findall(r"```json\s*\n(.*?)\n```", skill.read_text(), re.DOTALL)
-        conferir(bool(exemplos), "a skill cerebro contém exemplos de argumentos")
-        for bloco in exemplos:
-            exemplo = json.loads(bloco)
+        conferir(not (nomes_v2 & set(nomes)), "modo padrão (sem MCP_CEREBRO_MODO) mantém v2 oculto")
+        for exemplo in exemplos:
             nome, argumentos = exemplo["tool"], exemplo["arguments"]
-            conferir(nome in esquemas, f"skill: {nome} existe no tools/list real")
+            if nome in nomes_v2:
+                continue
+            conferir(nome in esquemas, f"skill (v1): {nome} existe no tools/list real")
             esquema = esquemas[nome]
             extras = argumentos.keys() - esquema.get("properties", {}).keys()
             erros = list(Draft202012Validator(esquema).iter_errors(argumentos))
-            conferir(not extras and not erros, f"skill: parâmetros de {nome} conferem com o schema MCP")
+            conferir(not extras and not erros, f"skill (v1): parâmetros de {nome} conferem com o schema MCP")
         grupos: dict[str, int] = {}
         for n in nomes:
             grupos[n.split("_")[0]] = grupos.get(n.split("_")[0], 0) + 1
-        print(f"tools/list: {len(nomes)} ferramentas, por grupo: {grupos}")
+        print(f"tools/list (padrão v1): {len(nomes)} ferramentas, por grupo: {grupos}")
         conferir(len(nomes) >= 40, "tools/list com chave válida trouxe as ferramentas")
         conferir("cerebro_consulta" in nomes, "ferramentas de registros listadas (acesso confirmou registros)")
         resultado = await cliente.call_tool("cerebro_buscar", {"query": "teste", "empresa": "realmak", "os": "windows"})
         conferir("exemplo" in str(resultado.content), "cerebro_buscar devolveu o trecho do Galeed falso")
 
-    chaves = {c for p, c in recebidas if p.endswith("/retrieve")}
-    conferir(chaves == {CHAVE_VALIDA}, "o Galeed recebeu a chave do próprio usuário na chamada")
+    os.environ["MCP_CEREBRO_MODO"] = "v2"
+    servir(build_app(), porta_mcp_v2)
+    transporte_v2 = StreamableHttpTransport(
+        f"http://127.0.0.1:{porta_mcp_v2}/mcp", headers={"Authorization": f"Bearer {CHAVE_VALIDA}"}
+    )
+    async with Client(transporte_v2) as cliente_v2:
+        ferramentas_v2 = await cliente_v2.list_tools()
+        esquemas_v2 = {t.name: t.input_schema for t in ferramentas_v2}
+        conferir(nomes_v2 <= set(esquemas_v2), "MCP_CEREBRO_MODO=v2 lista todas as 9 ferramentas v2")
+        exemplos_v2 = [e for e in exemplos if e["tool"] in nomes_v2]
+        conferir(bool(exemplos_v2), "a skill cerebro contém exemplos de argumentos v2")
+        for exemplo in exemplos:
+            nome, argumentos = exemplo["tool"], exemplo["arguments"]
+            conferir(nome in esquemas_v2, f"skill (v2): {nome} existe no tools/list real")
+            esquema = esquemas_v2[nome]
+            extras = argumentos.keys() - esquema.get("properties", {}).keys()
+            erros = list(Draft202012Validator(esquema).iter_errors(argumentos))
+            conferir(not extras and not erros, f"skill (v2): parâmetros de {nome} conferem com o schema MCP")
+        res_v2 = await cliente_v2.call_tool("cerebro_buscar_fichas", {"empresa": "aforca", "tipo": "atestado"})
+        conferir("AF_DOC_1" in str(res_v2.content), "cerebro_buscar_fichas (v2) devolveu o documento do Galeed falso")
+
+    chaves_v1 = {c for p, c in recebidas if p.endswith("/retrieve")}
+    conferir(chaves_v1 == {CHAVE_VALIDA}, "o Galeed v1 recebeu a chave do próprio usuário na chamada")
+    chaves_v2 = {c for p, c in recebidas if p.endswith("/cerebro/fichas/buscar")}
+    conferir(chaves_v2 == {CHAVE_VALIDA}, "o Galeed v2 recebeu a chave do próprio usuário na chamada")
     print("Verificação local concluída sem falhas.")
 
 

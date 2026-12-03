@@ -14,6 +14,7 @@ from .capping import ResultCapMiddleware
 from .cerebro.corpos import rota_corpos
 from .cerebro.tools import INSTRUCOES as CEREBRO_INSTRUCOES
 from .cerebro.tools import build_cerebro_server
+from .cerebro.v2 import V2_INSTRUCOES
 from .cerebro.visibility import RegistrosVisibilityMiddleware
 from .compras.server import mcp as compras_mcp
 from .config import Settings, load_settings
@@ -102,7 +103,8 @@ def build_server(
             "(ela valida a chave de cada usuário)."
         )
 
-    mcp = FastMCP("licitacoes-grupo", instructions=INSTRUCOES, version=__version__, auth=auth)
+    instrucoes = INSTRUCOES + ("\n\n" + V2_INSTRUCOES if settings.cerebro_modo == "v2" else "")
+    mcp = FastMCP("licitacoes-grupo", instructions=instrucoes, version=__version__, auth=auth)
     mcp.mount(compras_mcp)
     mcp.mount(build_conlicitacao_server())
     mcp.mount(build_cerebro_server())

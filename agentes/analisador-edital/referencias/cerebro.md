@@ -8,7 +8,7 @@ Consulte **apenas as 4 empresas ativas**: `realmak`, `nortfort`, `aforca` e `una
 
 ## Item `triagem-cerebro` (E1, após `edital`)
 
-Leia `analise/edital.json`, o manifesto, o resumo disponível e o mapa de leitura. Execute consultas SQL estruturadas no Cérebro das 4 empresas ativas:
+Leia `analise/edital.json`, o manifesto, o resumo disponível e o mapa de leitura. Quando o ambiente expuser as ferramentas **v2** (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_provar`, `cerebro_mapa`, `cerebro_rt_comprovado`, `cerebro_relacoes`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`), use-as primeiro (sempre com `empresa` explícita para cada uma das 4 empresas ativas); quando v2 não estiver disponível (ex.: daemon atual em v1), execute as consultas SQL estruturadas v1 abaixo como reserva:
 
 1. **Capacidade econômico-financeira (`reg_balanco`):** verifique CCL, PL e índices aplicáveis comparando com a **base financeira correta do edital** (valor global vs por item/lote).
 2. **Qualificação técnica eliminatória (`vw_atestados_quantitativos` e tabelas de CAT/atestados):** para cada exigência eliminatória ou lote, localize a melhor prova e **distinga explicitamente titularidade própria vs documento de terceiro** (por exemplo, um acervo de terceiro como EBLOC 12.159 m² jamais conta como prova própria da empresa).
