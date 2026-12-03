@@ -12,7 +12,17 @@
     "baixar_documento",
     "preencher_card",
     "registrar_pendencia_coleta",
-    "cerebro_empresas"
+    "cerebro_empresas",
+    "cerebro_habilitacao",
+    "cerebro_buscar_fichas",
+    "cerebro_provar",
+    "cerebro_mapa",
+    "cerebro_buscar_texto",
+    "cerebro_relacoes",
+    "cerebro_rt_comprovado",
+    "cerebro_documentos_da_entidade",
+    "cerebro_documentos_ligados",
+    "cerebro_buscar_entidades"
   ],
   "thinking": "high",
   "chat_card": true

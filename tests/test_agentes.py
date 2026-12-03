@@ -44,7 +44,20 @@ def test_manifestos_e_contexto():
     assert {"buscar_web", "abrir_pagina", "baixar_documento", "preencher_card", "registrar_pendencia_coleta"} <= set(
         analisador["ferramentas"]
     )
-    assert {"cerebro_empresas"} <= set(analisador["ferramentas"])
+    cerebro_v2_crm = {
+        "cerebro_empresas",
+        "cerebro_habilitacao",
+        "cerebro_buscar_fichas",
+        "cerebro_provar",
+        "cerebro_mapa",
+        "cerebro_buscar_texto",
+        "cerebro_relacoes",
+        "cerebro_rt_comprovado",
+        "cerebro_documentos_da_entidade",
+        "cerebro_documentos_ligados",
+        "cerebro_buscar_entidades",
+    }
+    assert cerebro_v2_crm <= set(analisador["ferramentas"])
     assert not {f"cerebro_{acao}" for acao in ("buscar", "fatos", "esquema", "consulta", "provas")} & set(
         analisador["ferramentas"]
     )
@@ -62,7 +75,7 @@ def test_manifestos_e_contexto():
         "emitir_certidoes_paralelo",
         "abrir_pagina",
         "baixar_documento",
-        "cerebro_empresas",
+        *cerebro_v2_crm,
     } <= set(montagem["ferramentas"])
     assert not {f"cerebro_{acao}" for acao in ("buscar", "fatos", "esquema", "consulta", "provas")} & set(
         montagem["ferramentas"]

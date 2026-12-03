@@ -534,8 +534,13 @@ def test_skills_usam_somente_v2_sem_fallback_v1():
         assert "empresa" in texto.lower(), f"{rel} deve reforçar empresa explícita"
 
 
-def test_agente_json_nao_inclui_ferramentas_v2_incompativeis():
+def test_agente_json_lista_ferramentas_v2_sem_leitura_v1():
+    leitura_v1 = {"cerebro_buscar", "cerebro_fatos", "cerebro_esquema", "cerebro_consulta", "cerebro_provas"}
+    agentes_com_cerebro = {"analisador-edital", "montagem-proposta"}
     for manifesto_path in sorted((RAIZ / "agentes").glob("*/agente.json")):
         manifesto = json.loads(manifesto_path.read_text(encoding="utf-8"))
         ferramentas = set(manifesto.get("ferramentas", []))
-        assert not (TODAS_V2 & ferramentas), f"{manifesto_path} não deve listar ferramentas v2 antes do daemon suportá-las"
+        assert not (leitura_v1 & ferramentas), f"{manifesto_path} não deve listar ferramentas de leitura v1"
+        if manifesto.get("acao") in agentes_com_cerebro:
+            assert ferramentas >= TODAS_V2, f"{manifesto_path} deve listar todas as 10 ferramentas v2"
+            assert "cerebro_empresas" in ferramentas
