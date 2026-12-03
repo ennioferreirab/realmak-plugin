@@ -1,4 +1,4 @@
-"""Ferramentas do cérebro v2 (MCP_CEREBRO_MODO=v2). Contrato do Brain: 1.7.
+"""Ferramentas do cérebro v2 (MCP_CEREBRO_MODO=v2). Contrato do Brain: 1.8.
 
 A empresa é sempre um argumento obrigatório, sem valor padrão. Quem decide o que a chave enxerga (áreas,
 sensibilidade, empresa, documento útil) é o Brain; o MCP só repassa a chave de quem chamou e nunca escolhe outra empresa.
@@ -23,6 +23,11 @@ COMO_PROVAR = "Para provar um documento e abrir o original: cerebro_provar(empre
 EMPRESA_V2_DESC = (
     "Obrigatória, sem empresa padrão: nome, slug ou CNPJ de uma das empresas do Acervo "
     "(REALMAK, AFORCA, NORTFORT, SUBLIME, UNA, ALFA). Só traz documentos dessa empresa."
+)
+EMPRESA_ENTIDADES_V2_DESC = (
+    "Obrigatória, sem empresa padrão: nome, slug ou CNPJ de uma das empresas do Acervo "
+    "(REALMAK, AFORCA, NORTFORT, SUBLIME, UNA, ALFA), ou 'todas' para consultar todas as empresas "
+    "às quais quem chamou tem acesso (só esta ferramenta aceita 'todas')."
 )
 CEREBRO_V2_DESC = (
     "Opcional: só 'acervo' (padrão). O cérebro Restrito não existe mais; "
@@ -308,8 +313,33 @@ async def cerebro_documentos_ligados(
     return dumps(await _chamar_v2(client_v2().documentos_ligados(params)))
 
 
-V2_INSTRUCOES = """Cérebro v2 (MCP_CEREBRO_MODO=v2, contrato 1.7):
-Todas as ferramentas v2 exigem `empresa` (sem empresa padrão — pergunte à pessoa se não souber) e consultam o Acervo apenas nos documentos da empresa pedida.
+async def cerebro_buscar_entidades(
+    empresa: Annotated[str, Field(min_length=1, description=EMPRESA_ENTIDADES_V2_DESC)],
+    cerebro: Annotated[Literal["acervo"] | None, Field(description=CEREBRO_V2_DESC)] = None,
+    tipo: Annotated[str | None, Field(description="Tipo da entidade: pessoa, organizacao, contrato, ata ou registro_tecnico (empresa e orgao valem como organizacao; sem tipo, traz todos).")] = None,
+    papel: Annotated[str | None, Field(description="Papel do modelo (titular, responsavel_tecnico, socio, administrador, contratante, contratada, emissor, orgao, contrato, aditivo, citado, art, art_principal, cat, ata, proprio, anterior, mencao) ou papel de busca: funcionario/vinculo (pessoa com titular, responsavel_tecnico, socio ou administrador), rt (responsavel_tecnico), representante (socio ou administrador). 'preposto' não é um papel válido (retorna 400).")] = None,
+    consulta: Annotated[str | None, Field(max_length=500, description="Texto livre até 500 caracteres: id ent-…, chave com prefixo (cnpj:, cpf:, registro_conselho:, rnp:), CPF/CNPJ só com números, registro CREA/CAU/RNP (em qualquer grafia ou só o número com 4+ dígitos) ou nome (todas as palavras, sem acento nem caixa).")] = None,
+    limite: Annotated[int | None, Field(ge=1, le=100, description="Máximo de entidades devolvidas, inteiro de 1 a 100 (padrão 20); `total` é a contagem antes do limite.")] = None,
+    deslocamento: Annotated[int | None, Field(ge=0, description="Entidades a pular para paginar (de 0 em diante; padrão 0).")] = None,
+) -> str:
+    """Lista ou busca pessoas (funcionários, RTs, sócios, administradores), organizações (órgãos e empresas), contratos, atas e registros técnicos no Acervo do Cérebro v2, ordenados por `n_documentos` decrescente. `empresa` é obrigatória e não há empresa padrão; aceita `'todas'` para consultar todas as empresas liberadas a quem chamou. Devolve id canônico (`entidade`), `tipo`, `slug`, `nome`, `papeis`, `registros_profissionais`, `chaves` (nunca CPF), `n_documentos` e `empresas`. Use o id `entidade` obtido em `cerebro_relacoes`, `cerebro_documentos_da_entidade` e `cerebro_rt_comprovado`."""
+    params = _montar_parametros(
+        {"empresa": empresa.strip()},
+        (
+            ("cerebro", cerebro),
+            ("tipo", tipo.strip() if tipo is not None else None),
+            ("papel", papel.strip() if papel is not None else None),
+            ("consulta", consulta.strip() if consulta is not None else None),
+            ("limite", limite),
+            ("deslocamento", deslocamento),
+        ),
+    )
+    return dumps(await _chamar_v2(client_v2().buscar_entidades(params)))
+
+
+V2_INSTRUCOES = """Cérebro v2 (MCP_CEREBRO_MODO=v2, contrato 1.8):
+Toda leitura do cérebro usa exclusivamente estas 10 ferramentas v2 (sem fallback para v1). Todas exigem `empresa` (sem empresa padrão — pergunte à pessoa se não souber) e consultam o Acervo apenas nas empresas permitidas.
+- cerebro_buscar_entidades(empresa, tipo?, papel?, consulta?, limite?, deslocamento?): lista ou busca pessoas (funcionários, RTs, sócios, representantes), órgãos, empresas, contratos, atas e registros técnicos. Aceita `empresa="todas"` para o grupo. Para listar funcionários/pessoas/RTs/sócios, comece sempre por aqui (`tipo="pessoa"`, `papel="funcionario"` | `"rt"` | `"representante"`) e depois aprofunde com `cerebro_relacoes` ou `cerebro_documentos_da_entidade` usando o id `entidade`.
 - cerebro_mapa(empresa): mostra as pastas/grupos do Acervo (JURIDICO, FISCAL, ECONOMICO, TECNICO, CONTRATOS, ATAS) e a contagem de documentos da empresa.
 - cerebro_habilitacao(empresa, data): monta a ficha de habilitação da empresa na data de referência (`AAAA-MM-DD`), por grupo e com lacunas explícitas.
 - cerebro_buscar_fichas(empresa, ...): filtra fichas estruturadas por tipo, serviço, capacidade mínima em TR, consulta, situação, validade em data e limite.
@@ -330,6 +360,7 @@ FERRAMENTAS_V2 = (
     cerebro_rt_comprovado,
     cerebro_documentos_da_entidade,
     cerebro_documentos_ligados,
+    cerebro_buscar_entidades,
 )
 
 

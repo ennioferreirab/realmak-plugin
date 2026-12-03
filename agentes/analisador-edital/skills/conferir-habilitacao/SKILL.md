@@ -14,7 +14,7 @@ Refaça a conferência documental de habilitação **somente da empresa indicada
 3. Pasta **DOCUMENTOS PARA DISPUTA** no Drive (caminho informado no pedido) — documentos novos adicionados pela equipe para a disputa (certidões emitidas, declarações assinadas, atestados, ARTs/CATs, comprovantes). Ignore arquivos `*.atalho-drive` e temporários (`~$*`, `.tmp-*`).
 4. Textos extraídos de envios recentes na licitação (`extraidos/`).
 5. Marcações do checklist **"A fazer"** feitas pela equipe no card (indicam quais itens a equipe já providenciou ou sinalizou).
-6. Ferramentas do **Cérebro** — quando o ambiente expuser as ferramentas **v2** (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_provar`, `cerebro_rt_comprovado`, `cerebro_documentos_ligados`, sempre com `empresa` explícita), use-as primeiro; use as ferramentas **v1** (`cerebro_buscar`, `cerebro_fatos`, `cerebro_provas`) como reserva quando v2 não estiver disponível (como no daemon atual) — para verificar se certidões, balanços, contratos ou atestados pendentes foram atualizados no `acervo-2.0` da empresa.
+6. Ferramentas do **Cérebro** — use **exclusivamente** as ferramentas **v2** (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_buscar_entidades`, `cerebro_provar`, `cerebro_rt_comprovado`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`, sempre com `empresa` explícita), sem recorrer ao v1 — para verificar se certidões, balanços, contratos ou atestados pendentes foram atualizados no `acervo-2.0` da empresa (se a v2 não cobrir algo, informe isso).
 
 ## Como conferir
 
@@ -26,7 +26,7 @@ Refaça a conferência documental de habilitação **somente da empresa indicada
 3. Liste todos os arquivos reais da pasta `DOCUMENTOS PARA DISPUTA` (se ela existir e tiver arquivos). Para PDFs, DOCX, XLSX e TXT adicionados pela equipe, leia o conteúdo (usando Python/bash com `fitz`/`pypdf`/`openpyxl` ou leitura direta) antes de concluir qualquer item.
 4. Para cada exigência da empresa no escopo de `etapa_envio` que **não esteja `atende`, que tenha `acao` preenchida ou que seja registro legado sem `bloqueia`/`momento`/`risco_inabilitacao`/`etapa_envio`** (e também para qualquer exigência marcada como providenciada no checklist ou com validade próxima da data da sessão) — **preservando sempre qualquer classificação alterada manualmente por pessoa**:
    - Verifique primeiro se há documento correspondente em `DOCUMENTOS PARA DISPUTA/`.
-   - Se ainda faltar ou precisar de complemento, faça busca direcionada no Cérebro para aquela empresa (`empresa` explícita) e exigência específica — priorizando v2 (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_provar`, `cerebro_rt_comprovado`) quando disponíveis e usando v1 (`cerebro_buscar` / `cerebro_fatos` / `cerebro_provas`) como reserva.
+   - Se ainda faltar ou precisar de complemento, faça busca direcionada no Cérebro para aquela empresa (`empresa` explícita) e exigência específica — usando exclusivamente as ferramentas **v2** (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_buscar_entidades`, `cerebro_provar`, `cerebro_rt_comprovado`), sem recorrer ao v1.
    - Confira no texto real do documento:
      - **CNPJ e razão social** compatíveis com a empresa disputante;
      - **Emissão e validade** frente à data atual e à data da sessão/envio da proposta, só para documento que vence (certidões, registro no conselho, balanço);

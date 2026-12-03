@@ -193,7 +193,7 @@ def explicar_erro(exc: Exception) -> str:
             case 404:
                 return f"Cérebro: não encontrado (404): {corpo}."
             case 409:
-                return f"Cérebro: conflito ou documento ambíguo (409): {corpo}. Informe o sha256 exato obtido em cerebro_buscar."
+                return f"Cérebro: conflito ou documento ambíguo (409): {corpo}. Informe o sha256 exato do documento no cérebro."
             case 413:
                 return f"Cérebro: arquivo acima do limite permitido (413): {corpo}."
             case 415:
@@ -312,7 +312,7 @@ def _montar_contexto(
     if acao == "substituir" and not (sha or caminho):
         raise ToolError(
             "Cérebro: para acao='substituir', informe substitui_sha256 ou substitui_caminho "
-            "(busque o documento antigo com cerebro_buscar)."
+            "(localize o documento antigo no cérebro)."
         )
     if sha or caminho:
         acao = "substituir"
@@ -341,11 +341,11 @@ async def cerebro_enviar(
     conteudo_texto: Annotated[str | None, Field(description="Conteúdo de texto UTF-8 de um arquivo único, até 1 MB. Não use com 'nomes'.")] = None,
     conteudo_base64: Annotated[str | None, Field(description="Conteúdo binário em base64 de um arquivo único, até 1 MB. Para arquivo maior que 1 MB, omita o conteúdo para receber o link assinado de envio (curl --upload-file).")] = None,
     comentario: Annotated[str | None, Field(max_length=2000, description="O que a pessoa disse sobre o arquivo ou pasta (finalidade, data, o que atualiza).")] = None,
-    acao: Annotated[AcaoEnvio, Field(description="'enviar' para documento novo ou 'substituir' para atualizar documento existente no acervo (busque o antigo com cerebro_buscar e informe substitui_sha256 ou substitui_caminho).")] = "enviar",
-    substitui_sha256: Annotated[str | None, Field(description="SHA-256 do documento antigo a substituir (obtido com cerebro_buscar ou cerebro_provas). Em acao='substituir', envie junto com substitui_caminho sempre que possível.")] = None,
+    acao: Annotated[AcaoEnvio, Field(description="'enviar' para documento novo ou 'substituir' para atualizar documento existente no acervo (localize o documento antigo no cérebro e informe substitui_sha256 ou substitui_caminho).")] = "enviar",
+    substitui_sha256: Annotated[str | None, Field(description="SHA-256 do documento antigo a substituir (obtido ao consultar o documento no cérebro). Em acao='substituir', envie junto com substitui_caminho sempre que possível.")] = None,
     substitui_caminho: Annotated[str | None, Field(description="Caminho relativo do documento antigo no acervo (ex.: <empresa>\\habilitacao\\certidoes\\vigentes\\arquivo.pdf). Em acao='substituir', envie junto com substitui_sha256 para evitar ambiguidade se o mesmo SHA existir em mais de uma pasta.")] = None,
 ) -> str:
-    """Envia um arquivo ou uma pasta (vários arquivos) ao cérebro da empresa escolhida, com comentário e contexto. Nunca apaga nem move documentos existentes. Até 1 MB de arquivo único vai direto em conteudo_texto ou conteudo_base64; arquivo maior (até 100 MB) ou pasta (nomes) devolve links assinados de uso único (15 minutos) e comando curl --upload-file. Para atualizar um documento existente (ex.: cartão CNPJ novo, certidão renovada), busque o antigo com cerebro_buscar e envie com acao='substituir', substitui_sha256 e substitui_caminho. Depois, confirme o estado (recebido -> na_caixa -> organizado/revisao/duplicado/recusado) e destino final com cerebro_envios."""
+    """Envia um arquivo ou uma pasta (vários arquivos) ao cérebro da empresa escolhida, com comentário e contexto. Nunca apaga nem move documentos existentes. Até 1 MB de arquivo único vai direto em conteudo_texto ou conteudo_base64; arquivo maior (até 100 MB) ou pasta (nomes) devolve links assinados de uso único (15 minutos) e comando curl --upload-file. Para atualizar um documento existente (ex.: cartão CNPJ novo, certidão renovada), localize o antigo no cérebro e envie com acao='substituir', substitui_sha256 e substitui_caminho. Depois, confirme o estado (recebido -> na_caixa -> organizado/revisao/duplicado/recusado) e destino final com cerebro_envios."""
     if bool(nome) == bool(nomes):
         raise ToolError("Cérebro: informe 'nome' (arquivo único) ou 'nomes' (lista de arquivos de uma pasta), não os dois.")
     if conteudo_texto is not None and conteudo_base64 is not None:
@@ -436,7 +436,7 @@ async def cerebro_comentar(
     sha256: Annotated[str | None, Field(description="SHA-256 (64 hex) do documento existente no cérebro (preferível, evita ambiguidade).")] = None,
     caminho: Annotated[str | None, Field(description="Caminho relativo ou nome único do arquivo no acervo, quando não tiver o SHA-256.")] = None,
 ) -> str:
-    """Registra um comentário/anotação em um documento que já está no cérebro da empresa (histórico só de acréscimo; não edita nem apaga). O comentário passa a aparecer em cerebro_buscar e cerebro_provas. Prefira passar sha256 obtido em cerebro_buscar para evitar erro 409 por nome ambíguo."""
+    """Registra um comentário/anotação em um documento que já está no cérebro da empresa (histórico só de acréscimo; não edita nem apaga). Prefira passar o sha256 do documento para evitar erro 409 por nome ambíguo."""
     texto_limpo = texto.strip()
     sha = (sha256 or "").strip() or None
     cam = (caminho or "").strip() or None
@@ -452,7 +452,7 @@ async def cerebro_comentarios(
     sha256: Annotated[str | None, Field(description="SHA-256 (64 hex) do documento no cérebro.")] = None,
     caminho: Annotated[str | None, Field(description="Caminho relativo ou nome único do arquivo no acervo, quando não tiver o SHA-256.")] = None,
 ) -> str:
-    """Lista todos os comentários registrados e a nota_revisao de um documento no cérebro da empresa. Use quando cerebro_buscar indicar mais de 3 comentários ou para conferir anotações completas."""
+    """Lista todos os comentários registrados e a nota_revisao de um documento no cérebro da empresa. Use para conferir anotações completas de um documento."""
     sha = (sha256 or "").strip() or None
     cam = (caminho or "").strip() or None
     if not sha and not cam:
@@ -515,6 +515,52 @@ INSTRUCOES = """Cérebros das empresas do grupo (Realmak, AForça, Nortfort, UNA
 """
 
 
+INSTRUCOES_ADMIN_V2 = """Cérebros das empresas do grupo (Realmak, AForça, Nortfort, UNA, Sublime — modo v2):
+- Toda leitura do cérebro deve usar exclusivamente as ferramentas v2. As ferramentas de leitura v1 não existem neste modo; se a v2 não cobrir algo, informe isso à pessoa sem tentar rotas antigas.
+- Comece com cerebro_empresas sem argumentos ({}) uma vez por conversa para ver as empresas liberadas e o nível de acesso (total ou parcial).
+- Nas demais ferramentas cerebro_*, `empresa` é obrigatória e não existe empresa padrão (nunca assuma `realmak` por padrão).
+  Use o alias minúsculo da empresa do grupo: realmak, aforca, nortfort, una ou sublime (ou `todas` onde a ferramenta v2 permitir; nunca `brain`).
+  Se a pessoa tiver apenas 1 empresa liberada em cerebro_empresas, pode usá-la. Se houver mais de uma e a
+  pergunta ou o card não especificar qual empresa consultar ou atualizar, pergunte antes de consultar ou enviar
+  (ou consulte todas as empresas liberadas quando a pergunta for sobre o grupo).
+- Pergunta sobre "o grupo" ou "todas as empresas": consulte cada empresa liberada (ou use `empresa="todas"` onde permitido) e separe a resposta por empresa.
+- Diga sempre de que empresa veio cada resultado.
+- Acesso parcial: diga quais áreas foram consultadas e que pode haver documentos fora delas.
+- Sem acesso a uma empresa: diga isso. Não use outra empresa no lugar.
+- Apelidos de documentos que não aparecem no texto oficial: ao buscar pelo apelido, busque também pelo título oficial:
+  - cartão CNPJ -> "comprovante de inscrição e de situação cadastral"
+  - CND federal / conjunta -> "certidão negativa de débitos relativos aos tributos federais"
+  - CRF / FGTS -> "certificado de regularidade do fgts"
+  - CNDT / trabalhista -> "certidão negativa de débitos trabalhistas"
+- Para enviar documento ou pasta ao acervo do cérebro, use sempre `cerebro_enviar` — nunca copie arquivos à mão para pastas ou compartilhamentos, e nunca apague nem mova documentos existentes.
+  - Coloque em `comentario` o que a pessoa disse sobre o arquivo ou pasta.
+  - Até 1 MB de arquivo único: envie direto (`conteudo_base64` ou `conteudo_texto`). Maior que 1 MB: chame sem conteúdo e execute o `comando` (`curl --upload-file`). Pasta / vários arquivos: passe a lista em `nomes` numa única chamada e rode o `comando` único devolvido.
+  - Para documento que atualiza outro (ex.: cartão CNPJ novo, certidão renovada): localize o antigo pelas ferramentas v2, pegue `substitui_sha256` e `substitui_caminho` do MESMO documento antigo e envie com `acao="substituir"` (se sha256 e caminho apontarem para vínculos diferentes, o servidor não altera o antigo).
+  - Informe à pessoa o estado devolvido e confirme o destino final (ou motivo de revisão / resultado em `substituicao`) com `cerebro_envios`.
+- Comentários e anotações em documentos existentes:
+  - Use `cerebro_comentarios(empresa, sha256 ou caminho)` para conferir anotações completas e `nota_revisao` de um documento.
+  - Quando a pessoa pedir para anotar ou comentar um documento já presente no cérebro, use `cerebro_comentar(empresa, sha256 ou caminho, texto)` — prefira `sha256` para evitar ambiguidade (409). Comentários só se acumulam; não editam nem apagam.
+- Em HTTP 5xx ou timeout do cérebro, aguarde e tente de novo. Se persistir, tente outra ferramenta v2 complementar e registre a limitação.
+- Em HTTP 400, ajuste os argumentos conforme a mensagem antes de reenviar.
+- Nº de CAT, atestado ou contrato encontrado como pista: faça busca dirigida pelo identificador e confira o original com `cerebro_provar`.
+"""
+
+FERRAMENTAS_LEITURA_V1 = (
+    cerebro_buscar,
+    cerebro_fatos,
+    cerebro_esquema,
+    cerebro_consulta,
+    cerebro_provas,
+)
+FERRAMENTAS_ADMIN_ESCRITA_V1 = (
+    cerebro_empresas,
+    cerebro_enviar,
+    cerebro_envios,
+    cerebro_comentar,
+    cerebro_comentarios,
+)
+
+
 def build_cerebro_server() -> FastMCP:
     mcp = FastMCP("cerebro")
     ro: dict[str, Any] = {"readOnlyHint": True, "openWorldHint": False}
@@ -524,17 +570,19 @@ def build_cerebro_server() -> FastMCP:
         "idempotentHint": False,
         "openWorldHint": False,
     }
+    modo = load_settings().cerebro_modo
     mcp.tool(cerebro_empresas, tags={"cerebro"}, annotations=ro)
-    mcp.tool(cerebro_buscar, tags={"cerebro"}, annotations=ro)
-    mcp.tool(cerebro_fatos, tags={"cerebro"}, annotations=ro)
-    mcp.tool(cerebro_esquema, tags={"cerebro", REGISTROS_TAG}, annotations=ro)
-    mcp.tool(cerebro_consulta, tags={"cerebro", REGISTROS_TAG}, annotations=ro)
-    mcp.tool(cerebro_provas, tags={"cerebro", REGISTROS_TAG}, annotations=ro)
+    if modo != "v2":
+        mcp.tool(cerebro_buscar, tags={"cerebro"}, annotations=ro)
+        mcp.tool(cerebro_fatos, tags={"cerebro"}, annotations=ro)
+        mcp.tool(cerebro_esquema, tags={"cerebro", REGISTROS_TAG}, annotations=ro)
+        mcp.tool(cerebro_consulta, tags={"cerebro", REGISTROS_TAG}, annotations=ro)
+        mcp.tool(cerebro_provas, tags={"cerebro", REGISTROS_TAG}, annotations=ro)
     mcp.tool(cerebro_enviar, tags={"cerebro"}, annotations=escrita)
     mcp.tool(cerebro_envios, tags={"cerebro"}, annotations=ro)
     mcp.tool(cerebro_comentar, tags={"cerebro"}, annotations=escrita)
     mcp.tool(cerebro_comentarios, tags={"cerebro"}, annotations=ro)
-    if load_settings().cerebro_modo == "v2":
+    if modo == "v2":
         from .v2 import registrar
 
         registrar(mcp)

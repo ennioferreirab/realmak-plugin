@@ -10,11 +10,13 @@ import respx
 
 from mcp_realmak.cerebro.empresas import EMPRESA_DESC
 from mcp_realmak.cerebro.tools import INSTRUCOES as CEREBRO_INSTRUCOES
+from mcp_realmak.cerebro.tools import INSTRUCOES_ADMIN_V2 as CEREBRO_INSTRUCOES_V2
 from mcp_realmak.cerebro.tools import OS_DESC
 from mcp_realmak.cerebro.v2 import V2_INSTRUCOES
 from mcp_realmak.compras.server import mcp as compras_mcp
 from mcp_realmak.licitacao.tools import INSTRUCOES as LICITACAO_INSTRUCOES
 from mcp_realmak.server import INSTRUCOES as SERVER_INSTRUCOES
+from mcp_realmak.server import INSTRUCOES_V2 as SERVER_INSTRUCOES_V2
 from mcp_realmak.server import build_server
 
 from .helpers import call_tool, parse_body, rpc
@@ -45,6 +47,7 @@ FERRAMENTAS_CEREBRO_V2 = {
     "cerebro_rt_comprovado",
     "cerebro_documentos_da_entidade",
     "cerebro_documentos_ligados",
+    "cerebro_buscar_entidades",
 }
 
 
@@ -57,7 +60,9 @@ def test_nome_servidor_mcp_neutro(monkeypatch):
 
 
 def test_instrucoes_sem_vies_realmak():
-    combinado = "\n".join([SERVER_INSTRUCOES, CEREBRO_INSTRUCOES, V2_INSTRUCOES, LICITACAO_INSTRUCOES, EMPRESA_DESC, OS_DESC])
+    combinado = "\n".join(
+        [SERVER_INSTRUCOES, SERVER_INSTRUCOES_V2, CEREBRO_INSTRUCOES, CEREBRO_INSTRUCOES_V2, V2_INSTRUCOES, LICITACAO_INSTRUCOES, EMPRESA_DESC, OS_DESC]
+    )
     proibidos = [
         "Servidor de licitações da Realmak",
         "ConLicitação da Realmak",
@@ -174,6 +179,7 @@ async def test_tools_list_v2_sem_default_realmak_e_descricoes_neutras(monkeypatc
                     ("cerebro_rt_comprovado", {"entidade": "cnpj:03.325.530/0001-06", "data": "2026-12-03"}),
                     ("cerebro_documentos_da_entidade", {"entidade": "ent-1"}),
                     ("cerebro_documentos_ligados", {"documento": "DOC_1"}),
+                    ("cerebro_buscar_entidades", {"tipo": "pessoa", "papel": "funcionario"}),
                 ):
                     res = await call_tool(c, nome, args, token="gld_live_rk")
                     assert res.get("isError"), f"{nome} deveria exigir empresa"

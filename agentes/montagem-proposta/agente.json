@@ -12,11 +12,6 @@
     "registrar_recorrente",
     "emitir_certidoes_paralelo",
     "cerebro_empresas",
-    "cerebro_buscar",
-    "cerebro_fatos",
-    "cerebro_esquema",
-    "cerebro_consulta",
-    "cerebro_provas",
     "abrir_pagina",
     "baixar_documento"
   ],

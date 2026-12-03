@@ -54,7 +54,7 @@ async def definicoes(cliente) -> dict:
     return {t["name"]: t for t in parse_body(await rpc(cliente, "tools/list"))["result"]["tools"]}
 
 
-async def test_v1_nao_tem_a_ferramenta_e_v2_so_acrescenta_ela(monkeypatch):
+async def test_v1_nao_tem_v2_e_v2_remove_leitura_v1_mantendo_escrita(monkeypatch):
     monkeypatch.setenv("GALEED_API_URL", GALEED)
     monkeypatch.setenv("GALEED_SERVICE_KEY", "gld_live_servico")
     async with abrir_servidor() as c:
@@ -65,20 +65,18 @@ async def test_v1_nao_tem_a_ferramenta_e_v2_so_acrescenta_ela(monkeypatch):
     monkeypatch.setenv("MCP_CEREBRO_MODO", "v2")
     async with abrir_servidor() as c:
         v2_defs = await definicoes(c)
-    esperadas_v2 = {
-        "cerebro_habilitacao",
-        "cerebro_buscar_fichas",
-        "cerebro_provar",
-        "cerebro_mapa",
-        "cerebro_buscar_texto",
-        "cerebro_relacoes",
-        "cerebro_rt_comprovado",
-        "cerebro_documentos_da_entidade",
-        "cerebro_documentos_ligados",
-    }
+    from mcp_realmak.cerebro.v2 import FERRAMENTAS_V2
+
+    esperadas_v2 = {f.__name__ for f in FERRAMENTAS_V2}
+    leitura_v1 = {"cerebro_buscar", "cerebro_fatos", "cerebro_esquema", "cerebro_consulta", "cerebro_provas"}
+    escrita_admin_v1 = {"cerebro_empresas", "cerebro_enviar", "cerebro_envios", "cerebro_comentar", "cerebro_comentarios"}
     assert not (esperadas_v2 & set(v1))
-    assert set(v2_defs) - set(v1) == esperadas_v2
-    assert {k: v for k, v in v2_defs.items() if k not in esperadas_v2} == v1
+    assert leitura_v1 <= set(v1)
+    assert escrita_admin_v1 <= set(v1)
+    assert not (leitura_v1 & set(v2_defs))
+    assert escrita_admin_v1 <= set(v2_defs)
+    assert esperadas_v2 <= set(v2_defs)
+    assert set(v2_defs) == (set(v1) - leitura_v1) | esperadas_v2
 
 
 async def test_valor_invalido_do_modo_fica_em_v1(monkeypatch):

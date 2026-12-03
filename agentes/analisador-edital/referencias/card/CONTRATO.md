@@ -88,7 +88,7 @@ Cada `analise/habilitacao/<alias>.json` usa o mesmo envelope v1, com apenas a em
 ```json
 {"empresa":"realmak","exigencia":"<texto do edital>","fonte":"TR 8.3","eliminatoria":true,
  "estado":"prova_lida|vias_esgotadas|falha|pendente",
- "tentativas":[{"via":"cerebro_buscar","consulta":"<termo ou identificador>","resultado":"<motivo, achado ou via esgotada>"}]}
+ "tentativas":[{"via":"cerebro_buscar_texto","consulta":"<termo ou identificador>","resultado":"<motivo, achado ou via esgotada>"}]}
 ```
 
 `prova_lida` indica que a cópia foi aberta e confrontada, independentemente do parecer. `vias_esgotadas` exige registro das vias aplicáveis consultadas e mantém `verificar` se faltar prova. Use `falha` para erro, teto, tempo ou executor interrompido e `pendente` para etapa ainda não executada. Nem saída ausente nem lacuna documental vira `nao_atende` sem evidência de impedimento. A consolidação só altera a síntese e a indicação da mais aderente, preservando as provas e as lacunas. Use `atende` para prova aplicável conferida; `parcial` para dúvida de equivalência ou atendimento condicionado a ação demonstrável; `nao_atende` para impedimento comprovado; `verificar` se faltar prova, leitura ou cobertura. Para certidão emitível ou declaração a preparar, descreva o canal, a ação e o responsável sem afirmar que já existe documento válido.

@@ -8,12 +8,12 @@ Consulte **apenas as 4 empresas ativas**: `realmak`, `nortfort`, `aforca` e `una
 
 ## Item `triagem-cerebro` (E1, após `edital`)
 
-Leia `analise/edital.json`, o manifesto, o resumo disponível e o mapa de leitura. Quando o ambiente expuser as ferramentas **v2** (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_provar`, `cerebro_mapa`, `cerebro_rt_comprovado`, `cerebro_relacoes`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`), use-as primeiro (sempre com `empresa` explícita para cada uma das 4 empresas ativas); quando v2 não estiver disponível (ex.: daemon atual em v1), execute as consultas SQL estruturadas v1 abaixo como reserva:
+Leia `analise/edital.json`, o manifesto, o resumo disponível e o mapa de leitura. Use **exclusivamente** as ferramentas **v2** (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_buscar_entidades`, `cerebro_provar`, `cerebro_mapa`, `cerebro_rt_comprovado`, `cerebro_relacoes`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`), sempre com `empresa` explícita para cada uma das 4 empresas ativas — sem recorrer ao v1 (se a v2 não cobrir algo, registre a lacuna):
 
-1. **Capacidade econômico-financeira (`reg_balanco`):** verifique CCL, PL e índices aplicáveis comparando com a **base financeira correta do edital** (valor global vs por item/lote).
-2. **Qualificação técnica eliminatória (`vw_atestados_quantitativos` e tabelas de CAT/atestados):** para cada exigência eliminatória ou lote, localize a melhor prova e **distinga explicitamente titularidade própria vs documento de terceiro** (por exemplo, um acervo de terceiro como EBLOC 12.159 m² jamais conta como prova própria da empresa).
-3. **Certidões e sanções (`reg_certidao`):** em 1 consulta SQL por empresa, verifique certidões recentes e eventual sanção ou impedimento vigente.
-4. **Histórico no órgão e objeto semelhante:** registre contratos ou atas anteriores relevantes no mesmo órgão ou objeto.
+1. **Capacidade econômico-financeira:** use `cerebro_habilitacao(empresa, data)` e `cerebro_buscar_fichas(empresa, tipo="balanco")` (e `cerebro_provar` no documento decisivo) para verificar CCL, PL e índices aplicáveis comparando com a **base financeira correta do edital** (valor global vs por item/lote).
+2. **Qualificação técnica eliminatória:** use `cerebro_buscar_fichas` (por `tipo="atestado"` / `"cat"`, `servico`, `capacidade_tr_min`), `cerebro_buscar_texto`, `cerebro_documentos_ligados` e `cerebro_rt_comprovado` para localizar a melhor prova de cada exigência eliminatória ou lote e **distinguir explicitamente titularidade própria vs documento de terceiro** (por exemplo, um acervo de terceiro como EBLOC 12.159 m² jamais conta como prova própria da empresa).
+3. **Certidões e sanções:** use `cerebro_habilitacao(empresa, data)` e `cerebro_buscar_fichas(empresa, tipo="certidao", validade_em=...)` para verificar certidões recentes e eventual sanção ou impedimento vigente.
+4. **Histórico no órgão e objeto semelhante:** use `cerebro_buscar_entidades`, `cerebro_documentos_da_entidade`, `cerebro_buscar_fichas` e `cerebro_buscar_texto` para registrar contratos ou atas anteriores relevantes no mesmo órgão ou objeto.
 
 ## Saída (`fontes/triagem_cerebro.json`)
 
@@ -55,7 +55,7 @@ Grave `fontes/triagem_cerebro.json` com:
   "sem_prova_propria": false,
   "pistas_diligencia": [],
   "pistas": [
-    {"empresa": "realmak", "tipo": "cat", "numero": "00123/2024", "referencia": "vw_atestados_quantitativos"}
+    {"empresa": "realmak", "tipo": "cat", "numero": "00123/2024", "referencia": "cerebro_buscar_fichas"}
   ],
   "achados": []
 }

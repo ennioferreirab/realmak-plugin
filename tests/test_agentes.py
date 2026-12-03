@@ -44,7 +44,8 @@ def test_manifestos_e_contexto():
     assert {"buscar_web", "abrir_pagina", "baixar_documento", "preencher_card", "registrar_pendencia_coleta"} <= set(
         analisador["ferramentas"]
     )
-    assert {f"cerebro_{acao}" for acao in ("empresas", "buscar", "fatos", "esquema", "consulta", "provas")} <= set(
+    assert {"cerebro_empresas"} <= set(analisador["ferramentas"])
+    assert not {f"cerebro_{acao}" for acao in ("buscar", "fatos", "esquema", "consulta", "provas")} & set(
         analisador["ferramentas"]
     )
     assert (ANALISADOR / "GESTOR.md").stat().st_size
@@ -61,8 +62,11 @@ def test_manifestos_e_contexto():
         "emitir_certidoes_paralelo",
         "abrir_pagina",
         "baixar_documento",
-        *(f"cerebro_{acao}" for acao in ("empresas", "buscar", "fatos", "esquema", "consulta", "provas")),
+        "cerebro_empresas",
     } <= set(montagem["ferramentas"])
+    assert not {f"cerebro_{acao}" for acao in ("buscar", "fatos", "esquema", "consulta", "provas")} & set(
+        montagem["ferramentas"]
+    )
     contexto = AGENTES / "contexto"
     assert set(EMPRESAS) <= ler_json(contexto / "empresas.json")["cerebros"].keys()
     for arquivo in ("prompt_empresa.md", "prompt_sistema.md"):
@@ -188,7 +192,7 @@ def test_fluxo_e_referencias():
 def test_visao_fluxo_contrato_canvas():
     visao = ler_json(ANALISADOR / "visao.json")
     assert visao["versao"] == 1
-    assert visao["gerado_de"]["plugin_versao"] == "0.17.0"
+    assert visao["gerado_de"]["plugin_versao"] == "0.18.0"
     destinos_validos = {"proxima", "parar", "humano", "rerodar", "precos"}
     itens_por_id = {}
     for etapa in visao["etapas"]:
@@ -321,7 +325,7 @@ def test_contrato_do_card(arquivo, objetos, listas):
 def test_montagem_proposta_e_assinaturas():
     visao = ler_json(AGENTES / "montagem-proposta/visao.json")
     assert visao["agente"] == "montagem-proposta"
-    assert visao["gerado_de"]["plugin_versao"] == "0.17.0"
+    assert visao["gerado_de"]["plugin_versao"] == "0.18.0"
     for rel in (
         "plugins/realmak/skills/redigir-declaracoes/SKILL.md",
         "plugins/realmak/skills/montar-documentacao-disputa/SKILL.md",

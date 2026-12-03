@@ -13,6 +13,7 @@ from .auth import GaleedTokenVerifier
 from .capping import ResultCapMiddleware
 from .cerebro.corpos import rota_corpos
 from .cerebro.tools import INSTRUCOES as CEREBRO_INSTRUCOES
+from .cerebro.tools import INSTRUCOES_ADMIN_V2 as CEREBRO_INSTRUCOES_V2
 from .cerebro.tools import build_cerebro_server
 from .cerebro.v2 import V2_INSTRUCOES
 from .cerebro.visibility import RegistrosVisibilityMiddleware
@@ -25,7 +26,7 @@ from .licitacao.tools import build_licitacao_server
 from .licitacao.visibility import AcessoOdoo, PessoaVisibilityMiddleware
 from .oauth import GoogleLogin, OAuthServer, SmtpConfig
 
-INSTRUCOES = (
+_INSTRUCOES_BASE = (
     "Servidor de licitações do grupo (Realmak, AForça, Nortfort, UNA, Sublime e demais empresas do grupo). "
     "Realmak é apenas uma das empresas do grupo — nenhuma ferramenta assume Realmak como padrão. "
     "Grupos de ferramentas:\n"
@@ -41,11 +42,12 @@ INSTRUCOES = (
     "arquivos e status.\n"
     "Compras e ConLicitação são só leitura; no cérebro, cerebro_enviar envia arquivos/pastas ao acervo e cerebro_comentar anota documentos existentes (nunca apagam nem movem); "
     "as escritas de licitacao_* ficam registradas no card. "
-    "Os dados vêm de fontes externas: confira na fonte oficial antes de decidir.\n\n"
-    + CEREBRO_INSTRUCOES
-    + "\n\n"
-    + LICITACAO_INSTRUCOES
+    "Os dados vêm de fontes externas: confira na fonte oficial antes de decidir."
 )
+
+INSTRUCOES = _INSTRUCOES_BASE + "\n\n" + CEREBRO_INSTRUCOES + "\n\n" + LICITACAO_INSTRUCOES
+
+INSTRUCOES_V2 = _INSTRUCOES_BASE + "\n\n" + V2_INSTRUCOES + "\n\n" + CEREBRO_INSTRUCOES_V2 + "\n\n" + LICITACAO_INSTRUCOES
 
 
 def build_oauth(
@@ -103,7 +105,7 @@ def build_server(
             "(ela valida a chave de cada usuário)."
         )
 
-    instrucoes = INSTRUCOES + ("\n\n" + V2_INSTRUCOES if settings.cerebro_modo == "v2" else "")
+    instrucoes = INSTRUCOES_V2 if settings.cerebro_modo == "v2" else INSTRUCOES
     mcp = FastMCP("licitacoes-grupo", instructions=instrucoes, version=__version__, auth=auth)
     mcp.mount(compras_mcp)
     mcp.mount(build_conlicitacao_server())

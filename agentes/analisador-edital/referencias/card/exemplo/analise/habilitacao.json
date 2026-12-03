@@ -100,7 +100,7 @@
       "estado": "prova_lida",
       "tentativas": [
         {
-          "via": "cerebro_buscar",
+          "via": "cerebro_buscar_texto",
           "consulta": "atestado insumos impressão 3D",
           "resultado": "Atestado de 2025 cobre 25% da quantidade; técnico decide se soma com outro."
         }
@@ -114,7 +114,7 @@
       "estado": "vias_esgotadas",
       "tentativas": [
         {
-          "via": "cerebro_buscar",
+          "via": "cerebro_buscar_texto",
           "consulta": "atestado insumos impressão 3D",
           "resultado": "Sem atestado do objeto no cérebro."
         }
@@ -128,7 +128,7 @@
       "estado": "falha",
       "tentativas": [
         {
-          "via": "cerebro_buscar",
+          "via": "cerebro_buscar_texto",
           "consulta": "atestado insumos impressão 3D",
           "resultado": "Via inconclusiva."
         }
@@ -142,7 +142,7 @@
       "estado": "falha",
       "tentativas": [
         {
-          "via": "cerebro_buscar",
+          "via": "cerebro_buscar_texto",
           "consulta": "atestado insumos impressão 3D",
           "resultado": "Via inconclusiva."
         }
