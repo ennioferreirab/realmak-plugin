@@ -1,6 +1,6 @@
 ---
 name: redigir-declaracoes
-description: Redige as declarações exigidas por um edital (nepotismo, art. 7º XXXIII, responsável técnico, estrutura, vistoria, ME/EPP etc.) em nome da empresa que disputa, no padrão de timbre, cabeçalho e assinatura das empresas do grupo Realmak, e salva DOCX e PDF em "DOCUMENTOS PARA DISPUTA" do card. Use na montagem da documentação de uma licitação.
+description: Redige as declarações exigidas por um edital (nepotismo, art. 7º XXXIII, responsável técnico, estrutura, vistoria, ME/EPP etc.) em nome da empresa que disputa, no padrão de timbre, cabeçalho e assinatura das empresas do grupo, e salva DOCX e PDF em "DOCUMENTOS PARA DISPUTA" do card. Use na montagem da documentação de uma licitação.
 ---
 
 # Redigir declarações

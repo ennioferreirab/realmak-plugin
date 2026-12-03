@@ -16,7 +16,7 @@ from .dadosabertos.server import mcp as dadosabertos_mcp
 from .fornecedor.server import mcp as fornecedor_mcp
 from .pncp.server import mcp as pncp_mcp
 
-mcp = FastMCP("mcp-realmak-compras")
+mcp = FastMCP("licitacoes-grupo-compras")
 
 # Mount sub-sources with namespace
 mcp.mount(pncp_mcp, namespace="pncp")

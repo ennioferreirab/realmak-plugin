@@ -1,4 +1,4 @@
-"""Montagem do servidor MCP da Realmak (Streamable HTTP em /mcp)."""
+"""Montagem do servidor MCP de licitações do grupo (Streamable HTTP em /mcp)."""
 
 from __future__ import annotations
 
@@ -25,16 +25,18 @@ from .licitacao.visibility import AcessoOdoo, PessoaVisibilityMiddleware
 from .oauth import GoogleLogin, OAuthServer, SmtpConfig
 
 INSTRUCOES = (
-    "Servidor de licitações da Realmak. Grupos de ferramentas:\n"
+    "Servidor de licitações do grupo (Realmak, AForça, Nortfort, UNA, Sublime e demais empresas do grupo). "
+    "Realmak é apenas uma das empresas do grupo — nenhuma ferramenta assume Realmak como padrão. "
+    "Grupos de ferramentas:\n"
     "- pncp_*, dadosabertos_*, contratosgovbr_*, compras_*: compras públicas (PNCP, Compras.gov.br, "
     "Contratos.gov.br). Dados abertos de qualquer órgão.\n"
     "  Contratos vigentes de uma empresa (você só tem o CNPJ): compras_contratos_vigentes_por_cnpj. "
     "Nenhuma API oficial filtra contrato só por fornecedor: não tente pncp_buscar_contratos nem "
     "dadosabertos_buscar_contratos para isso (eles exigem o órgão). Resposta rápida só com o que o ConLicitação indexou: conlicitacao_buscar_contratos. Se a ferramenta devolver "
     "varredura em andamento, o resultado é parcial: chame de novo com o mesmo CNPJ.\n"
-    "- conlicitacao_*: ConLicitação da Realmak (licitações, boletins, pregões monitorados). Só leitura.\n"
+    "- conlicitacao_*: ConLicitação do grupo (licitações, boletins, pregões monitorados). Só leitura.\n"
     "- cerebro_*: cérebros das empresas do grupo (consulta de pessoas, atestados, contratos, documentos, envio com cerebro_enviar/cerebro_envios e anotações com cerebro_comentar/cerebro_comentarios).\n"
-    "- licitacao_*: as licitações da Realmak no Odoo, como a pessoa que entrou: pasta, textos, registros, "
+    "- licitacao_*: as licitações do grupo no Odoo, como a pessoa que entrou: pasta, textos, registros, "
     "arquivos e status.\n"
     "Compras e ConLicitação são só leitura; no cérebro, cerebro_enviar envia arquivos/pastas ao acervo e cerebro_comentar anota documentos existentes (nunca apagam nem movem); "
     "as escritas de licitacao_* ficam registradas no card. "
@@ -100,7 +102,7 @@ def build_server(
             "(ela valida a chave de cada usuário)."
         )
 
-    mcp = FastMCP("mcp-realmak", instructions=INSTRUCOES, version=__version__, auth=auth)
+    mcp = FastMCP("licitacoes-grupo", instructions=INSTRUCOES, version=__version__, auth=auth)
     mcp.mount(compras_mcp)
     mcp.mount(build_conlicitacao_server())
     mcp.mount(build_cerebro_server())

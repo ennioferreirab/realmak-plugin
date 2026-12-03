@@ -35,7 +35,7 @@ LIMITE_ARQUIVOS_PASTA = 100
 
 OS_DESC = (
     "Sistema do computador onde o analista vai abrir os arquivos originais: macos, linux ou "
-    "windows. Os analistas da Realmak usam windows: passe 'windows', salvo indicação de outro sistema (o servidor exige). "
+    "windows. Os analistas do grupo usam windows: passe 'windows', salvo indicação de outro sistema (o servidor exige). "
     "O link a entregar é original.link (válido por 30 minutos; abre a visualização com botão para baixar, "
     "ou '?b=1' para baixar direto); sem ele, original.brain_link (Abrir) e original.brain_download_link (Baixar). "
     "Sempre exatamente como veio."
@@ -45,8 +45,11 @@ REGISTROS_TAG = "registros"
 
 
 def client_for_access(
-    access: AccessToken, settings: Settings, transport: httpx.AsyncBaseTransport | None = None,
-    empresa: Empresa = "realmak",
+    access: AccessToken,
+    settings: Settings,
+    *,
+    empresa: Empresa,
+    transport: httpx.AsyncBaseTransport | None = None,
 ) -> GaleedClient:
     email = (access.claims or {}).get("email")
     return GaleedClient(
@@ -68,7 +71,7 @@ async def sem_acesso(empresa: Empresa, access: AccessToken) -> ToolError:
     return ToolError(f"Você não tem acesso à empresa {NOMES_EMPRESAS[empresa]}. Empresas liberadas: {nomes}. Veja cerebro_empresas.")
 
 
-async def client_for_request(empresa: Empresa = "realmak") -> tuple[GaleedClient, EmpresaLiberada]:
+async def client_for_request(empresa: Empresa) -> tuple[GaleedClient, EmpresaLiberada]:
     settings = load_settings()
     if not settings.galeed_configured:
         raise ToolError("Cérebro: o servidor não tem GALEED_API_URL configurado.")
@@ -202,7 +205,7 @@ def explicar_erro(exc: Exception) -> str:
     return f"Cérebro: erro inesperado: {type(exc).__name__}."
 
 
-def explicar_erro_registros(exc: Exception, ferramenta: str, empresa: Empresa = "realmak") -> str:
+def explicar_erro_registros(exc: Exception, ferramenta: str, empresa: Empresa) -> str:
     """Nas ferramentas de registros, 403/404/503 têm outro sentido."""
     if isinstance(exc, GaleedApiError):
         corpo = exc.body or str(exc)
@@ -236,10 +239,10 @@ def explicar_erro_registros(exc: Exception, ferramenta: str, empresa: Empresa = 
 
 async def cerebro_buscar(
     query: Annotated[str, Field(description="A busca em linguagem natural. Use nomes, números e termos do documento.")],
+    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)],
     limit: Annotated[int | None, Field(ge=1, le=20, description="Máximo de trechos (padrão 8, teto 20).")] = None,
     include_facts: Annotated[bool | None, Field(description="Se verdadeiro, anexa os fatos tipados relacionados à busca (seguem o mesmo filtro de incluir_historico; omitidos vão em historico_omitido.fatos).")] = None,
     os: Annotated[Sistema | None, Field(description=OS_DESC)] = None,
-    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)] = "realmak",
     incluir_historico: Annotated[bool, Field(description="Padrão false (traz só documentos vigentes e devolve historico_omitido.aviso quando há versões anteriores/vencidas ocultas). Passe true só quando a pessoa pedir o histórico/versão antiga ou for preciso provar o que foi entregue numa licitação ou contrato.")] = False,
 ) -> str:
     """Busca no cérebro da empresa escolhida (texto e semântica) e devolve trechos com fonte, estado_documento (vigente|substituido|vencido, rotulo e substituido_por), comentarios ({total, ultimos}) e nota_revisao (quando existirem), além do link curto do arquivo original (original.link, 30 minutos), sem redigir resposta. Por padrão (incluir_historico=false) retorna só os documentos vigentes e informa historico_omitido.aviso quando houver versões anteriores ou vencidas ocultas. Sempre mostre à pessoa os comentarios e nota_revisao devolvidos. Use para qualquer pergunta sobre funcionários, responsáveis técnicos, atestados, CATs, ARTs, contratos, licitações e atas. Não gasta LLM. Monte a resposta a partir dos trechos e diga o que ficou sem confirmação."""
@@ -247,6 +250,7 @@ async def cerebro_buscar(
 
 
 async def cerebro_fatos(
+    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)],
     dim: Annotated[str | None, Field(description="Dimensão dos fatos (ex.: decisions, action_items, precos). Padrão: decisions.")] = None,
     area: Annotated[str | None, Field(description="Filtra por área de conhecimento (trecho do nome).")] = None,
     status: Annotated[Literal["fact", "archived"] | None, Field(description="fact = vigente; archived = superado.")] = None,
@@ -255,7 +259,6 @@ async def cerebro_fatos(
     limit: Annotated[int | None, Field(ge=1, le=200, description="Máximo de fatos por página (padrão 50, teto 200).")] = None,
     cursor: Annotated[str | None, Field(description="Cursor da página seguinte, devolvido na resposta anterior.")] = None,
     os: Annotated[Sistema | None, Field(description=OS_DESC)] = None,
-    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)] = "realmak",
     incluir_historico: Annotated[bool, Field(description="Padrão false (omite fatos de documentos substituídos ou vencidos e traz historico_omitido.aviso). Passe true só quando a pessoa pedir versão antiga ou histórico.")] = False,
 ) -> str:
     """Lista fatos registrados no cérebro, com status, confiança, estado_documento e janela de validade. Por padrão (incluir_historico=false) omite fatos de documentos substituídos ou vencidos e informa historico_omitido.aviso. Informação registrada não comprova validade documental nem atendimento a edital. Não gasta LLM. Pagina por cursor: quando a resposta trouxer 'cursor', há mais páginas."""
@@ -265,7 +268,7 @@ async def cerebro_fatos(
 
 
 async def cerebro_esquema(
-    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)] = "realmak",
+    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)],
 ) -> str:
     """Esquema do dataset de registros tipados: tabelas, colunas, domínios de valor, regras de leitura, cobertura e exemplos de SQL. Chame uma vez por empresa e conversa, antes do primeiro cerebro_consulta. Não gasta LLM."""
     return await executar(empresa, "esquema")
@@ -273,8 +276,8 @@ async def cerebro_esquema(
 
 async def cerebro_consulta(
     sql: Annotated[str, Field(description="Um SELECT ou WITH (PostgreSQL). Tabelas e colunas como o cerebro_esquema mostra.")],
+    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)],
     limite: Annotated[int | None, Field(ge=1, le=5000, description="Máximo de linhas (padrão 500, teto 5000).")] = None,
-    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)] = "realmak",
 ) -> str:
     """Executa uma consulta SQL de leitura sobre o dataset de registros e devolve as linhas e a cobertura das tabelas. Use para perguntas que precisam de todos os casos: contar, somar, tirar média, listar. Chame cerebro_esquema antes: os nomes vêm de lá, e information_schema e pg_catalog são recusados. Guarde os ids dos registros usados e cite as provas com cerebro_provas. Não gasta LLM."""
     return await executar(empresa, "consulta", sql, limite)
@@ -282,8 +285,8 @@ async def cerebro_consulta(
 
 async def cerebro_provas(
     ids: Annotated[list[str], Field(max_length=200, description="Ids de registro devolvidos por cerebro_consulta (até 200). Use a mesma empresa da consulta.")],
+    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)],
     os: Annotated[Sistema | None, Field(description=OS_DESC)] = None,
-    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)] = "realmak",
     incluir_historico: Annotated[bool, Field(description="Padrão false (omite provas de documentos substituídos ou vencidos e traz historico_omitido.aviso). Passe true só quando a pessoa pedir versão antiga ou histórico.")] = False,
 ) -> str:
     """Provas dos registros: para cada id devolvido por cerebro_consulta, o documento, a posição, estado_documento, comentarios ({total, ultimos}), nota_revisao e o trecho literal de cada valor, com o arquivo original (original.file_path e original.link, válido por 30 minutos; sem ele, original.brain_link e original.brain_download_link). Por padrão (incluir_historico=false) omite provas de documentos substituídos ou vencidos e informa historico_omitido.aviso. Sempre mostre à pessoa os comentarios e nota_revisao devolvidos. Não gasta LLM."""
@@ -332,15 +335,15 @@ def _montar_contexto(
 
 
 async def cerebro_enviar(
-    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)] = "realmak",
-    nome: Annotated[str | None, Field(description="Nome de um arquivo único com extensão (ex.: Realmak-Sublime_03496338000174_2026-11-25.pdf). Para enviar vários arquivos de uma pasta numa chamada, use 'nomes'.")] = None,
+    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)],
+    nome: Annotated[str | None, Field(description="Nome de um arquivo único com extensão (ex.: Empresa_CNPJ_2026-11-25.pdf). Para enviar vários arquivos de uma pasta numa chamada, use 'nomes'.")] = None,
     nomes: Annotated[list[str] | None, Field(min_length=1, max_length=LIMITE_ARQUIVOS_PASTA, description="Lista de arquivos (ou caminhos locais de uma pasta) para enviar em lote numa chamada. Devolve um link assinado por arquivo e um comando único de envio.")] = None,
     conteudo_texto: Annotated[str | None, Field(description="Conteúdo de texto UTF-8 de um arquivo único, até 1 MB. Não use com 'nomes'.")] = None,
     conteudo_base64: Annotated[str | None, Field(description="Conteúdo binário em base64 de um arquivo único, até 1 MB. Para arquivo maior que 1 MB, omita o conteúdo para receber o link assinado de envio (curl --upload-file).")] = None,
     comentario: Annotated[str | None, Field(max_length=2000, description="O que a pessoa disse sobre o arquivo ou pasta (finalidade, data, o que atualiza).")] = None,
     acao: Annotated[AcaoEnvio, Field(description="'enviar' para documento novo ou 'substituir' para atualizar documento existente no acervo (busque o antigo com cerebro_buscar e informe substitui_sha256 ou substitui_caminho).")] = "enviar",
     substitui_sha256: Annotated[str | None, Field(description="SHA-256 do documento antigo a substituir (obtido com cerebro_buscar ou cerebro_provas). Em acao='substituir', envie junto com substitui_caminho sempre que possível.")] = None,
-    substitui_caminho: Annotated[str | None, Field(description="Caminho relativo do documento antigo no acervo (ex.: realmak\\habilitacao\\certidoes\\vigentes\\arquivo.pdf). Em acao='substituir', envie junto com substitui_sha256 para evitar ambiguidade se o mesmo SHA existir em mais de uma pasta.")] = None,
+    substitui_caminho: Annotated[str | None, Field(description="Caminho relativo do documento antigo no acervo (ex.: <empresa>\\habilitacao\\certidoes\\vigentes\\arquivo.pdf). Em acao='substituir', envie junto com substitui_sha256 para evitar ambiguidade se o mesmo SHA existir em mais de uma pasta.")] = None,
 ) -> str:
     """Envia um arquivo ou uma pasta (vários arquivos) ao cérebro da empresa escolhida, com comentário e contexto. Nunca apaga nem move documentos existentes. Até 1 MB de arquivo único vai direto em conteudo_texto ou conteudo_base64; arquivo maior (até 100 MB) ou pasta (nomes) devolve links assinados de uso único (15 minutos) e comando curl --upload-file. Para atualizar um documento existente (ex.: cartão CNPJ novo, certidão renovada), busque o antigo com cerebro_buscar e envie com acao='substituir', substitui_sha256 e substitui_caminho. Depois, confirme o estado (recebido -> na_caixa -> organizado/revisao/duplicado/recusado) e destino final com cerebro_envios."""
     if bool(nome) == bool(nomes):
@@ -418,7 +421,7 @@ async def cerebro_enviar(
 
 
 async def cerebro_envios(
-    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)] = "realmak",
+    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)],
     limite: Annotated[int | None, Field(ge=1, le=200, description="Máximo de envios recentes a retornar (1–200, padrão 50).")] = None,
     sha256: Annotated[str | None, Field(description="Filtra pelo SHA-256 (64 hex) do arquivo enviado.")] = None,
     envio_id: Annotated[str | None, Field(description="Filtra pelo UUID do envio devolvido por cerebro_enviar.")] = None,
@@ -429,7 +432,7 @@ async def cerebro_envios(
 
 async def cerebro_comentar(
     texto: Annotated[str, Field(min_length=1, max_length=4000, description="Texto do comentário/anotação a registrar no documento (até 4000 caracteres).")],
-    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)] = "realmak",
+    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)],
     sha256: Annotated[str | None, Field(description="SHA-256 (64 hex) do documento existente no cérebro (preferível, evita ambiguidade).")] = None,
     caminho: Annotated[str | None, Field(description="Caminho relativo ou nome único do arquivo no acervo, quando não tiver o SHA-256.")] = None,
 ) -> str:
@@ -445,7 +448,7 @@ async def cerebro_comentar(
 
 
 async def cerebro_comentarios(
-    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)] = "realmak",
+    empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)],
     sha256: Annotated[str | None, Field(description="SHA-256 (64 hex) do documento no cérebro.")] = None,
     caminho: Annotated[str | None, Field(description="Caminho relativo ou nome único do arquivo no acervo, quando não tiver o SHA-256.")] = None,
 ) -> str:
@@ -460,10 +463,11 @@ async def cerebro_comentarios(
 INSTRUCOES = """Cérebros das empresas do grupo (Realmak, AForça, Nortfort, UNA, Sublime):
 - Comece com cerebro_empresas sem argumentos ({}) uma vez por conversa: diz quais empresas você pode consultar, o nível
   de acesso (total ou parcial) e quais têm o dataset de registros.
-- Nas demais ferramentas cerebro_*, passe `empresa` explicitamente: realmak, aforca, nortfort,
-  una ou sublime (aliases minúsculos, nunca `brain`). Se a pergunta não diz a empresa e o contexto não deixa
-  dúvida, use realmak e diga na resposta que ela se refere à Realmak. Se o contexto deixar dúvida
-  sobre a empresa, pergunte antes de consultar ou enviar.
+- Nas demais ferramentas cerebro_*, `empresa` é obrigatória e não existe empresa padrão (nunca assuma `realmak` por padrão).
+  Use o alias minúsculo da empresa do grupo: realmak, aforca, nortfort, una ou sublime (nunca `brain`).
+  Se a pessoa tiver apenas 1 empresa liberada em cerebro_empresas, pode usá-la. Se houver mais de uma e a
+  pergunta ou o card não especificar qual empresa consultar ou atualizar, pergunte antes de consultar ou enviar
+  (ou consulte todas as empresas liberadas quando a pergunta for sobre o grupo).
 - Pergunta sobre "o grupo" ou "todas as empresas": consulte cada empresa liberada e separe a resposta
   por empresa.
 - Diga sempre de que empresa veio cada resultado. Os ids de cerebro_consulta valem só para

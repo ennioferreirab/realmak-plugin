@@ -90,7 +90,7 @@ async def conlicitacao_buscar_licitacao(
     busca_exata: Annotated[bool, Field(description="Para orgao, objeto e itens: não aceita variações das palavras.")] = False,
     pagina: Annotated[int, Field(ge=1, description="Página (20 resultados por página).")] = 1,
 ) -> str:
-    """Acha uma licitação no site do ConLicitação. Comece pelo dado mais exato do edital: uasg com numero_edital, ou o processo, ou o id_conlicitacao. A busca só alcança licitações classificadas nas atividades contratadas pela Realmak; fora desse perfil, use as ferramentas de compras (PNCP). Devolve uma lista resumida com id, link para abrir no site, órgão, objeto, datas e situação; para itens, datas completas e impugnações use conlicitacao_detalhe_licitacao."""
+    """Acha uma licitação no site do ConLicitação. Comece pelo dado mais exato do edital: uasg com numero_edital, ou o processo, ou o id_conlicitacao. A busca só alcança licitações classificadas nas atividades contratadas pelo grupo; fora desse perfil, use as ferramentas de compras (PNCP). Devolve uma lista resumida com id, link para abrir no site, órgão, objeto, datas e situação; para itens, datas completas e impugnações use conlicitacao_detalhe_licitacao."""
     filtros: list[tuple[str, str | int]] = []
     if uasg:
         filtros.append(("orgao_uasg", uasg.strip()))
@@ -188,7 +188,7 @@ async def conlicitacao_buscar_contratos(
 
 
 async def conlicitacao_listar_filtros() -> str:
-    """Lista os filtros da Realmak no ConLicitação, com o id do filtro e o último boletim fechado. Ponto de partida para conlicitacao_listar_boletins e conlicitacao_ler_boletim."""
+    """Lista os filtros do grupo no ConLicitação, com o id do filtro e o último boletim fechado. Ponto de partida para conlicitacao_listar_boletins e conlicitacao_ler_boletim."""
     try:
         data = await get_api_client().filtros()
     except Exception as exc:  # noqa: BLE001

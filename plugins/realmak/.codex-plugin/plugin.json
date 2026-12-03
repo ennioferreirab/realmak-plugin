@@ -1,9 +1,9 @@
 {
   "name": "realmak",
-  "version": "0.16.52",
-  "description": "Skills de licitação para a equipe da Realmak e das empresas do grupo: analisar edital (geral, de manutenção e de fornecimento), analisar a habilitação das empresas, precificar e demonstrar exequibilidade, cotar peças e materiais, auditar proposta concorrente, trabalhar na licitação da plataforma, consultar o cérebro, buscar no ConLicitação e pesquisar compras públicas, com o conector do servidor MCP da Realmak.",
+  "version": "0.16.53",
+  "description": "Skills de licitação para a equipe do grupo (Realmak, AForça, Nortfort, UNA, Sublime e demais empresas): analisar edital (geral, de manutenção e de fornecimento), analisar a habilitação das empresas, precificar e demonstrar exequibilidade, cotar peças e materiais, auditar proposta concorrente, trabalhar na licitação da plataforma, consultar o cérebro, buscar no ConLicitação e pesquisar compras públicas, com o conector MCP do grupo.",
   "author": {
-    "name": "Equipe Realmak"
+    "name": "Equipe de Licitações do Grupo"
   },
   "repository": "https://github.com/ennioferreirab/realmak-plugin",
   "license": "MIT",
@@ -23,9 +23,9 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Realmak",
-    "shortDescription": "Skills de licitação e conector MCP da Realmak",
-    "longDescription": "Skills de licitação para a equipe da Realmak e das empresas do grupo: analisar edital (geral, de manutenção e de fornecimento), analisar a habilitação das empresas, precificar e demonstrar exequibilidade, cotar peças e materiais, auditar proposta concorrente, trabalhar na licitação da plataforma, consultar o cérebro, buscar no ConLicitação e pesquisar compras públicas, com o conector do servidor MCP da Realmak.",
-    "developerName": "Equipe Realmak",
+    "shortDescription": "Skills de licitação e conector MCP do grupo",
+    "longDescription": "Skills de licitação para a equipe do grupo (Realmak, AForça, Nortfort, UNA, Sublime e demais empresas): analisar edital (geral, de manutenção e de fornecimento), analisar a habilitação das empresas, precificar e demonstrar exequibilidade, cotar peças e materiais, auditar proposta concorrente, trabalhar na licitação da plataforma, consultar o cérebro, buscar no ConLicitação e pesquisar compras públicas, com o conector MCP do grupo.",
+    "developerName": "Equipe de Licitações do Grupo",
     "category": "Business & Operations",
     "capabilities": [
       "Read",
