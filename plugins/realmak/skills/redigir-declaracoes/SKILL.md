@@ -30,7 +30,7 @@ Não invente fato. Decisões que mudam o texto precisam de fonte no card (check-
 
 Sem fonte, gere a versão mais provável, marque **PENDENTE** no resumo e diga qual informação falta.
 
-Quando precisar confirmar algum desses fatos no Cérebro da empresa disputante (por exemplo, responsável técnico comprovado na data da sessão, contrato social/poderes, regime tributário ou documentos vigentes no acervo), siga a skill `cerebro` priorizando as ferramentas **v2** (`cerebro_rt_comprovado`, `cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_provar`, `cerebro_relacoes`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`, `cerebro_mapa`), sempre passando `empresa` explícita (sem assumir `realmak`). Use as ferramentas v1 (`cerebro_buscar`, `cerebro_fatos`, `cerebro_provas`) apenas como reserva quando o v2 não estiver disponível.
+Quando precisar confirmar algum desses fatos no Cérebro da empresa disputante (por exemplo, responsável técnico comprovado na data da sessão, pessoas/sócios/prepostos, contrato social/poderes, regime tributário ou documentos vigentes no acervo), siga a skill `cerebro` usando **exclusivamente** as ferramentas **v2** (`cerebro_rt_comprovado`, `cerebro_buscar_entidades`, `cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_provar`, `cerebro_relacoes`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`, `cerebro_mapa`), sempre passando `empresa` explícita (sem assumir `realmak`). Não recorra ao v1; se a v2 não cobrir algo, informe isso ao usuário.
 
 ## 3. Dados da empresa e assinatura
 

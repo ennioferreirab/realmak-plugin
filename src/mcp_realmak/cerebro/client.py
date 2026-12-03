@@ -233,6 +233,10 @@ class GaleedClient:
         """Cérebro v2: documentos ligados a um documento pelas mesmas chaves (ART, CAT, contrato, ata)."""
         return await self._request("GET", "/cerebro/documentos/ligados", params=params)
 
+    async def buscar_entidades(self, params: dict[str, Any]) -> Any:
+        """Cérebro v2: lista ou busca pessoas, organizações, contratos, atas e registros técnicos."""
+        return await self._request("GET", "/cerebro/entidades/buscar", params=params)
+
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self._token}", **({"X-Galeed-Act-As": self._act_as} if self._act_as else {})}
 

@@ -24,7 +24,7 @@ Exemplo fictício:
         {"sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "titulo": "Atestado na pasta da licitação", "motivo": "Cópia autorizada para conferência."}
       ],
       "tentativas": [
-        {"via": "cerebro_buscar", "consulta": "00123/2026", "resultado": "Candidato para TR 8.1."}
+        {"via": "cerebro_buscar_texto", "consulta": "00123/2026", "resultado": "Candidato para TR 8.1."}
       ]
     }
   ]

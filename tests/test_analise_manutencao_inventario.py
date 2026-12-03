@@ -92,9 +92,9 @@ def test_fluxo_textual_exige_descoberta_por_emissor_e_prova():
     cerebro = (SKILLS / "cerebro/SKILL.md").read_text(encoding="utf-8")
     habilidade = (SKILLS / "analisar-habilitacao/SKILL.md").read_text(encoding="utf-8")
     for requisito in (
-        "classes de emissores", "ambientes de operação", "atestados.emissor_id", "entidades.entidade_id",
-        "nome, sigla e variantes", "beneficiária em uma junção separada", "Uma consulta ampla é triagem",
-        "IDs reais do atestado", "cerebro_provas", "minuta", "falha for recuperável", "extração pendente",
+        "classes de emissores", "ambientes de operação", "cerebro_buscar_entidades", "cerebro_documentos_da_entidade",
+        "nome, sigla e variantes", "beneficiária e seu CNPJ em separado", "Uma consulta ampla é triagem",
+        "IDs reais do atestado", "cerebro_provar", "minuta", "falha for recuperável", "extração pendente",
     ):
         assert requisito in cerebro
     assert "pesquisa de atestados por emissor e ambiente da skill `cerebro`" in habilidade

@@ -75,7 +75,7 @@ Use quando a empresa tem 100 ou mais empregados. Com menos de 100, use a declara
 ## Regime de tributação (documento próprio da etapa Proposta)
 > {qualificacao_curta}, em atendimento ao [item] do Edital do {modalidade}, INFORMA que seu regime de tributação é [Simples Nacional, Lucro Presumido ou Lucro Real], com a alíquota efetiva considerada na composição de preços de [x,xx]% sobre o faturamento do serviço.
 
-A fonte do regime é a precificação aprovada (`precificacao.json`) ou o Cérebro da empresa (priorize as ferramentas v2 `cerebro_buscar_fichas`, `cerebro_buscar_texto` e `cerebro_provar` com `empresa` explícita; use v1 `cerebro_buscar`/`cerebro_fatos` apenas como reserva). Ele não vem em `dados_empresa`; sem fonte, deixe pendente.
+A fonte do regime é a precificação aprovada (`precificacao.json`) ou o Cérebro da empresa (use exclusivamente as ferramentas v2 `cerebro_buscar_fichas`, `cerebro_buscar_texto` e `cerebro_provar` com `empresa` explícita; sem recorrer ao v1). Ele não vem em `dados_empresa`; sem fonte, deixe pendente.
 
 ## Procuração para apresentar a proposta (só quando o signatário não é o representante legal)
 > {qualificacao_curta}, nomeia e constitui como seu procurador [nome do outorgado], [nacionalidade, estado civil, profissão], portador(a) da carteira de identidade nº [rg] e do CPF nº [cpf], a quem confere poderes para representá-la no {modalidade}, podendo apresentar proposta, formular lances, negociar preços, interpor e desistir de recursos, assinar declarações e praticar os demais atos necessários ao certame ([item] do Edital).

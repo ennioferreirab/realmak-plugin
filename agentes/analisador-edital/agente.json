@@ -12,12 +12,7 @@
     "baixar_documento",
     "preencher_card",
     "registrar_pendencia_coleta",
-    "cerebro_empresas",
-    "cerebro_buscar",
-    "cerebro_fatos",
-    "cerebro_esquema",
-    "cerebro_consulta",
-    "cerebro_provas"
+    "cerebro_empresas"
   ],
   "thinking": "high",
   "chat_card": true

@@ -54,6 +54,8 @@ async def _resposta(request: Request) -> JSONResponse:
         return JSONResponse({"hits": [{"trecho": "exemplo"}]})
     if request.url.path.endswith("/cerebro/fichas/buscar"):
         return JSONResponse({"empresa": "aforca", "total": 1, "resultados": [{"documento": "AF_DOC_1"}]})
+    if request.url.path.endswith("/cerebro/entidades/buscar"):
+        return JSONResponse({"contrato_versao": "1.8", "empresa": "AFORCA", "total": 1, "resultados": [{"entidade": "ent-1", "nome": "Pessoa Exemplo"}]})
     return JSONResponse({"facts": []})
 
 
@@ -151,7 +153,11 @@ async def principal() -> None:
     async with Client(transporte_v2) as cliente_v2:
         ferramentas_v2 = await cliente_v2.list_tools()
         esquemas_v2 = {t.name: t.input_schema for t in ferramentas_v2}
-        conferir(nomes_v2 <= set(esquemas_v2), "MCP_CEREBRO_MODO=v2 lista todas as 9 ferramentas v2")
+        leitura_v1 = {"cerebro_buscar", "cerebro_fatos", "cerebro_esquema", "cerebro_consulta", "cerebro_provas"}
+        escrita_v1 = {"cerebro_empresas", "cerebro_enviar", "cerebro_envios", "cerebro_comentar", "cerebro_comentarios"}
+        conferir(not (leitura_v1 & set(esquemas_v2)), "MCP_CEREBRO_MODO=v2 não expõe ferramentas de leitura v1")
+        conferir(escrita_v1 <= set(esquemas_v2), "MCP_CEREBRO_MODO=v2 mantém ferramentas de escrita/admin v1")
+        conferir(nomes_v2 <= set(esquemas_v2), f"MCP_CEREBRO_MODO=v2 lista todas as {len(nomes_v2)} ferramentas v2")
         exemplos_v2 = [e for e in exemplos if e["tool"] in nomes_v2]
         conferir(bool(exemplos_v2), "a skill cerebro contém exemplos de argumentos v2")
         for exemplo in exemplos:
@@ -163,6 +169,8 @@ async def principal() -> None:
             conferir(not extras and not erros, f"skill (v2): parâmetros de {nome} conferem com o schema MCP")
         res_v2 = await cliente_v2.call_tool("cerebro_buscar_fichas", {"empresa": "aforca", "tipo": "atestado"})
         conferir("AF_DOC_1" in str(res_v2.content), "cerebro_buscar_fichas (v2) devolveu o documento do Galeed falso")
+        res_ent = await cliente_v2.call_tool("cerebro_buscar_entidades", {"empresa": "aforca", "tipo": "pessoa", "papel": "funcionario", "limite": 5})
+        conferir("ent-1" in str(res_ent.content), "cerebro_buscar_entidades (v2) devolveu a entidade do Galeed falso")
 
     chaves_v1 = {c for p, c in recebidas if p.endswith("/retrieve")}
     conferir(chaves_v1 == {CHAVE_VALIDA}, "o Galeed v1 recebeu a chave do próprio usuário na chamada")
