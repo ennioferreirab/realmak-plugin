@@ -23,8 +23,8 @@ async def test_rotas_e_corpos():
     pro = respx.post(f"{URL}/consulta/provas").mock(return_value=httpx.Response(200, json={}))
     c = GaleedClient(URL + "/", "gld_live_k")
 
-    await c.retrieve("q", 5, True, "windows")
-    assert json.loads(ret.calls[0].request.content) == {"query": "q", "limit": 5, "include_facts": True, "os": "windows"}
+    await c.retrieve("q", 5, True)
+    assert json.loads(ret.calls[0].request.content) == {"query": "q", "limit": 5, "include_facts": True}
     await c.retrieve("q", incluir_historico=True)
     assert json.loads(ret.calls[1].request.content) == {"query": "q", "incluir_historico": True}
     await c.facts(dim="decisions", limit=10, area=None, cursor="")

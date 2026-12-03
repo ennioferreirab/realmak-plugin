@@ -11,7 +11,6 @@ import respx
 from mcp_realmak.cerebro.empresas import EMPRESA_DESC
 from mcp_realmak.cerebro.tools import INSTRUCOES as CEREBRO_INSTRUCOES
 from mcp_realmak.cerebro.tools import INSTRUCOES_ADMIN_V2 as CEREBRO_INSTRUCOES_V2
-from mcp_realmak.cerebro.tools import OS_DESC
 from mcp_realmak.cerebro.v2 import V2_INSTRUCOES
 from mcp_realmak.compras.server import mcp as compras_mcp
 from mcp_realmak.licitacao.tools import INSTRUCOES as LICITACAO_INSTRUCOES
@@ -61,7 +60,7 @@ def test_nome_servidor_mcp_neutro(monkeypatch):
 
 def test_instrucoes_sem_vies_realmak():
     combinado = "\n".join(
-        [SERVER_INSTRUCOES, SERVER_INSTRUCOES_V2, CEREBRO_INSTRUCOES, CEREBRO_INSTRUCOES_V2, V2_INSTRUCOES, LICITACAO_INSTRUCOES, EMPRESA_DESC, OS_DESC]
+        [SERVER_INSTRUCOES, SERVER_INSTRUCOES_V2, CEREBRO_INSTRUCOES, CEREBRO_INSTRUCOES_V2, V2_INSTRUCOES, LICITACAO_INSTRUCOES, EMPRESA_DESC]
     )
     proibidos = [
         "Servidor de licitações da Realmak",

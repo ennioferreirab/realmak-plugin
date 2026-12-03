@@ -28,18 +28,9 @@ from ..licitacao import arquivos
 from .client import CONTEXTO_ENVIO_MAX_BYTES, GaleedApiError, GaleedClient
 from .empresas import EMPRESA_DESC, Empresa, EmpresaLiberada, get_empresas
 
-Sistema = Literal["macos", "linux", "windows"]
 AcaoEnvio = Literal["enviar", "substituir"]
 LIMITE_DIRETO = 1024 * 1024  # 1 MB direto; acima disso, link assinado de upload
 LIMITE_ARQUIVOS_PASTA = 100
-
-OS_DESC = (
-    "Sistema do computador onde o analista vai abrir os arquivos originais: macos, linux ou "
-    "windows. Os analistas do grupo usam windows: passe 'windows', salvo indicação de outro sistema (o servidor exige). "
-    "O link a entregar é original.link (válido por 30 minutos; abre a visualização com botão para baixar, "
-    "ou '?b=1' para baixar direto); sem ele, original.brain_link (Abrir) e original.brain_download_link (Baixar). "
-    "Sempre exatamente como veio."
-)
 
 REGISTROS_TAG = "registros"
 
@@ -242,11 +233,10 @@ async def cerebro_buscar(
     empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)],
     limit: Annotated[int | None, Field(ge=1, le=20, description="Máximo de trechos (padrão 8, teto 20).")] = None,
     include_facts: Annotated[bool | None, Field(description="Se verdadeiro, anexa os fatos tipados relacionados à busca (seguem o mesmo filtro de incluir_historico; omitidos vão em historico_omitido.fatos).")] = None,
-    os: Annotated[Sistema | None, Field(description=OS_DESC)] = None,
     incluir_historico: Annotated[bool, Field(description="Padrão false (traz só documentos vigentes e devolve historico_omitido.aviso quando há versões anteriores/vencidas ocultas). Passe true só quando a pessoa pedir o histórico/versão antiga ou for preciso provar o que foi entregue numa licitação ou contrato.")] = False,
 ) -> str:
     """Busca no cérebro da empresa escolhida (texto e semântica) e devolve trechos com fonte, estado_documento (vigente|substituido|vencido, rotulo e substituido_por), comentarios ({total, ultimos}) e nota_revisao (quando existirem), além do link curto do arquivo original (original.link, 30 minutos), sem redigir resposta. Por padrão (incluir_historico=false) retorna só os documentos vigentes e informa historico_omitido.aviso quando houver versões anteriores ou vencidas ocultas. Sempre mostre à pessoa os comentarios e nota_revisao devolvidos. Use para qualquer pergunta sobre funcionários, responsáveis técnicos, atestados, CATs, ARTs, contratos, licitações e atas. Não gasta LLM. Monte a resposta a partir dos trechos e diga o que ficou sem confirmação."""
-    return await executar(empresa, "retrieve", query, limit, include_facts, os, incluir_historico)
+    return await executar(empresa, "retrieve", query, limit, include_facts, incluir_historico)
 
 
 async def cerebro_fatos(
@@ -258,12 +248,11 @@ async def cerebro_fatos(
     min_confidence: Annotated[float | None, Field(ge=0, le=1, description="Confiança mínima, de 0 a 1.")] = None,
     limit: Annotated[int | None, Field(ge=1, le=200, description="Máximo de fatos por página (padrão 50, teto 200).")] = None,
     cursor: Annotated[str | None, Field(description="Cursor da página seguinte, devolvido na resposta anterior.")] = None,
-    os: Annotated[Sistema | None, Field(description=OS_DESC)] = None,
     incluir_historico: Annotated[bool, Field(description="Padrão false (omite fatos de documentos substituídos ou vencidos e traz historico_omitido.aviso). Passe true só quando a pessoa pedir versão antiga ou histórico.")] = False,
 ) -> str:
     """Lista fatos registrados no cérebro, com status, confiança, estado_documento e janela de validade. Por padrão (incluir_historico=false) omite fatos de documentos substituídos ou vencidos e informa historico_omitido.aviso. Informação registrada não comprova validade documental nem atendimento a edital. Não gasta LLM. Pagina por cursor: quando a resposta trouxer 'cursor', há mais páginas."""
     return await executar(empresa, "facts", dim=dim, area=area, status=status, as_of=as_of,
-                          min_confidence=min_confidence, limit=limit, cursor=cursor, os=os,
+                          min_confidence=min_confidence, limit=limit, cursor=cursor,
                           incluir_historico=incluir_historico)
 
 
@@ -286,11 +275,10 @@ async def cerebro_consulta(
 async def cerebro_provas(
     ids: Annotated[list[str], Field(max_length=200, description="Ids de registro devolvidos por cerebro_consulta (até 200). Use a mesma empresa da consulta.")],
     empresa: Annotated[Empresa, Field(description=EMPRESA_DESC)],
-    os: Annotated[Sistema | None, Field(description=OS_DESC)] = None,
     incluir_historico: Annotated[bool, Field(description="Padrão false (omite provas de documentos substituídos ou vencidos e traz historico_omitido.aviso). Passe true só quando a pessoa pedir versão antiga ou histórico.")] = False,
 ) -> str:
     """Provas dos registros: para cada id devolvido por cerebro_consulta, o documento, a posição, estado_documento, comentarios ({total, ultimos}), nota_revisao e o trecho literal de cada valor, com o arquivo original (original.file_path e original.link, válido por 30 minutos; sem ele, original.brain_link e original.brain_download_link). Por padrão (incluir_historico=false) omite provas de documentos substituídos ou vencidos e informa historico_omitido.aviso. Sempre mostre à pessoa os comentarios e nota_revisao devolvidos. Não gasta LLM."""
-    return await executar(empresa, "provas", list(ids), os, incluir_historico)
+    return await executar(empresa, "provas", list(ids), incluir_historico)
 
 
 def _nome_base(caminho: str) -> str:
@@ -491,8 +479,7 @@ INSTRUCOES = """Cérebros das empresas do grupo (Realmak, AForça, Nortfort, UNA
   A presença das ferramentas não garante registros para todas as empresas. Sem registros, informe que
   busca e fatos não garantem contagem completa. Empresas indisponíveis não tiveram seu acesso verificado.
 - cerebro_buscar/cerebro_fatos recebem `limit`; cerebro_consulta recebe `limite` (em português).
-- Passe os='windows' somente em cerebro_buscar, cerebro_fatos e cerebro_provas, salvo outro sistema
-  informado pelo analista. cerebro_esquema recebe só empresa; cerebro_consulta recebe sql, limite e empresa.
+- cerebro_esquema recebe só empresa; cerebro_consulta recebe sql, limite e empresa.
   cerebro_provas recebe ids como lista de strings reais da consulta, sempre na mesma empresa.
 - Para enviar documento ou pasta ao acervo do cérebro, use sempre `cerebro_enviar` — nunca copie arquivos à mão para pastas ou compartilhamentos, e nunca apague nem mova documentos existentes.
   - Coloque em `comentario` o que a pessoa disse sobre o arquivo ou pasta.
