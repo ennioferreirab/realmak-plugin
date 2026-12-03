@@ -1,4 +1,4 @@
-# AGENTS.md — Analisador de Edital (REALMAK)
+# AGENTS.md — Analisador de Edital
 
 Regras comuns a todas as skills. Uma skill nunca contraria este arquivo.
 
@@ -37,7 +37,7 @@ O agente recomenda, com fonte, **se e a que preço disputar**; decisão e envio 
 As skills leem estes valores e nunca os repetem fixos no texto.
 
 ```yaml
-empresa: do_cartao                 # a empresa da análise é a da linha "Empresa deste cartão" do pedido, nunca fixa; REALMAK só se a linha faltar
+empresa: do_cartao                 # a empresa da análise é a da linha "Empresa deste cartão" do pedido, nunca fixa; se a linha faltar, definir pela habilitação (mais_aderente / decisão G2), sem assumir Realmak por padrão
 empresas:                          # regime tributário: simples | lucro_real | a_confirmar (use o da empresa do cartão)
   REALMAK SERVIÇOS E COMÉRCIO LTDA: {regime: simples}
   FORÇA COMERCIAL E SERVIÇOS LTDA: {regime: lucro_real}
@@ -64,7 +64,7 @@ crm_resumo:                        # resumo IA do ConLicitação, baixado uma ve
   arquivo: resumo_conlicitacao.json   # na pasta da licitação
   container: realmak-crm-postgres-1   # transitório, só fora do daemon (docker exec)
   precos: referencias/precos/EMPRESAS_PRECOS_FILTRADA.xlsx
-cerebro:                           # ferramentas cerebro_* (MCP da Realmak, só leitura); empresas em contexto/empresas.json
+cerebro:                           # ferramentas cerebro_* (MCP do grupo, só leitura); empresas em contexto/empresas.json
   os: windows                      # sistema onde os analistas abrem os originais (parâmetro exigido pelas ferramentas cerebro_*)
   limite_trechos: 15
 score:                             # regra na skill score; quem calcula é score.py
@@ -109,7 +109,7 @@ precificacao:
 8. **Datas absolutas** (AAAA-MM-DD); **valores em R$** com data-base e origem.
 9. **Objetividade.** Frases curtas; só o trecho que sustenta a conclusão.
 10. **O card é o relatório.** As skills gravam JSON no contrato do plano; nenhuma escreve HTML. Planilha exigida pelo órgão mantém o formato do órgão.
-11. **IA externa é índice.** Resumos de terceiros não conhecem a estratégia da Realmak: conferir o fato na fonte e refazer o juízo. Rotular `Sugestão ConLicitação`.
+11. **IA externa é índice.** Resumos de terceiros não conhecem a estratégia do grupo: conferir o fato na fonte e refazer o juízo. Rotular `Sugestão ConLicitação`.
 12. **Pesquise antes de pedir.** Acervo, cérebro, ConLicitação e online vêm antes de qualquer pendência ou pergunta. Pendência é só o que a empresa precisa fazer, decidir ou aprovar. Falta de pesquisa do agente não vira tarefa da analista.
 13. **Cada coisa num lugar.** Exigências, prazos e regras do edital em `edital.json`; quem atende à habilitação em `habilitacao.json`; execução, itens e preço online dos itens de fornecimento em `tecnica.json`; preço, cenários e preço online de peças de manutenção em `precificacao.json`. Os outros arquivos citam o lugar.
 14. **Escreva só o que decide.** Sem descrever o que não se aplica, busca vazia sem efeito ou falha de ferramenta sem impacto. Cobertura incompleta: uma frase, com o efeito.

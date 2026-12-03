@@ -1,11 +1,11 @@
 ---
 name: compras-publicas
-description: Use para pesquisar compras públicas de qualquer órgão pelas ferramentas pncp_*, dadosabertos_*, contratosgovbr_* e compras_* do servidor MCP da Realmak. Serve para achar licitações abertas no PNCP, atas de registro de preço, contratos vigentes de um CNPJ, fornecedores, catálogo CATMAT/CATSER e preços praticados (pesquisa de preço). Explica quando usar cada grupo.
+description: Use para pesquisar compras públicas de qualquer órgão pelas ferramentas pncp_*, dadosabertos_*, contratosgovbr_* e compras_* do servidor MCP de licitações do grupo. Serve para achar licitações abertas no PNCP, atas de registro de preço, contratos vigentes de um CNPJ, fornecedores, catálogo CATMAT/CATSER e preços praticados (pesquisa de preço). Explica quando usar cada grupo.
 ---
 
 # Compras públicas (PNCP, Compras.gov.br, Contratos.gov.br)
 
-São dados abertos de qualquer órgão do país, não só da Realmak. As ferramentas são somente leitura. Cada grupo tem um prefixo.
+São dados abertos de qualquer órgão do país, não só das empresas do grupo. As ferramentas são somente leitura. Cada grupo tem um prefixo.
 
 ## Qual grupo usar
 
@@ -26,7 +26,7 @@ Regras de bolso:
 - Licitação de órgão municipal ou estadual: PNCP. Compra federal: PNCP para editais/pregões/dispensas da Lei 14.133 e `dadosabertos_*` para contratos, UASG, fornecedores, CATMAT/CATSER e preços.
 - `dadosabertos_buscar_licitacoes`, `dadosabertos_buscar_pregoes` e `dadosabertos_buscar_dispensas` cobrem só o sistema legado SIASG/ComprasNet (Lei 8.666) e retornam vazio para compras recentes da Lei 14.133 (2024+). Para pregões e dispensas recentes, use `pncp_*` (`pncp_pesquisar`, `pncp_consultar_contratacao_detalhe`, `pncp_historico_contratacao`, `pncp_itens_contratacao`).
 - Em `pncp_consultar_contratacao_detalhe`, `Situação: Divulgada no PNCP` não garante prazo aberto (permanece ativa durante julgamento/diligência): confira sempre `Encerramento propostas` junto com `pncp_historico_contratacao` e `pncp_itens_contratacao`.
-- Para licitações dentro do perfil da Realmak, o ConLicitação (skill `conlicitacao`) é a primeira fonte. Use o PNCP quando a licitação estiver fora do perfil ou para conferir o edital no portal de origem.
+- Para licitações dentro do perfil do grupo, o ConLicitação (skill `conlicitacao`) é a primeira fonte. Use o PNCP quando a licitação estiver fora do perfil ou para conferir o edital no portal de origem.
 
 ## Contratos vigentes de um CNPJ
 
@@ -40,7 +40,7 @@ Parâmetros: `cnpj` é obrigatório; `aguardar_segundos` é um inteiro de 0 a 11
 - Leia a seção Cobertura da resposta e repita ao analista: órgãos sem resposta, PNCP indisponível e o que fica fora (órgãos estaduais e municipais anteriores à Lei 14.133).
 - Prorrogações: o Compras.gov.br guarda a vigência original dos contratos antigos, então os prorrogados por aditivo voltam como encerrados. A ferramenta confere esses casos na lista de ativos da UG no Contratos.gov.br (vigência e valor com os aditivos) e os confirmados entram entre os vigentes. Os que não foram confirmados ficam na seção "Confirmar prorrogação" (fim nos últimos 6 anos) e não entram na soma: muitos acabaram, alguns podem estar prorrogados. Ausência na lista da UG não prova que encerrou. Antes de afirmar, confira o histórico (`contratosgovbr_consultar_historico_contrato`), o cérebro ou o termo aditivo. A checagem pode demorar; chamar de novo completa o que faltou.
 - Valor e vencimento: nos contratos recentes o Compras.gov.br traz os aditivos; o do PNCP costuma ficar no valor original. A resposta avisa quando os dois divergem.
-- Para a lista de contratos da Realmak, o cérebro (skill `cerebro`) é a fonte primária. Use esta ferramenta para conferir e achar contratos que o cérebro não tem.
+- Para a lista de contratos de uma empresa do grupo, o cérebro (skill `cerebro`) é a fonte primária. Use esta ferramenta para conferir e achar contratos que o cérebro não tem.
 
 ## Como pesquisar
 

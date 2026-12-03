@@ -116,7 +116,7 @@ def formatar(res: client.Resultado) -> str:
             f"{client.JANELA_PASSADO_ANOS} anos) e a checagem de aditivos no Contratos.gov.br não "
             "os confirmou (não constam entre os ativos da UG, ou a consulta demorou). Muitos já "
             "acabaram, mas alguns podem estar prorrogados: confirme no histórico do contrato "
-            "(`contratosgovbr_consultar_historico_contrato`), no cérebro da Realmak ou no termo aditivo. "
+            "(`contratosgovbr_consultar_historico_contrato`), no cérebro da empresa ou no termo aditivo. "
             "Não entram na contagem nem na soma acima. Chame de novo para completar a checagem.",
             "",
             tabela(a_verificar),

@@ -80,7 +80,7 @@ async def test_descoberta_paralelo_cache_so_definitivos(settings):
     directory = Empresas(settings, httpx.MockTransport(handler))
     first = (await directory.descobrir(pessoa())).publico()
     assert [e["empresa"] for e in first["empresas"]] == ["realmak", "aforca", "una"]
-    assert first["indisponiveis"] == ["sublime"] and first["padrao"] == "realmak"
+    assert first["indisponiveis"] == ["sublime"] and first["padrao"] is None
     assert first["empresas"][-1]["areas"] == ["rh", "obras"]
     assert "areas" not in first["empresas"][0]
     assert (await directory.descobrir(pessoa())).publico() == first
@@ -109,8 +109,11 @@ async def test_cache_nao_renova_ttl_e_revogacao_falha_fechada(settings, monkeypa
     assert len(calls) == 10
 
 
-@pytest.mark.parametrize(("allowed", "padrao"), [(["una", "aforca"], None), (["una"], "una"), ([], None)])
-async def test_padrao_sem_realmak(settings, allowed, padrao):
+@pytest.mark.parametrize(
+    ("allowed", "padrao"),
+    [(["realmak", "aforca"], None), (["realmak"], "realmak"), (["una", "aforca"], None), (["una"], "una"), ([], None)],
+)
+async def test_padrao_so_quando_ha_uma_unica_empresa(settings, allowed, padrao):
     def handler(req):
         e = next(e for e, key in KEYS.items() if req.headers["authorization"] == f"Bearer {key}")
         return httpx.Response(200, json=acesso(e)) if e in allowed else httpx.Response(403)
@@ -200,15 +203,15 @@ def result_data(result):
 async def test_mcp_empresas_e_roteamento_parcial(monkeypatch):
     async with servidor(monkeypatch, partial=["nortfort"], registros=["realmak"]) as (c, mock, token, state):
         data = result_data(await call_tool(c, "cerebro_empresas", {}, token))
-        assert len(data["empresas"]) == 5 and data["padrao"] == "realmak"
+        assert len(data["empresas"]) == 5 and data["padrao"] is None
         data = result_data(await call_tool(c, "cerebro_buscar", {"query": "obra", "empresa": "nortfort"}, token))
         assert data["empresa"] == "nortfort" and data["acesso"] == {"nivel": "parcial", "areas": ["rh", "obras"]}
         req = mock.calls.last.request
         assert req.url.path == "/v1/retrieve"
         assert req.headers["authorization"] == f"Bearer {KEYS['nortfort']}"
         assert req.headers["x-galeed-act-as"] == EMAIL
-        default = result_data(await call_tool(c, "cerebro_buscar", {"query": "obra"}, token))
-        assert default["empresa"] == "realmak"
+        sem_empresa = await call_tool(c, "cerebro_buscar", {"query": "obra"}, token)
+        assert sem_empresa["isError"]
 
 
 @pytest.mark.parametrize("partial", [[], ["una"]])
@@ -259,12 +262,16 @@ async def test_mcp_visibilidade_por_empresa(monkeypatch, records, visible):
         assert "cerebro_empresas" in names
         assert ("cerebro_consulta" in names) == visible
         schema = next(t for t in parse_body(resp)["result"]["tools"] if t["name"] == "cerebro_buscar")["inputSchema"]
-        assert schema["properties"]["empresa"]["default"] == "realmak"
+        assert "default" not in schema["properties"]["empresa"]
+        assert "empresa" in schema["required"]
         assert schema["properties"]["empresa"]["enum"] == list(EMPRESAS)
         assert not any(req.request.url.path == "/v1/consulta/esquema" for req in mock.calls)
 
 
-@pytest.mark.parametrize("tool,args", [("cerebro_buscar", {"query": "obra"}), ("cerebro_consulta", {"sql": "select 1"})])
+@pytest.mark.parametrize(
+    "tool,args",
+    [("cerebro_buscar", {"query": "obra", "empresa": "realmak"}), ("cerebro_consulta", {"sql": "select 1", "empresa": "realmak"})],
+)
 async def test_revogacao_403_invalida_cache_e_lista_empresas(monkeypatch, tool, args):
     async with servidor(monkeypatch, registros=["realmak"]) as (c, mock, token, state):
         await call_tool(c, "cerebro_empresas", {}, token)
@@ -282,7 +289,7 @@ async def test_revogacao_403_invalida_cache_e_lista_empresas(monkeypatch, tool, 
 async def test_chaves_nao_vazam_em_erro_ou_retorno(monkeypatch, caplog):
     async with servidor(monkeypatch) as (c, mock, token, state):
         mock.post(f"{URL}/retrieve").mock(return_value=httpx.Response(500, json={"error": f"recusou {KEYS['realmak']}"}))
-        result = await call_tool(c, "cerebro_buscar", {"query": "obra"}, token)
+        result = await call_tool(c, "cerebro_buscar", {"query": "obra", "empresa": "realmak"}, token)
         assert result["isError"]
         for key in KEYS.values():
             assert key not in json.dumps(result) + caplog.text

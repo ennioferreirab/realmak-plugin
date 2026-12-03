@@ -210,7 +210,7 @@ class GaleedTokenVerifier(TokenVerifier):
         resource_routes = create_protected_resource_routes(
             resource_url=resource_url,
             authorization_servers=[self.base_url],
-            resource_name="Servidor MCP da Realmak",
+            resource_name="Servidor MCP de Licitações do Grupo",
         )
         return self.oauth.routes(resource_routes)
 

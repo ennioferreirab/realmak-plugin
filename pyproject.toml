@@ -1,7 +1,7 @@
 [project]
 name = "mcp-realmak"
 version = "0.2.0"
-description = "Servidor MCP remoto da Realmak: compras públicas, ConLicitação (leitura) e cérebro Galeed"
+description = "Servidor MCP remoto de licitações do grupo: compras públicas, ConLicitação (leitura) e cérebro Galeed"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"

@@ -1,1 +1,1 @@
-"""Licitações da Realmak no Odoo."""
+"""Licitações do grupo no Odoo."""

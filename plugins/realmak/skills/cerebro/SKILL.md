@@ -1,13 +1,13 @@
 ---
 name: cerebro
-description: "Use para qualquer pergunta sobre a Realmak e as empresas do grupo (AForça, Nortfort, UNA, Sublime; funcionários, responsáveis técnicos, atestados, CATs, ARTs, contratos, licitações, atas, documentos da empresa) e para enviar novos documentos ou atualizações ao acervo do cérebro (cerebro_enviar e cerebro_envios). Consulta e envia pelas ferramentas cerebro_* do servidor MCP da Realmak."
+description: "Use para qualquer pergunta sobre as empresas do grupo (Realmak, AForça, Nortfort, UNA, Sublime; funcionários, responsáveis técnicos, atestados, CATs, ARTs, contratos, licitações, atas, documentos da empresa) e para enviar novos documentos ou atualizações ao acervo do cérebro (cerebro_enviar e cerebro_envios). Consulta e envia pelas ferramentas cerebro_* do servidor MCP de licitações do grupo."
 ---
 
 # Consultar o cérebro
 
 Cada cérebro guarda o que a respectiva empresa sabe sobre si: pessoas, atestados, ARTs, contratos, licitações, atas e documentos. Perguntas sobre a empresa são respondidas consultando o cérebro antes de qualquer outra fonte.
 
-As ferramentas `cerebro_*` vêm do conector MCP da Realmak. O nome completo pode ter um prefixo, conforme o aplicativo e o nome dado ao conector (por exemplo, `realmak` ou `galeed-local`). Use as ferramentas que o conector conectado apresenta; não invente o prefixo. Elas usam o acesso de quem está conversando, concedido no Galeed.
+As ferramentas `cerebro_*` vêm do conector MCP do grupo. O nome completo pode ter um prefixo, conforme o aplicativo e o nome dado ao conector (por exemplo, `realmak`, `licitacoes-grupo` ou `galeed-local`). Use as ferramentas que o conector conectado apresenta; não invente o prefixo. Elas usam o acesso de quem está conversando, concedido no Galeed.
 
 ## Falhas de busca e pistas
 
@@ -18,8 +18,8 @@ As ferramentas `cerebro_*` vêm do conector MCP da Realmak. O nome completo pode
 ## 0. Qual empresa
 
 - Comece com `cerebro_empresas` sem argumentos (`{}`) uma vez por conversa: mostra empresas liberadas, nível total/parcial, áreas e registros disponíveis.
-- Nas outras cinco ferramentas, passe `empresa` explicitamente. Valores: `realmak`, `aforca`, `nortfort`, `una`, `sublime`. Use esses aliases minúsculos, não o nome de exibição nem um parâmetro `brain`.
-- Sem empresa na pergunta e sem dúvida pelo contexto, use `realmak` e diga que a resposta se refere à Realmak. Se o contexto deixar dúvida, pergunte antes de consultar.
+- Nas demais ferramentas `cerebro_*`, `empresa` é obrigatória e não existe empresa padrão (nunca assuma `realmak` por padrão). Valores: `realmak`, `aforca`, `nortfort`, `una`, `sublime`. Use esses aliases minúsculos, não o nome de exibição nem um parâmetro `brain`.
+- Se a pessoa tiver apenas 1 empresa liberada em `cerebro_empresas`, pode usá-la. Se houver mais de uma e a pergunta ou o card não especificar qual empresa consultar ou atualizar, pergunte antes de consultar ou enviar.
 - Para "o grupo" ou "todas as empresas", consulte cada empresa liberada e separe os resultados por empresa. Diga sempre a empresa de origem.
 - No acesso parcial, diga quais áreas foram consultadas e que pode haver documentos fora delas.
 - Sem acesso a uma empresa, informe isso. Não consulte outra empresa em seu lugar.
@@ -30,15 +30,15 @@ As ferramentas `cerebro_*` vêm do conector MCP da Realmak. O nome completo pode
 | Ferramenta | Argumentos aceitos |
 | --- | --- |
 | `cerebro_empresas` | Nenhum: `{}` |
-| `cerebro_buscar` | `query` obrigatório; `empresa`, `limit` (1–20), `include_facts`, `os`, `incluir_historico` (boolean, padrão `false`) |
-| `cerebro_fatos` | `empresa`, `dim`, `area`, `status` (`fact` ou `archived`), `as_of` (ISO 8601), `min_confidence` (0–1), `limit` (1–200), `cursor`, `os`, `incluir_historico` (boolean, padrão `false`) |
-| `cerebro_esquema` | Somente `empresa` |
-| `cerebro_consulta` | `sql` obrigatório; `empresa`, `limite` (1–5000, em português) |
-| `cerebro_provas` | `ids` obrigatório (lista de até 200 strings); `empresa`, `os`, `incluir_historico` (boolean, padrão `false`) |
-| `cerebro_enviar` | `empresa`; `nome` (arquivo único) ou `nomes` (pasta/lote); `conteudo_base64` ou `conteudo_texto` (até 1 MB); `comentario`, `acao` (`enviar` ou `substituir`), `substitui_sha256`, `substitui_caminho` |
-| `cerebro_envios` | `empresa`, `limite` (1–200), `sha256`, `envio_id` |
-| `cerebro_comentar` | `empresa`, `texto` (obrigatório, até 4000 caracteres); `sha256` ou `caminho` |
-| `cerebro_comentarios` | `empresa`; `sha256` ou `caminho` |
+| `cerebro_buscar` | `query` e `empresa` obrigatórios; `limit` (1–20), `include_facts`, `os`, `incluir_historico` (boolean, padrão `false`) |
+| `cerebro_fatos` | `empresa` obrigatório; `dim`, `area`, `status` (`fact` ou `archived`), `as_of` (ISO 8601), `min_confidence` (0–1), `limit` (1–200), `cursor`, `os`, `incluir_historico` (boolean, padrão `false`) |
+| `cerebro_esquema` | Somente `empresa` (obrigatório) |
+| `cerebro_consulta` | `sql` e `empresa` obrigatórios; `limite` (1–5000, em português) |
+| `cerebro_provas` | `ids` (lista de até 200 strings) e `empresa` obrigatórios; `os`, `incluir_historico` (boolean, padrão `false`) |
+| `cerebro_enviar` | `empresa` obrigatório; `nome` (arquivo único) ou `nomes` (pasta/lote); `conteudo_base64` ou `conteudo_texto` (até 1 MB); `comentario`, `acao` (`enviar` ou `substituir`), `substitui_sha256`, `substitui_caminho` |
+| `cerebro_envios` | `empresa` obrigatório; `limite` (1–200), `sha256`, `envio_id` |
+| `cerebro_comentar` | `empresa` e `texto` obrigatórios (até 4000 caracteres); `sha256` ou `caminho` |
+| `cerebro_comentarios` | `empresa` obrigatório; `sha256` ou `caminho` |
 
 Não envie `os` a empresas, esquema ou consulta. `area` filtra fatos; não concede acesso. `cursor` só continua a mesma consulta de fatos, na mesma empresa e com os mesmos filtros.
 
