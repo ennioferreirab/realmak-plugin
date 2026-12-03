@@ -1,11 +1,11 @@
 """Cliente HTTP fino do gateway público /v1 do Galeed (porte do client.ts).
 
 Rotas:
-    POST /retrieve            {query, limit?, include_facts?, os?, incluir_historico?}
-    GET  /facts               ?dim&area&status&as_of&min_confidence&limit&cursor&os&incluir_historico
+    POST /retrieve            {query, limit?, include_facts?, incluir_historico?}
+    GET  /facts               ?dim&area&status&as_of&min_confidence&limit&cursor&incluir_historico
     GET  /consulta/esquema
     POST /consulta            {sql, limite?}
-    POST /consulta/provas     {ids, os?, incluir_historico?}
+    POST /consulta/provas     {ids, incluir_historico?}
     GET  /original            ?slug   bytes do arquivo original da página (em fluxo)
     POST /envios              corpo = arquivo cru, x-galeed-nome, x-galeed-contexto (201 novo / 200 repetido)
     GET  /envios              ?limite&id&sha256   andamento dos envios
@@ -23,7 +23,6 @@ from urllib.parse import quote
 
 import httpx
 
-SISTEMAS = ("macos", "linux", "windows")
 CONTEXTO_ENVIO_MAX_BYTES = 8 * 1024
 
 
@@ -57,7 +56,6 @@ class GaleedClient:
         query: str,
         limit: int | None = None,
         include_facts: bool | None = None,
-        os: str | None = None,
         incluir_historico: bool | None = None,
     ) -> Any:
         body: dict[str, Any] = {"query": query}
@@ -65,8 +63,6 @@ class GaleedClient:
             body["limit"] = limit
         if include_facts is not None:
             body["include_facts"] = include_facts
-        if os:
-            body["os"] = os
         if incluir_historico is not None:
             body["incluir_historico"] = bool(incluir_historico)
         return await self._request("POST", "/retrieve", json_body=body)
@@ -98,12 +94,9 @@ class GaleedClient:
     async def provas(
         self,
         ids: list[str],
-        os: str | None = None,
         incluir_historico: bool | None = None,
     ) -> Any:
         body: dict[str, Any] = {"ids": ids}
-        if os:
-            body["os"] = os
         if incluir_historico is not None:
             body["incluir_historico"] = bool(incluir_historico)
         return await self._request("POST", "/consulta/provas", json_body=body)

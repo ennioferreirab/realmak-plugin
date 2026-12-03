@@ -364,7 +364,7 @@ async def test_original_ganha_links_assinados_para_pessoa_e_mantem_painel_para_b
         hits = {"hits": [{"slug": "atestado-x", "original": original}, {"original": dict(painel)}]}
         mock.post(f"{URL}/retrieve").mock(return_value=httpx.Response(200, json=hits))
 
-        data = result_data(await call_tool(c, "cerebro_buscar", {"query": "x", "os": "windows", "empresa": "aforca"}, token))
+        data = result_data(await call_tool(c, "cerebro_buscar", {"query": "x", "empresa": "aforca"}, token))
         com_slug, sem_slug = (h["original"] for h in data["hits"])
         assert set(com_slug) == {"file_path", "copies", "link", "expira_em"}
         assert com_slug["copies"] == [{"file_path": "E:\\c.pdf"}]
@@ -374,7 +374,7 @@ async def test_original_ganha_links_assinados_para_pessoa_e_mantem_painel_para_b
         assert EMAIL not in com_slug["link"]
         assert sem_slug == painel  # sem slug, não há como pedir o original
 
-        bot = result_data(await call_tool(c, "cerebro_buscar", {"query": "x", "os": "windows", "empresa": "aforca"}, BOT))
+        bot = result_data(await call_tool(c, "cerebro_buscar", {"query": "x", "empresa": "aforca"}, BOT))
         assert bot["hits"][0]["original"] == {"file_path": "E:\\acervo-2.0\\x.pdf", **painel,
                                               "copies": [{"file_path": "E:\\c.pdf"}]}
 

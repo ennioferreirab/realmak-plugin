@@ -110,13 +110,13 @@ async def test_cada_chamada_usa_a_chave_do_proprio_usuario(servidor):
     rota = servidor.galeed.post(f"{GALEED}/retrieve").mock(
         return_value=httpx.Response(200, json={"hits": [{"trecho": "x"}]})
     )
-    await call_tool(servidor, "cerebro_buscar", {"query": "atestado", "empresa": "realmak", "os": "windows"}, "gld_live_boa")
+    await call_tool(servidor, "cerebro_buscar", {"query": "atestado", "empresa": "realmak"}, "gld_live_boa")
     await call_tool(servidor, "cerebro_buscar", {"query": "atestado", "empresa": "realmak"}, "gld_live_outra")
     chaves = [c.request.headers["authorization"] for c in rota.calls]
     assert chaves == ["Bearer gld_live_boa", "Bearer gld_live_outra"]
     corpo = rota.calls[0].request.content.decode()
-    assert '"os":"windows"' in corpo.replace(" ", "") and '"query":"atestado"' in corpo.replace(" ", "")
-    assert '"os"' not in rota.calls[1].request.content.decode()  # os é opcional
+    assert '"query":"atestado"' in corpo.replace(" ", "")
+    assert '"os"' not in corpo  # o parâmetro os foi removido
 
 
 @com_servidor
