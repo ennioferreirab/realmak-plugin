@@ -65,9 +65,20 @@ async def test_v1_nao_tem_a_ferramenta_e_v2_so_acrescenta_ela(monkeypatch):
     monkeypatch.setenv("MCP_CEREBRO_MODO", "v2")
     async with abrir_servidor() as c:
         v2_defs = await definicoes(c)
-    assert "cerebro_buscar_texto" not in v1
-    assert set(v2_defs) - set(v1) == {"cerebro_buscar_texto"}
-    assert {k: v for k, v in v2_defs.items() if k != "cerebro_buscar_texto"} == v1
+    esperadas_v2 = {
+        "cerebro_habilitacao",
+        "cerebro_buscar_fichas",
+        "cerebro_provar",
+        "cerebro_mapa",
+        "cerebro_buscar_texto",
+        "cerebro_relacoes",
+        "cerebro_rt_comprovado",
+        "cerebro_documentos_da_entidade",
+        "cerebro_documentos_ligados",
+    }
+    assert not (esperadas_v2 & set(v1))
+    assert set(v2_defs) - set(v1) == esperadas_v2
+    assert {k: v for k, v in v2_defs.items() if k not in esperadas_v2} == v1
 
 
 async def test_valor_invalido_do_modo_fica_em_v1(monkeypatch):
