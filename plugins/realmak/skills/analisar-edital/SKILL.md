@@ -192,6 +192,8 @@ Para obras, confira projeto básico/executivo, memoriais, planilha de quantitati
 
 Classifique por lote conforme parcelas, finalidade, regime de execução e critério de adjudicação. Quando a manutenção inclui peças e insumos para executar o serviço, use `analisar-edital-manutencao`. Se um lote indivisível combinar parcelas relevantes de tipos diferentes, aplique as verificações de cada parcela e consolide viabilidade técnica e comercial do conjunto. Em obra ou lote misto, sustente a recomendação com fontes para quantidades, acervo, equipe, cronograma, mobilização, interfaces, preço e pagamento. Quando faltar insumo decisivo, informe a pendência específica, cláusula e impacto em execução, preço ou decisão.
 
+Sempre que precisar consultar o Cérebro de alguma empresa do grupo (histórico no órgão, contratos anteriores, atestados ou habilitação), siga a skill `cerebro` priorizando as ferramentas **v2** (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_provar`, `cerebro_mapa`, `cerebro_relacoes`, `cerebro_rt_comprovado`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`), sempre informando `empresa` explícita (sem assumir `realmak` por padrão). Use as ferramentas v1 (`cerebro_buscar`, `cerebro_fatos`, `cerebro_consulta`, `cerebro_provas`) apenas como reserva quando o servidor operar em modo v1 ou a ferramenta v2 não estiver disponível.
+
 ## Campos opcionais do card
 
 Para cada `atencao[]`, escreva `titulo` de até 80 caracteres. Na pauta `habilitacao[]`, atribua `id` pela ordem dos documentos (`hab-001`, `hab-002`, etc.) e `rotulo` de até 40 caracteres. Preserve o identificador de requisito inalterado quando revisar a mesma pauta.

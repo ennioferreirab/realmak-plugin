@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -406,3 +407,67 @@ async def test_galeed_client_metodos_v2():
         req = rota.calls[0].request
         assert req.headers["authorization"] == "Bearer gld_live_v2"
         assert req.headers["x-galeed-act-as"] == "pessoa@grupo.com.br"
+
+
+RAIZ = Path(__file__).resolve().parents[1]
+
+
+def test_versao_plugin_0_17_0_consistente():
+    claude = json.loads((RAIZ / "plugins/realmak/.claude-plugin/plugin.json").read_text(encoding="utf-8"))
+    codex = json.loads((RAIZ / "plugins/realmak/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
+    assert claude["version"] == "0.17.0"
+    assert codex["version"] == "0.17.0"
+    for visao_path in sorted((RAIZ / "agentes").glob("*/visao.json")):
+        visao = json.loads(visao_path.read_text(encoding="utf-8"))
+        assert visao["gerado_de"]["plugin_versao"] == "0.17.0", visao_path
+
+
+async def test_padrao_sem_mcp_cerebro_modo_seguro_v1(monkeypatch):
+    monkeypatch.setenv("GALEED_API_URL", GALEED)
+    monkeypatch.setenv("GALEED_SERVICE_KEY", "gld_live_servico")
+    monkeypatch.delenv("MCP_CEREBRO_MODO", raising=False)
+    srv = build_server()
+    assert V2_INSTRUCOES not in (srv.instructions or "")
+    async with abrir_servidor() as c:
+        nomes = set((await _definicoes(c)).keys())
+    assert not (TODAS_V2 & nomes)
+
+    monkeypatch.setenv("MCP_CEREBRO_MODO", "desconhecido")
+    async with abrir_servidor() as c:
+        nomes_inv = set((await _definicoes(c)).keys())
+    assert not (TODAS_V2 & nomes_inv)
+
+
+def test_skills_priorizam_v2_com_v1_de_reserva_e_empresa_explicita():
+    skill_cerebro = (RAIZ / "plugins/realmak/skills/cerebro/SKILL.md").read_text(encoding="utf-8")
+    pos_v2 = skill_cerebro.index("## Via principal: Cérebro v2")
+    pos_v1 = skill_cerebro.index("### 1.2 Cérebro v1 (reserva/fallback)")
+    assert pos_v2 < pos_v1
+    for ferramenta in TODAS_V2:
+        assert ferramenta in skill_cerebro, f"skill cerebro sem {ferramenta}"
+    assert "nunca assuma `realmak` por padrão" in skill_cerebro
+
+    skills_v2_obrigatorias = (
+        ("plugins/realmak/skills/analisar-edital/SKILL.md", ("cerebro_habilitacao", "cerebro_buscar_fichas", "cerebro_buscar_texto", "cerebro_provar")),
+        ("plugins/realmak/skills/licitacao/SKILL.md", ("cerebro_habilitacao", "cerebro_buscar_fichas", "cerebro_buscar_texto", "cerebro_provar")),
+        ("plugins/realmak/skills/redigir-declaracoes/SKILL.md", ("cerebro_rt_comprovado", "cerebro_habilitacao", "cerebro_buscar_fichas", "cerebro_provar")),
+        ("plugins/realmak/skills/descricao-empresa/SKILL.md", ("cerebro_mapa", "cerebro_habilitacao", "cerebro_buscar_fichas", "cerebro_provar")),
+        ("plugins/realmak/skills/analisar-habilitacao/SKILL.md", ("cerebro_habilitacao", "cerebro_buscar_fichas", "cerebro_buscar_texto", "cerebro_rt_comprovado", "cerebro_provar")),
+        ("plugins/realmak/skills/montar-documentacao-disputa/SKILL.md", ("cerebro_habilitacao", "cerebro_buscar_fichas", "cerebro_buscar_texto", "cerebro_provar")),
+        ("plugins/realmak/skills/cotar-pecas-materiais-licitacoes/SKILL.md", ("cerebro_buscar_fichas", "cerebro_buscar_texto", "cerebro_provar")),
+        ("plugins/realmak/skills/analisar-edital-manutencao/SKILL.md", ("cerebro_buscar_fichas", "cerebro_buscar_texto", "cerebro_provar")),
+        ("agentes/analisador-edital/skills/conferir-habilitacao/SKILL.md", ("cerebro_habilitacao", "cerebro_buscar_fichas", "cerebro_buscar_texto", "cerebro_provar")),
+    )
+    for rel, ferramentas in skills_v2_obrigatorias:
+        texto = (RAIZ / rel).read_text(encoding="utf-8")
+        for f in ferramentas:
+            assert f in texto, f"{rel} deve orientar o uso de {f}"
+        assert "reserva" in texto.lower(), f"{rel} deve manter v1 como reserva"
+        assert "empresa" in texto.lower(), f"{rel} deve reforçar empresa explícita"
+
+
+def test_agente_json_nao_inclui_ferramentas_v2_incompativeis():
+    for manifesto_path in sorted((RAIZ / "agentes").glob("*/agente.json")):
+        manifesto = json.loads(manifesto_path.read_text(encoding="utf-8"))
+        ferramentas = set(manifesto.get("ferramentas", []))
+        assert not (TODAS_V2 & ferramentas), f"{manifesto_path} não deve listar ferramentas v2 antes do daemon suportá-las"

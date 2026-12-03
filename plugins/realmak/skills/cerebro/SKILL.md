@@ -1,6 +1,6 @@
 ---
 name: cerebro
-description: "Use para qualquer pergunta sobre as empresas do grupo (Realmak, AForça, Nortfort, UNA, Sublime; funcionários, responsáveis técnicos, atestados, CATs, ARTs, contratos, licitações, atas, documentos da empresa) e para enviar novos documentos ou atualizações ao acervo do cérebro (cerebro_enviar e cerebro_envios). Consulta e envia pelas ferramentas cerebro_* do servidor MCP de licitações do grupo."
+description: "Use para qualquer pergunta sobre as empresas do grupo (Realmak, AForça, Nortfort, UNA, Sublime; funcionários, responsáveis técnicos, atestados, CATs, ARTs, contratos, licitações, atas, documentos da empresa) e para enviar novos documentos ou atualizações ao acervo do cérebro (cerebro_enviar e cerebro_envios). Prioriza as 9 ferramentas do Cérebro v2 (cerebro_habilitacao, cerebro_buscar_fichas, cerebro_buscar_texto, cerebro_provar, cerebro_mapa, cerebro_relacoes, cerebro_rt_comprovado, cerebro_documentos_da_entidade, cerebro_documentos_ligados), mantendo as ferramentas v1 como reserva."
 ---
 
 # Consultar o cérebro
@@ -8,6 +8,24 @@ description: "Use para qualquer pergunta sobre as empresas do grupo (Realmak, AF
 Cada cérebro guarda o que a respectiva empresa sabe sobre si: pessoas, atestados, ARTs, contratos, licitações, atas e documentos. Perguntas sobre a empresa são respondidas consultando o cérebro antes de qualquer outra fonte.
 
 As ferramentas `cerebro_*` vêm do conector MCP do grupo. O nome completo pode ter um prefixo, conforme o aplicativo e o nome dado ao conector (por exemplo, `realmak`, `licitacoes-grupo` ou `galeed-local`). Use as ferramentas que o conector conectado apresenta; não invente o prefixo. Elas usam o acesso de quem está conversando, concedido no Galeed.
+
+## Via principal: Cérebro v2 (use primeiro)
+
+Quando o conector expuser as **9 ferramentas do Cérebro v2**, use-as **primeiro** para toda consulta de leitura — elas respondem direto sobre o Acervo estruturado e o texto completo da empresa, sem misturar empresas e com prova literal por página:
+
+| Quando usar | Ferramenta v2 |
+| --- | --- |
+| Ver quais grupos/pastas (`JURIDICO`, `FISCAL`, `ECONOMICO`, `TECNICO`, `CONTRATOS`, `ATAS`) e quantos documentos a empresa tem no Acervo | `cerebro_mapa` |
+| Montar a ficha pronta de habilitação da empresa em uma data de referência (`AAAA-MM-DD`), por grupo e com lacunas explícitas | `cerebro_habilitacao` |
+| Filtrar fichas estruturadas por tipo (`atestado`, `certidao`, `contrato`, `cat`, `art`, `aditivo`, `empenho`...), serviço, capacidade mínima em TR, situação ou validade em uma data | `cerebro_buscar_fichas` |
+| Buscar palavra, `"frase exata"`, parte de palavra ou número (CNPJ, CAT, contrato) no texto completo de todos os documentos úteis | `cerebro_buscar_texto` |
+| Provar campos extraídos de um documento específico com página, trecho literal, conferência, campos não verificados, referência do original e busca interna por página | `cerebro_provar` |
+| Descobrir entidades ligadas (órgãos, pessoas, contratos, ARTs, CATs, sócios, RTs) a um id (`ent-…`) ou chave oficial (`cnpj:…`, `uasg:…`, `cat:…`, `art:…`, `contrato:…`) | `cerebro_relacoes` |
+| Verificar quem é o responsável técnico (RT) **comprovado** na data (`AAAA-MM-DD`) exclusivamente por certidão do conselho que cubra a data (citar não é provar) | `cerebro_rt_comprovado` |
+| Listar todos os documentos da empresa em que uma entidade aparece, filtrando por papel ou tipo | `cerebro_documentos_da_entidade` |
+| Encontrar documentos ligados a um documento pelas mesmas chaves compartilhadas (ex.: atestados ligados a uma CAT, aditivos ligados a um contrato) | `cerebro_documentos_ligados` |
+
+Use as ferramentas **v1** (`cerebro_buscar`, `cerebro_fatos`, `cerebro_esquema`, `cerebro_consulta`, `cerebro_provas`) apenas como **reserva/fallback**: quando o servidor estiver em modo v1 (ferramentas v2 ausentes no conector), quando uma ferramenta v2 estiver indisponível ou quando precisar de consulta SQL livre no dataset de registros v1. Para listar empresas liberadas no v1, enviar arquivos e anotar documentos, continue usando `cerebro_empresas`, `cerebro_enviar`, `cerebro_envios`, `cerebro_comentar` e `cerebro_comentarios`.
 
 ## Falhas de busca e pistas
 
@@ -17,17 +35,33 @@ As ferramentas `cerebro_*` vêm do conector MCP do grupo. O nome completo pode t
 
 ## 0. Qual empresa
 
-- Comece com `cerebro_empresas` sem argumentos (`{}`) uma vez por conversa: mostra empresas liberadas, nível total/parcial, áreas e registros disponíveis.
-- Nas demais ferramentas `cerebro_*`, `empresa` é obrigatória e não existe empresa padrão (nunca assuma `realmak` por padrão). Valores: `realmak`, `aforca`, `nortfort`, `una`, `sublime`. Use esses aliases minúsculos, não o nome de exibição nem um parâmetro `brain`.
-- Se a pessoa tiver apenas 1 empresa liberada em `cerebro_empresas`, pode usá-la. Se houver mais de uma e a pergunta ou o card não especificar qual empresa consultar ou atualizar, pergunte antes de consultar ou enviar.
+- Comece identificando qual empresa do grupo será consultada (quando disponível no conector, `cerebro_empresas` sem argumentos `{}` mostra empresas liberadas, nível total/parcial, áreas e registros no v1; no v2, `cerebro_mapa` mostra os grupos disponíveis no Acervo da empresa escolhida).
+- Em **todas** as ferramentas `cerebro_*` (v2 e v1), `empresa` é obrigatória e não existe empresa padrão (nunca assuma `realmak` por padrão). Nas ferramentas v1, use os aliases minúsculos `realmak`, `aforca`, `nortfort`, `una`, `sublime` (nunca um parâmetro `brain`). Nas ferramentas v2, informe nome, slug ou CNPJ da empresa do Acervo (`realmak`, `aforca`, `nortfort`, `una`, `sublime`, `alfa` — preferencialmente o slug minúsculo para consistência).
+- Se a pessoa tiver apenas 1 empresa liberada, pode usá-la. Se houver mais de uma e a pergunta ou o card não especificar qual empresa consultar ou atualizar, pergunte antes de consultar ou enviar.
 - Para "o grupo" ou "todas as empresas", consulte cada empresa liberada e separe os resultados por empresa. Diga sempre a empresa de origem.
 - No acesso parcial, diga quais áreas foram consultadas e que pode haver documentos fora delas.
 - Sem acesso a uma empresa, informe isso. Não consulte outra empresa em seu lugar.
 - Empresas em `indisponiveis` não foram verificadas por falha do serviço: não trate isso como falta de permissão nem como ausência de documentos.
 
-### Parâmetros por ferramenta
+### Parâmetros por ferramenta — Cérebro v2 (via principal)
 
-| Ferramenta | Argumentos aceitos |
+| Ferramenta v2 | Argumentos aceitos |
+| --- | --- |
+| `cerebro_mapa` | `empresa` obrigatório; opcional `cerebro` (`acervo`) |
+| `cerebro_habilitacao` | `empresa` e `data` (`AAAA-MM-DD`) obrigatórios; opcional `cerebro` (`acervo`) |
+| `cerebro_buscar_fichas` | `empresa` obrigatório; opcionais `tipo`, `servico`, `capacidade_tr_min` (≥ 0), `consulta` (até 500 chars), `situacao` (`valor` ou `eixo:valor`), `validade_em` (`AAAA-MM-DD`), `limite` (1–200, padrão 50), `cerebro` (`acervo`) |
+| `cerebro_buscar_texto` | `empresa` e `consulta` (até 500 chars) obrigatórios; opcionais `tipo`, `situacao`, `validade_em` (`AAAA-MM-DD`), `limite` (1–100, padrão 20), `deslocamento` (≥ 0), `paginas_por_documento` (1–10, padrão 3), `cerebro` (`acervo`) |
+| `cerebro_provar` | `empresa` e `documento` obrigatórios; opcionais `campo`, `consulta`, `cerebro` (`acervo`) |
+| `cerebro_relacoes` | `empresa` e `entidade` (`ent-…` ou chave oficial) obrigatórios; opcionais `data` (`AAAA-MM-DD`), `papel`, `cerebro` (`acervo`) |
+| `cerebro_rt_comprovado` | `empresa`, `entidade` e `data` (`AAAA-MM-DD`) obrigatórios; opcional `cerebro` (`acervo`) |
+| `cerebro_documentos_da_entidade` | `empresa` e `entidade` obrigatórios; opcionais `papel`, `tipo`, `cerebro` (`acervo`) |
+| `cerebro_documentos_ligados` | `empresa` e `documento` obrigatórios; opcionais `tipo`, `cerebro` (`acervo`) |
+
+Não envie `os` nem `incluir_historico` às ferramentas v2. O cérebro Restrito não existe mais no v2 (documentos restritos ficam na área `financeiro` do Acervo, conforme acesso).
+
+### Parâmetros por ferramenta — Cérebro v1 (reserva/fallback e escrita)
+
+| Ferramenta v1 | Argumentos aceitos |
 | --- | --- |
 | `cerebro_empresas` | Nenhum: `{}` |
 | `cerebro_buscar` | `query` e `empresa` obrigatórios; `limit` (1–20), `include_facts`, `os`, `incluir_historico` (boolean, padrão `false`) |
@@ -42,7 +76,33 @@ As ferramentas `cerebro_*` vêm do conector MCP do grupo. O nome completo pode t
 
 Não envie `os` a empresas, esquema ou consulta. `area` filtra fatos; não concede acesso. `cursor` só continua a mesma consulta de fatos, na mesma empresa e com os mesmos filtros.
 
-Exemplos de argumentos (o nome da ferramenta vai no campo próprio do aplicativo):
+Exemplos de argumentos v2 (via principal — o nome da ferramenta vai no campo próprio do aplicativo):
+
+```json
+{"tool":"cerebro_mapa","arguments":{"empresa":"aforca"}}
+```
+
+```json
+{"tool":"cerebro_habilitacao","arguments":{"empresa":"aforca","data":"2026-12-03"}}
+```
+
+```json
+{"tool":"cerebro_buscar_fichas","arguments":{"empresa":"aforca","tipo":"atestado","servico":"chiller","limite":50}}
+```
+
+```json
+{"tool":"cerebro_buscar_texto","arguments":{"empresa":"aforca","consulta":"manutenção preventiva","limite":20}}
+```
+
+```json
+{"tool":"cerebro_provar","arguments":{"empresa":"aforca","documento":"AF_DOC_EXEMPLO","consulta":"chiller"}}
+```
+
+```json
+{"tool":"cerebro_rt_comprovado","arguments":{"empresa":"aforca","entidade":"cnpj:03.325.530/0001-06","data":"2026-12-03"}}
+```
+
+Exemplos de argumentos v1 (reserva/fallback quando o servidor operar em modo v1):
 
 ```json
 {"tool":"cerebro_empresas","arguments":{}}
@@ -66,14 +126,29 @@ Depois de conferir que o esquema da empresa apresenta a tabela `contratos`:
 {"tool":"cerebro_consulta","arguments":{"empresa":"aforca","sql":"SELECT COUNT(*) AS total FROM contratos","limite":1}}
 ```
 
-Para obter provas, faça uma consulta que devolva os ids reais dos registros e envie-os a `cerebro_provas`. Um agregado como `COUNT(*)` não devolve esses ids. Não use ids de exemplo nem de outra empresa.
+Para obter provas no v1, faça uma consulta que devolva os ids reais dos registros e envie-os a `cerebro_provas`. Um agregado como `COUNT(*)` não devolve esses ids. Não use ids de exemplo nem de outra empresa.
 
 ## 1. Como consultar
+
+### 1.1 Cérebro v2 (preferencial)
+
+- **Panorama e cobertura:** comece com `cerebro_mapa(empresa)` para ver grupos e volume disponível, ou `cerebro_habilitacao(empresa, data)` quando a pergunta for de habilitação em uma data de sessão. Campos com status `não verificado` nunca viram `não consta`.
+- **Busca estruturada:** use `cerebro_buscar_fichas(empresa, tipo=..., servico=..., capacidade_tr_min=..., consulta=..., situacao=..., validade_em=..., limite=...)` para filtrar atestados, CATs, ARTs, certidões, contratos, aditivos e empenhos. Note que `consulta` busca apenas dentro das fichas que já passaram nos filtros.
+- **Busca textual:** use `cerebro_buscar_texto(empresa, consulta=..., tipo=..., situacao=..., validade_em=..., limite=..., deslocamento=...)` para achar palavras (com flexão, sem acento/maiúscula), `"frase exata"`, parte de palavra ou números (CNPJ, CAT, contrato com ou sem pontuação). **Erro de digitação não é corrigido**: se voltar vazio, teste parte da palavra, grafia alternativa ou o título oficial do documento. Mostre à pessoa a ficha, a página e o trecho realçado, e **sempre repasse os `avisos`** (`consulta limitada`, `modo qualquer`, paginação com `deslocamento`).
+- **Provar e abrir original:** o trecho da busca é só indício. Chame `cerebro_provar(empresa, documento, campo?, consulta?)` para confirmar o campo extraído com página, trecho literal, status de conferência, campos não verificados e referência do original.
+- **Entidades, relações e RT:** use `cerebro_rt_comprovado(empresa, entidade, data)` para comprovar responsável técnico na data (exclusivamente por certidão do conselho — citar não é provar); `cerebro_relacoes(empresa, entidade, data?, papel?)` para mapear vínculos; `cerebro_documentos_da_entidade(empresa, entidade, papel?, tipo?)` para ver todos os documentos ligados a uma pessoa/órgão/contrato; e `cerebro_documentos_ligados(empresa, documento, tipo?)` para navegar entre documentos pela mesma chave (ex.: CAT ↔ atestados, contrato ↔ aditivos).
+
+### 1.2 Cérebro v1 (reserva/fallback)
+
+Use as ferramentas v1 apenas quando o servidor não expuser as ferramentas v2, quando uma chamada v2 estiver indisponível ou quando precisar do dataset SQL v1:
 
 - Use `cerebro_buscar` com os termos da pergunta. Peça `include_facts=true` quando quiser os fatos consolidados junto dos trechos (eles seguem o mesmo filtro `incluir_historico` e informam omitidos em `historico_omitido.fatos`). Use `cerebro_fatos` para listar fatos por dimensão, área ou data.
 - **Vigentes x histórico:** `cerebro_buscar`, `cerebro_fatos` e `cerebro_provas` usam `incluir_historico=false` por padrão e devolvem apenas documentos vigentes; quando houver versões anteriores ou vencidas omitidas, trazem `historico_omitido.aviso` — mencione esse aviso na resposta. Responda com o documento vigente e só passe `incluir_historico=true` (ou cite versões anteriores) se a pessoa pedir ou se for preciso provar o que foi entregue numa licitação ou contrato. Cada item com `original.sha256` traz `estado_documento` (`estado`: `vigente` | `substituido` | `vencido`, `rotulo`, `substituido_por`). Uma cópia em pasta de ata ou contrato marcada como "há versão posterior" não significa que estava vencida quando foi entregue. (`cerebro_consulta` em SQL não filtra por estado; só `cerebro_provas` aplica a regra.)
 - Em `cerebro_buscar`, `cerebro_fatos` e `cerebro_provas`, passe `os="windows"`: os analistas usam Windows, e o servidor exige o parâmetro. Se o analista informar outro sistema, use `macos` ou `linux`.
-- Monte a resposta você mesmo, a partir dos trechos.
+
+### 1.3 Regras comuns (v2 e v1)
+
+- Monte a resposta você mesmo, a partir das fichas, provas e trechos devolvidos.
 - Se a busca vier fraca, tente de novo com variações do nome (nome completo, sobrenome, apelido) antes de dizer que não há resultado. Para documentos cujo apelido não aparece no texto oficial, busque também pelo título oficial: cartão CNPJ → `"comprovante de inscrição e de situação cadastral"`; CND federal/conjunta → `"certidão negativa de débitos relativos aos tributos federais"`; CRF/FGTS → `"certificado de regularidade do fgts"`; CNDT/trabalhista → `"certidão negativa de débitos trabalhistas"`.
 - Responda só com o que os resultados sustentam e diga o que ficou sem confirmação. Nomes parecidos não provam que é a mesma pessoa ou empresa: confira CPF, CNPJ ou número de registro.
 - Se o cérebro der erro ou demorar, diga isso. Não complete a resposta com suposição.
@@ -81,7 +156,8 @@ Para obter provas, faça uma consulta que devolva os ids reais dos registros e e
 
 ## 2. Perguntas que precisam de todos os casos
 
-Quando a pergunta pede contar, somar, listar ou comparar (quantos atestados, quais contratos, qual a média), ou o papel de uma pessoa nos documentos, use o dataset de registros se a empresa escolhida tiver `registros=true` em `cerebro_empresas`. As ferramentas aparecem quando pelo menos uma empresa liberada oferece registros; isso não libera registros nas demais. Se a empresa escolhida não oferecer registros, use busca e fatos e informe que eles não garantem uma contagem completa.
+- **Com Cérebro v2 disponível:** comece por `cerebro_mapa` (totais por grupo), `cerebro_buscar_fichas` (filtros estruturados por `tipo`, `servico`, `capacidade_tr_min`, `validade_em`, com `total` antes do `limite`), `cerebro_documentos_da_entidade` e `cerebro_relacoes` (papel de uma pessoa/entidade nos documentos), complementando com `cerebro_buscar_texto` e confirmando cada documento decisivo com `cerebro_provar`.
+- **Reserva v1 (dataset de registros SQL):** quando o v2 não estiver disponível ou quando precisar de agregação SQL livre (contar, somar, tirar média), use o dataset de registros se a empresa escolhida tiver `registros=true` em `cerebro_empresas`. As ferramentas aparecem quando pelo menos uma empresa liberada oferece registros; isso não libera registros nas demais. Se a empresa escolhida não oferecer registros, use busca e fatos e informe que eles não garantem uma contagem completa.
 
 1. `cerebro_esquema` uma vez por empresa e conversa, antes do primeiro SQL. Traz as tabelas, as colunas, as regras de leitura e exemplos. Não adivinhe nome de coluna.
 2. `cerebro_consulta` com um `SELECT` ou `WITH` por vez, com tabelas e colunas escritas como o esquema mostra. `information_schema` e `pg_catalog` são recusados.
@@ -89,11 +165,11 @@ Quando a pergunta pede contar, somar, listar ou comparar (quantos atestados, qua
 
 Se a consulta voltar com erro 400, leia a mensagem, confira os nomes no esquema e corrija. Não repita a mesma consulta.
 
-As tabelas podem não ter todos os casos. Nunca diga "não tem" só porque o dataset não achou: faça também a busca por texto com `cerebro_buscar`.
+As tabelas ou fichas podem não cobrir todos os casos. Nunca diga "não tem" só porque a busca estruturada não achou: faça também a busca por texto (`cerebro_buscar_texto` no v2; `cerebro_buscar` no v1).
 
 ## Pesquisa dirigida por cláusula
 
-Receba empresa/CNPJ, lote, cláusula/página, prova aceita, alternativas, fase e data exigida. Comece pela cobertura de `cerebro_empresas` e busque por beneficiária, emissor, contrato, equipamento e termos equivalentes, uma empresa por vez. Use esquema, consulta e provas quando o dataset oferecer os registros necessários. Faça também busca textual quando o dataset não cobrir o caso. Reaproveite a prova entre lotes apenas se as condições coincidirem.
+Receba empresa/CNPJ, lote, cláusula/página, prova aceita, alternativas, fase e data exigida. Uma empresa por vez, comece pelas ferramentas v2 quando disponíveis: `cerebro_habilitacao(empresa, data)` para o quadro na data exigida, `cerebro_buscar_fichas` por tipo/serviço/capacidade/validade, `cerebro_buscar_texto` por beneficiária, emissor, contrato, equipamento e termos equivalentes, `cerebro_rt_comprovado` para RT na data, `cerebro_documentos_ligados` / `cerebro_documentos_da_entidade` para cruzar CAT/ART/contrato/atestado e `cerebro_provar` para confirmar campos e referência do original. Quando v2 não estiver disponível, use a reserva v1 (`cerebro_empresas`, `cerebro_esquema`, `cerebro_consulta`, `cerebro_provas` e `cerebro_buscar`). Reaproveite a prova entre lotes apenas se as condições coincidirem.
 
 - Jurídica/cadastral: cartão CNPJ, situação cadastral, contrato social e alterações, objeto e poderes. Confira titular e versão de cada documento.
 - Fiscal/social/trabalhista: certidões e consultas aceitas, CNPJ, jurisdição, validade, fase, emissão ou regularização. Distinga cadastro aceito de certidão a emitir.
@@ -169,7 +245,11 @@ Para colocar um documento ou pasta no acervo de uma empresa, use sempre `cerebro
 
 | Sintoma | O que fazer |
 | --- | --- |
-| Sem acesso à empresa X | Avise o analista e peça acesso a quem administra aquele cérebro |
+| Sem acesso à empresa X (`empresa_sem_acesso`) | Avise o analista e peça acesso a quem administra aquele cérebro; nunca consulte outra empresa no lugar |
+| `cerebro_restrito_extinto` (v2) | O cérebro Restrito não existe mais; use `cerebro="acervo"` (ou omita), pois documentos restritos ficam na área `financeiro` do Acervo conforme o acesso |
+| `campo_nao_encontrado` em `cerebro_provar` (v2) | Chame `cerebro_provar` sem o parâmetro `campo` para listar todos os campos extraídos do documento |
+| `entidade_nao_encontrada` ou `documento_nao_encontrado` (v2) | Confira a `empresa` e o identificador (`ent-…`, chave oficial ou `documento` vindo de `cerebro_buscar_fichas`/`cerebro_buscar_texto`) |
+| Ferramentas v2 ausentes no conector | O servidor está em modo v1; use as ferramentas v1 (`cerebro_buscar`, `cerebro_fatos`, `cerebro_esquema`, `cerebro_consulta`, `cerebro_provas`) como reserva |
 | Erro 401 | O login venceu ou o acesso foi retirado. O analista reconecta o conector usado (Vincular no Desktop, `/mcp` no Claude Code) e, se continuar, pede acesso a quem administra o cérebro |
 | Erro 503 ao conectar | O servidor não alcançou o cérebro. Tente de novo em instantes e avise quem administra se continuar |
 | Respostas vazias ou muita coisa retida (`withheld`) | Pode haver ausência de dados, filtro inadequado ou restrição de acesso. Confira filtros e nível/áreas em `cerebro_empresas`; não afirme que o documento não existe nem que falta permissão só pelo resultado vazio |
