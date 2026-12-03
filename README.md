@@ -162,7 +162,7 @@ Só variáveis de ambiente. Veja [.env.example](.env.example). Nada de segredo v
 | `CONLICITACAO_SESSION_FILE` | Onde guardar o cookie de sessão (num volume, modo 0600) |
 | `MCP_REALMAK_TOKEN_CACHE_SECONDS` | Cache da validação de chave (padrão 300) |
 | `MCP_REALMAK_MAX_RESULT_CHARS` | Teto por resultado (padrão 100000) |
-| `MCP_CEREBRO_MODO` | `v1` (padrão) ou `v2`. Em `v2` aparece a ferramenta `cerebro_buscar_texto` (busca por texto no cérebro novo, `POST /v2/cerebro/texto/buscar`, contrato 1.2 do Brain), sem tirar nenhuma do v1. Ausente ou inválido = `v1`: nada muda |
+| `MCP_CEREBRO_MODO` | `v1` (padrão) ou `v2`. Em `v2` aparecem as 9 ferramentas do contrato v2 (`1.7`) do cérebro novo (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_provar`, `cerebro_mapa`, `cerebro_buscar_texto`, `cerebro_relacoes`, `cerebro_rt_comprovado`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`), sem tirar nenhuma do v1. Ausente ou inválido = `v1`: nada muda |
 | `GALEED_V2_SERVICE_KEY` | Só no modo `v2`: chave de serviço do Acervo v2, usada com `X-Galeed-Act-As` quando a pessoa entra pelo login. Chave de bot vai direto ao `/v2` |
 | `MCP_REALMAK_HOST`, `MCP_REALMAK_PORT` | Endereço de escuta (padrão `127.0.0.1:8095`) |
 | `ODOO_MCP_URL` | Endereço interno do Odoo (na VPS, `http://web:8069`). Sem ele, as `licitacao_*` ficam escondidas |

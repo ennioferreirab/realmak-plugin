@@ -1,0 +1,408 @@
+"""Ferramentas do cérebro v2 (contrato 1.7): rotas, parâmetros, schemas, erros, visibilidade e instruções."""
+
+from __future__ import annotations
+
+import json
+
+import httpx
+import pytest
+import respx
+
+from mcp_realmak.cerebro.client import GaleedClient
+from mcp_realmak.cerebro.tools import build_cerebro_server
+from mcp_realmak.cerebro.v2 import V2_INSTRUCOES
+from mcp_realmak.server import build_server
+
+from .helpers import call_tool, parse_body, rpc
+from .test_server_http import GALEED, abrir_servidor
+
+V2 = "https://galeed.test/v2"
+
+TODAS_V2 = {
+    "cerebro_habilitacao",
+    "cerebro_buscar_fichas",
+    "cerebro_provar",
+    "cerebro_mapa",
+    "cerebro_buscar_texto",
+    "cerebro_relacoes",
+    "cerebro_rt_comprovado",
+    "cerebro_documentos_da_entidade",
+    "cerebro_documentos_ligados",
+}
+
+CONTRATO_ESQUEMAS = {
+    "cerebro_habilitacao": (["empresa", "data"], {"empresa", "data", "cerebro"}),
+    "cerebro_buscar_fichas": (
+        ["empresa"],
+        {"empresa", "cerebro", "tipo", "servico", "capacidade_tr_min", "consulta", "situacao", "validade_em", "limite"},
+    ),
+    "cerebro_provar": (["empresa", "documento"], {"empresa", "documento", "cerebro", "campo", "consulta"}),
+    "cerebro_mapa": (["empresa"], {"empresa", "cerebro"}),
+    "cerebro_relacoes": (["empresa", "entidade"], {"empresa", "entidade", "cerebro", "data", "papel"}),
+    "cerebro_rt_comprovado": (["empresa", "entidade", "data"], {"empresa", "entidade", "data", "cerebro"}),
+    "cerebro_documentos_da_entidade": (["empresa", "entidade"], {"empresa", "entidade", "cerebro", "papel", "tipo"}),
+    "cerebro_documentos_ligados": (["empresa", "documento"], {"empresa", "documento", "cerebro", "tipo"}),
+}
+
+
+@pytest.fixture
+def modo_v2(monkeypatch):
+    monkeypatch.setenv("GALEED_API_URL", GALEED)
+    monkeypatch.setenv("GALEED_SERVICE_KEY", "gld_live_servico")
+    monkeypatch.setenv("MCP_CEREBRO_MODO", "v2")
+
+
+async def _definicoes(cliente) -> dict[str, dict]:
+    return {t["name"]: t for t in parse_body(await rpc(cliente, "tools/list"))["result"]["tools"]}
+
+
+async def test_esquemas_e_annotations_das_8_ferramentas_v2(modo_v2):
+    async with abrir_servidor() as c:
+        defs = await _definicoes(c)
+
+    for nome, (obrigatorios, propriedades) in CONTRATO_ESQUEMAS.items():
+        assert nome in defs, f"ferramenta ausente: {nome}"
+        t = defs[nome]
+        schema = t["inputSchema"]
+        props = schema["properties"]
+        assert schema["required"] == obrigatorios, nome
+        assert set(props) == propriedades, nome
+        assert "default" not in props["empresa"], f"{nome}: empresa não pode ter default"
+        assert t["annotations"]["readOnlyHint"] is True
+        assert t["annotations"]["openWorldHint"] is False
+
+    # Restrições específicas de cerebro_buscar_fichas
+    fichas_props = defs["cerebro_buscar_fichas"]["inputSchema"]["properties"]
+    limite_int = next(o for o in fichas_props["limite"]["anyOf"] if o.get("type") == "integer")
+    assert (limite_int["minimum"], limite_int["maximum"]) == (1, 200)
+    cap_num = next(o for o in fichas_props["capacidade_tr_min"]["anyOf"] if o.get("type") == "number")
+    assert cap_num["minimum"] == 0
+
+
+async def test_tags_cerebro_v2_em_todas_as_9_ferramentas(modo_v2):
+    mcp = build_cerebro_server()
+    tools = {t.name: t for t in await mcp.list_tools()}
+    for nome in TODAS_V2:
+        assert nome in tools
+        assert "cerebro_v2" in (tools[nome].tags or set())
+        assert "cerebro" not in (tools[nome].tags or set())
+
+
+def test_instrucoes_v2_so_no_modo_v2_e_citam_todas_as_ferramentas(monkeypatch):
+    monkeypatch.setenv("GALEED_API_URL", GALEED)
+    monkeypatch.setenv("GALEED_SERVICE_KEY", "gld_live_servico")
+    monkeypatch.setenv("MCP_CEREBRO_MODO", "v1")
+    srv_v1 = build_server()
+    assert "Cérebro v2 (MCP_CEREBRO_MODO=v2" not in (srv_v1.instructions or "")
+
+    monkeypatch.setenv("MCP_CEREBRO_MODO", "v2")
+    srv_v2 = build_server()
+    assert V2_INSTRUCOES in (srv_v2.instructions or "")
+    for nome in TODAS_V2:
+        assert nome in V2_INSTRUCOES
+
+
+async def test_todas_v2_visiveis_mesmo_quando_v1_bloqueia_empresa(modo_v2):
+    async with abrir_servidor() as c:
+        c.galeed.get(f"{GALEED}/acesso").mock(return_value=httpx.Response(403, json={"error": "sem acesso"}))
+        nomes = set((await _definicoes(c)).keys())
+    assert nomes >= TODAS_V2
+    assert "cerebro_buscar" not in nomes
+
+
+@pytest.mark.parametrize(
+    ("ferramenta", "metodo", "caminho", "args", "esperado_query", "esperado_body"),
+    [
+        (
+            "cerebro_habilitacao",
+            "GET",
+            "/cerebro/habilitacao",
+            {"empresa": " AFORCA ", "data": "2026-11-30"},
+            {"empresa": "AFORCA", "data": "2026-11-30"},
+            None,
+        ),
+        (
+            "cerebro_habilitacao",
+            "GET",
+            "/cerebro/habilitacao",
+            {"empresa": "ALFA", "data": "2026-11-30", "cerebro": "acervo"},
+            {"empresa": "ALFA", "data": "2026-11-30", "cerebro": "acervo"},
+            None,
+        ),
+        (
+            "cerebro_buscar_fichas",
+            "POST",
+            "/cerebro/fichas/buscar",
+            {"empresa": "NORTFORT"},
+            None,
+            {"empresa": "NORTFORT"},
+        ),
+        (
+            "cerebro_buscar_fichas",
+            "POST",
+            "/cerebro/fichas/buscar",
+            {
+                "empresa": "NORTFORT",
+                "cerebro": "acervo",
+                "tipo": "atestado",
+                "servico": "chiller",
+                "capacidade_tr_min": 300,
+                "consulta": "hospital",
+                "situacao": "versao:acumula",
+                "validade_em": "2026-11-30",
+                "limite": 10,
+            },
+            None,
+            {
+                "empresa": "NORTFORT",
+                "cerebro": "acervo",
+                "tipo": "atestado",
+                "servico": "chiller",
+                "capacidade_tr_min": 300,
+                "consulta": "hospital",
+                "situacao": "versao:acumula",
+                "validade_em": "2026-11-30",
+                "limite": 10,
+            },
+        ),
+        (
+            "cerebro_buscar_fichas",
+            "POST",
+            "/cerebro/fichas/buscar",
+            {"empresa": "UNA", "capacidade_tr_min": 0},
+            None,
+            {"empresa": "UNA", "capacidade_tr_min": 0},
+        ),
+        (
+            "cerebro_provar",
+            "GET",
+            "/cerebro/provar",
+            {"empresa": "UNA", "documento": "DOC_1"},
+            {"empresa": "UNA", "documento": "DOC_1"},
+            None,
+        ),
+        (
+            "cerebro_provar",
+            "GET",
+            "/cerebro/provar",
+            {"empresa": "UNA", "documento": "DOC_1", "cerebro": "acervo", "campo": "capacidade_unitaria", "consulta": "Fan-coil"},
+            {"empresa": "UNA", "documento": "DOC_1", "cerebro": "acervo", "campo": "capacidade_unitaria", "consulta": "Fan-coil"},
+            None,
+        ),
+        (
+            "cerebro_mapa",
+            "GET",
+            "/cerebro/mapa",
+            {"empresa": "SUBLIME"},
+            {"empresa": "SUBLIME"},
+            None,
+        ),
+        (
+            "cerebro_mapa",
+            "GET",
+            "/cerebro/mapa",
+            {"empresa": "SUBLIME", "cerebro": "acervo"},
+            {"empresa": "SUBLIME", "cerebro": "acervo"},
+            None,
+        ),
+        (
+            "cerebro_relacoes",
+            "GET",
+            "/cerebro/entidades/relacoes",
+            {"empresa": "AFORCA", "entidade": "cnpj:03.325.530/0001-06"},
+            {"empresa": "AFORCA", "entidade": "cnpj:03.325.530/0001-06"},
+            None,
+        ),
+        (
+            "cerebro_relacoes",
+            "GET",
+            "/cerebro/entidades/relacoes",
+            {
+                "empresa": "AFORCA",
+                "entidade": "cnpj:03.325.530/0001-06",
+                "cerebro": "acervo",
+                "data": "2026-12-03",
+                "papel": "responsavel_tecnico",
+            },
+            {
+                "empresa": "AFORCA",
+                "entidade": "cnpj:03.325.530/0001-06",
+                "cerebro": "acervo",
+                "data": "2026-12-03",
+                "papel": "responsavel_tecnico",
+            },
+            None,
+        ),
+        (
+            "cerebro_rt_comprovado",
+            "GET",
+            "/cerebro/entidades/rt",
+            {"empresa": "AFORCA", "entidade": "cnpj:03.325.530/0001-06", "data": "2026-12-03"},
+            {"empresa": "AFORCA", "entidade": "cnpj:03.325.530/0001-06", "data": "2026-12-03"},
+            None,
+        ),
+        (
+            "cerebro_rt_comprovado",
+            "GET",
+            "/cerebro/entidades/rt",
+            {"empresa": "AFORCA", "entidade": "cnpj:03.325.530/0001-06", "data": "2026-12-03", "cerebro": "acervo"},
+            {"empresa": "AFORCA", "entidade": "cnpj:03.325.530/0001-06", "data": "2026-12-03", "cerebro": "acervo"},
+            None,
+        ),
+        (
+            "cerebro_documentos_da_entidade",
+            "GET",
+            "/cerebro/entidades/documentos",
+            {"empresa": "NORTFORT", "entidade": "contrato:11.222.333/0001-81|12/2023"},
+            {"empresa": "NORTFORT", "entidade": "contrato:11.222.333/0001-81|12/2023"},
+            None,
+        ),
+        (
+            "cerebro_documentos_da_entidade",
+            "GET",
+            "/cerebro/entidades/documentos",
+            {
+                "empresa": "NORTFORT",
+                "entidade": "contrato:11.222.333/0001-81|12/2023",
+                "cerebro": "acervo",
+                "papel": "aditivo",
+                "tipo": "aditivo",
+            },
+            {
+                "empresa": "NORTFORT",
+                "entidade": "contrato:11.222.333/0001-81|12/2023",
+                "cerebro": "acervo",
+                "papel": "aditivo",
+                "tipo": "aditivo",
+            },
+            None,
+        ),
+        (
+            "cerebro_documentos_ligados",
+            "GET",
+            "/cerebro/documentos/ligados",
+            {"empresa": "ALFA", "documento": "CAT_4321"},
+            {"empresa": "ALFA", "documento": "CAT_4321"},
+            None,
+        ),
+        (
+            "cerebro_documentos_ligados",
+            "GET",
+            "/cerebro/documentos/ligados",
+            {"empresa": "ALFA", "documento": "CAT_4321", "cerebro": "acervo", "tipo": "atestado"},
+            {"empresa": "ALFA", "documento": "CAT_4321", "cerebro": "acervo", "tipo": "atestado"},
+            None,
+        ),
+    ],
+)
+async def test_traducao_parametros_e_rotas_v2(
+    modo_v2, ferramenta, metodo, caminho, args, esperado_query, esperado_body
+):
+    payload_ok = {"contrato_versao": "1.7", "ok": True, "ferramenta": ferramenta}
+    async with abrir_servidor() as c:
+        if metodo == "GET":
+            rota = c.galeed.get(f"{V2}{caminho}").mock(return_value=httpx.Response(200, json=payload_ok))
+        else:
+            rota = c.galeed.post(f"{V2}{caminho}").mock(return_value=httpx.Response(200, json=payload_ok))
+        r = await call_tool(c, ferramenta, args, "gld_live_outra")
+
+    assert not r.get("isError"), r
+    assert rota.called
+    req = rota.calls[0].request
+    assert req.headers["authorization"] == "Bearer gld_live_outra"
+    if esperado_query is not None:
+        assert dict(req.url.params) == esperado_query
+    if esperado_body is not None:
+        assert json.loads(req.content) == esperado_body
+    assert json.loads(r["content"][0]["text"]) == payload_ok
+
+
+@pytest.mark.parametrize(
+    ("ferramenta", "args_invalidos"),
+    [
+        ("cerebro_habilitacao", {"empresa": "AFORCA"}),
+        ("cerebro_habilitacao", {"data": "2026-11-30"}),
+        ("cerebro_buscar_fichas", {"tipo": "atestado"}),
+        ("cerebro_buscar_fichas", {"empresa": "AFORCA", "limite": 0}),
+        ("cerebro_buscar_fichas", {"empresa": "AFORCA", "limite": 201}),
+        ("cerebro_buscar_fichas", {"empresa": "AFORCA", "capacidade_tr_min": -5}),
+        ("cerebro_buscar_fichas", {"empresa": "AFORCA", "cerebro": "restrito"}),
+        ("cerebro_provar", {"empresa": "AFORCA"}),
+        ("cerebro_provar", {"documento": "DOC_1"}),
+        ("cerebro_mapa", {}),
+        ("cerebro_relacoes", {"empresa": "AFORCA"}),
+        ("cerebro_relacoes", {"entidade": "ent-1"}),
+        ("cerebro_rt_comprovado", {"empresa": "AFORCA", "entidade": "ent-1"}),
+        ("cerebro_rt_comprovado", {"empresa": "AFORCA", "data": "2026-12-03"}),
+        ("cerebro_documentos_da_entidade", {"empresa": "AFORCA"}),
+        ("cerebro_documentos_ligados", {"empresa": "AFORCA"}),
+        ("cerebro_documentos_ligados", {"documento": "DOC_1"}),
+    ],
+)
+async def test_validacao_local_impede_chamada_invalida(modo_v2, ferramenta, args_invalidos):
+    async with abrir_servidor() as c:
+        rota_any = c.galeed.route(url__startswith=V2).mock(return_value=httpx.Response(200, json={}))
+        resp = await rpc(c, "tools/call", {"name": ferramenta, "arguments": args_invalidos})
+        corpo = parse_body(resp)
+    assert "error" in corpo or corpo["result"].get("isError"), (ferramenta, args_invalidos)
+    assert not rota_any.called
+
+
+@pytest.mark.parametrize(
+    ("ferramenta", "metodo", "caminho", "args", "status", "codigo", "trecho"),
+    [
+        ("cerebro_habilitacao", "GET", "/cerebro/habilitacao", {"empresa": "AFORCA", "data": "30/11/2026"}, 400, "data_invalida", "pedido inválido"),
+        ("cerebro_buscar_fichas", "POST", "/cerebro/fichas/buscar", {"empresa": "ACME"}, 400, "empresa_invalida", "empresa desconhecida"),
+        ("cerebro_buscar_fichas", "POST", "/cerebro/fichas/buscar", {"empresa": "AFORCA"}, 410, "cerebro_restrito_extinto", "Restrito não existe mais"),
+        ("cerebro_provar", "GET", "/cerebro/provar", {"empresa": "AFORCA", "documento": "X"}, 404, "documento_nao_encontrado", "documento não encontrado"),
+        ("cerebro_provar", "GET", "/cerebro/provar", {"empresa": "AFORCA", "documento": "X", "campo": "y"}, 404, "campo_nao_encontrado", "campo não encontrado"),
+        ("cerebro_mapa", "GET", "/cerebro/mapa", {"empresa": "AFORCA"}, 403, "empresa_sem_acesso", "não consulte outra empresa"),
+        ("cerebro_relacoes", "GET", "/cerebro/entidades/relacoes", {"empresa": "AFORCA", "entidade": "ent-x"}, 404, "entidade_nao_encontrada", "entidade não encontrada"),
+        ("cerebro_rt_comprovado", "GET", "/cerebro/entidades/rt", {"empresa": "AFORCA", "entidade": "ent-x", "data": "2026-12-03"}, 403, "acervo_sem_acesso", "Acervo"),
+        ("cerebro_documentos_da_entidade", "GET", "/cerebro/entidades/documentos", {"empresa": "AFORCA", "entidade": "ent-x", "papel": "invalido"}, 400, "filtro_invalido", "pedido inválido"),
+        ("cerebro_documentos_ligados", "GET", "/cerebro/documentos/ligados", {"empresa": "AFORCA", "documento": "X"}, 401, "", "chave inválida ou revogada"),
+    ],
+)
+async def test_repasse_de_erros_v2_nas_8_ferramentas(
+    modo_v2, ferramenta, metodo, caminho, args, status, codigo, trecho
+):
+    payload_erro = {"error": "detalhe do servidor"}
+    if codigo:
+        payload_erro["codigo"] = codigo
+    async with abrir_servidor() as c:
+        if metodo == "GET":
+            c.galeed.get(f"{V2}{caminho}").mock(return_value=httpx.Response(status, json=payload_erro))
+        else:
+            c.galeed.post(f"{V2}{caminho}").mock(return_value=httpx.Response(status, json=payload_erro))
+        r = await call_tool(c, ferramenta, args)
+    assert r["isError"]
+    texto = r["content"][0]["text"]
+    assert trecho in texto
+    assert "gld_live_boa" not in texto
+
+
+@respx.mock
+async def test_galeed_client_metodos_v2():
+    r_hab = respx.get(f"{V2}/cerebro/habilitacao").mock(return_value=httpx.Response(200, json={"ok": 1}))
+    r_fic = respx.post(f"{V2}/cerebro/fichas/buscar").mock(return_value=httpx.Response(200, json={"ok": 2}))
+    r_prv = respx.get(f"{V2}/cerebro/provar").mock(return_value=httpx.Response(200, json={"ok": 3}))
+    r_map = respx.get(f"{V2}/cerebro/mapa").mock(return_value=httpx.Response(200, json={"ok": 4}))
+    r_rel = respx.get(f"{V2}/cerebro/entidades/relacoes").mock(return_value=httpx.Response(200, json={"ok": 5}))
+    r_rt = respx.get(f"{V2}/cerebro/entidades/rt").mock(return_value=httpx.Response(200, json={"ok": 6}))
+    r_ent = respx.get(f"{V2}/cerebro/entidades/documentos").mock(return_value=httpx.Response(200, json={"ok": 7}))
+    r_lig = respx.get(f"{V2}/cerebro/documentos/ligados").mock(return_value=httpx.Response(200, json={"ok": 8}))
+
+    c = GaleedClient(V2, "gld_live_v2", act_as="pessoa@grupo.com.br")
+    assert await c.habilitacao({"empresa": "AFORCA", "data": "2026-11-30"}) == {"ok": 1}
+    assert await c.buscar_fichas({"empresa": "AFORCA", "tipo": "atestado"}) == {"ok": 2}
+    assert await c.provar({"empresa": "AFORCA", "documento": "D1"}) == {"ok": 3}
+    assert await c.mapa({"empresa": "AFORCA"}) == {"ok": 4}
+    assert await c.relacoes({"empresa": "AFORCA", "entidade": "ent-1"}) == {"ok": 5}
+    assert await c.rt_comprovado({"empresa": "AFORCA", "entidade": "ent-1", "data": "2026-12-03"}) == {"ok": 6}
+    assert await c.documentos_da_entidade({"empresa": "AFORCA", "entidade": "ent-1"}) == {"ok": 7}
+    assert await c.documentos_ligados({"empresa": "AFORCA", "documento": "D1"}) == {"ok": 8}
+
+    for rota in (r_hab, r_fic, r_prv, r_map, r_rel, r_rt, r_ent, r_lig):
+        req = rota.calls[0].request
+        assert req.headers["authorization"] == "Bearer gld_live_v2"
+        assert req.headers["x-galeed-act-as"] == "pessoa@grupo.com.br"
