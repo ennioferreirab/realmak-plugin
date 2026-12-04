@@ -14,6 +14,13 @@ Vale para pessoas e agentes e prevalece sobre regras mais restritivas deste arqu
 - Corrija direto quando for mais rápido que delegar. Evite rodadas extras de revisão, pacotes de ensaio e relatórios intermediários.
 - Melhoria contínua: pergunte a Ennio antes de iniciar ou prolongar um ciclo.
 
+## Links do ACERVO
+
+O ACERVO no Drive segue o padrão de second brain do Obsidian (LLM Wiki): originais imutáveis em `_CEREBRO/…`, páginas geradas em `_CEREBRO/INDICE`, `_INDICE.md` como catálogo e `AGENTS.md` como esquema. Existem dois tipos de link, que não se misturam:
+
+- **Navegação (IA e Obsidian):** os `[[wikilinks]]` das páginas geradas e dos `AGENTS.md` do ACERVO. Servem para seguir de página em página e até o arquivo; não precisam ser clicáveis no Drive pela web. Não é defeito. Formato: skill oficial [obsidian-markdown](https://github.com/obsidianmd/obsidian-skills/blob/main/plugins/obsidian/skills/obsidian-markdown/SKILL.md).
+- **Link para pessoas:** o `original.link` devolvido pelas ferramentas `cerebro_*` (o Brain monta o link do Drive pelo ID do arquivo; o MCP o repassa). É o link que se mostra ao usuário e o que se testa quando o assunto é abrir original. Nunca troque por link de página do índice.
+
 ## Deploy no Stage
 
 - No Stage (VPS, `/srv/mcp-realmak`, usuário `deploy`), implante só com `scripts/vps/deploy.sh`. `docker compose up` sem `compose.vps.yaml` tira o contêiner das redes `mcp-realmak` e `realmak-previa`, e `/mcp` público responde 502 (26/11/2026). O script confere as redes e o 401 de `/mcp`.
