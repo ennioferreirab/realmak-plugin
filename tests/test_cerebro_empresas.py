@@ -425,3 +425,92 @@ async def test_link_do_cerebro_repassa_o_original_e_o_erro_do_gateway(monkeypatc
         assert (await c.get(f"/mcp/arquivos/cerebro/{vencido}")).status_code == 404
         assert original.call_count == 4
         assert KEYS["una"] not in r.text
+
+
+async def test_bot_acervo_v2_descobre_todas_empresas_com_cache_e_falha_fechado_em_parcial_ou_v1(monkeypatch):
+    bot_acervo = AccessToken(token="gld_live_bot_acervo", client_id="bot", scopes=[])
+    monkeypatch.setenv("GALEED_API_URL", URL)
+    monkeypatch.setenv("GALEED_SERVICE_KEYS", ",".join(f"{e}={k}" for e, k in KEYS.items()))
+
+    # Em modo v2 com acesso total no brain acervo: libera todas as 5 empresas e preserva todas no cache.
+    monkeypatch.setenv("MCP_CEREBRO_MODO", "v2")
+    calls = 0
+
+    def handler_total(req):
+        nonlocal calls
+        calls += 1
+        assert req.headers["authorization"] == "Bearer gld_live_bot_acervo"
+        assert "x-galeed-act-as" not in req.headers
+        return httpx.Response(200, json={"brain": "acervo", "nivel": "total", "areas": ["*"], "registros": False})
+
+    directory = Empresas(load_settings(), httpx.MockTransport(handler_total))
+    first = (await directory.descobrir(bot_acervo)).publico()
+    second = (await directory.descobrir(bot_acervo)).publico()
+    assert [e["empresa"] for e in first["empresas"]] == list(EMPRESAS)
+    assert first["indisponiveis"] == [] and first["padrao"] is None
+    assert second == first
+    assert calls == 1
+
+    # Acesso parcial no brain acervo: falha fechado (não adivinha empresas de galeed_v2_acessos).
+    def handler_parcial(req):
+        return httpx.Response(200, json={"brain": "acervo", "nivel": "parcial", "areas": ["operacional"], "registros": False})
+
+    parcial = await Empresas(load_settings(), httpx.MockTransport(handler_parcial)).descobrir(bot_acervo)
+    assert parcial.empresas == [] and parcial.indisponiveis == list(EMPRESAS)
+
+    # Em modo v1: chave do brain acervo não corresponde a nenhum brain de empresa (falha fechado).
+    monkeypatch.setenv("MCP_CEREBRO_MODO", "v1")
+
+    def handler_v1(req):
+        key = req.headers["authorization"].removeprefix("Bearer ")
+        if key == "gld_live_bot_acervo":
+            return httpx.Response(200, json={"brain": "acervo", "nivel": "total", "areas": ["*"], "registros": False})
+        empresa = next(e for e, k in KEYS.items() if k == key)
+        return httpx.Response(200, json=acesso(empresa))
+
+    v1_res = await Empresas(load_settings(), httpx.MockTransport(handler_v1)).descobrir(bot_acervo)
+    assert v1_res.empresas == [] and v1_res.indisponiveis == list(EMPRESAS)
+
+
+async def test_mcp_v2_bot_acervo_lista_e_chama_cerebro_empresas_e_v2_sem_quebrar_oauth(monkeypatch):
+    bot_acervo = "gld_live_bot_acervo_e2e"
+    monkeypatch.setenv("MCP_CEREBRO_MODO", "v2")
+    monkeypatch.setenv("GALEED_V2_SERVICE_KEY", "gld_live_v2_srv")
+    async with servidor(monkeypatch) as (c, mock, token, state):
+        def acesso_handler(req):
+            key = req.headers["authorization"].removeprefix("Bearer ")
+            if key == bot_acervo:
+                return httpx.Response(200, json={"brain": "acervo", "nivel": "total", "areas": ["*"], "registros": False})
+            e = next(e for e, k in KEYS.items() if k == key)
+            return httpx.Response(200, json=acesso(e))
+
+        mock.get(f"{URL}/acesso").mock(side_effect=acesso_handler)
+        v2_busca = mock.post("https://galeed.test/v2/cerebro/texto/buscar").mock(
+            return_value=httpx.Response(200, json={"contrato_versao": "1.8", "empresa": "REALMAK", "total": 1, "resultados": []})
+        )
+
+        # Bot do brain acervo vê cerebro_empresas e ferramentas v2 no tools/list, sem licitacao_*.
+        lista_bot = parse_body(await rpc(c, "tools/list", token=bot_acervo))["result"]["tools"]
+        nomes_bot = {t["name"] for t in lista_bot}
+        assert "cerebro_empresas" in nomes_bot
+        assert "cerebro_buscar_texto" in nomes_bot
+        assert "cerebro_buscar_fichas" in nomes_bot
+        assert not any(n.startswith("licitacao_") for n in nomes_bot)
+
+        # Bot chama cerebro_empresas e cerebro_buscar_texto (enviando a própria chave sem act-as).
+        emp_bot = result_data(await call_tool(c, "cerebro_empresas", {}, bot_acervo))
+        assert [e["empresa"] for e in emp_bot["empresas"]] == list(EMPRESAS)
+        assert emp_bot["padrao"] is None and emp_bot["indisponiveis"] == []
+
+        busca_bot = result_data(await call_tool(c, "cerebro_buscar_texto", {"empresa": "REALMAK", "consulta": "chiller"}, bot_acervo))
+        assert busca_bot["empresa"] == "REALMAK" and busca_bot["total"] == 1
+        req_bot = v2_busca.calls[-1].request
+        assert req_bot.headers["authorization"] == f"Bearer {bot_acervo}"
+        assert "x-galeed-act-as" not in req_bot.headers
+
+        # Pessoa (OAuth) continua usando chave de serviço do v2 + X-Galeed-Act-As.
+        busca_pessoa = result_data(await call_tool(c, "cerebro_buscar_texto", {"empresa": "REALMAK", "consulta": "chiller"}, token))
+        assert busca_pessoa["empresa"] == "REALMAK"
+        req_pessoa = v2_busca.calls[-1].request
+        assert req_pessoa.headers["authorization"] == "Bearer gld_live_v2_srv"
+        assert req_pessoa.headers["x-galeed-act-as"] == EMAIL
