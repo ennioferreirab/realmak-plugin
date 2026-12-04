@@ -167,7 +167,10 @@ Acréscimos:
 
 - `cotacoes_online[]`: uma linha por oferta usada; `item` é o de `itens[].item`; `observacao` leva condição comercial, frete, embalagem, "BASE DE CUSTO … compatibilidade não confirmada" e referência de compra pública. Em `tecnica.json`, fornecimento; em `precificacao.json`, peças da manutenção.
 - `dimensionamento` (só manutenção): os números que o script da skill imprimiu (carga, horas disponíveis, cobertura, folga), mais o primeiro ciclo e o pior SLA em texto. Desconhecido é `null`.
-- `arquivos[]` (`tecnica.json` e `precificacao.json`): entregas da skill para o analista abrir pelo card, `caminho` relativo à pasta do agente (`analise/…`). O daemon publica à vista os `.html` e as planilhas `.xlsx`; ignora o resto, caminho com `..` e arquivo fora da pasta. Na manutenção, o relatório principal é o painel `analise/analise-manutencao.html`; o Odoo só roda o script dele se for o do `painel.py` da skill.
+- `arquivos[]` (`tecnica.json` e `precificacao.json`): entregas da skill para o analista abrir pelo card, `caminho` relativo à pasta do agente (`analise/…`). O daemon publica à vista os `.html` e as planilhas `.xlsx`; ignora o resto, caminho com `..` e arquivo fora da pasta. Em **`tecnica.json`**, `arquivos[]` é **obrigatório e não pode vir vazio**, e cada arquivo listado deve existir no disco (arquivo regular, tamanho > 0, dentro da pasta do agente):
+  - `tipo: "manutencao"` (inclui `outro_servico`/obra): deve listar `analise/analise-manutencao.html` (primeiro, painel cujo script vem do `painel.py` da skill) e `analise/analise-manutencao-relatorio.html` (relatório para impressão), gerados por `gerar_analise.py`.
+  - `tipo: "fornecimento"`: deve listar `analise/analise-fornecimento.html` (gerado por `gerar_fornecimento.py`, com `analise/analise-fornecimento.xlsx` quando gerada).
+  - O validador `validar_card.py` e o daemon barram `tecnica.json` sem os HTMLs obrigatórios listados e presentes no disco.
 
 Exemplo dos quatro arquivos: [exemplo/analise/](exemplo/analise/).
 

@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Confere os campos do card (seções v2) em edital.json, habilitacao.json e indice-envio.json.
+"""Confere os campos do card (seções v2) em edital.json, habilitacao.json, tecnica.json e indice-envio.json.
 
 Uso: python3 validar_card.py <pasta analise/ ou arquivo.json> [...]
-  Pasta: confere edital.json, habilitacao.json e, se existirem, ../../montagem-proposta/indice-envio.json.
-  Sai com 1 e lista o que corrigir; 0 quando tudo confere. Todos os campos são opcionais (análise antiga passa).
+  Pasta: confere edital.json, habilitacao.json, tecnica.json e, se existir, ../../montagem-proposta/indice-envio.json.
+  Sai com 1 e lista o que corrigir; 0 quando tudo confere. Campos v2 de edital/habilitacao são opcionais.
 
-Regras (CONTRATO.md, "Campos da disposição v2"):
+Regras (CONTRATO.md):
 - edital.json: `convocacao` {modo: separada|conjunta, fonte}; `atencao[]` com `situacao` aberto|resolvido,
   `resolucao` (obrigatória quando resolvido) e `destino` {tipo, ref}; sem micro-prazo em `prazos[]`.
 - habilitacao.json (empresas[].exigencias[]) e indice-envio.json (itens[]): `depende_lance` booleano; item da
   etapa proposta que carrega preço (proposta ajustada, planilha, anexo com preço) precisa de `depende_lance: true`.
+- tecnica.json: `tipo` em manutencao|fornecimento; `arquivos[]` obrigatório listando os HTMLs da skill
+  (manutenção: `analise/analise-manutencao.html` e `analise/analise-manutencao-relatorio.html`; fornecimento:
+  `analise/analise-fornecimento.html`), com caminho relativo seguro e arquivo existente não vazio no disco.
 """
 
 from __future__ import annotations
@@ -121,10 +124,89 @@ def validar_indice(indice: dict) -> list[str]:
     return erros
 
 
+TIPOS_TECNICA = ("manutencao", "fornecimento")
+HTMLS_OBRIGATORIOS_TECNICA = {
+    "manutencao": ("analise/analise-manutencao.html", "analise/analise-manutencao-relatorio.html"),
+    "fornecimento": ("analise/analise-fornecimento.html",),
+}
+
+
+def _caminho_relativo_seguro(caminho: object) -> bool:
+    if not isinstance(caminho, str):
+        return False
+    limpo = caminho.strip()
+    if not limpo or limpo.startswith("/") or "\\" in limpo:
+        return False
+    partes = limpo.split("/")
+    return not any(p in ("", ".", "..") for p in partes)
+
+
+def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
+    erros: list[str] = []
+    if not isinstance(tec, dict):
+        return ["tecnica.json deve ser um objeto JSON"]
+    tipo = tec.get("tipo")
+    if tipo not in TIPOS_TECNICA:
+        erros.append(f"tipo deve ser um de {', '.join(TIPOS_TECNICA)} (recebeu {tipo!r})")
+    arquivos = tec.get("arquivos")
+    if not isinstance(arquivos, list) or not arquivos:
+        erros.append("arquivos obrigatório e não vazio (liste os relatórios HTML gerados pela skill)")
+        return erros
+
+    caminhos: list[str] = []
+    raiz_real = pasta_agente.resolve() if pasta_agente is not None else None
+    for i, item in enumerate(arquivos):
+        nome = f"arquivos[{i}]"
+        if not isinstance(item, dict):
+            erros.append(f"{nome} deve ser objeto com rotulo e caminho")
+            continue
+        if not _texto(item.get("rotulo")):
+            erros.append(f"{nome}.rotulo obrigatório")
+        caminho = item.get("caminho")
+        if not _caminho_relativo_seguro(caminho):
+            erros.append(f"{nome}.caminho inválido ({caminho!r}): use caminho relativo sem '..'")
+            continue
+        caminho_str = str(caminho).strip()
+        caminhos.append(caminho_str)
+        if raiz_real is not None:
+            alvo = pasta_agente / caminho_str
+            try:
+                alvo_real = alvo.resolve(strict=True)
+            except OSError:
+                erros.append(f"{nome}.caminho '{caminho_str}' não existe no disco")
+                continue
+            if not alvo_real.is_relative_to(raiz_real):
+                erros.append(f"{nome}.caminho '{caminho_str}' aponta para fora da pasta do agente")
+            elif not alvo.is_file() or alvo.is_symlink():
+                erros.append(f"{nome}.caminho '{caminho_str}' não é arquivo regular")
+            elif alvo.stat().st_size <= 0:
+                erros.append(f"{nome}.caminho '{caminho_str}' está vazio (0 bytes)")
+
+    if tipo in HTMLS_OBRIGATORIOS_TECNICA:
+        obrigatorios = HTMLS_OBRIGATORIOS_TECNICA[tipo]
+        for html_obrig in obrigatorios:
+            if html_obrig not in caminhos:
+                erros.append(
+                    f"arquivos deve listar '{html_obrig}' para tipo '{tipo}' (gere o HTML pelo script da skill)"
+                )
+        if (
+            tipo == "manutencao"
+            and obrigatorios[0] in caminhos
+            and obrigatorios[1] in caminhos
+            and caminhos.index(obrigatorios[0]) > caminhos.index(obrigatorios[1])
+        ):
+            erros.append(
+                f"em manutenção, '{obrigatorios[0]}' (painel) deve vir antes de '{obrigatorios[1]}' em arquivos[]"
+            )
+    return erros
+
+
 def validar_pasta(pasta: Path) -> dict[str, list[str]]:
+    pasta_agente = pasta.parent
     alvos = {
         "edital.json": (pasta / "edital.json", validar_edital),
         "habilitacao.json": (pasta / "habilitacao.json", validar_habilitacao),
+        "tecnica.json": (pasta / "tecnica.json", lambda dados: validar_tecnica(dados, pasta_agente=pasta_agente)),
         "indice-envio.json": (pasta.parent / "montagem-proposta" / "indice-envio.json", validar_indice),
     }
     saida: dict[str, list[str]] = {}
@@ -145,10 +227,15 @@ def main(argv: list[str]) -> int:
             resultado = validar_pasta(caminho)
         else:
             dados = json.loads(caminho.read_text(encoding="utf-8"))
-            funcao = {"edital": validar_edital, "habilitacao": validar_habilitacao}.get(
-                caminho.stem.split("-")[0], validar_indice if caminho.stem.startswith("indice") else validar_edital
-            )
-            resultado = {caminho.name: funcao(dados)}
+            stem = caminho.stem.split("-")[0]
+            if stem == "tecnica":
+                pasta_agente = caminho.parent.parent if caminho.parent.name == "analise" else None
+                resultado = {caminho.name: validar_tecnica(dados, pasta_agente=pasta_agente)}
+            else:
+                funcao = {"edital": validar_edital, "habilitacao": validar_habilitacao}.get(
+                    stem, validar_indice if caminho.stem.startswith("indice") else validar_edital
+                )
+                resultado = {caminho.name: funcao(dados)}
         for nome, erros in resultado.items():
             total += len(erros)
             print(f"{nome}: {'OK' if not erros else str(len(erros)) + ' problema(s)'}")

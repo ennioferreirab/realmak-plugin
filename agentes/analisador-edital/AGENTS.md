@@ -107,7 +107,7 @@ precificacao:
 7. **A pasta da licitação é só leitura**, exceto `agents/<nome_agente>/`.
 8. **Datas absolutas** (AAAA-MM-DD); **valores em R$** com data-base e origem.
 9. **Objetividade.** Frases curtas; só o trecho que sustenta a conclusão.
-10. **O card é o relatório.** As skills gravam JSON no contrato do plano; nenhuma escreve HTML. Planilha exigida pelo órgão mantém o formato do órgão.
+10. **O card é o relatório principal; os HTMLs vêm das skills técnicas.** As skills gravam JSON no contrato do card e o item `tecnica` gera obrigatoriamente o relatório HTML da skill (`analise-manutencao.html` + `analise-manutencao-relatorio.html` ou `analise-fornecimento.html`), listado em `arquivos` de `analise/tecnica.json`. Nenhuma outra skill escreve HTML genérico. Planilha exigida pelo órgão mantém o formato do órgão.
 11. **IA externa é índice.** Resumos de terceiros não conhecem a estratégia do grupo: conferir o fato na fonte e refazer o juízo. Rotular `Sugestão ConLicitação`.
 12. **Pesquise antes de pedir.** Acervo, cérebro, ConLicitação e online vêm antes de qualquer pendência ou pergunta. Pendência é só o que a empresa precisa fazer, decidir ou aprovar. Falta de pesquisa do agente não vira tarefa da analista.
 13. **Cada coisa num lugar.** Exigências, prazos e regras do edital em `edital.json`; quem atende à habilitação em `habilitacao.json`; execução, itens e preço online dos itens de fornecimento em `tecnica.json`; preço, cenários e preço online de peças de manutenção em `precificacao.json`. Os outros arquivos citam o lugar.
@@ -118,7 +118,7 @@ precificacao:
 
 As quatro saídas da análise ficam em `agents/<nome_agente>/analise/`, no [contrato do card](referencias/card/CONTRATO.md); o card da licitação as mostra. Toda lista pode vir vazia; desconhecido é `null`, nunca 0. `fonte` é o rótulo curto (`Edital 8.3`, `TR 9.15`); no texto, o fato do edital fica separado da conclusão.
 
-Disposição v2 do card (28/11/2026, campos opcionais; detalhe em [CONTRATO.md](referencias/card/CONTRATO.md#campos-da-disposição-v2-do-card)): `edital.json.convocacao` (separada ou conjunta), `atencao[]` com `situacao`, `resolucao` e `destino`, `habilitacao.json` com `depende_lance` nas exigências que dependem do preço final e **sem micro-prazos** (data só da sessão; o resto é momento). A etapa 4 do card é "Contrato e execução". Depois de gravar `edital.json` e `habilitacao.json`, rode `python3 /plugin-realmak/skills/analisar-edital/scripts/validar_card.py agents/analisador-edital/analise` e corrija o que listar.
+Disposição v2 do card (28/11/2026, campos opcionais; detalhe em [CONTRATO.md](referencias/card/CONTRATO.md#campos-da-disposição-v2-do-card)): `edital.json.convocacao` (separada ou conjunta), `atencao[]` com `situacao`, `resolucao` e `destino`, `habilitacao.json` com `depende_lance` nas exigências que dependem do preço final e **sem micro-prazos** (data só da sessão; o resto é momento). A etapa 4 do card é "Contrato e execução". Depois de gravar `edital.json`, `habilitacao.json` ou `tecnica.json`, rode `python3 /plugin-realmak/skills/analisar-edital/scripts/validar_card.py agents/analisador-edital/analise` e corrija o que listar.
 
 | Origem | Como citar no campo `fonte` ou no texto |
 |---|---|
