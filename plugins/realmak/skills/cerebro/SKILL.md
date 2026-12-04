@@ -30,6 +30,30 @@ As ferramentas `cerebro_*` vêm do conector MCP do grupo. O nome completo pode t
 
 Para listar empresas liberadas, enviar arquivos e anotar documentos existentes, use as ferramentas administrativas/de escrita: `cerebro_empresas`, `cerebro_enviar`, `cerebro_envios`, `cerebro_comentar` e `cerebro_comentarios`.
 
+## Estrutura do Acervo no Drive
+
+No Google Drive compartilhado **ACERVO**, a organização vigente é:
+
+```text
+ACERVO/
+├── AGENTS.md        # mapa de navegação do Drive
+├── ENTRADA/         # onde entra documento novo
+├── LICITACOES/      # pastas dos cards do CRM (antiga app_licitacoes no Drive)
+├── _CEREBRO/        # árvore organizada do Cérebro v2
+│   ├── INDICE/      # páginas geradas: _INDICE.md, empresas, pessoas, orgaos, contratos, atas, notas
+│   ├── EMPRESAS/<EMPRESA>/JURIDICO|FISCAL|ECONOMICO|TECNICO|CONTRATOS|ATAS
+│   ├── PESSOAS/
+│   ├── GRUPO/
+│   ├── FINANCEIRO/
+│   └── MEMORIA/
+└── ACERVO-v1/       # acervo antigo, arquivado (arquivo morto — NÃO usar)
+```
+
+- **Por onde começar ao navegar o Drive/índice:** comece por `_CEREBRO/INDICE/_INDICE.md`, depois siga para a empresa (`_CEREBRO/EMPRESAS/<EMPRESA>/...`) e, quando o tema for transversal, para o grupo (`_CEREBRO/GRUPO/`).
+- **`ACERVO-v1/` é arquivo morto:** não consulte, não cite como fonte vigente e não direcione pessoas para `ACERVO-v1/`.
+- **Abrir o original:** use sempre o **link do Drive devolvido por `cerebro_provar`** (sem inventar caminho nem link).
+- **Caminhos locais na VPS:** no servidor, os pontos de montagem locais continuam `/acervo-drive/acervo-2.0`, `/acervo-drive/app_licitacoes` e `/acervo-drive/acervo-30-11-2026`. Apenas a árvore interna de `/acervo-drive/acervo-30-11-2026` segue o layout novo (`_CEREBRO/INDICE/`, `_CEREBRO/EMPRESAS/...`, `ENTRADA/`, `AGENTS.md`). Não reescreva caminhos locais da VPS nem os confunda com nomes de pasta no Drive.
+
 ## Falhas de busca e pistas
 
 - HTTP 5xx ou timeout: espere alguns segundos, repita a chamada de leitura e aumente a espera antes de uma segunda nova tentativa, se necessário. Se o executor já informar que fez essas tentativas, prossiga pela próxima ferramenta v2 complementar (`cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_buscar_entidades`) sem encerrar a pesquisa da empresa. Registre consulta, empresa, tentativas e impedimento restante.
@@ -118,7 +142,7 @@ Exemplos de argumentos (o nome da ferramenta vai no campo próprio do aplicativo
 - **Busca estruturada:** use `cerebro_buscar_fichas(empresa, tipo=..., servico=..., capacidade_tr_min=..., consulta=..., situacao=..., validade_em=..., limite=...)` para filtrar atestados, CATs, ARTs, certidões, contratos, aditivos e empenhos. Note que `consulta` busca apenas dentro das fichas que já passaram nos filtros.
 - **Busca textual:** use `cerebro_buscar_texto(empresa, consulta=..., tipo=..., situacao=..., validade_em=..., limite=..., deslocamento=...)` para achar palavras (com flexão, sem acento/maiúscula), `"frase exata"`, parte de palavra ou números (CNPJ, CAT, contrato com ou sem pontuação). **Erro de digitação não é corrigido**: se voltar vazio, teste parte da palavra, grafia alternativa ou o título oficial do documento. Mostre à pessoa a ficha, a página e o trecho realçado, e **sempre repasse os `avisos`** (`consulta limitada`, `modo qualquer`, paginação com `deslocamento`).
   - **Diga qual busca foi feita**, pela `interpretacao` da resposta, junto com o `total`: com aspas, "frase exata: N documentos"; sem aspas e com `modo` `todas`, "todas as palavras na mesma página, não necessariamente juntas: N documentos"; com `modo` `qualquer`, "nenhuma página tinha todas as palavras; mostrei as que têm parte delas: N documentos". Nunca chame de frase exata uma consulta enviada sem aspas. Para nome de pessoa, número ou CNPJ, use aspas.
-- **Provar e abrir original:** o trecho da busca é só indício. Chame `cerebro_provar(empresa, documento, campo?, consulta?)` para confirmar o campo extraído com página, trecho literal, status de conferência, campos não verificados e referência do original.
+- **Provar e abrir original:** o trecho da busca é só indício. Chame `cerebro_provar(empresa, documento, campo?, consulta?)` para confirmar o campo extraído com página, trecho literal, status de conferência, campos não verificados e o **link do Drive** do original (meio padrão para abrir o arquivo original, sem inventar caminho).
 - **Relações, RT e documentos ligados:** use `cerebro_rt_comprovado(empresa, entidade, data)` para comprovar responsável técnico na data (exclusivamente por certidão do conselho — citar não é provar); `cerebro_relacoes(empresa, entidade, data?, papel?)` para mapear vínculos; `cerebro_documentos_da_entidade(empresa, entidade, papel?, tipo?)` para ver todos os documentos ligados a uma pessoa/órgão/contrato; e `cerebro_documentos_ligados(empresa, documento, tipo?)` para navegar entre documentos pela mesma chave (ex.: CAT ↔ atestados, contrato ↔ aditivos).
 
 ### Regras comuns de leitura
@@ -169,33 +193,35 @@ Para cada requisito, informe empresa/CNPJ, cláusula, documento e identificador 
 
 ## 3. Entregar os arquivos
 
-Cada resultado pode trazer um `original` com:
+No Cérebro v2, o original se abre pelo **link do Drive devolvido por `cerebro_provar`** (junto com o caminho relativo na árvore `_CEREBRO/EMPRESAS/<EMPRESA>/...`, nunca em `ACERVO-v1/`).
 
-- `file_path`: caminho do arquivo no servidor de arquivos da empresa consultada. Serve para o analista localizar o arquivo.
+Quando um resultado trouxer campos adicionais em `original` (compatibilidade com links curtos ou legados), podem vir também:
+
+- `file_path`: caminho do arquivo devolvido pela fonte. Serve apenas como referência de localização; nunca invente nem reescreva caminhos locais.
 - `link`: link curto único `https://` (`/a/<codigo>`). Abre a visualização no navegador (e converte Word/Excel em PDF se a prévia estiver configurada) com botão para baixar o arquivo original; acrescentando `?b=1` baixa o original diretamente (`curl -fsSL -OJ '<link>?b=1'`). Não pede login nem expõe o e-mail na URL.
 - `expira_em`: vale 30 minutos e pode ser usado várias vezes. Depois disso, busque de novo.
-- Sem `link` (chave de bot ou resultado sem a página de origem), podem vir `brain_link` (abre no explorador do Cérebro) e `brain_download_link` (baixa pelo Cérebro). Os dois pedem o login do Odoo.
+- Sem link do Drive nem `link` curto, podem vir `brain_link` (abre no explorador do Cérebro) e `brain_download_link` (baixa pelo Cérebro). Os dois pedem o login do Odoo.
 
-Quando houver `original`, termine a resposta com a seção **Arquivos**, no formato (link curto em markdown, nunca a URL por extenso):
+Quando houver referência do original devolvida por `cerebro_provar`, termine a resposta com a seção **Arquivos**, no formato (link em markdown, nunca a URL por extenso):
 
-- **Nome do arquivo** (empresa e assunto, tamanho e data, se vierem) · [Visualizar](link)
-  - Caminho: `file_path`
+- **Nome do arquivo** (empresa e assunto, tamanho e data, se vierem) · [Abrir no Drive](link_do_drive)
+  - Caminho no Drive: `_CEREBRO/EMPRESAS/<EMPRESA>/<GRUPO>/<arquivo>`
 
 Exemplo:
 
-- **LUIZ - CAT RECEITA FEDERAL MG.pdf** (AForça, CAT do CREA-MG) · [Visualizar](https://app.realmakservicos.com.br/a/Ab3xK9mPq)
-  - Caminho: `E:\acervo-2.0\aforca\habilitacao\atestados\registrado_cat\LUIZ - CAT RECEITA FEDERAL MG.pdf`
+- **LUIZ - CAT RECEITA FEDERAL MG.pdf** (AForça, CAT do CREA-MG) · [Abrir no Drive](https://drive.google.com/file/d/ID_DEVOLVIDO_POR_CEREBRO_PROVAR/view)
+  - Caminho no Drive: `_CEREBRO/EMPRESAS/AFORCA/TECNICO/LUIZ - CAT RECEITA FEDERAL MG.pdf`
 
-Se listar links temporários, informe que eles valem 30 minutos e que a visualização já traz o botão para baixar o arquivo. Para links legados, informe que exigem login do Odoo.
+Se o resultado trouxer link curto temporário (`/a/<codigo>`) em vez de link do Drive, mostre `[Visualizar](link)` e informe que vale 30 minutos (com botão para baixar o arquivo). Para links legados (`brain_link`/`brain_download_link`), informe que exigem login do Odoo.
 
 Regras da seção:
 
 - Liste cada arquivo uma vez. Resultados com o mesmo `sha256` são o mesmo arquivo.
 - Na resposta ao analista, priorize os arquivos que sustentam a conclusão. Preserve todos os candidatos pertinentes na lista de trabalho, com os dados de recuperação disponíveis.
-- Use a URL exatamente como veio, só como destino do link, sem reescrever nem alongar. Mostre `[Visualizar](link)` quando `link` existir; na falta dele, mostre `[Abrir](brain_link)` e `[Baixar arquivo](brain_download_link)` se existirem. Sem nenhum link, mostre só o `file_path`.
-- Se o resultado não tiver `original`, diga que a fonte é só texto indexado e não monte link.
+- Use a URL exatamente como veio de `cerebro_provar` (ou do resultado), só como destino do link, sem reescrever nem alongar. Priorize o link do Drive devolvido por `cerebro_provar`; na falta dele, use `[Visualizar](link)` ou `[Abrir](brain_link)` / `[Baixar arquivo](brain_download_link)` se existirem. Sem nenhum link, mostre só o caminho devolvido.
+- Nunca aponte para `ACERVO-v1/` como fonte vigente (é arquivo morto).
+- Se o resultado não trouxer referência de original, diga que a fonte é só texto indexado e não monte link.
 - Nunca invente caminho nem link.
-- O link `file://` só abre se o computador enxergar o compartilhamento de arquivos da empresa. Se não abrir, o analista precisa pedir acesso ao compartilhamento a quem administra a rede.
 
 ## 4. Enviar documentos ao acervo
 

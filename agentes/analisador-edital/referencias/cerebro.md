@@ -6,6 +6,13 @@ Use a skill [cerebro](../../../plugins/realmak/skills/cerebro/SKILL.md). Identif
 
 Consulte **apenas as 4 empresas ativas**: `realmak`, `nortfort`, `aforca` e `una`. **Nunca consulte `sublime`.** Cruze os resultados com os perfis de `agentes/contexto/empresas.json`.
 
+## Layout do Drive compartilhado ACERVO
+
+- Raiz: `AGENTS.md` (mapa), `ENTRADA/`, `LICITACOES/` (pastas dos cards do CRM), `_CEREBRO/` (árvore do Cérebro v2) e `ACERVO-v1/` (**arquivo morto — não usar**).
+- Navegação no índice/Drive: comece por `_CEREBRO/INDICE/_INDICE.md` (`empresas`, `pessoas`, `orgaos`, `contratos`, `atas`, `notas`), depois empresa (`_CEREBRO/EMPRESAS/<EMPRESA>/JURIDICO|FISCAL|ECONOMICO|TECNICO|CONTRATOS|ATAS`) → grupo (`_CEREBRO/GRUPO/`), além de `_CEREBRO/PESSOAS/`, `_CEREBRO/FINANCEIRO/` e `_CEREBRO/MEMORIA/`.
+- Para abrir o original de um documento localizado, use o **link do Drive devolvido por `cerebro_provar`** (sem inventar caminho nem apontar para `ACERVO-v1/`).
+- Na VPS, os pontos de montagem locais continuam `/acervo-drive/acervo-2.0`, `/acervo-drive/app_licitacoes` e `/acervo-drive/acervo-30-11-2026` (com a árvore `_CEREBRO/` dentro de `acervo-30-11-2026`).
+
 ## Item `triagem-cerebro` (E1, após `edital`)
 
 Leia `analise/edital.json`, o manifesto, o resumo disponível e o mapa de leitura. Use **exclusivamente** as ferramentas **v2** (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_buscar_entidades`, `cerebro_provar`, `cerebro_mapa`, `cerebro_rt_comprovado`, `cerebro_relacoes`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`), sempre com `empresa` explícita para cada uma das 4 empresas ativas — sem recorrer ao v1 (se a v2 não cobrir algo, registre a lacuna):

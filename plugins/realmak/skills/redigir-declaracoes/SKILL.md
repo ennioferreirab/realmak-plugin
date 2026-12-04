@@ -11,7 +11,7 @@ Base do agente Montagem Proposta. O resultado é **um DOCX com uma declaração 
 
 1. Leia a habilitação já analisada do card (`habilitacao.json`, empresa disputante): toda exigência com "Declaração" no rótulo ou com `acao.tipo` igual a `emitir`/`redigir` vira uma declaração.
 2. Confira no edital (itens de habilitação, proposta e anexos) se falta alguma. Anote, para cada uma, o **item do edital** e o **anexo com modelo**, se houver.
-3. Procure o arquivo do modelo na pasta do card no Drive (por exemplo, "ANEXO III - MODELO DE DECLARAÇÃO DE VISTORIA.pdf"). O texto do edital extraído nem sempre traz os anexos.
+3. Procure o arquivo do modelo na pasta do card no Drive (em `LICITACOES/`, no Drive compartilhado **ACERVO**; por exemplo, "ANEXO III - MODELO DE DECLARAÇÃO DE VISTORIA.pdf"). O texto do edital extraído nem sempre traz os anexos.
 
 ## 2. Escolher o texto de cada declaração
 
@@ -30,7 +30,7 @@ Não invente fato. Decisões que mudam o texto precisam de fonte no card (check-
 
 Sem fonte, gere a versão mais provável, marque **PENDENTE** no resumo e diga qual informação falta.
 
-Quando precisar confirmar algum desses fatos no Cérebro da empresa disputante (por exemplo, responsável técnico comprovado na data da sessão, pessoas/sócios/prepostos, contrato social/poderes, regime tributário ou documentos vigentes no acervo), siga a skill `cerebro` usando **exclusivamente** as ferramentas **v2** (`cerebro_rt_comprovado`, `cerebro_buscar_entidades`, `cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_provar`, `cerebro_relacoes`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`, `cerebro_mapa`), sempre passando `empresa` explícita (sem assumir `realmak`). Não recorra ao v1; se a v2 não cobrir algo, informe isso ao usuário.
+Quando precisar confirmar algum desses fatos no Cérebro da empresa disputante (por exemplo, responsável técnico comprovado na data da sessão, pessoas/sócios/prepostos, contrato social/poderes, regime tributário ou documentos vigentes no acervo), siga a skill `cerebro` usando **exclusivamente** as ferramentas **v2** (`cerebro_rt_comprovado`, `cerebro_buscar_entidades`, `cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_provar`, `cerebro_relacoes`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`, `cerebro_mapa`), sempre passando `empresa` explícita (sem assumir `realmak`). Não recorra ao v1; se a v2 não cobrir algo, informe isso ao usuário. Para abrir o original de um documento localizado no Cérebro v2 (`_CEREBRO/EMPRESAS/<EMPRESA>/...`; nunca usar `ACERVO-v1/`), use o **link do Drive devolvido por `cerebro_provar`**.
 
 ## 3. Dados da empresa e assinatura
 
