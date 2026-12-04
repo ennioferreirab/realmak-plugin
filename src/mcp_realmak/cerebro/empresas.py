@@ -73,10 +73,10 @@ class Empresas:
         return self._brains[empresa]
 
     @staticmethod
-    def _liberada(empresa: str, data: object) -> EmpresaLiberada:
+    def _liberada(empresa: str, data: object, *, permitir_acervo: bool = False) -> EmpresaLiberada:
         if not isinstance(data, dict) or data.get("nivel") not in ("total", "parcial") or not isinstance(data.get("brain"), str):
             raise GaleedApiError(502, "Resposta de acesso inválida")
-        if data["brain"] != BRAINS_EMPRESAS[empresa]:
+        if data["brain"] != BRAINS_EMPRESAS[empresa] and not (permitir_acervo and data["brain"] == "acervo"):
             raise GaleedApiError(502, "Chave configurada para outro cérebro")
         areas = data.get("areas")
         if not isinstance(areas, list) or not all(isinstance(a, str) for a in areas) or type(data.get("registros")) is not bool:
@@ -104,20 +104,27 @@ class Empresas:
                     return empresa, None, exc.status
             results = await asyncio.gather(*(consultar(e) for e in EMPRESAS if e in self.settings.service_keys))
         else:
-            hit = next((v for v in entries.values() if v[0] > now and v[1]), None)
-            if hit:
-                return Descoberta([hit[1]], [])
+            cached = [entries[e][1] for e in EMPRESAS if e in entries and entries[e][0] > now and entries[e][1]]
+            if cached:
+                return Descoberta(cached, [])
             try:
                 data = await self.client(access.token).acesso()
                 if not isinstance(data, dict) or not isinstance(data.get("brain"), str):
                     raise GaleedApiError(502, "Resposta de acesso inválida")
-                brains = await asyncio.gather(*(self.brain_da_empresa(e) for e in self.settings.service_keys), return_exceptions=True)
-                matched = [e for e, b in zip(self.settings.service_keys, brains, strict=True) if b == data["brain"]]
-                if len(matched) != 1:
-                    # Não adivinhar a empresa de uma chave, inclusive quando duas configurações usam o mesmo brain.
-                    return Descoberta([], list(self.settings.service_keys))
-                empresa = matched[0]
-                results = [(empresa, self._liberada(empresa, data), 200)]
+                if self.settings.cerebro_modo == "v2" and data["brain"] == "acervo":
+                    # No cérebro v2 (brain unificado `acervo`), acesso total (`*`) libera todas as empresas do Acervo;
+                    # acesso parcial pode ter filtro por empresa em galeed_v2_acessos (ausente em /v1/acesso), então falha fechado.
+                    if data.get("nivel") != "total" or not isinstance(data.get("areas"), list) or "*" not in data["areas"]:
+                        return Descoberta([], list(EMPRESAS))
+                    results = [(e, self._liberada(e, data, permitir_acervo=True), 200) for e in EMPRESAS]
+                else:
+                    brains = await asyncio.gather(*(self.brain_da_empresa(e) for e in self.settings.service_keys), return_exceptions=True)
+                    matched = [e for e, b in zip(self.settings.service_keys, brains, strict=True) if b == data["brain"]]
+                    if len(matched) != 1:
+                        # Não adivinhar a empresa de uma chave, inclusive quando duas configurações usam o mesmo brain.
+                        return Descoberta([], list(self.settings.service_keys))
+                    empresa = matched[0]
+                    results = [(empresa, self._liberada(empresa, data), 200)]
             except GaleedApiError:
                 return Descoberta([], list(self.settings.service_keys))
         liberadas, indisponiveis = [], []
@@ -148,7 +155,7 @@ _instances: dict[str, Empresas] = {}
 
 def get_empresas(settings: Settings | None = None, transport: httpx.AsyncBaseTransport | None = None) -> Empresas:
     settings = settings or load_settings()
-    key = _hash(repr((settings.galeed_api_url, sorted(settings.service_keys.items()), settings.token_cache_ttl_s, settings.galeed_timeout_s, id(transport))))
+    key = _hash(repr((settings.galeed_api_url, sorted(settings.service_keys.items()), settings.cerebro_modo, settings.token_cache_ttl_s, settings.galeed_timeout_s, id(transport))))
     if key not in _instances:
         _instances[key] = Empresas(settings, transport)
     return _instances[key]
