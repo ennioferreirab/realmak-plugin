@@ -142,7 +142,7 @@ async def principal() -> None:
         print(f"tools/list (padrão v1): {len(nomes)} ferramentas, por grupo: {grupos}")
         conferir(len(nomes) >= 40, "tools/list com chave válida trouxe as ferramentas")
         conferir("cerebro_consulta" in nomes, "ferramentas de registros listadas (acesso confirmou registros)")
-        resultado = await cliente.call_tool("cerebro_buscar", {"query": "teste", "empresa": "realmak", "os": "windows"})
+        resultado = await cliente.call_tool("cerebro_buscar", {"query": "teste", "empresa": "realmak"})
         conferir("exemplo" in str(resultado.content), "cerebro_buscar devolveu o trecho do Galeed falso")
 
     os.environ["MCP_CEREBRO_MODO"] = "v2"

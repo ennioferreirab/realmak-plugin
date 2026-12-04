@@ -3,8 +3,8 @@
   "agente": "analisador-edital",
   "titulo": "Analisador de Edital",
   "gerado_de": {
-    "plugin_versao": "0.18.2",
-    "fluxo_sha256": "1cc382502b1b143b6d92c4e4f2f53fef0cac0adccd94a1c65d0a3a72f2887e8a"
+    "plugin_versao": "0.18.3",
+    "fluxo_sha256": "323f711ec25f022c929659881fe7bc77625781a4c947c1269f859515e01026bd"
   },
   "resumo": "Analisa o edital, tria as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
   "etapas": [
@@ -794,17 +794,19 @@
               ],
               "entrada": null,
               "saida": "analise/tecnica.json",
-              "objetivo": "Avaliar escopo, dimensionamento e viabilidade técnica herdando as provas validadas da habilitação.",
+              "objetivo": "Avaliar escopo, dimensionamento e viabilidade técnica herdando as provas validadas da habilitação e publicando o relatório HTML da skill.",
               "criterios": [
                 "Depende de analise/habilitacao.json e nunca contradiz atestados ou CATs já validados.",
-                "Usa o dimensionamento do órgão no cenário-base e isola premissas decisivas em cenário alternativo."
+                "Usa o dimensionamento do órgão no cenário-base e isola premissas decisivas em cenário alternativo.",
+                "Gera obrigatoriamente os relatórios HTML da skill (manutenção ou fornecimento) em analise/ e os lista em tecnica.json.arquivos."
               ],
               "resumo": [
-                "Roteia para manutenção ou fornecimento, herda os atestados/CATs de habilitacao.json e registra escopo, requisitos e viabilidade."
+                "Roteia para manutenção ou fornecimento, herda os atestados/CATs de habilitacao.json, gera os relatórios HTML da skill e registra escopo, requisitos e viabilidade."
               ],
               "restricoes": [
                 "O cenário-base usa o dimensionamento do órgão quando disponível.",
-                "Premissa que altera equipe ou recomendação fica em cenário alternativo."
+                "Premissa que altera equipe ou recomendação fica em cenário alternativo.",
+                "Nunca encerra sem gerar os relatórios HTML da skill ou com arquivos[] vazio em tecnica.json."
               ],
               "tolera_falha": false,
               "cerebro_apoio": true

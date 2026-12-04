@@ -62,11 +62,22 @@ Os dois trazem as mesmas partes:
 
 Se o analista não indicar a pasta do processo, use a pasta onde estão os documentos do certame e informe o caminho.
 
-### Modelos obrigatórios
+### Como gerar (script recomendado)
 
-Copie os dois modelos de `assets/` para a pasta do processo, tire o prefixo `modelo-` do nome e preencha as cópias. O formato fixo existe para que toda análise seja comparável com as anteriores e para que a cotação encontre os itens sempre no mesmo lugar.
+1. Monte `dados-fornecimento.json` na pasta do processo (`analise/dados-fornecimento.json` no CRM) com as chaves:
+   - `ident`: `{orgao, edital, objeto, criterio, registro_precos, data, valor_estimado}`
+   - `conclusao` (`"Atende"`, `"Atende com condições"` ou `"Não atende"`), `justificativa`, `condicoes[]`, `riscos[]` (`{ponto, referencia, motivo, medida}`), `decisoes[]`
+   - `itens[]` (`{lote, item, descricao, especificacao_restritiva, marca_referencia, unidade, quantidade, valor_unitario, valor_total, catmat, atendemos, fonte}`)
+   - `cotacoes_online[]` (`{lote, item, produto, vendedor, preco_unit, unidade, condicao, data, link}`)
+   - `exigencias[]` (`{id, tipo, exigencia, itens, documento_id, fonte, quando, prazo, risco, pendencia}`)
+   - `entregas[]` (`{local, cidade_uf, itens, prazo_dias, conta_de, parcelada, frete_descarga, instalacao, recebimento, fonte}`)
+   - `condicoes_comerciais[]` (`{condicao, texto, fonte, risco}`), `pendencias[]` (`{id, tipo, descricao, fonte, impacto, acao, prazo}`), `documentos[]` (`{id, arquivo, tipo, versao_data}`)
+2. Rode `python3 scripts/gerar_fornecimento.py <pasta>/dados-fornecimento.json <pasta>`.
+   O script gera `analise-fornecimento.html` (usando só biblioteca padrão Python 3.10+, já aplicando os links de fontes do CRM quando houver `../checklist.json` ou `REALMAK_LEAD_ID` e barrando qualquer `[COLCHETE]` não preenchido) e `analise-fornecimento.xlsx` a partir de `assets/modelo-analise-fornecimento.xlsx` (quando `openpyxl` estiver instalado, preservando todas as fórmulas).
 
-Preencha primeiro o **Excel** e depois o **HTML**. As contas são feitas só na planilha. O HTML repete os valores que ela calculou.
+### Modelos obrigatórios (alternativa manual)
+
+Se editar diretamente as cópias dos modelos de `assets/` (tirando o prefixo `modelo-` do nome), preencha primeiro o **Excel** e depois o **HTML**. As contas são feitas só na planilha. O HTML repete os valores que ela calculou.
 
 - Mantenha títulos, ordem das seções, abas e colunas. Acrescente linhas à vontade.
 - Células amarelas são entradas. Células cinza são fórmulas: não grave número por cima delas.

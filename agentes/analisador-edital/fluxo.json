@@ -262,7 +262,6 @@
           "depende_de": [
             "habilitacao"
           ],
-          "passos": "herdar atestados e CATs validados em analise/habilitacao.json para nunca contradizer a habilitação",
           "saida": "analise/tecnica.json"
         }
       ]
