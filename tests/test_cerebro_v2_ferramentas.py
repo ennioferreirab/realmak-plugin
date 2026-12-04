@@ -478,11 +478,11 @@ RAIZ = Path(__file__).resolve().parents[1]
 def test_versao_plugin_0_18_0_consistente():
     claude = json.loads((RAIZ / "plugins/realmak/.claude-plugin/plugin.json").read_text(encoding="utf-8"))
     codex = json.loads((RAIZ / "plugins/realmak/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
-    assert claude["version"] == "0.18.3"
-    assert codex["version"] == "0.18.3"
+    assert claude["version"] == "0.18.4"
+    assert codex["version"] == "0.18.4"
     for visao_path in sorted((RAIZ / "agentes").glob("*/visao.json")):
         visao = json.loads(visao_path.read_text(encoding="utf-8"))
-        assert visao["gerado_de"]["plugin_versao"] == "0.18.3", visao_path
+        assert visao["gerado_de"]["plugin_versao"] == "0.18.4", visao_path
 
 
 async def test_padrao_sem_mcp_cerebro_modo_seguro_v1(monkeypatch):
@@ -544,3 +544,39 @@ def test_agente_json_lista_ferramentas_v2_sem_leitura_v1():
         if manifesto.get("acao") in agentes_com_cerebro:
             assert ferramentas >= TODAS_V2, f"{manifesto_path} deve listar todas as 10 ferramentas v2"
             assert "cerebro_empresas" in ferramentas
+
+
+def test_layout_novo_acervo_nas_skills_e_agentes():
+    skill_cerebro = (RAIZ / "plugins/realmak/skills/cerebro/SKILL.md").read_text(encoding="utf-8")
+    for trecho in (
+        "## Estrutura do Acervo no Drive",
+        "ENTRADA/",
+        "LICITACOES/",
+        "_CEREBRO/INDICE/_INDICE.md",
+        "EMPRESAS/<EMPRESA>/JURIDICO|FISCAL|ECONOMICO|TECNICO|CONTRATOS|ATAS",
+        "_CEREBRO/EMPRESAS/<EMPRESA>/",
+        "_CEREBRO/GRUPO/",
+        "ACERVO-v1/",
+        "link do Drive devolvido por `cerebro_provar`",
+        "/acervo-drive/acervo-2.0",
+        "/acervo-drive/app_licitacoes",
+        "/acervo-drive/acervo-30-11-2026",
+    ):
+        assert trecho in skill_cerebro, f"skill cerebro sem referência ao layout novo: {trecho!r}"
+    assert r"E:\acervo-2.0" not in skill_cerebro
+
+    for rel in (
+        "agentes/analisador-edital/AGENTS.md",
+        "agentes/analisador-edital/referencias/cerebro.md",
+        "agentes/analisador-edital/skills/conferir-habilitacao/SKILL.md",
+        "agentes/montagem-proposta/AGENTS.md",
+        "plugins/realmak/skills/analisar-habilitacao/SKILL.md",
+        "plugins/realmak/skills/montar-documentacao-disputa/SKILL.md",
+    ):
+        texto = (RAIZ / rel).read_text(encoding="utf-8")
+        assert "_CEREBRO/" in texto, f"{rel} deve referenciar _CEREBRO/"
+        assert "ACERVO-v1/" in texto, f"{rel} deve marcar ACERVO-v1/ como arquivo morto"
+        assert "link do Drive" in texto and "cerebro_provar" in texto, f"{rel} deve orientar link do Drive via cerebro_provar"
+
+    conferir = (RAIZ / "agentes/analisador-edital/skills/conferir-habilitacao/SKILL.md").read_text(encoding="utf-8")
+    assert "`acervo-2.0`" not in conferir
