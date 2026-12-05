@@ -6,8 +6,11 @@
   "viavel": "com_ressalvas",
   "resumo": "Itens comuns de mercado; depende de catálogo no prazo e validade de 12 meses.",
   "ressalvas": [
+   "Catálogo técnico exigido em 2 horas após a convocação (Edital 7.4)"
+  ],
+  "atencao": [
    {
-    "texto": "Catálogo técnico exigido em 2 horas após a convocação",
+    "titulo": "Catálogo técnico exigido em 2 horas após a convocação",
     "o_que_fazer": "Separar catálogos de cada item com o fornecedor antes da sessão",
     "fonte": "Edital 7.4"
    }

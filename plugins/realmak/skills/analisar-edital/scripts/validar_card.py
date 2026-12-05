@@ -13,8 +13,9 @@ Regras (CONTRATO.md):
 - tecnica.json: `tipo` em manutencao|fornecimento; `arquivos[]` obrigatório listando os HTMLs da skill
   (manutenção: `analise/analise-manutencao.html` e `analise/analise-manutencao-relatorio.html`; fornecimento:
   `analise/analise-fornecimento.html`), com caminho relativo seguro e arquivo existente não vazio no disco;
-  `conclusao.ressalvas[]` aceita string legada ou objeto `{texto, o_que_fazer, fonte}` (`texto` <= 200,
-  `o_que_fazer` <= 160); `entrega.vigencia` (opcional) exige `entrega.vigencia_fonte` quando preenchida.
+  `conclusao.ressalvas[]` (strings curtas <= 200; aceita objeto legado) e `conclusao.atencao[]` opcional
+  com objetos `{titulo (<= 120), o_que_fazer (opcional <= 200), fonte (opcional)}`; `entrega.vigencia`
+  (opcional <= 120) e `entrega.vigencia_fonte` (opcional).
 """
 
 from __future__ import annotations
@@ -133,6 +134,9 @@ HTMLS_OBRIGATORIOS_TECNICA = {
 }
 RESSALVA_TEXTO_MAX = 200
 RESSALVA_ACAO_MAX = 160
+ATENCAO_TEC_TITULO_MAX = 120
+ATENCAO_TEC_ACAO_MAX = 200
+ENTREGA_VIGENCIA_MAX = 120
 
 
 def _caminho_relativo_seguro(caminho: object) -> bool:
@@ -153,32 +157,55 @@ def _validar_conclusao_tecnica(tec: dict) -> list[str]:
     if not isinstance(conclusao, dict):
         return ["conclusao deve ser objeto JSON"]
     ressalvas = conclusao.get("ressalvas")
-    if ressalvas is None:
-        return erros
-    if not isinstance(ressalvas, list):
-        return ["conclusao.ressalvas deve ser lista"]
-    for i, item in enumerate(ressalvas):
-        nome = f"conclusao.ressalvas[{i}]"
-        if isinstance(item, str):
-            if not item.strip():
-                erros.append(f"{nome} vazio")
-            elif len(item) > RESSALVA_TEXTO_MAX:
-                erros.append(f"{nome} com mais de {RESSALVA_TEXTO_MAX} caracteres")
-        elif isinstance(item, dict):
-            texto = item.get("texto")
-            if not _texto(texto):
-                erros.append(f"{nome}.texto obrigatório")
-            elif len(str(texto)) > RESSALVA_TEXTO_MAX:
-                erros.append(f"{nome}.texto com mais de {RESSALVA_TEXTO_MAX} caracteres")
-            acao = item.get("o_que_fazer")
-            if not _texto(acao):
-                erros.append(f"{nome}.o_que_fazer obrigatório")
-            elif len(str(acao)) > RESSALVA_ACAO_MAX:
-                erros.append(f"{nome}.o_que_fazer com mais de {RESSALVA_ACAO_MAX} caracteres")
-            if not _texto(item.get("fonte")):
-                erros.append(f"{nome}.fonte obrigatória (ex.: 'TR 6.3')")
+    if ressalvas is not None:
+        if not isinstance(ressalvas, list):
+            erros.append("conclusao.ressalvas deve ser lista")
         else:
-            erros.append(f"{nome} deve ser texto ou objeto {{texto, o_que_fazer, fonte}}")
+            for i, item in enumerate(ressalvas):
+                nome = f"conclusao.ressalvas[{i}]"
+                if isinstance(item, str):
+                    if not item.strip():
+                        erros.append(f"{nome} vazio")
+                    elif len(item) > RESSALVA_TEXTO_MAX:
+                        erros.append(f"{nome} com mais de {RESSALVA_TEXTO_MAX} caracteres")
+                elif isinstance(item, dict):
+                    texto = item.get("texto")
+                    if not _texto(texto):
+                        erros.append(f"{nome}.texto obrigatório")
+                    elif len(str(texto)) > RESSALVA_TEXTO_MAX:
+                        erros.append(f"{nome}.texto com mais de {RESSALVA_TEXTO_MAX} caracteres")
+                    acao = item.get("o_que_fazer")
+                    if acao is not None and not isinstance(acao, str):
+                        erros.append(f"{nome}.o_que_fazer deve ser texto")
+                    elif isinstance(acao, str) and len(acao) > RESSALVA_ACAO_MAX:
+                        erros.append(f"{nome}.o_que_fazer com mais de {RESSALVA_ACAO_MAX} caracteres")
+                    if item.get("fonte") is not None and not isinstance(item.get("fonte"), str):
+                        erros.append(f"{nome}.fonte deve ser texto")
+                else:
+                    erros.append(f"{nome} deve ser texto")
+    atencao = conclusao.get("atencao")
+    if atencao is not None:
+        if not isinstance(atencao, list):
+            erros.append("conclusao.atencao deve ser lista")
+        else:
+            for i, item in enumerate(atencao):
+                nome = f"conclusao.atencao[{i}]"
+                if not isinstance(item, dict):
+                    erros.append(f"{nome} deve ser objeto {{titulo, o_que_fazer, fonte}}")
+                    continue
+                titulo = item.get("titulo")
+                if not _texto(titulo):
+                    erros.append(f"{nome}.titulo obrigatório")
+                elif len(str(titulo)) > ATENCAO_TEC_TITULO_MAX:
+                    erros.append(f"{nome}.titulo com mais de {ATENCAO_TEC_TITULO_MAX} caracteres")
+                acao = item.get("o_que_fazer")
+                if acao is not None and not isinstance(acao, str):
+                    erros.append(f"{nome}.o_que_fazer deve ser texto")
+                elif isinstance(acao, str) and len(acao) > ATENCAO_TEC_ACAO_MAX:
+                    erros.append(f"{nome}.o_que_fazer com mais de {ATENCAO_TEC_ACAO_MAX} caracteres")
+                fonte = item.get("fonte")
+                if fonte is not None and not isinstance(fonte, str):
+                    erros.append(f"{nome}.fonte deve ser texto")
     return erros
 
 
@@ -191,12 +218,13 @@ def _validar_entrega_tecnica(tec: dict) -> list[str]:
         return ["entrega deve ser objeto JSON"]
     vigencia = entrega.get("vigencia")
     vigencia_fonte = entrega.get("vigencia_fonte")
-    if vigencia is not None and not isinstance(vigencia, str):
-        erros.append("entrega.vigencia deve ser texto")
+    if vigencia is not None:
+        if not isinstance(vigencia, str):
+            erros.append("entrega.vigencia deve ser texto")
+        elif len(vigencia) > ENTREGA_VIGENCIA_MAX:
+            erros.append(f"entrega.vigencia com mais de {ENTREGA_VIGENCIA_MAX} caracteres")
     if vigencia_fonte is not None and not isinstance(vigencia_fonte, str):
         erros.append("entrega.vigencia_fonte deve ser texto")
-    if _texto(vigencia) and not _texto(vigencia_fonte):
-        erros.append("entrega.vigencia_fonte obrigatória quando entrega.vigencia for informada")
     return erros
 
 

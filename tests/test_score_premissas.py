@@ -234,6 +234,15 @@ def test_validar_ressalva_tecnica():
     assert validar({"conclusao": {"ressalvas": [
         {"texto": "Chiller acima do atestado", "o_que_fazer": "x" * 161, "fonte": "TR 6.3"}]}})
     assert validar({"conclusao": {"ressalvas": [{"o_que_fazer": "Confirmar", "fonte": "TR 6.3"}]}})
+    assert validar({"conclusao": {"resumo": "Atende", "ressalvas": ["Chiller de 120 TR acima do atestado"], "atencao": [
+        {"titulo": "Chiller de 120 TR acima do maior atestado (100 TR)",
+         "o_que_fazer": "Conferir atestados no Cérebro ou somar atestados, se permitido",
+         "fonte": "TR 6.3"}]}}) == []
+    assert validar({"conclusao": {"atencao": [{"titulo": "a" * 121}]}})
+    assert validar({"conclusao": {"atencao": [{"titulo": "Ok", "o_que_fazer": "b" * 201}]}})
+    assert validar({"conclusao": {"atencao": [{"titulo": "Rodada limitada à herança"}]}})
+    assert validar({"conclusao": {"atencao": [{"titulo": "Chiller", "o_que_fazer": "Ver hab-016 em tecnica.json"}]}})
+    assert validar({"conclusao": {"atencao": [{"o_que_fazer": "Confirmar"}]}})
     assert validar({"conclusao": {"resumo": "Análise na rodada de G2"}})
     assert validar({"conclusao": {"ressalvas": ["x" * 201]}})
     assert validar(None) == []
