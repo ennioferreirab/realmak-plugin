@@ -24,14 +24,15 @@ def verificador(handler, ttl: int = 300) -> tuple[GaleedTokenVerifier, list[http
 
 
 async def test_chave_valida_devolve_access_token_com_a_propria_chave():
-    v, chamadas = verificador(lambda r: httpx.Response(200, json={"facts": []}))
+    v, chamadas = verificador(lambda r: httpx.Response(200, json={"filtro": {"empresas": ["REALMAK"]}}))
     acesso = await v.verify_token("gld_live_abc")
     assert acesso is not None
     assert acesso.token == "gld_live_abc"
     assert "gld_live_abc" not in acesso.client_id  # o id público não carrega a chave
     req = chamadas[0]
-    assert req.method == "GET" and req.url.path == "/v1/facts"
-    assert req.url.params["limit"] == "1"
+    assert req.method == "GET" and req.url.path == "/v2/cerebro/entidades/buscar"
+    assert req.url.params["empresa"] == "todas"
+    assert req.url.params["limite"] == "1"
     assert req.headers["authorization"] == "Bearer gld_live_abc"
 
 

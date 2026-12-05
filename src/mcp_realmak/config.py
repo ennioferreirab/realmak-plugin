@@ -12,6 +12,7 @@ MAX_RESULT_CHARS = 100_000
 EMPRESAS = ("realmak", "aforca", "nortfort", "una", "sublime")
 BRAINS_EMPRESAS = {"realmak": "Realmak", "aforca": "aforca", "nortfort": "nortfort", "una": "una", "sublime": "sublime"}
 NOMES_EMPRESAS = {"realmak": "Realmak", "aforca": "AForça", "nortfort": "Nortfort", "una": "UNA", "sublime": "Sublime"}
+NOMES_EMPRESAS_V2 = {**NOMES_EMPRESAS, "alfa": "Alfa"}
 log = logging.getLogger(__name__)
 
 
@@ -50,11 +51,11 @@ def _int_env(name: str, default: int) -> int:
 
 
 def _cerebro_modo() -> str:
-    """v1 (padrão) = cérebro atual; v2 = cérebro novo. Qualquer outro valor fica em v1."""
+    """Cérebro opera exclusivamente em v2 (padrão). Qualquer outro valor (inclusive v1) usa v2."""
     modo = _env("MCP_CEREBRO_MODO").lower()
-    if modo and modo not in ("v1", "v2"):
-        log.warning("MCP_CEREBRO_MODO inválido (%r): usando v1", modo)
-    return "v2" if modo == "v2" else "v1"
+    if modo and modo != "v2":
+        log.warning("MCP_CEREBRO_MODO=%r ignorado (cérebro v1 foi removido): usando v2", modo)
+    return "v2"
 
 
 @dataclass(frozen=True)
@@ -89,7 +90,7 @@ class Settings:
     visualizador_url: str = ""
     arquivo_max_bytes: int = 50 * 1024 * 1024
     links_db_path: str = ""
-    cerebro_modo: str = "v1"
+    cerebro_modo: str = "v2"
     galeed_v2_service_key: str = field(default="", repr=False)
 
     @property
@@ -125,11 +126,11 @@ class Settings:
 
     @property
     def oauth_configured(self) -> bool:
-        """Login de pessoa: URL pública, segredo, chave de serviço e ao menos uma forma de login."""
+        """Login de pessoa: URL pública, segredo, chave de serviço do v2 e ao menos uma forma de login."""
         return (
             bool(self.oauth_public_url)
             and len(self.oauth_secret) >= 32
-            and bool(self.service_keys)
+            and bool(self.galeed_v2_service_key)
             and (self.google_configured or bool(self.galeed_login_url) or self.smtp_configured)
         )
 

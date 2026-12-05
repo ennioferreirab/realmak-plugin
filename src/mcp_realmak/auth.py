@@ -2,16 +2,16 @@
 
 - chave de bot do Galeed (gld_live_...), usada por bots e pelo Claude Code;
 - token de pessoa (rmk_...), emitido pelo login OAuth (oauth.py). Ele carrega o e-mail
-  verificado; o servidor confere no Galeed, com a chave de serviço e o header
-  X-Galeed-Act-As, se esse e-mail ainda tem acesso ao cérebro.
+  verificado; o servidor confere no Cérebro v2, com `GALEED_V2_SERVICE_KEY` e o header
+  `X-Galeed-Act-As`, se esse e-mail ainda tem acesso ao cérebro.
 
-Para bot novo o servidor pergunta ao Galeed (GET /facts?limit=1). Pessoas
-consultam GET /acesso por empresa configurada com act-as. 200 vale,
-401 e 403 não valem. O resultado fica em cache por 5 minutos, indexado pelo
-sha256 do token, e o token nunca é gravado em log nem em disco.
+Para bot novo o servidor pergunta ao Cérebro v2 (`GET /v2/cerebro/entidades/buscar?empresa=todas&tipo=ata&limite=1`).
+Pessoas consultam a mesma rota v2 com `X-Galeed-Act-As`. 200 vale, 401 e 403 não valem.
+O resultado fica em cache por 5 minutos, indexado pelo sha256 do token, e o token nunca é
+gravado em log nem em disco.
 
-Se o Galeed não responder, o servidor recusa o acesso (falha fechada) com um
-erro 503 que diz isso, em vez de liberar sem checar.
+Se o Galeed não responder, o servidor recusa o acesso (falha fechada) com um erro 503 que diz
+isso, em vez de liberar sem checar.
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ from starlette.requests import HTTPConnection
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+from .cerebro.empresas import PARAMS_DESCOBERTA_V2
 from .oauth import ACCESS_PREFIX, OAuthServer
 from .sanitize import mask_sensitive
 
@@ -49,8 +50,13 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+def _galeed_v2_url(api_url: str) -> str:
+    base = api_url.rstrip("/")
+    return (base[: -len("/v1")] if base.endswith("/v1") else base) + "/v2"
+
+
 class GaleedTokenVerifier(TokenVerifier):
-    """Valida a chave do bot chamando o Galeed, com cache de 5 minutos."""
+    """Valida a chave do bot chamando o Cérebro v2, com cache de 5 minutos."""
 
     def __init__(
         self,
@@ -60,8 +66,7 @@ class GaleedTokenVerifier(TokenVerifier):
         timeout_seconds: float = 10.0,
         transport: httpx.AsyncBaseTransport | None = None,
         public_url: str = "",
-        service_key: str = "",
-        service_keys: dict[str, str] | None = None,
+        v2_service_key: str = "",
     ) -> None:
         # Sem OAuth (padrão): sem base_url, o FastMCP não publica metadados (RFC 9728),
         # o 401 não traz resource_metadata e o cliente usa só o cabeçalho Authorization.
@@ -69,9 +74,9 @@ class GaleedTokenVerifier(TokenVerifier):
         super().__init__(base_url=public_url or None)
         self.oauth: OAuthServer | None = None
         self.acesso_odoo: Callable[[str], Awaitable[bool]] | None = None
-        self.service_key = service_key
-        self.service_keys = service_keys or ({"realmak": service_key} if service_key else {})
+        self.v2_service_key = v2_service_key
         self.api_url = api_url.rstrip("/")
+        self.v2_url = _galeed_v2_url(self.api_url)
         self.ttl = ttl_seconds
         self.timeout = timeout_seconds
         self._transport = transport
@@ -107,25 +112,33 @@ class GaleedTokenVerifier(TokenVerifier):
         self.acesso_odoo = acesso_odoo
 
     async def check_cerebro_person(self, email: str) -> bool:
-        """O e-mail tem acesso ao cérebro? Pergunta ao Galeed agindo em nome dele (cache de 5 min)."""
+        """O e-mail tem acesso ao cérebro v2? Pergunta ao Brain agindo em nome dele (cache de 5 min)."""
         from dataclasses import replace
 
         from .cerebro.empresas import get_empresas
         from .config import load_settings
 
-        if not self.service_keys:
+        if not self.v2_service_key:
             return False
-        settings = replace(load_settings(), galeed_api_url=self.api_url,
-                           galeed_service_keys=self.service_keys, token_cache_ttl_s=self.ttl,
-                           galeed_timeout_s=self.timeout)
+        settings = replace(
+            load_settings(),
+            galeed_api_url=self.api_url,
+            galeed_v2_service_key=self.v2_service_key,
+            token_cache_ttl_s=self.ttl,
+            galeed_timeout_s=self.timeout,
+        )
         access = AccessToken(token="", client_id="person", scopes=[], claims={"email": email})
         result = await get_empresas(settings, self._transport).descobrir(access)
         if result.empresas:
             return True
         if result.chave_recusada:
-            raise GaleedUnavailableError("O servidor não conseguiu consultar o cérebro (chave de serviço recusada). Avise quem administra.")
+            raise GaleedUnavailableError(
+                "O servidor não conseguiu consultar o cérebro (chave de serviço recusada). Avise quem administra."
+            )
         if result.indisponiveis:
-            raise GaleedUnavailableError("Não foi possível conferir o acesso porque o cérebro não respondeu. Tente de novo em instantes.")
+            raise GaleedUnavailableError(
+                "Não foi possível conferir o acesso porque o cérebro não respondeu. Tente de novo em instantes."
+            )
         return False
 
     async def check_person(self, email: str) -> bool:
@@ -154,8 +167,11 @@ class GaleedTokenVerifier(TokenVerifier):
             if not await self.check_person(email):
                 return None
             return AccessToken(
-                token=token, client_id=f"pessoa:{token_hash(email)[:12]}", scopes=[],
-                expires_at=expira, claims={"email": email},
+                token=token,
+                client_id=f"pessoa:{token_hash(email)[:12]}",
+                scopes=[],
+                expires_at=expira,
+                claims={"email": email},
             )
         key = token_hash(token)
         cached = self._cache_get(key)
@@ -172,8 +188,8 @@ class GaleedTokenVerifier(TokenVerifier):
                 timeout=self.timeout, transport=self._transport, follow_redirects=False
             ) as client:
                 resp = await client.get(
-                    f"{self.api_url}/facts",
-                    params={"limit": 1},
+                    f"{self.v2_url}/cerebro/entidades/buscar",
+                    params=PARAMS_DESCOBERTA_V2,
                     headers={
                         "Authorization": f"Bearer {token}",
                         **({"X-Galeed-Act-As": act_as} if act_as else {}),
@@ -188,7 +204,7 @@ class GaleedTokenVerifier(TokenVerifier):
         if resp.status_code == 200:
             return True
         if act_as and resp.status_code == 401:
-            log.error("Galeed recusou a chave de serviço (GALEED_SERVICE_KEY)")
+            log.error("Galeed recusou a chave de serviço (GALEED_V2_SERVICE_KEY)")
             raise GaleedUnavailableError(
                 "O servidor não conseguiu consultar o cérebro (chave de serviço recusada). Avise quem administra."
             )
@@ -236,5 +252,3 @@ def _on_auth_error(conn: HTTPConnection, exc: Exception) -> Response:
         )
     log.warning("Falha de autenticação: %s", mask_sensitive(exc))
     return JSONResponse({"error": "invalid_token", "message": "Chave inválida."}, status_code=401)
-
-

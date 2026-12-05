@@ -2,7 +2,7 @@
 
 Servidor MCP remoto (Streamable HTTP, caminho `/mcp`) que dá aos analistas de licitação da Realmak, dentro do Claude e do Codex, quatro grupos de ferramentas, e um plugin com as skills que ensinam a usá-las, instalável nos dois. Só as ferramentas `licitacao_*` escrevem, e só na licitação do Odoo, como a pessoa que entrou.
 
-A versão atual do plugin é **0.12.0**. Veja os [limites](#limites-do-mvp) no fim.
+A versão atual do plugin é **0.19.0**. Veja os [limites](#limites-do-mvp) no fim.
 
 O checkout também fornece os [agentes do CRM](agentes/), fora do pacote do plugin. O Analisador de Edital usa as mesmas [skills publicadas](plugins/realmak/skills/) e mantém [o contrato de saídas do card](agentes/analisador-edital/referencias/card/CONTRATO.md).
 
@@ -14,7 +14,7 @@ Até 58 ferramentas, em quatro grupos, conforme o acesso da pessoa.
 | --- | --- | --- | --- |
 | Compras públicas | `pncp_*` (18), `dadosabertos_*` (11), `contratosgovbr_*` (7), `compras_*` (1) | 37 | PNCP, Compras.gov.br e Contratos.gov.br: busca por texto no PNCP, contratos vigentes por CNPJ, licitações, itens, vencedores, documentos e histórico de editais, atas, contratos, fornecedores, CATMAT/CATSER e preços praticados |
 | ConLicitação | `conlicitacao_*` | 8 | Achar licitação no site (UASG, edital, processo, órgão, objeto, UF), detalhe com itens e impugnações, contratos por fornecedor, filtros, boletins, pregões monitorados e mensagens |
-| Cérebro | `cerebro_*` | 6 | `cerebro_empresas`, `cerebro_buscar`, `cerebro_fatos` e, para chaves com acesso ao dataset de registros, `cerebro_esquema`, `cerebro_consulta`, `cerebro_provas` |
+| Cérebro | `cerebro_*` | 11 | `cerebro_empresas` e as 10 ferramentas do Cérebro v2 (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_buscar_entidades`, `cerebro_provar`, `cerebro_mapa`, `cerebro_relacoes`, `cerebro_rt_comprovado`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`) |
 | Licitações da plataforma | `licitacao_*` | 7 | Buscar e abrir a pasta da licitação no Odoo (JSON), ler o texto dos documentos, link de download, registrar nota, anexar arquivo na Saída IA (pasta "Agentes MCP") e deixar o status no card. Só no login de pessoa |
 
 As ferramentas de compras foram extraídas do projeto [mcp-brasil](https://github.com/Mcp-Brasil/mcp-brasil) (MIT). Veja [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
@@ -32,17 +32,11 @@ Uma pessoa só com o Odoo (sem o cérebro) também entra pelo login; ela vê as 
 
 Resultados grandes são cortados em cerca de 100 mil caracteres, com um aviso para refinar o filtro ou paginar. O `conlicitacao_ler_boletim` já devolve só uma página resumida de cada vez.
 
-### Ferramentas de registros do cérebro
+### Ferramentas do Cérebro v2
 
-`cerebro_empresas` descobre as empresas liberadas (Realmak, AForça, Nortfort, UNA e Sublime), o nível total/parcial, as áreas do parcial e a disponibilidade de registros. As outras cinco ferramentas recebem `empresa`, com padrão `realmak`, e identificam a empresa em todo resultado. No acesso parcial também devolvem `acesso.areas`.
+O servidor opera exclusivamente em **Cérebro v2** (as ferramentas v1 foram removidas). `cerebro_empresas` (`{}`) descobre as empresas liberadas no Acervo v2 (`REALMAK`, `AFORCA`, `NORTFORT`, `SUBLIME`, `UNA`, `ALFA`) via `GET /v2/cerebro/entidades/buscar?empresa=todas&tipo=ata&limite=1`, sem chamar rotas v1. As outras dez ferramentas exigem `empresa` explicitamente (nunca assumem `realmak` por padrão). `cerebro_provar` devolve `original` com `drive_id`, `sha256`, `nome` e `link` direto no Google Drive. A skill `cerebro` traz a tabela completa de parâmetros e exemplos. Os seletores dos cérebros não se aplicam às ferramentas do Odoo ou das compras públicas.
 
-O agente informa que uma resposta sem empresa explícita se refere à Realmak; se houver dúvida no contexto, pergunta antes de consultar. Para o grupo, consulta cada empresa liberada separadamente. No parcial informa as áreas consultadas. Os ids de `cerebro_consulta` só devem ser usados em `cerebro_provas` da mesma empresa.
-
-`cerebro_empresas` recebe `{}`. Nas outras cinco ferramentas, passe `empresa` explicitamente. `os` só é aceito em `cerebro_buscar`, `cerebro_fatos` e `cerebro_provas`; busca e fatos usam `limit`, enquanto SQL usa `limite`. A skill `cerebro` traz a tabela completa de parâmetros e exemplos. Os seletores dos cérebros não se aplicam às ferramentas do Odoo ou das compras públicas. A ordem de atualização do gateway, servidor MCP e skills está na [seção 8 do deploy](DEPLOY.md#8-atualização-multiempresa-gateway-mcp-e-skills).
-
-Para quem entrou pelo login de pessoa, cada `original` com a slug da página ganha `link` (URL curta `/a/<codigo>`) e `expira_em` (30 minutos, sem login e sem e-mail na URL), no lugar de `brain_link` e `brain_download_link`. O token assinado fica salvo no SQLite em `/data/links.sqlite` (com registro de acessos e limpeza automática dos vencidos); ao abrir o link curto, o servidor chama `GET {GALEED_API_URL}/original?slug=` com a chave de serviço da empresa e `X-Galeed-Act-As`, e o gateway confere o escopo da pessoa. A página de visualização oferece o botão para baixar (`?b=1`). Links legados em `/mcp/arquivos/cerebro/...` continuam funcionando; chave de bot continua com os links do painel.
-
-As três ferramentas de registros aparecem se ao menos uma empresa liberada responder `registros: true` em `GET /acesso`. A autorização continua sendo conferida pelo gateway em cada chamada. Respostas definitivas 200/403 ficam em cache por 5 minutos por hash da identidade e empresa; indisponibilidade não entra no cache. Empresa e escopo parcial vêm antes do conteúdo para permanecerem visíveis mesmo em respostas cortadas. Se um cliente guardar a lista de ferramentas, pode ser preciso reconectar.
+Respostas definitivas 200/403 da descoberta de empresas ficam em cache por 5 minutos por hash da identidade; indisponibilidade não entra no cache. Se um cliente guardar a lista de ferramentas, pode ser preciso reconectar.
 
 
 ## Como funciona a autenticação
@@ -55,28 +49,26 @@ Há duas portas de entrada:
 ### Chave de bot
 
 1. O cliente envia `Authorization: Bearer <chave>` em cada requisição.
-2. Na primeira vez que vê uma chave, o servidor chama `GET {GALEED_API_URL}/facts?limit=1` com ela. `200` vale; `401` e `403` não valem.
+2. Na primeira vez que vê uma chave, o servidor chama `GET {v2}/cerebro/entidades/buscar?empresa=todas&tipo=ata&limite=1` com ela. `200` vale; `401` e `403` não valem.
 3. O resultado, válido ou inválido, fica em cache por 5 minutos, indexado pelo sha256 da chave. A chave nunca é gravada em disco nem em log.
 4. Se o Galeed não responder, o servidor recusa o acesso com `503` e uma mensagem clara (falha fechada). Ele nunca libera sem conferir.
-5. A mesma chave é repassada às ferramentas `cerebro_*`. O `/acesso` identifica o brain, que é comparado com as chaves de serviço configuradas. O bot só consulta essa empresa; uma empresa diferente é recusada antes da leitura.
+5. A mesma chave é repassada às ferramentas `cerebro_*` em `/v2`. Quem decide o escopo (empresas, áreas e sigilo) é o Brain v2 em cada chamada.
 
-Uma chave válida libera compras e ConLicitação; as ferramentas do cérebro dependem da descoberta da empresa e os registros do acesso total. O login do site e o token da API do ConLicitação ficam só no servidor.
+Uma chave válida libera compras, ConLicitação e as ferramentas v2 do cérebro conforme o escopo no Acervo. O login do site e o token da API do ConLicitação ficam só no servidor.
 
 **Como pegar a chave.** No painel do Galeed do seu cérebro, em Acesso, crie um bot com acesso a todas as áreas, vá em Conectar, Chaves do cérebro, e clique em Gerar chave. A chave inteira aparece uma única vez; copie na hora. Quem administra o cérebro faz isso. Trate a chave como senha: não vai para chat, print nem Git.
 
 ### Login de pessoa (OAuth)
 
-Fica desligado até o `.env` ter `MCP_REALMAK_PUBLIC_URL`, `MCP_REALMAK_OAUTH_SECRET`, `GALEED_SERVICE_KEYS` (ou a variável legada `GALEED_SERVICE_KEY`) e ao menos uma forma de login. Desligado, o servidor não publica metadados OAuth e o `401` volta sem `resource_metadata`, como antes.
+Fica desligado até o `.env` ter `MCP_REALMAK_PUBLIC_URL`, `MCP_REALMAK_OAUTH_SECRET`, `GALEED_V2_SERVICE_KEY` e ao menos uma forma de login. Desligado, o servidor não publica metadados OAuth e o `401` volta sem `resource_metadata`, como antes.
 
 1. O aplicativo descobre o OAuth pelo `401` (`/.well-known/oauth-protected-resource/mcp`), se registra em `/mcp/oauth/register` (só redirects para `claude.ai`, `claude.com`, `localhost` e o deep link `claude://claude.ai` do app, mais os de `MCP_REALMAK_OAUTH_REDIRECT_HOSTS`) e abre `/mcp/oauth/authorize` com PKCE S256. Todas as rotas do login ficam sob `/mcp/oauth/`; só os metadados `/.well-known/oauth-*` ficam na raiz.
 2. A página mostra as formas de login configuradas: Google Workspace (restrito a `GOOGLE_WORKSPACE_DOMAIN`), conta do Galeed (o servidor confere a senha no `/auth/login` do Galeed e encerra a sessão) ou código de 6 dígitos por e-mail (10 minutos, 5 tentativas; a página não revela se o e-mail tem acesso).
-3. Com o e-mail provado, o servidor pergunta ao Galeed se ele tem acesso (`GET /v1/acesso` por empresa configurada, em paralelo, com a chave de serviço daquela empresa e `X-Galeed-Act-As: <email>`) e, se não tiver, pergunta ao Odoo se ele tem as licitações liberadas. Sem nenhum dos dois, a página diz isso e não emite nada.
+3. Com o e-mail provado, o servidor pergunta ao Cérebro v2 se ele tem acesso (`GET /v2/cerebro/entidades/buscar?empresa=todas&tipo=ata&limite=1` com `GALEED_V2_SERVICE_KEY` e `X-Galeed-Act-As: <email>`) e, se não tiver, pergunta ao Odoo se ele tem as licitações liberadas. Sem nenhum dos dois, a página diz isso e não emite nada.
 4. O aplicativo recebe um access token `rmk_...` (1 hora) e um refresh token `rmkr_...` (30 dias). O refresh confere o acesso de novo.
-5. Cada ferramenta `cerebro_*` chama o Galeed com a chave de serviço da empresa escolhida e o e-mail da pessoa. Vale o grant dela no Galeed: tirar o acesso no painel corta em até 5 minutos (cache), e o refresh seguinte falha.
+5. Cada ferramenta `cerebro_*` chama o Cérebro v2 com `GALEED_V2_SERVICE_KEY` e o e-mail da pessoa. Vale o grant dela no Acervo: tirar o acesso no painel corta em até 5 minutos (cache), e o refresh seguinte falha.
 
 Nada fica em banco: códigos, tokens e cadastros de cliente vão cifrados com `MCP_REALMAK_OAUTH_SECRET`. Trocar o segredo desconecta todo mundo. No Claude Code, quando o header `Authorization` está configurado, o cliente não tenta OAuth, então a chave de bot continua valendo como antes.
-
-Uma pessoa com acesso de leitura só a algumas áreas recebe 403 em `cerebro_esquema`, `cerebro_consulta` e `cerebro_provas`: o Galeed exige escopo total no dataset de registros.
 
 ## Instalar o plugin
 
@@ -144,7 +136,7 @@ Instale com o app no **modo Chat** (ícone de balão, não o `</>`). O modo impo
 
    Fonte: [Getting started with custom connectors using remote MCP](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp).
 
-As skills chamam as ferramentas pelo nome (`cerebro_buscar`, `conlicitacao_buscar_licitacao`...). O nome completo pode ter prefixo conforme o aplicativo.
+As skills chamam as ferramentas pelo nome (`cerebro_buscar_texto`, `conlicitacao_buscar_licitacao`...). O nome completo pode ter prefixo conforme o aplicativo.
 
 ## Configuração do servidor
 
@@ -162,8 +154,8 @@ Só variáveis de ambiente. Veja [.env.example](.env.example). Nada de segredo v
 | `CONLICITACAO_SESSION_FILE` | Onde guardar o cookie de sessão (num volume, modo 0600) |
 | `MCP_REALMAK_TOKEN_CACHE_SECONDS` | Cache da validação de chave (padrão 300) |
 | `MCP_REALMAK_MAX_RESULT_CHARS` | Teto por resultado (padrão 100000) |
-| `MCP_CEREBRO_MODO` | `v1` (padrão) ou `v2`. Em `v2` aparecem as 9 ferramentas do contrato v2 (`1.7`) do cérebro novo (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_provar`, `cerebro_mapa`, `cerebro_buscar_texto`, `cerebro_relacoes`, `cerebro_rt_comprovado`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`), sem tirar nenhuma do v1. Ausente ou inválido = `v1`: nada muda |
-| `GALEED_V2_SERVICE_KEY` | Só no modo `v2`: chave de serviço do Acervo v2, usada com `X-Galeed-Act-As` quando a pessoa entra pelo login. Chave de bot vai direto ao `/v2` |
+| `MCP_CEREBRO_MODO` | Padrão `v2` (único modo ativo; as ferramentas v1 foram removidas). Qualquer outro valor é ignorado com aviso no log e mantém `v2` |
+| `GALEED_V2_SERVICE_KEY` | Chave de serviço do Acervo v2, usada com `X-Galeed-Act-As` quando a pessoa entra pelo login (OAuth). Chave de bot vai direto ao `/v2` |
 | `MCP_REALMAK_HOST`, `MCP_REALMAK_PORT` | Endereço de escuta (padrão `127.0.0.1:8095`) |
 | `ODOO_MCP_URL` | Endereço interno do Odoo (na VPS, `http://web:8069`). Sem ele, as `licitacao_*` ficam escondidas |
 | `ODOO_MCP_SECRET_FILE` | Arquivo do segredo criado pelo Odoo (na VPS, `/run/realmak-mcp/secret`). `ODOO_MCP_SECRET` aceita o valor direto, para teste |

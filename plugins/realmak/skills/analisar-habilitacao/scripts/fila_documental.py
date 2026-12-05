@@ -204,7 +204,7 @@ def registrar(db, numero, resultado, pasta):
         ids = [linha["atestado_id"] for linha in linhas]
         if ids != sorted(set(ids)) or (dados.get("apos") and ids and ids[0] <= dados["apos"]):
             raise ValueError("a página de IDs não avançou em ordem estável")
-        tentativas.append({"via": "cerebro_consulta", "estado": "ok", "resultado": f"IDs retornados: {', '.join(ids) or 'nenhum'}"})
+        tentativas.append({"via": "cerebro_buscar_fichas", "estado": "ok", "resultado": f"IDs retornados: {', '.join(ids) or 'nenhum'}"})
         for linha in linhas:
             if linha.get("situacao_documento") != "minuta":
                 adicionar(db, {"empresa": item["empresa"], "clausula": item["clausula"],

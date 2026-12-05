@@ -23,6 +23,7 @@ from mcp_realmak.server import build_app
 from .helpers import parse_body, rpc
 
 GALEED = "https://galeed.test/v1"
+GALEED_V2 = "https://galeed.test/v2"
 ODOO = "http://odoo.test:8069"
 API = f"{ODOO}/realmak_mcp/v1"
 PUBLIC = "https://mcp.realmak.test"
@@ -33,12 +34,13 @@ ANA = "ana@realmak.com.br"
 BIA = "bia@realmak.com.br"
 
 
-def _galeed_facts(req: httpx.Request) -> httpx.Response:
+def _galeed_v2(req: httpx.Request) -> httpx.Response:
     auth, act_as = req.headers.get("authorization", ""), req.headers.get("x-galeed-act-as", "")
+    corpo = {"contrato_versao": "1.8", "filtro": {"empresa": "todas", "empresas": ["REALMAK"]}, "total": 0, "resultados": []}
     if auth in ("Bearer gld_live_boa", f"Bearer {SERVICO}") and not act_as:
-        return httpx.Response(200, json={"brain": "Realmak", "nivel": "total", "areas": ["*"], "registros": True})
+        return httpx.Response(200, json=corpo)
     if auth == f"Bearer {SERVICO}" and act_as:
-        return httpx.Response(200 if act_as == ANA else 403, json={"brain": "Realmak", "nivel": "total", "areas": ["*"], "registros": True})
+        return httpx.Response(200 if act_as == ANA else 403, json=corpo)
     return httpx.Response(401, json={"error": "token inválido"})
 
 
@@ -59,6 +61,7 @@ def ambiente(monkeypatch, tmp_path):
         "MCP_REALMAK_PUBLIC_URL": PUBLIC,
         "MCP_REALMAK_OAUTH_SECRET": SEGREDO_OAUTH,
         "GALEED_SERVICE_KEY": SERVICO,
+        "GALEED_V2_SERVICE_KEY": SERVICO,
         "GALEED_LOGIN_URL": "https://painel.galeed.test",
         "ODOO_MCP_URL": ODOO,
         "ODOO_MCP_SECRET_FILE": str(segredo),
@@ -75,9 +78,7 @@ def token_de(email: str) -> str:
 async def servidor():
     app = build_app()
     with respx.mock(assert_all_called=False) as mock:
-        mock.get(f"{GALEED}/facts").mock(side_effect=_galeed_facts)
-        mock.get(f"{GALEED}/acesso").mock(side_effect=_galeed_facts)
-        mock.get(f"{GALEED}/consulta/esquema").mock(return_value=httpx.Response(200, json={}))
+        mock.get(f"{GALEED_V2}/cerebro/entidades/buscar").mock(side_effect=_galeed_v2)
         mock.post(f"{API}/acesso").mock(side_effect=_odoo_acesso)
         async with app.router.lifespan_context(app):
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=PUBLIC) as c:
@@ -107,9 +108,9 @@ async def test_cada_grupo_so_aparece_para_quem_tem_o_acesso(ambiente):
         assert {"licitacao_pasta", "licitacao_status", "licitacao_enviar_arquivo"} <= bia
         assert not any(n.startswith("cerebro_") for n in bia)
         ana = await nomes(c, token_de(ANA))
-        assert "cerebro_buscar" in ana and not any(n.startswith("licitacao_") for n in ana)
+        assert "cerebro_buscar_texto" in ana and "cerebro_empresas" in ana and not any(n.startswith("licitacao_") for n in ana)
         bot = await nomes(c, "gld_live_boa")
-        assert "cerebro_buscar" in bot and not any(n.startswith("licitacao_") for n in bot)
+        assert "cerebro_buscar_texto" in bot and "cerebro_empresas" in bot and not any(n.startswith("licitacao_") for n in bot)
         recusado = await chamar(c, "licitacao_pasta", {"licitacao_id": 7}, "gld_live_boa")
         assert recusado["isError"] and "login de pessoa" in recusado["content"][0]["text"]
         # Sem cérebro nem licitações, a pessoa não entra.

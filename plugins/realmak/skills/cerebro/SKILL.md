@@ -1,6 +1,6 @@
 ---
 name: cerebro
-description: "Use para qualquer pergunta sobre as empresas do grupo (Realmak, AForça, Nortfort, UNA, Sublime; funcionários, responsáveis técnicos, sócios, prepostos, atestados, CATs, ARTs, contratos, licitações, atas, documentos da empresa) e para enviar novos documentos ou atualizações ao acervo do cérebro (cerebro_enviar e cerebro_envios). Leitura exclusivamente pelas 10 ferramentas do Cérebro v2 (cerebro_habilitacao, cerebro_buscar_fichas, cerebro_buscar_texto, cerebro_buscar_entidades, cerebro_provar, cerebro_mapa, cerebro_relacoes, cerebro_rt_comprovado, cerebro_documentos_da_entidade, cerebro_documentos_ligados), sem fallback para v1."
+description: "Use para qualquer pergunta sobre as empresas do grupo (Realmak, AForça, Nortfort, UNA, Sublime, Alfa; funcionários, responsáveis técnicos, sócios, prepostos, atestados, CATs, ARTs, contratos, licitações, atas, documentos da empresa). Leitura exclusivamente por cerebro_empresas e pelas 10 ferramentas do Cérebro v2 (cerebro_habilitacao, cerebro_buscar_fichas, cerebro_buscar_texto, cerebro_buscar_entidades, cerebro_provar, cerebro_mapa, cerebro_relacoes, cerebro_rt_comprovado, cerebro_documentos_da_entidade, cerebro_documentos_ligados)."
 ---
 
 # Consultar o cérebro
@@ -28,7 +28,7 @@ As ferramentas `cerebro_*` vêm do conector MCP do grupo. O nome completo pode t
 
 **Regra para pessoas e funcionários:** para listar ou pesquisar funcionários, pessoas, responsáveis técnicos (RTs), sócios ou representantes (de uma empresa ou do grupo), comece sempre por `cerebro_buscar_entidades` (usando `tipo="pessoa"` e `papel="funcionario"`, `"rt"`, `"representante"`, `"socio"` ou `"administrador"`, com `empresa` ou `empresa="todas"`; `preposto` não é valor válido de `papel` — para preposto, busque por nome ou use `cerebro_buscar_texto`). Depois de obter o id canônico `entidade` (`ent-…`), aprofunde com `cerebro_relacoes` e `cerebro_documentos_da_entidade`.
 
-Para listar empresas liberadas, enviar arquivos e anotar documentos existentes, use as ferramentas administrativas/de escrita: `cerebro_empresas`, `cerebro_enviar`, `cerebro_envios`, `cerebro_comentar` e `cerebro_comentarios`.
+Para listar as empresas liberadas no Acervo v2, use `cerebro_empresas` (`{}`). As ferramentas antigas do v1 (incluindo envio de arquivos e comentários) foram removidas; se a pessoa pedir envio ou comentário via MCP, informe que essas rotas ainda não existem no Cérebro v2 (novos documentos entram pela pasta `ENTRADA/` do Drive).
 
 ## Falhas de busca e pistas
 
@@ -38,7 +38,7 @@ Para listar empresas liberadas, enviar arquivos e anotar documentos existentes, 
 
 ## 0. Qual empresa
 
-- Comece identificando qual empresa do grupo será consultada (`cerebro_empresas` sem argumentos `{}` mostra empresas liberadas, nível total/parcial e áreas; `cerebro_mapa` mostra os grupos disponíveis no Acervo da empresa escolhida).
+- Comece identificando qual empresa do grupo será consultada (`cerebro_empresas` sem argumentos `{}` mostra as empresas liberadas no Acervo v2; `cerebro_mapa` mostra os grupos disponíveis no Acervo da empresa escolhida).
 - Em **todas** as ferramentas `cerebro_*`, `empresa` é obrigatória e não existe empresa padrão (nunca assuma `realmak` por padrão). Informe o slug minúsculo da empresa do Acervo (`realmak`, `aforca`, `nortfort`, `una`, `sublime`, `alfa` — ou `"todas"` em `cerebro_buscar_entidades` quando o pedido for sobre o grupo inteiro; nunca um parâmetro `brain`).
 - Se a pessoa tiver apenas 1 empresa liberada, pode usá-la. Se houver mais de uma e a pergunta ou o card não especificar qual empresa consultar ou atualizar, pergunte antes de consultar ou enviar.
 - Para "o grupo" ou "todas as empresas", use `empresa="todas"` onde permitido (como em `cerebro_buscar_entidades`) ou consulte cada empresa liberada nas demais ferramentas v2 e separe os resultados por empresa. Diga sempre a empresa de origem.
@@ -63,15 +63,11 @@ Para listar empresas liberadas, enviar arquivos e anotar documentos existentes, 
 
 Não envie `os` nem `incluir_historico` às ferramentas v2. O cérebro Restrito não existe mais no v2 (documentos restritos ficam na área `financeiro` do Acervo, conforme acesso).
 
-### Parâmetros por ferramenta — Administração e escrita
+### Parâmetros por ferramenta — Descoberta
 
 | Ferramenta | Argumentos aceitos |
 | --- | --- |
 | `cerebro_empresas` | Nenhum: `{}` |
-| `cerebro_enviar` | `empresa` obrigatório; `nome` (arquivo único) ou `nomes` (pasta/lote); `conteudo_base64` ou `conteudo_texto` (até 1 MB); `comentario`, `acao` (`enviar` ou `substituir`), `substitui_sha256`, `substitui_caminho` |
-| `cerebro_envios` | `empresa` obrigatório; `limite` (1–200), `sha256`, `envio_id` |
-| `cerebro_comentar` | `empresa` e `texto` obrigatórios (até 4000 caracteres); `sha256` ou `caminho` |
-| `cerebro_comentarios` | `empresa` obrigatório; `sha256` ou `caminho` |
 
 Exemplos de argumentos (o nome da ferramenta vai no campo próprio do aplicativo):
 
@@ -169,45 +165,32 @@ Para cada requisito, informe empresa/CNPJ, cláusula, documento e identificador 
 
 ## 3. Entregar os arquivos
 
-Cada resultado pode trazer um `original` com:
+Em `cerebro_provar`, o campo `original` traz a referência do arquivo no Acervo v2:
 
-- `file_path`: caminho do arquivo no servidor de arquivos da empresa consultada. Serve para o analista localizar o arquivo.
-- `link`: link curto único `https://` (`/a/<codigo>`). Abre a visualização no navegador (e converte Word/Excel em PDF se a prévia estiver configurada) com botão para baixar o arquivo original; acrescentando `?b=1` baixa o original diretamente (`curl -fsSL -OJ '<link>?b=1'`). Não pede login nem expõe o e-mail na URL.
-- `expira_em`: vale 30 minutos e pode ser usado várias vezes. Depois disso, busque de novo.
-- Sem `link` (chave de bot ou resultado sem a página de origem), podem vir `brain_link` (abre no explorador do Cérebro) e `brain_download_link` (baixa pelo Cérebro). Os dois pedem o login do Odoo.
+- `nome`: nome padronizado do arquivo no Acervo.
+- `sha256`: hash do arquivo original.
+- `drive_id`: identificador do arquivo no Google Drive (quando houver cópia no Drive).
+- `link`: link direto do arquivo no Google Drive (`https://drive.google.com/file/d/.../view`), quando `drive_id` existir.
 
-Quando houver `original`, termine a resposta com a seção **Arquivos**, no formato (link curto em markdown, nunca a URL por extenso):
+Quando houver `original`, termine a resposta com a seção **Arquivos**, no formato (link em markdown, nunca a URL por extenso):
 
-- **Nome do arquivo** (empresa e assunto, tamanho e data, se vierem) · [Visualizar](link)
-  - Caminho: `file_path`
-
-Exemplo:
-
-- **LUIZ - CAT RECEITA FEDERAL MG.pdf** (AForça, CAT do CREA-MG) · [Visualizar](https://app.realmakservicos.com.br/a/Ab3xK9mPq)
-  - Caminho: `E:\acervo-2.0\aforca\habilitacao\atestados\registrado_cat\LUIZ - CAT RECEITA FEDERAL MG.pdf`
-
-Se listar links temporários, informe que eles valem 30 minutos e que a visualização já traz o botão para baixar o arquivo. Para links legados, informe que exigem login do Odoo.
+- **Nome do arquivo** (empresa e assunto, se vierem) · [Abrir original](link)
+  - SHA-256: `sha256`
 
 Regras da seção:
 
 - Liste cada arquivo uma vez. Resultados com o mesmo `sha256` são o mesmo arquivo.
 - Na resposta ao analista, priorize os arquivos que sustentam a conclusão. Preserve todos os candidatos pertinentes na lista de trabalho, com os dados de recuperação disponíveis.
-- Use a URL exatamente como veio, só como destino do link, sem reescrever nem alongar. Mostre `[Visualizar](link)` quando `link` existir; na falta dele, mostre `[Abrir](brain_link)` e `[Baixar arquivo](brain_download_link)` se existirem. Sem nenhum link, mostre só o `file_path`.
+- Use a URL exatamente como veio, só como destino do link, sem reescrever nem alongar. Sem `link`, mostre o nome e o `sha256`.
 - Se o resultado não tiver `original`, diga que a fonte é só texto indexado e não monte link.
 - Nunca invente caminho nem link.
-- O link `file://` só abre se o computador enxergar o compartilhamento de arquivos da empresa. Se não abrir, o analista precisa pedir acesso ao compartilhamento a quem administra a rede.
 
-## 4. Enviar documentos ao acervo
+## 4. Enviar documentos e comentários (indisponível no MCP v2)
 
-Para colocar um documento ou pasta no acervo de uma empresa, use sempre `cerebro_enviar` — **nunca** copie arquivos à mão para pastas ou compartilhamentos de rede, e nunca apague nem mova arquivos existentes.
+As ferramentas antigas de envio e anotação do v1 foram removidas do MCP porque ainda não há rotas equivalentes no Cérebro v2:
 
-- **Comentário:** registre em `comentario` o que a pessoa disse sobre o arquivo ou pasta (finalidade, data de emissão, o que substitui).
-- **Arquivo até 1 MB:** envie direto com `nome` + `conteudo_base64` (binário, ex.: PDF) ou `conteudo_texto` (texto UTF-8).
-- **Arquivo maior que 1 MB:** chame `cerebro_enviar` com `nome` sem conteúdo e execute o `comando` devolvido (`curl --upload-file`), válido por 15 minutos e um uso.
-- **Pasta / vários arquivos:** passe a lista de caminhos em `nomes` numa única chamada; a ferramenta devolve um link por arquivo e um `comando` único para enviar todos.
-- **Atualizar documento existente (ex.: cartão CNPJ novo, certidão renovada):** localize o documento antigo pelas ferramentas v2 (`cerebro_buscar_fichas`, `cerebro_buscar_texto` e `cerebro_provar`) na empresa certa, pegue `substitui_sha256` e `substitui_caminho` do **mesmo** documento antigo e envie com `acao="substituir"` (se sha256 e caminho apontarem para vínculos diferentes, o servidor não altera o antigo).
-- **Confirmação:** informe à pessoa o estado devolvido pelo envio e confirme o destino final (ou eventual motivo de revisão) com `cerebro_envios`.
-- **Comentar documento já existente:** quando a pessoa pedir para anotar um documento que já está no cérebro, use `cerebro_comentar(empresa, sha256 ou caminho, texto)` (prefira `sha256` para evitar ambiguidade 409). Comentários só se acumulam. Use `cerebro_comentarios` para conferir todos os comentários e `nota_revisao` registrados no documento.
+- **Novos documentos:** entram pela pasta `ENTRADA/` do Google Drive (não copie à mão para pastas do acervo nem apague/mova documentos existentes).
+- **Comentários/anotações:** ainda sem rota v2; informe isso ao usuário se ele pedir para anotar ou consultar comentários de um documento via MCP.
 
 ## 5. Quando algo dá errado
 
