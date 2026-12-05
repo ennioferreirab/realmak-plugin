@@ -6,7 +6,11 @@
   "viavel": "com_ressalvas",
   "resumo": "Itens comuns de mercado; depende de catálogo no prazo e validade de 12 meses.",
   "ressalvas": [
-   "Catálogo em 2 horas após a convocação (Edital 7.4)"
+   {
+    "texto": "Catálogo técnico exigido em 2 horas após a convocação",
+    "o_que_fazer": "Separar catálogos de cada item com o fornecedor antes da sessão",
+    "fonte": "Edital 7.4"
+   }
   ]
  },
  "itens": [
@@ -40,7 +44,9 @@
  "entrega": {
   "prazo": "30 dias corridos da ordem de fornecimento",
   "local": "Almoxarifado central (fictício)",
-  "fonte": "TR 6.1"
+  "fonte": "TR 6.1",
+  "vigencia": "12 meses (ata de registro de preços)",
+  "vigencia_fonte": "TR 9.1"
  },
  "cotacoes_online": [
   {

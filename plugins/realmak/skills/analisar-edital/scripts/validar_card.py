@@ -12,7 +12,9 @@ Regras (CONTRATO.md):
   etapa proposta que carrega preço (proposta ajustada, planilha, anexo com preço) precisa de `depende_lance: true`.
 - tecnica.json: `tipo` em manutencao|fornecimento; `arquivos[]` obrigatório listando os HTMLs da skill
   (manutenção: `analise/analise-manutencao.html` e `analise/analise-manutencao-relatorio.html`; fornecimento:
-  `analise/analise-fornecimento.html`), com caminho relativo seguro e arquivo existente não vazio no disco.
+  `analise/analise-fornecimento.html`), com caminho relativo seguro e arquivo existente não vazio no disco;
+  `conclusao.ressalvas[]` aceita string legada ou objeto `{texto, o_que_fazer, fonte}` (`texto` <= 200,
+  `o_que_fazer` <= 160); `entrega.vigencia` (opcional) exige `entrega.vigencia_fonte` quando preenchida.
 """
 
 from __future__ import annotations
@@ -129,6 +131,8 @@ HTMLS_OBRIGATORIOS_TECNICA = {
     "manutencao": ("analise/analise-manutencao.html", "analise/analise-manutencao-relatorio.html"),
     "fornecimento": ("analise/analise-fornecimento.html",),
 }
+RESSALVA_TEXTO_MAX = 200
+RESSALVA_ACAO_MAX = 160
 
 
 def _caminho_relativo_seguro(caminho: object) -> bool:
@@ -141,6 +145,61 @@ def _caminho_relativo_seguro(caminho: object) -> bool:
     return not any(p in ("", ".", "..") for p in partes)
 
 
+def _validar_conclusao_tecnica(tec: dict) -> list[str]:
+    erros: list[str] = []
+    conclusao = tec.get("conclusao")
+    if conclusao is None:
+        return erros
+    if not isinstance(conclusao, dict):
+        return ["conclusao deve ser objeto JSON"]
+    ressalvas = conclusao.get("ressalvas")
+    if ressalvas is None:
+        return erros
+    if not isinstance(ressalvas, list):
+        return ["conclusao.ressalvas deve ser lista"]
+    for i, item in enumerate(ressalvas):
+        nome = f"conclusao.ressalvas[{i}]"
+        if isinstance(item, str):
+            if not item.strip():
+                erros.append(f"{nome} vazio")
+            elif len(item) > RESSALVA_TEXTO_MAX:
+                erros.append(f"{nome} com mais de {RESSALVA_TEXTO_MAX} caracteres")
+        elif isinstance(item, dict):
+            texto = item.get("texto")
+            if not _texto(texto):
+                erros.append(f"{nome}.texto obrigatório")
+            elif len(str(texto)) > RESSALVA_TEXTO_MAX:
+                erros.append(f"{nome}.texto com mais de {RESSALVA_TEXTO_MAX} caracteres")
+            acao = item.get("o_que_fazer")
+            if not _texto(acao):
+                erros.append(f"{nome}.o_que_fazer obrigatório")
+            elif len(str(acao)) > RESSALVA_ACAO_MAX:
+                erros.append(f"{nome}.o_que_fazer com mais de {RESSALVA_ACAO_MAX} caracteres")
+            if not _texto(item.get("fonte")):
+                erros.append(f"{nome}.fonte obrigatória (ex.: 'TR 6.3')")
+        else:
+            erros.append(f"{nome} deve ser texto ou objeto {{texto, o_que_fazer, fonte}}")
+    return erros
+
+
+def _validar_entrega_tecnica(tec: dict) -> list[str]:
+    erros: list[str] = []
+    entrega = tec.get("entrega")
+    if entrega is None:
+        return erros
+    if not isinstance(entrega, dict):
+        return ["entrega deve ser objeto JSON"]
+    vigencia = entrega.get("vigencia")
+    vigencia_fonte = entrega.get("vigencia_fonte")
+    if vigencia is not None and not isinstance(vigencia, str):
+        erros.append("entrega.vigencia deve ser texto")
+    if vigencia_fonte is not None and not isinstance(vigencia_fonte, str):
+        erros.append("entrega.vigencia_fonte deve ser texto")
+    if _texto(vigencia) and not _texto(vigencia_fonte):
+        erros.append("entrega.vigencia_fonte obrigatória quando entrega.vigencia for informada")
+    return erros
+
+
 def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
     erros: list[str] = []
     if not isinstance(tec, dict):
@@ -148,6 +207,10 @@ def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
     tipo = tec.get("tipo")
     if tipo not in TIPOS_TECNICA:
         erros.append(f"tipo deve ser um de {', '.join(TIPOS_TECNICA)} (recebeu {tipo!r})")
+
+    erros += _validar_conclusao_tecnica(tec)
+    erros += _validar_entrega_tecnica(tec)
+
     arquivos = tec.get("arquivos")
     if not isinstance(arquivos, list) or not arquivos:
         erros.append("arquivos obrigatório e não vazio (liste os relatórios HTML gerados pela skill)")

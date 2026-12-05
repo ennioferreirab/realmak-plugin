@@ -118,18 +118,18 @@ Todos opcionais; análise antiga sem eles continua válida e o card trata a aus�
 
 ```json
 {"versao": 1, "gerado_em": "", "tipo": "manutencao|fornecimento", "empresa_avaliada": "realmak|nortfort|aforca|una",
- "conclusao": {"viavel": "sim|com_ressalvas|nao", "resumo": "", "ressalvas": [""]},
+ "conclusao": {"viavel": "sim|com_ressalvas|nao", "resumo": "", "ressalvas": [{"texto": "", "o_que_fazer": "", "fonte": ""}]},
  "itens": [{"item": "", "descricao": "", "quantidade": 0, "unidade": "", "exigencias": [""], "atende": "sim|nao|verificar", "fonte": ""}],
  "cotacoes_online": [{"item": "", "preco_unit": 0, "unidade": "", "fornecedor": "", "link": "", "data": "", "observacao": ""}],
  "escopo": [{"frente": "", "descricao": "", "fonte": ""}],
  "equipe": [{"funcao": "", "quantidade": 0, "jornada": "", "fonte": ""}],
  "sla": [{"indicador": "", "exigido": "", "viavel": "sim|nao|verificar", "fonte": ""}],
- "entrega": {"prazo": "", "local": "", "fonte": ""},
+ "entrega": {"prazo": "", "local": "", "fonte": "", "vigencia": "", "vigencia_fonte": ""},
  "dimensionamento": {"carga_horas_mes": 0, "horas_disponiveis_mes": 0, "cobertura_pct": 0, "folga_pct": 0, "primeiro_ciclo": "", "pior_sla": ""},
  "arquivos": [{"rotulo": "", "caminho": ""}]}
 ```
 
-`itens` vale para fornecimento e para peças da manutenção; `escopo`, `equipe` e `sla` só para manutenção. `empresa_avaliada` (opcional aditivo) identifica o alias da empresa avaliada pela análise técnica, alinhado a `habilitacao.mais_aderente`. `conclusao.resumo` e `conclusao.ressalvas[]` não citam a rodada, a herança da habilitação nem `empresa_avaliada` (a seção Habilitação já mostra as empresas analisadas); cada ressalva é uma frase curta do que importa para executar, até ~200 caracteres, sem códigos internos nem nomes de arquivo. `cotacoes_online` é a pesquisa de preço por item na internet (preço real, link individual da oferta, data), que vinha do relatório antigo e passa a ser parte de `analisar-edital-fornecimento`.
+`itens` vale para fornecimento e para peças da manutenção; `escopo`, `equipe` e `sla` só para manutenção. `empresa_avaliada` (opcional aditivo) identifica o alias da empresa avaliada pela análise técnica, alinhado a `habilitacao.mais_aderente`. `conclusao.resumo` e `conclusao.ressalvas[]` não citam a rodada, a herança da habilitação nem `empresa_avaliada` (a seção Habilitação já mostra as empresas analisadas). Em análises novas, cada item de `conclusao.ressalvas[]` é um objeto `{"texto", "o_que_fazer", "fonte"}` (por retrocompatibilidade, o card, `score.py` e `validar_card.py` continuam aceitando string em saídas antigas): `texto` obrigatório (frase curta do que importa para executar, até 200 caracteres, sem códigos internos nem nomes de arquivo), `o_que_fazer` em uma frase curta com a ação prática (até 160 caracteres, sem códigos internos nem nomes de arquivo) e `fonte` com o rótulo curto do edital (`TR 6.3`, `Edital 7.4`); a posição 0 continua sendo a ressalva principal curta e útil. Em `entrega`, os campos planos opcionais `vigencia` (resumo curto, ex.: `"12 meses, prorrogável"`) e `vigencia_fonte` (rótulo curto da cláusula no edital/TR/minuta, ex.: `"TR 10.1"`) registram a vigência do contrato/ata — preencha `vigencia_fonte` sempre que `vigencia` estiver preenchida, mesmo quando for a mesma cláusula de `entrega.fonte`; se o edital for omisso, deixe vazio `""` ou `null` (nunca invente); saídas antigas sem esses campos continuam válidas. `cotacoes_online` é a pesquisa de preço por item na internet (preço real, link individual da oferta, data), que vinha do relatório antigo e passa a ser parte de `analisar-edital-fornecimento`.
 
 `precificacao.json` (`precificar-proposta-exequibilidade`; preços de peças por `cotar-pecas-materiais-licitacoes`):
 
