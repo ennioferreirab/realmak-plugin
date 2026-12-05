@@ -41,10 +41,6 @@ FERRAMENTAS_V1_REMOVIDAS = {
     "cerebro_esquema",
     "cerebro_consulta",
     "cerebro_provas",
-    "cerebro_enviar",
-    "cerebro_envios",
-    "cerebro_comentar",
-    "cerebro_comentarios",
 }
 
 
@@ -70,6 +66,50 @@ async def _resposta(request: Request) -> JSONResponse:
                 "filtro": {"empresa": "todas", "empresas": ["REALMAK", "AFORCA"]},
                 "total": 1,
                 "resultados": [{"entidade": "ent-1", "nome": "Pessoa Exemplo"}],
+            }
+        )
+    if request.url.path.endswith("/cerebro/envios"):
+        if request.method == "POST":
+            return JSONResponse(
+                {
+                    "contrato_versao": "1.9",
+                    "fonte": "cerebro",
+                    "cerebro": "acervo",
+                    "empresa": "AFORCA",
+                    "envio": {"id": "00000000-0000-0000-0000-000000000001", "estado": "recebido"},
+                },
+                status_code=201,
+            )
+        return JSONResponse(
+            {
+                "contrato_versao": "1.9",
+                "fonte": "cerebro",
+                "cerebro": "acervo",
+                "empresa": "AFORCA",
+                "envios": [{"id": "00000000-0000-0000-0000-000000000001", "estado": "recebido"}],
+            }
+        )
+    if request.url.path.endswith("/cerebro/documentos/comentarios"):
+        if request.method == "POST":
+            return JSONResponse(
+                {
+                    "contrato_versao": "1.9",
+                    "fonte": "cerebro",
+                    "cerebro": "acervo",
+                    "empresa": "AFORCA",
+                    "comentario": {"id": "com-1", "documento": "doc-000000000000000000000001", "texto": "ok"},
+                },
+                status_code=201,
+            )
+        return JSONResponse(
+            {
+                "contrato_versao": "1.9",
+                "fonte": "cerebro",
+                "cerebro": "acervo",
+                "empresa": "AFORCA",
+                "documentos": [],
+                "total": 1,
+                "comentarios": [{"id": "com-1", "documento": "doc-000000000000000000000001", "texto": "ok"}],
             }
         )
     return JSONResponse({"ok": True})
@@ -162,6 +202,10 @@ async def principal() -> None:
         conferir("AF_DOC_1" in str(res_v2.content), "cerebro_buscar_fichas (v2) devolveu o documento do Galeed falso")
         res_ent = await cliente.call_tool("cerebro_buscar_entidades", {"empresa": "aforca", "tipo": "pessoa", "papel": "funcionario", "limite": 5})
         conferir("ent-1" in str(res_ent.content), "cerebro_buscar_entidades (v2) devolveu a entidade do Galeed falso")
+        res_env = await cliente.call_tool("cerebro_enviar", {"empresa": "aforca", "nome": "teste.txt", "conteudo_texto": "dados ficticios"})
+        conferir("recebido" in str(res_env.content), "cerebro_enviar (v2) enviou para /v2/cerebro/envios")
+        res_com = await cliente.call_tool("cerebro_comentar", {"empresa": "aforca", "documento": "doc-000000000000000000000001", "texto": "nota teste"})
+        conferir("com-1" in str(res_com.content), "cerebro_comentar (v2) anotou via /v2/cerebro/documentos/comentarios")
 
     rotas_v1 = [p for p, _ in recebidas if p.startswith("/v1/")]
     conferir(not rotas_v1, f"nenhuma rota /v1/ foi chamada durante o fluxo (recebidas: {rotas_v1})")

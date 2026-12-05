@@ -21,10 +21,6 @@ FERRAMENTAS_V1_REMOVIDAS = {
     "cerebro_esquema",
     "cerebro_consulta",
     "cerebro_provas",
-    "cerebro_enviar",
-    "cerebro_envios",
-    "cerebro_comentar",
-    "cerebro_comentarios",
 }
 
 

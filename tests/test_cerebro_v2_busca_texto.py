@@ -70,10 +70,6 @@ async def test_padrao_expoe_somente_v2_e_cerebro_empresas(monkeypatch):
         "cerebro_esquema",
         "cerebro_consulta",
         "cerebro_provas",
-        "cerebro_enviar",
-        "cerebro_envios",
-        "cerebro_comentar",
-        "cerebro_comentarios",
     }
     assert esperadas_v2 <= set(padrao)
     assert "cerebro_empresas" in padrao

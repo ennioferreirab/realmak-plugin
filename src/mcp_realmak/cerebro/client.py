@@ -1,4 +1,4 @@
-"""Cliente HTTP fino do gateway do Galeed (cérebro v2).
+"""Cliente HTTP fino do gateway do Galeed (cérebro v2, contrato 1.9).
 
 Rotas v2 (a base do cliente termina em /v2):
     GET  /cerebro/habilitacao
@@ -11,6 +11,10 @@ Rotas v2 (a base do cliente termina em /v2):
     GET  /cerebro/entidades/documentos
     GET  /cerebro/documentos/ligados
     GET  /cerebro/entidades/buscar
+    POST /cerebro/envios?empresa=         corpo = arquivo cru, x-galeed-nome, x-galeed-contexto (201 novo / 200 repetido ou ja_no_acervo)
+    GET  /cerebro/envios?empresa=         ?id&sha256&limite   andamento dos envios
+    POST /cerebro/documentos/comentarios  {empresa, documento|sha256, texto}  anota documento (201)
+    GET  /cerebro/documentos/comentarios  ?empresa&documento|sha256           lista comentários
 
 Rotas auxiliares mantidas temporariamente até o corte no CRM/links legados:
     POST /corpos     (base /v1, repasse de POST /mcp/corpos)
@@ -23,8 +27,11 @@ from __future__ import annotations
 
 import json
 from typing import Any
+from urllib.parse import quote
 
 import httpx
+
+CONTEXTO_ENVIO_MAX_BYTES = 8 * 1024
 
 
 class GaleedApiError(Exception):
@@ -107,6 +114,59 @@ class GaleedClient:
     async def buscar_entidades(self, params: dict[str, Any]) -> Any:
         """Cérebro v2: lista ou busca pessoas, organizações, contratos, atas e registros técnicos."""
         return await self._request("GET", "/cerebro/entidades/buscar", params=params)
+
+    async def enviar_v2(
+        self,
+        empresa: str,
+        nome: str,
+        conteudo: bytes,
+        *,
+        contexto: dict[str, Any] | None = None,
+        content_type: str = "application/octet-stream",
+    ) -> tuple[int, Any]:
+        """Cérebro v2 (1.9): envia bytes crus de um arquivo para ENTRADA/<EMPRESA>/."""
+        headers = {
+            **self._headers(),
+            "Content-Type": content_type or "application/octet-stream",
+            "x-galeed-nome": quote(nome, safe=""),
+        }
+        if contexto:
+            codificado = quote(json.dumps(contexto, ensure_ascii=False, separators=(",", ":")), safe="")
+            if len(codificado.encode("ascii")) > CONTEXTO_ENVIO_MAX_BYTES:
+                raise GaleedApiError(
+                    400,
+                    "x-galeed-contexto excede o limite de 8 KB",
+                    "contexto acima de 8 KB",
+                    "contexto_invalido",
+                )
+            headers["x-galeed-contexto"] = codificado
+        url = f"{self._base}/cerebro/envios"
+        try:
+            async with httpx.AsyncClient(
+                timeout=self._timeout, transport=self._transport, follow_redirects=False
+            ) as client:
+                resp = await client.post(url, params={"empresa": empresa}, content=conteudo, headers=headers)
+        except httpx.TimeoutException:
+            raise GaleedApiError(
+                0, f"tempo esgotado após {int(self._timeout * 1000)}ms ao chamar POST /cerebro/envios"
+            ) from None
+        except httpx.HTTPError as exc:
+            raise GaleedApiError(
+                0, f"falha de rede ao chamar POST /cerebro/envios: {type(exc).__name__}"
+            ) from None
+        return resp.status_code, self._parse_response("POST", "/cerebro/envios", resp)
+
+    async def envios_v2(self, params: dict[str, Any]) -> Any:
+        """Cérebro v2 (1.9): lista ou consulta andamento de envios da empresa."""
+        return await self._request("GET", "/cerebro/envios", params=params)
+
+    async def comentar_v2(self, corpo: dict[str, Any]) -> Any:
+        """Cérebro v2 (1.9): registra comentário na camada humana do documento."""
+        return await self._request("POST", "/cerebro/documentos/comentarios", json_body=corpo)
+
+    async def comentarios_v2(self, params: dict[str, Any]) -> Any:
+        """Cérebro v2 (1.9): lista comentários registrados na camada humana do documento."""
+        return await self._request("GET", "/cerebro/documentos/comentarios", params=params)
 
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self._token}", **({"X-Galeed-Act-As": self._act_as} if self._act_as else {})}

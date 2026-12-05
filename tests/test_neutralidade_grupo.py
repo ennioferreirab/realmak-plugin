@@ -33,6 +33,10 @@ FERRAMENTAS_CEREBRO_V2 = {
     "cerebro_documentos_da_entidade",
     "cerebro_documentos_ligados",
     "cerebro_buscar_entidades",
+    "cerebro_enviar",
+    "cerebro_envios",
+    "cerebro_comentar",
+    "cerebro_comentarios",
 }
 
 FERRAMENTAS_V1_REMOVIDAS = {
@@ -41,10 +45,6 @@ FERRAMENTAS_V1_REMOVIDAS = {
     "cerebro_esquema",
     "cerebro_consulta",
     "cerebro_provas",
-    "cerebro_enviar",
-    "cerebro_envios",
-    "cerebro_comentar",
-    "cerebro_comentarios",
 }
 
 
@@ -128,6 +128,10 @@ async def test_tools_list_v2_sem_default_realmak_e_descricoes_neutras(monkeypatc
                     ("cerebro_documentos_da_entidade", {"entidade": "ent-1"}),
                     ("cerebro_documentos_ligados", {"documento": "DOC_1"}),
                     ("cerebro_buscar_entidades", {"tipo": "pessoa", "papel": "funcionario"}),
+                    ("cerebro_enviar", {"nome": "a.txt", "conteudo_texto": "ok"}),
+                    ("cerebro_envios", {}),
+                    ("cerebro_comentar", {"documento": "doc-1", "texto": "nota"}),
+                    ("cerebro_comentarios", {"documento": "doc-1"}),
                 ):
                     res = await call_tool(c, nome, args, token="gld_live_rk")
                     assert res.get("isError"), f"{nome} deveria exigir empresa"

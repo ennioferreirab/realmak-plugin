@@ -85,12 +85,12 @@ def explicar_erro(exc: Exception) -> str:
 
 
 INSTRUCOES_V2 = """Cérebros das empresas do grupo (Realmak, AForça, Nortfort, UNA, Sublime, Alfa — Cérebro v2):
-- Toda consulta ao cérebro usa exclusivamente `cerebro_empresas` e as 10 ferramentas v2 (as ferramentas v1 foram removidas). Se o v2 não cobrir algo (como envio de arquivo ou comentários, ainda sem rota v2), informe isso à pessoa sem inventar dados.
+- Toda interação com o cérebro usa exclusivamente `cerebro_empresas` e as 14 ferramentas v2 (leitura, envio e comentários).
 - Comece com `cerebro_empresas` sem argumentos (`{}`) uma vez por conversa para ver as empresas liberadas no Acervo.
 - Nas demais ferramentas `cerebro_*`, `empresa` é obrigatória e não existe empresa padrão (nunca assuma `realmak` por padrão).
   Use o alias minúsculo da empresa do grupo: realmak, aforca, nortfort, una, sublime ou alfa (ou `todas` em `cerebro_buscar_entidades`; nunca `brain`).
   Se a pessoa tiver apenas 1 empresa liberada em `cerebro_empresas`, pode usá-la. Se houver mais de uma e a
-  pergunta ou o card não especificar qual empresa consultar, pergunte antes de consultar
+  pergunta ou o card não especificar qual empresa consultar ou atualizar, pergunte antes de consultar ou enviar
   (ou consulte todas as empresas liberadas quando a pergunta for sobre o grupo).
 - Pergunta sobre "o grupo" ou "todas as empresas": consulte cada empresa liberada (ou use `empresa="todas"` onde permitido) e separe a resposta por empresa.
 - Diga sempre de que empresa veio cada resultado.
@@ -100,6 +100,14 @@ INSTRUCOES_V2 = """Cérebros das empresas do grupo (Realmak, AForça, Nortfort, 
   - CND federal / conjunta -> "certidão negativa de débitos relativos aos tributos federais"
   - CRF / FGTS -> "certificado de regularidade do fgts"
   - CNDT / trabalhista -> "certidão negativa de débitos trabalhistas"
+- Para enviar documento ou pasta ao acervo do Cérebro v2, use sempre `cerebro_enviar` — nunca copie arquivos à mão para pastas ou compartilhamentos, e nunca apague nem mova documentos existentes.
+  - Coloque em `comentario` o que a pessoa disse sobre o arquivo ou pasta.
+  - Até 1 MB de arquivo único: envie direto (`conteudo_base64` ou `conteudo_texto`). Maior que 1 MB: chame sem conteúdo e execute o `comando` (`curl --upload-file`). Pasta / vários arquivos: passe a lista em `nomes` numa única chamada e rode o `comando` único devolvido.
+  - Para atualizar documento existente (ex.: cartão CNPJ novo, certidão renovada): localize o antigo pelas ferramentas v2, pegue `substitui_sha256` e envie com `acao="substituir"`.
+  - Informe à pessoa o estado devolvido e acompanhe o processamento (`recebido` -> `organizado`/`revisao`/`recusado`) com `cerebro_envios`.
+- Comentários e anotações em documentos existentes (camada humana do v2):
+  - Use `cerebro_comentarios(empresa, documento ou sha256)` para conferir todas as anotações registradas (inclusive migradas do cérebro antigo).
+  - Para anotar um documento, use `cerebro_comentar(empresa, texto, documento ou sha256)` — prefira `documento` (`doc-…`) para evitar `409 documento_ambiguo` em arquivos divididos em partes. Não existe mais `caminho`.
 - Em HTTP 5xx ou timeout do cérebro, aguarde e tente de novo. Se persistir, tente outra ferramenta v2 complementar e registre a limitação.
 - Em HTTP 400, ajuste os argumentos conforme a mensagem antes de reenviar.
 - Nº de CAT, atestado ou contrato encontrado como pista: faça busca dirigida pelo identificador e confira o original com `cerebro_provar`.

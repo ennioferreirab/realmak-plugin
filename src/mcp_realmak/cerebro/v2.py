@@ -1,13 +1,19 @@
-"""Ferramentas do cérebro v2 (contrato do Brain: 1.8).
+"""Ferramentas do cérebro v2 (contrato do Brain: 1.9).
 
 A empresa é sempre um argumento obrigatório, sem valor padrão. Quem decide o que a chave enxerga (áreas,
-sensibilidade, empresa, documento útil) é o Brain; o MCP só repassa a chave de quem chamou e nunca escolhe outra empresa.
+sensibilidade, empresa, documento útil e permissão de escrita) é o Brain; o MCP só repassa a chave de quem
+chamou (ou `GALEED_V2_SERVICE_KEY` + `X-Galeed-Act-As`) e nunca escolhe outra empresa.
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
+import json
+import shlex
 from collections.abc import Awaitable
 from typing import Annotated, Any, Literal
+from urllib.parse import quote
 
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
@@ -15,8 +21,13 @@ from pydantic import Field
 
 from ..capping import dumps
 from ..config import load_settings
-from .client import GaleedApiError, GaleedClient
+from ..licitacao import arquivos
+from .client import CONTEXTO_ENVIO_MAX_BYTES, GaleedApiError, GaleedClient
 from .tools import explicar_erro, request_access
+
+AcaoEnvio = Literal["enviar", "substituir"]
+LIMITE_DIRETO = 1024 * 1024  # 1 MB direto; acima disso, link assinado de upload
+LIMITE_ARQUIVOS_PASTA = 100
 
 COMO_PROVAR = "Para provar um documento e abrir o original: cerebro_provar(empresa, documento, consulta)."
 
@@ -41,18 +52,19 @@ ENTIDADE_V2_DESC = (
 )
 
 
-def client_v2() -> GaleedClient:
+def client_v2(*, timeout: float | None = None) -> GaleedClient:
     """Cliente do /v2 com a chave de quem chamou (bot) ou a chave de serviço do v2 agindo em nome da pessoa (login)."""
     settings = load_settings()
     if not settings.galeed_configured:
         raise ToolError("Cérebro: o servidor não tem GALEED_API_URL configurado.")
     access = request_access()
     email = (access.claims or {}).get("email") or ""
+    prazo = settings.galeed_timeout_s if timeout is None else timeout
     if email:
         if not settings.galeed_v2_service_key:
             raise ToolError("Cérebro v2: o servidor não tem chave de serviço do v2 para agir em nome de pessoas. Use uma chave do cérebro.")
-        return GaleedClient(settings.galeed_v2_url, settings.galeed_v2_service_key, settings.galeed_timeout_s, None, email)
-    return GaleedClient(settings.galeed_v2_url, access.token, settings.galeed_timeout_s)
+        return GaleedClient(settings.galeed_v2_url, settings.galeed_v2_service_key, prazo, None, email)
+    return GaleedClient(settings.galeed_v2_url, access.token, prazo)
 
 
 def explicar_erro_v2(exc: Exception) -> str:
@@ -67,10 +79,26 @@ def explicar_erro_v2(exc: Exception) -> str:
             case "parametro_obrigatorio":
                 return (
                     f"Cérebro v2: falta um parâmetro obrigatório ({corpo}). "
-                    "Confira os argumentos exigidos pela ferramenta (como data, documento, entidade ou consulta)."
+                    "Confira os argumentos exigidos pela ferramenta (como data, documento, entidade, sha256 ou consulta)."
                 )
             case "filtro_invalido" | "data_invalida" | "parametro_invalido" | "cerebro_invalido" | "corpo_invalido" | "parametro_repetido":
                 return f"Cérebro v2: pedido inválido ({exc.codigo}): {corpo}. Ajuste os argumentos e tente de novo."
+            case "nome_invalido":
+                return f"Cérebro v2: nome de arquivo inválido (nome_invalido): {corpo}. Use um nome válido sem começar com '_'."
+            case "contexto_invalido":
+                return f"Cérebro v2: contexto de envio inválido (contexto_invalido): {corpo}."
+            case "arquivo_vazio":
+                return "Cérebro v2: arquivo vazio (arquivo_vazio). Envie um arquivo com conteúdo."
+            case "envio_interrompido":
+                return "Cérebro v2: o envio foi interrompido antes de concluir (envio_interrompido). Tente enviar novamente."
+            case "arquivo_grande":
+                return f"Cérebro v2: arquivo acima do limite permitido de 100 MB (arquivo_grande): {corpo}."
+            case "tipo_proibido":
+                return f"Cérebro v2: tipo de arquivo não permitido no acervo (tipo_proibido): {corpo}."
+            case "envio_indisponivel":
+                return f"Cérebro v2: serviço de envio temporariamente indisponível (envio_indisponivel): {corpo}. Tente de novo em instantes."
+            case "envio_nao_encontrado":
+                return f"Cérebro v2: envio não encontrado nesta empresa (envio_nao_encontrado): {corpo}."
             case "cerebro_restrito_extinto":
                 return (
                     "Cérebro v2: o cérebro Restrito não existe mais. "
@@ -82,10 +110,17 @@ def explicar_erro_v2(exc: Exception) -> str:
                 return "Cérebro v2: você não tem acesso a esta empresa. Diga isso à pessoa; não consulte outra empresa no lugar."
             case "acervo_sem_acesso":
                 return "Cérebro v2: você não tem acesso ao cérebro Acervo."
+            case "escrita_sem_acesso":
+                return "Cérebro v2: você não tem permissão de escrita no Acervo (escrita_sem_acesso). Peça permissão a quem administra o cérebro."
             case "entidade_nao_encontrada":
                 return f"Cérebro v2: entidade não encontrada para esta empresa ({corpo}). Confira o id ou a chave oficial e a empresa informada."
             case "documento_nao_encontrado":
                 return f"Cérebro v2: documento não encontrado nesta empresa ({corpo}). Confira o identificador do documento e a empresa."
+            case "documento_ambiguo":
+                return (
+                    f"Cérebro v2: este SHA-256 pertence a um arquivo dividido em partes (documento_ambiguo): {corpo}. "
+                    "Informe o identificador específico `documento` (doc-…)."
+                )
             case "campo_nao_encontrado":
                 return (
                     f"Cérebro v2: campo não encontrado na extração deste documento ({corpo}). "
@@ -155,6 +190,41 @@ def resumir_resposta(resposta: Any) -> dict[str, Any]:
             ],
         }
     return {"avisos": avisos_da_busca(resposta), "como_provar": COMO_PROVAR, **resposta}
+
+
+def _nome_base(caminho: str) -> str:
+    limpo = caminho.replace("\\", "/").rsplit("/", 1)[-1].strip()
+    if not limpo or limpo in (".", ".."):
+        raise ToolError(f"Cérebro v2: nome de arquivo inválido: {caminho!r}.")
+    return limpo
+
+
+def _montar_contexto_envio(
+    empresa: str,
+    acao: AcaoEnvio,
+    comentario: str | None,
+    email: str,
+    substitui_sha256: str | None,
+) -> dict[str, Any]:
+    sha = (substitui_sha256 or "").strip()
+    if acao == "substituir" and not sha:
+        raise ToolError(
+            "Cérebro v2: para acao='substituir', informe substitui_sha256 "
+            "(obtenha o sha256 do documento antigo com cerebro_provar ou cerebro_buscar_fichas)."
+        )
+    if sha:
+        acao = "substituir"
+    contexto: dict[str, Any] = {"origem": "mcp", "empresa": empresa, "acao": acao}
+    if comentario and comentario.strip():
+        contexto["comentario"] = comentario.strip()
+    if email:
+        contexto["quem"] = email
+    if sha:
+        contexto["substitui"] = {"sha256": sha}
+    codificado = quote(json.dumps(contexto, ensure_ascii=False, separators=(",", ":")), safe="")
+    if len(codificado.encode("ascii")) > CONTEXTO_ENVIO_MAX_BYTES:
+        raise ToolError("Cérebro v2: contexto do envio excede o limite de 8 KB. Encurte o comentario.")
+    return contexto
 
 
 async def cerebro_habilitacao(
@@ -276,7 +346,7 @@ async def cerebro_rt_comprovado(
     data: Annotated[str, Field(min_length=1, description="Data de referência no formato AAAA-MM-DD para verificar a comprovação do responsável técnico.")],
     cerebro: Annotated[Literal["acervo"] | None, Field(description=CEREBRO_V2_DESC)] = None,
 ) -> str:
-    """Verifica o responsável técnico (RT) comprovado de uma entidade na data de referência (`AAAA-MM-DD`) exclusivamente por certidão do conselho que cubra essa data (citar não é provar), separando comprovados, certidões analisadas, citados sem comprovação e lacunas. `empresa` é obrigatória e não há empresa padrão."""
+    """Verifica o responsável técnico (RT) comprovado de uma entidade na data de referência (`AAAA-MM-DD`) exclusivamente por certidão do conselho que cubra a data (citar não é provar), separando comprovados, certidões analisadas, citados sem comprovação e lacunas. `empresa` é obrigatória e não há empresa padrão."""
     params = _montar_parametros(
         {"empresa": empresa.strip(), "entidade": entidade.strip(), "data": data.strip()},
         (("cerebro", cerebro),),
@@ -337,8 +407,157 @@ async def cerebro_buscar_entidades(
     return dumps(await _chamar_v2(client_v2().buscar_entidades(params)))
 
 
-V2_INSTRUCOES = """Cérebro v2 (contrato 1.8):
-Toda leitura do cérebro usa exclusivamente estas 10 ferramentas v2 (além de `cerebro_empresas`). Todas exigem `empresa` (sem empresa padrão — pergunte à pessoa se não souber) e consultam o Acervo apenas nas empresas permitidas.
+async def cerebro_enviar(
+    empresa: Annotated[str, Field(min_length=1, description=EMPRESA_V2_DESC)],
+    nome: Annotated[str | None, Field(description="Nome de um arquivo único com extensão (ex.: Empresa_CNPJ_2026-12-05.pdf). Não comece com '_'. Para enviar vários arquivos de uma pasta numa chamada, use 'nomes'.")] = None,
+    nomes: Annotated[list[str] | None, Field(min_length=1, max_length=LIMITE_ARQUIVOS_PASTA, description="Lista de arquivos (ou caminhos locais de uma pasta) para enviar em lote numa chamada. Devolve um link assinado por arquivo e um comando único de envio.")] = None,
+    conteudo_texto: Annotated[str | None, Field(description="Conteúdo de texto UTF-8 de um arquivo único, até 1 MB. Não use com 'nomes'.")] = None,
+    conteudo_base64: Annotated[str | None, Field(description="Conteúdo binário em base64 de um arquivo único, até 1 MB. Para arquivo maior que 1 MB, omita o conteúdo para receber o link assinado de envio (curl --upload-file).")] = None,
+    comentario: Annotated[str | None, Field(max_length=2000, description="O que a pessoa disse sobre o arquivo ou pasta (finalidade, data, o que atualiza).")] = None,
+    acao: Annotated[AcaoEnvio, Field(description="'enviar' para documento novo ou 'substituir' para atualizar documento existente no acervo (informe substitui_sha256 do documento antigo).")] = "enviar",
+    substitui_sha256: Annotated[str | None, Field(description="SHA-256 (64 hex) do documento antigo a substituir (obtido em cerebro_provar ou cerebro_buscar_fichas). Obrigatório quando acao='substituir'.")] = None,
+) -> str:
+    """Envia um arquivo ou uma pasta (vários arquivos) para `ENTRADA/<EMPRESA>/` no Acervo do Cérebro v2, onde a entrada automática classifica e move o documento (nunca apaga nem sobrescreve arquivos existentes). Até 1 MB de arquivo único vai direto em `conteudo_texto` ou `conteudo_base64`; arquivo maior (até 100 MB) ou pasta (`nomes`) devolve links assinados de uso único (15 minutos) e comando `curl --upload-file`. Exige permissão de escrita (`canIngest`) no Acervo. Depois, acompanhe o andamento (`recebido` → `organizado`/`revisao`/`recusado`) com `cerebro_envios`."""
+    if bool(nome) == bool(nomes):
+        raise ToolError("Cérebro v2: informe 'nome' (arquivo único) ou 'nomes' (lista de arquivos de uma pasta), não os dois.")
+    if conteudo_texto is not None and conteudo_base64 is not None:
+        raise ToolError("Cérebro v2: informe conteudo_texto ou conteudo_base64, não os dois.")
+    if nomes and (conteudo_texto is not None or conteudo_base64 is not None):
+        raise ToolError("Cérebro v2: para enviar vários arquivos ('nomes'), não envie conteúdo direto; use os links assinados devolvidos.")
+
+    empresa_limpa = empresa.strip()
+    access = request_access()
+    email = str((access.claims or {}).get("email") or "")
+    settings = load_settings()
+    if not settings.galeed_configured:
+        raise ToolError("Cérebro: o servidor não tem GALEED_API_URL configurado.")
+    contexto = _montar_contexto_envio(empresa_limpa, acao, comentario, email, substitui_sha256)
+
+    if nomes:
+        if not email or not arquivos.links_disponiveis(settings) or not settings.galeed_v2_service_key:
+            raise ToolError("Cérebro v2: envio por link exige login de pessoa (OAuth), chave de serviço do v2 e URL pública configurada neste servidor.")
+        envios: list[dict[str, Any]] = []
+        comandos: list[str] = []
+        for caminho_local in nomes:
+            nome_arquivo = _nome_base(caminho_local)
+            dados = {"t": "cerebro_enviar", "e": email, "m": empresa_limpa, "n": nome_arquivo, "c": contexto}
+            link_info = arquivos.link(settings, "cerebro-envio/", dados)
+            cmd = f"curl -fsS --upload-file {shlex.quote(caminho_local)} {shlex.quote(link_info['url'])}"
+            envios.append({"caminho": caminho_local, "nome": nome_arquivo, **link_info, "comando": cmd})
+            comandos.append(cmd)
+        return dumps(
+            {
+                "empresa": empresa_limpa,
+                "total": len(envios),
+                "envios": envios,
+                "comando": " && ".join(comandos),
+                "expira_em": envios[0]["expira_em"],
+                "limite_mb": max(settings.arquivo_max_bytes, arquivos.CEREBRO_ENVIO_MAX_BYTES) // (1024 * 1024),
+            }
+        )
+
+    assert nome is not None
+    nome_arquivo = _nome_base(nome)
+    if conteudo_texto is None and conteudo_base64 is None:
+        if not email or not arquivos.links_disponiveis(settings) or not settings.galeed_v2_service_key:
+            raise ToolError("Cérebro v2: envio por link exige login de pessoa (OAuth), chave de serviço do v2 e URL pública configurada neste servidor.")
+        dados = {"t": "cerebro_enviar", "e": email, "m": empresa_limpa, "n": nome_arquivo, "c": contexto}
+        link_info = arquivos.link(settings, "cerebro-envio/", dados)
+        return dumps(
+            {
+                "empresa": empresa_limpa,
+                "nome": nome_arquivo,
+                **link_info,
+                "comando": f"curl -fsS --upload-file {shlex.quote(nome)} {shlex.quote(link_info['url'])}",
+                "limite_mb": max(settings.arquivo_max_bytes, arquivos.CEREBRO_ENVIO_MAX_BYTES) // (1024 * 1024),
+            }
+        )
+
+    if conteudo_texto is not None:
+        conteudo = conteudo_texto.encode("utf-8")
+        content_type = "text/plain; charset=utf-8"
+    else:
+        try:
+            conteudo = base64.b64decode(conteudo_base64 or "", validate=True)
+        except (binascii.Error, ValueError):
+            raise ToolError("Cérebro v2: conteudo_base64 inválido.") from None
+        content_type = "application/octet-stream"
+    if not conteudo:
+        raise ToolError("Cérebro v2: arquivo vazio.")
+    if len(conteudo) > LIMITE_DIRETO:
+        raise ToolError("Cérebro v2: acima de 1 MB direto na chamada. Chame sem conteúdo para receber o link de envio.")
+
+    client = client_v2(timeout=max(settings.galeed_timeout_s, 120.0))
+    status, resp = await _chamar_v2(
+        client.enviar_v2(empresa_limpa, nome_arquivo, conteudo, contexto=contexto, content_type=content_type)
+    )
+    if isinstance(resp, dict):
+        corpo = {"http_status": status, **resp}
+        if "repetido" not in corpo and not corpo.get("ja_no_acervo"):
+            corpo["repetido"] = status == 200
+    else:
+        corpo = {"empresa": empresa_limpa, "http_status": status, "repetido": status == 200, "resultado": resp}
+    return dumps(corpo)
+
+
+async def cerebro_envios(
+    empresa: Annotated[str, Field(min_length=1, description=EMPRESA_V2_DESC)],
+    limite: Annotated[int | None, Field(ge=1, le=200, description="Máximo de envios recentes a retornar (1–200, padrão 50).")] = None,
+    sha256: Annotated[str | None, Field(description="Filtra pelo SHA-256 (64 hex) do arquivo enviado.")] = None,
+    envio_id: Annotated[str | None, Field(description="Filtra pelo UUID do envio devolvido por cerebro_enviar (`envio.id`).")] = None,
+) -> str:
+    """Consulta o andamento dos envios ao Acervo do Cérebro v2 para uma empresa (`recebido`, `organizado`, `revisao`, `recusado`, com destino, motivo e id `documento`). Use após `cerebro_enviar` para acompanhar o processamento na entrada automática. `empresa` é obrigatória e não há empresa padrão."""
+    params = _montar_parametros(
+        {"empresa": empresa.strip()},
+        (
+            ("id", envio_id.strip() if envio_id is not None else None),
+            ("sha256", sha256.strip() if sha256 is not None else None),
+            ("limite", limite),
+        ),
+    )
+    return dumps(await _chamar_v2(client_v2().envios_v2(params)))
+
+
+async def cerebro_comentar(
+    empresa: Annotated[str, Field(min_length=1, description=EMPRESA_V2_DESC)],
+    texto: Annotated[str, Field(min_length=1, max_length=4000, description="Texto do comentário/anotação a registrar na camada humana do documento (1 a 4000 caracteres).")],
+    documento: Annotated[str | None, Field(description="Identificador do documento (`doc-…`, preferível; evita erro 409 em arquivos divididos em partes).")] = None,
+    sha256: Annotated[str | None, Field(description="SHA-256 (64 hex) do arquivo no Acervo, quando não tiver o `documento`. Em arquivo com partes, retorna 409 documento_ambiguo.")] = None,
+) -> str:
+    """Registra um comentário/anotação na camada humana do Cérebro v2 para um documento existente da empresa (só acréscimo; não edita nem apaga). Informe `documento` (preferível) ou `sha256` (não existe mais `caminho`). Exige permissão de escrita (`canIngest`) no Acervo. `empresa` é obrigatória e não há empresa padrão."""
+    texto_limpo = texto.strip()
+    doc = (documento or "").strip() or None
+    sha = (sha256 or "").strip() or None
+    if not texto_limpo:
+        raise ToolError("Cérebro v2: informe o texto do comentário.")
+    if bool(doc) == bool(sha):
+        raise ToolError("Cérebro v2: informe 'documento' (doc-…) ou 'sha256' do documento a comentar, não os dois.")
+    corpo = _montar_parametros(
+        {"empresa": empresa.strip(), "texto": texto_limpo},
+        (("documento", doc), ("sha256", sha)),
+    )
+    return dumps(await _chamar_v2(client_v2().comentar_v2(corpo)))
+
+
+async def cerebro_comentarios(
+    empresa: Annotated[str, Field(min_length=1, description=EMPRESA_V2_DESC)],
+    documento: Annotated[str | None, Field(description="Identificador do documento (`doc-…`).")] = None,
+    sha256: Annotated[str | None, Field(description="SHA-256 (64 hex) do arquivo no Acervo (junta comentários de todas as partes do arquivo).")] = None,
+) -> str:
+    """Lista os comentários registrados na camada humana do Cérebro v2 para um documento da empresa (do mais antigo ao mais novo, incluindo os migrados do cérebro antigo). Informe `documento` ou `sha256`. Exige só leitura. `empresa` é obrigatória e não há empresa padrão."""
+    doc = (documento or "").strip() or None
+    sha = (sha256 or "").strip() or None
+    if bool(doc) == bool(sha):
+        raise ToolError("Cérebro v2: informe 'documento' (doc-…) ou 'sha256' do documento, não os dois.")
+    params = _montar_parametros(
+        {"empresa": empresa.strip()},
+        (("documento", doc), ("sha256", sha)),
+    )
+    return dumps(await _chamar_v2(client_v2().comentarios_v2(params)))
+
+
+V2_INSTRUCOES = """Cérebro v2 (contrato 1.9):
+Toda interação com o cérebro usa exclusivamente `cerebro_empresas` e estas 14 ferramentas v2. Todas exigem `empresa` (sem empresa padrão — pergunte à pessoa se não souber) e consultam/escrevem no Acervo apenas nas empresas permitidas.
 - cerebro_buscar_entidades(empresa, tipo?, papel?, consulta?, limite?, deslocamento?): lista ou busca pessoas (funcionários, RTs, sócios, representantes), órgãos, empresas, contratos, atas e registros técnicos. Aceita `empresa="todas"` para o grupo. Para listar funcionários/pessoas/RTs/sócios, comece sempre por aqui (`tipo="pessoa"`, `papel="funcionario"` | `"rt"` | `"representante"`) e depois aprofunde com `cerebro_relacoes` ou `cerebro_documentos_da_entidade` usando o id `entidade`.
 - cerebro_mapa(empresa): mostra as pastas/grupos do Acervo (JURIDICO, FISCAL, ECONOMICO, TECNICO, CONTRATOS, ATAS) e a contagem de documentos da empresa.
 - cerebro_habilitacao(empresa, data): monta a ficha de habilitação da empresa na data de referência (`AAAA-MM-DD`), por grupo e com lacunas explícitas.
@@ -348,9 +567,13 @@ Toda leitura do cérebro usa exclusivamente estas 10 ferramentas v2 (além de `c
 - cerebro_relacoes(empresa, entidade, data?, papel?): lista entidades relacionadas a uma entidade (id ou chave oficial) nos documentos da empresa, opcionalmente na data ou por papel.
 - cerebro_rt_comprovado(empresa, entidade, data): verifica o responsável técnico comprovado da empresa na data (`AAAA-MM-DD`) apenas por certidão do conselho que cubra a data (citar não é provar).
 - cerebro_documentos_da_entidade(empresa, entidade, papel?, tipo?): lista os documentos da empresa em que uma entidade aparece, filtrando por papel ou tipo.
-- cerebro_documentos_ligados(empresa, documento, tipo?): encontra documentos ligados a um documento pelas mesmas chaves (ART, CAT, contrato ou ata)."""
+- cerebro_documentos_ligados(empresa, documento, tipo?): encontra documentos ligados a um documento pelas mesmas chaves (ART, CAT, contrato ou ata).
+- cerebro_enviar(empresa, nome|nomes, conteudo_texto|conteudo_base64?, comentario?, acao?, substitui_sha256?): envia arquivo ou pasta para `ENTRADA/<EMPRESA>/` no Acervo v2 (nunca apaga nem sobrescreve).
+- cerebro_envios(empresa, limite?, sha256?, envio_id?): acompanha o andamento dos envios (`recebido`, `organizado`, `revisao`, `recusado`).
+- cerebro_comentar(empresa, texto, documento|sha256): registra comentário na camada humana do documento no Acervo v2 (prefira `documento` `doc-…` para evitar 409 em arquivos divididos em partes).
+- cerebro_comentarios(empresa, documento|sha256): lista todos os comentários registrados para o documento no Acervo v2."""
 
-FERRAMENTAS_V2 = (
+FERRAMENTAS_V2_LEITURA = (
     cerebro_habilitacao,
     cerebro_buscar_fichas,
     cerebro_provar,
@@ -361,10 +584,27 @@ FERRAMENTAS_V2 = (
     cerebro_documentos_da_entidade,
     cerebro_documentos_ligados,
     cerebro_buscar_entidades,
+    cerebro_envios,
+    cerebro_comentarios,
 )
+
+FERRAMENTAS_V2_ESCRITA = (
+    cerebro_enviar,
+    cerebro_comentar,
+)
+
+FERRAMENTAS_V2 = (*FERRAMENTAS_V2_LEITURA, *FERRAMENTAS_V2_ESCRITA)
 
 
 def registrar(mcp: FastMCP) -> None:
-    ro = {"readOnlyHint": True, "openWorldHint": False}
-    for ferramenta in FERRAMENTAS_V2:
+    ro: dict[str, Any] = {"readOnlyHint": True, "openWorldHint": False}
+    escrita: dict[str, Any] = {
+        "readOnlyHint": False,
+        "destructiveHint": False,
+        "idempotentHint": False,
+        "openWorldHint": False,
+    }
+    for ferramenta in FERRAMENTAS_V2_LEITURA:
         mcp.tool(ferramenta, tags={"cerebro", "cerebro_v2"}, annotations=ro)
+    for ferramenta in FERRAMENTAS_V2_ESCRITA:
+        mcp.tool(ferramenta, tags={"cerebro", "cerebro_v2"}, annotations=escrita)
