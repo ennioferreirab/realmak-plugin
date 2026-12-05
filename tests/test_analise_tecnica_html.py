@@ -402,6 +402,10 @@ def test_validar_tecnica_atencao_ressalvas_legado_e_entrega_vigencia(tmp_path):
     assert any("120" in e for e in erros_longo)
     assert any("200" in e for e in erros_longo)
 
-    # Tipo inválido na lista de atencao ou ressalvas
+    # Tipo inválido na lista de atencao ou ressalvas (inclusive objeto dentro de ressalvas[])
     assert any("deve ser objeto" in e for e in vc.validar_tecnica({**base, "conclusao": {"atencao": ["solto"]}}, pasta_agente=pasta_agente))
     assert any("deve ser texto" in e for e in vc.validar_tecnica({**base, "conclusao": {"ressalvas": [123]}}, pasta_agente=pasta_agente))
+    assert any("conclusao.atencao[]" in e for e in vc.validar_tecnica(
+        {**base, "conclusao": {"ressalvas": [{"texto": "Objeto errado", "o_que_fazer": "Mover", "fonte": "TR 1"}]}},
+        pasta_agente=pasta_agente,
+    ))

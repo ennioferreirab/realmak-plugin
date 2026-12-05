@@ -13,7 +13,7 @@ Regras (CONTRATO.md):
 - tecnica.json: `tipo` em manutencao|fornecimento; `arquivos[]` obrigatório listando os HTMLs da skill
   (manutenção: `analise/analise-manutencao.html` e `analise/analise-manutencao-relatorio.html`; fornecimento:
   `analise/analise-fornecimento.html`), com caminho relativo seguro e arquivo existente não vazio no disco;
-  `conclusao.ressalvas[]` (strings curtas <= 200; aceita objeto legado) e `conclusao.atencao[]` opcional
+  `conclusao.ressalvas[]` (lista de strings curtas <= 200) e `conclusao.atencao[]` opcional
   com objetos `{titulo (<= 120), o_que_fazer (opcional <= 200), fonte (opcional)}`; `entrega.vigencia`
   (opcional <= 120) e `entrega.vigencia_fonte` (opcional).
 """
@@ -133,7 +133,6 @@ HTMLS_OBRIGATORIOS_TECNICA = {
     "fornecimento": ("analise/analise-fornecimento.html",),
 }
 RESSALVA_TEXTO_MAX = 200
-RESSALVA_ACAO_MAX = 160
 ATENCAO_TEC_TITULO_MAX = 120
 ATENCAO_TEC_ACAO_MAX = 200
 ENTREGA_VIGENCIA_MAX = 120
@@ -168,21 +167,10 @@ def _validar_conclusao_tecnica(tec: dict) -> list[str]:
                         erros.append(f"{nome} vazio")
                     elif len(item) > RESSALVA_TEXTO_MAX:
                         erros.append(f"{nome} com mais de {RESSALVA_TEXTO_MAX} caracteres")
-                elif isinstance(item, dict):
-                    texto = item.get("texto")
-                    if not _texto(texto):
-                        erros.append(f"{nome}.texto obrigatório")
-                    elif len(str(texto)) > RESSALVA_TEXTO_MAX:
-                        erros.append(f"{nome}.texto com mais de {RESSALVA_TEXTO_MAX} caracteres")
-                    acao = item.get("o_que_fazer")
-                    if acao is not None and not isinstance(acao, str):
-                        erros.append(f"{nome}.o_que_fazer deve ser texto")
-                    elif isinstance(acao, str) and len(acao) > RESSALVA_ACAO_MAX:
-                        erros.append(f"{nome}.o_que_fazer com mais de {RESSALVA_ACAO_MAX} caracteres")
-                    if item.get("fonte") is not None and not isinstance(item.get("fonte"), str):
-                        erros.append(f"{nome}.fonte deve ser texto")
                 else:
-                    erros.append(f"{nome} deve ser texto")
+                    erros.append(
+                        f"{nome} deve ser texto (string); use conclusao.atencao[] para objetos {{titulo, o_que_fazer, fonte}}"
+                    )
     atencao = conclusao.get("atencao")
     if atencao is not None:
         if not isinstance(atencao, list):
