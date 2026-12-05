@@ -136,6 +136,8 @@ RESSALVA_TEXTO_MAX = 200
 ATENCAO_TEC_TITULO_MAX = 120
 ATENCAO_TEC_ACAO_MAX = 200
 ENTREGA_VIGENCIA_MAX = 120
+PERIODO_VIGENCIA_RE = re.compile(r"\b(\d+)\s*(meses|mês|mes|anos?)\b", re.IGNORECASE)
+TERMO_VIGENCIA_RE = re.compile(r"\b(?:prorrog[aá]vel|vig[eê]ncia)\b", re.IGNORECASE)
 
 
 def _caminho_relativo_seguro(caminho: object) -> bool:
@@ -204,6 +206,7 @@ def _validar_entrega_tecnica(tec: dict) -> list[str]:
         return erros
     if not isinstance(entrega, dict):
         return ["entrega deve ser objeto JSON"]
+    prazo = entrega.get("prazo")
     vigencia = entrega.get("vigencia")
     vigencia_fonte = entrega.get("vigencia_fonte")
     if vigencia is not None:
@@ -213,6 +216,15 @@ def _validar_entrega_tecnica(tec: dict) -> list[str]:
             erros.append(f"entrega.vigencia com mais de {ENTREGA_VIGENCIA_MAX} caracteres")
     if vigencia_fonte is not None and not isinstance(vigencia_fonte, str):
         erros.append("entrega.vigencia_fonte deve ser texto")
+    if _texto(prazo) and _texto(vigencia):
+        prazo_str = str(prazo)
+        vig_periodos = {(m.group(1), m.group(2).lower().rstrip("s")) for m in PERIODO_VIGENCIA_RE.finditer(str(vigencia))}
+        prazo_periodos = {(m.group(1), m.group(2).lower().rstrip("s")) for m in PERIODO_VIGENCIA_RE.finditer(prazo_str)}
+        if TERMO_VIGENCIA_RE.search(prazo_str) or (vig_periodos and vig_periodos & prazo_periodos):
+            erros.append(
+                "entrega.prazo deve trazer apenas o início do serviço/entrega inicial, sem repetir a vigência "
+                "(que fica em entrega.vigencia)"
+            )
     return erros
 
 
