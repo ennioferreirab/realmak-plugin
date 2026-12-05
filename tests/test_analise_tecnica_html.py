@@ -41,12 +41,16 @@ def test_fluxo_agents_e_skills_exigem_html_na_tecnica():
         "analise/analise-manutencao-relatorio.html",
         "analise/analise-fornecimento.html",
         "validar_card.py",
+        "o_que_fazer",
+        "vigencia_fonte",
     ):
         assert termo in skill_tec, termo
 
     contrato = (ANALISADOR / "referencias/card/CONTRATO.md").read_text(encoding="utf-8")
     assert "analise/analise-manutencao-relatorio.html" in contrato
     assert "analise/analise-fornecimento.html" in contrato
+    assert "o_que_fazer" in contrato
+    assert "vigencia_fonte" in contrato
 
 
 def test_validar_tecnica_manutencao_ok_e_falhas(tmp_path):
@@ -313,3 +317,90 @@ def test_gerar_analise_manutencao_funciona_para_outro_servico_sem_carga(tmp_path
         ],
     }
     assert vc.validar_tecnica(tec, pasta_agente=pasta_agente) == []
+
+
+def test_validar_tecnica_ressalvas_objeto_legado_e_entrega_vigencia(tmp_path):
+    pasta_agente = tmp_path / "agents/analisador-edital"
+    analise = pasta_agente / "analise"
+    analise.mkdir(parents=True)
+    (analise / "analise-manutencao.html").write_text("<html>Painel</html>", encoding="utf-8")
+    (analise / "analise-manutencao-relatorio.html").write_text("<html>Relatório</html>", encoding="utf-8")
+
+    base = {
+        "versao": 1,
+        "tipo": "manutencao",
+        "arquivos": [
+            {"rotulo": "Painel", "caminho": "analise/analise-manutencao.html"},
+            {"rotulo": "Relatório", "caminho": "analise/analise-manutencao-relatorio.html"},
+        ],
+    }
+
+    # Formato novo completo (ressalvas objeto + entrega com vigencia e vigencia_fonte)
+    novo = {
+        **base,
+        "conclusao": {
+            "viavel": "com_ressalvas",
+            "resumo": "Escopo viável mediante confirmação de capacidade do chiller.",
+            "ressalvas": [
+                {
+                    "texto": "Chiller de 120 TR acima do maior atestado (100 TR)",
+                    "o_que_fazer": "Conferir atestados no Cérebro ou somar atestados, se o edital permitir",
+                    "fonte": "TR 6.3",
+                },
+            ],
+        },
+        "entrega": {
+            "prazo": "10 dias após a assinatura",
+            "local": "6 edifícios",
+            "fonte": "TR 9.1",
+            "vigencia": "12 meses, prorrogável",
+            "vigencia_fonte": "TR 10.1",
+        },
+    }
+    assert vc.validar_tecnica(novo, pasta_agente=pasta_agente) == []
+
+    # Formato legado (strings em ressalvas e entrega sem vigencia) continua válido
+    legado = {
+        **base,
+        "conclusao": {"viavel": "com_ressalvas", "ressalvas": ["Catálogo em 2h após convocação (Edital 7.4)"]},
+        "entrega": {"prazo": "10 dias", "local": "Sede", "fonte": "TR 9.1"},
+    }
+    assert vc.validar_tecnica(legado, pasta_agente=pasta_agente) == []
+
+    # Vigência omissa (vazia ou None) é válida sem vigencia_fonte
+    omisso = {**base, "entrega": {"prazo": "10 dias", "local": "Sede", "fonte": "TR 9.1", "vigencia": ""}}
+    assert vc.validar_tecnica(omisso, pasta_agente=pasta_agente) == []
+    omisso_none = {**base, "entrega": {"prazo": "10 dias", "local": "Sede", "fonte": "TR 9.1", "vigencia": None}}
+    assert vc.validar_tecnica(omisso_none, pasta_agente=pasta_agente) == []
+
+    # Vigência preenchida sem vigencia_fonte deve falhar
+    sem_fonte_vig = {
+        **base,
+        "entrega": {"prazo": "10 dias", "local": "Sede", "fonte": "TR 9.1", "vigencia": "12 meses"},
+    }
+    assert any("entrega.vigencia_fonte" in e for e in vc.validar_tecnica(sem_fonte_vig, pasta_agente=pasta_agente))
+
+    # Objeto de ressalva incompleto ou fora do limite deve falhar
+    incompleto = {
+        **base,
+        "conclusao": {"ressalvas": [{"texto": "Falta confirmação"}]},
+    }
+    erros_inc = vc.validar_tecnica(incompleto, pasta_agente=pasta_agente)
+    assert any("o_que_fazer" in e for e in erros_inc)
+    assert any("fonte" in e for e in erros_inc)
+
+    longo = {
+        **base,
+        "conclusao": {
+            "ressalvas": [
+                {"texto": "a" * 201, "o_que_fazer": "b" * 161, "fonte": "TR 6.3"},
+            ]
+        },
+    }
+    erros_longo = vc.validar_tecnica(longo, pasta_agente=pasta_agente)
+    assert any("200" in e for e in erros_longo)
+    assert any("160" in e for e in erros_longo)
+
+    # Tipo inválido na lista de ressalvas
+    tipo_ruim = {**base, "conclusao": {"ressalvas": [123]}}
+    assert any("deve ser texto ou objeto" in e for e in vc.validar_tecnica(tipo_ruim, pasta_agente=pasta_agente))

@@ -206,7 +206,7 @@ def test_fluxo_e_referencias():
 def test_visao_fluxo_contrato_canvas():
     visao = ler_json(ANALISADOR / "visao.json")
     assert visao["versao"] == 1
-    assert visao["gerado_de"]["plugin_versao"] == "0.18.3"
+    assert visao["gerado_de"]["plugin_versao"] == "0.18.4"
     destinos_validos = {"proxima", "parar", "humano", "rerodar", "precos"}
     itens_por_id = {}
     for etapa in visao["etapas"]:
@@ -300,6 +300,13 @@ def test_contrato_do_card(arquivo, objetos, listas):
         _validar_valor_estimado_cabecalho(exemplo["cabecalho"])
         assert "vigencia" in exemplo
         _validar_vigencia(exemplo["vigencia"])
+    if arquivo == "tecnica":
+        for ressalva in exemplo["conclusao"]["ressalvas"]:
+            assert isinstance(ressalva, dict)
+            assert {"texto", "o_que_fazer", "fonte"} <= ressalva.keys()
+            assert all(isinstance(ressalva[k], str) and ressalva[k].strip() for k in ("texto", "o_que_fazer", "fonte"))
+        assert isinstance(exemplo["entrega"].get("vigencia"), str) and exemplo["entrega"]["vigencia"].strip()
+        assert isinstance(exemplo["entrega"].get("vigencia_fonte"), str) and exemplo["entrega"]["vigencia_fonte"].strip()
     if arquivo == "precificacao":
         assert "vigencia_precificacao" in exemplo
         _validar_vigencia_precificacao(exemplo["vigencia_precificacao"])
@@ -339,7 +346,7 @@ def test_contrato_do_card(arquivo, objetos, listas):
 def test_montagem_proposta_e_assinaturas():
     visao = ler_json(AGENTES / "montagem-proposta/visao.json")
     assert visao["agente"] == "montagem-proposta"
-    assert visao["gerado_de"]["plugin_versao"] == "0.18.3"
+    assert visao["gerado_de"]["plugin_versao"] == "0.18.4"
     for rel in (
         "plugins/realmak/skills/redigir-declaracoes/SKILL.md",
         "plugins/realmak/skills/montar-documentacao-disputa/SKILL.md",

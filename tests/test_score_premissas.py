@@ -222,10 +222,40 @@ def test_validar_ressalva_tecnica():
     validar = SCORE["validar_ressalva_tecnica"]
     assert validar({"conclusao": {"resumo": "Atende", "ressalvas": [
         "Dimensionamento de carga e SLA pendentes: anexos I a XIII do TR fora do acervo"]}}) == []
+    assert validar({"conclusao": {"resumo": "Atende", "ressalvas": [
+        {"texto": "Chiller de 120 TR acima do maior atestado (100 TR)",
+         "o_que_fazer": "Conferir atestados no Cérebro ou somar atestados, se permitido",
+         "fonte": "TR 6.3"}]}}) == []
     assert validar({"conclusao": {"ressalvas": ["Rodada limitada à herança da habilitação (empresa_avaliada = una)"]}})
+    assert validar({"conclusao": {"ressalvas": [
+        {"texto": "Rodada limitada à herança da habilitação", "o_que_fazer": "Ok", "fonte": "TR 1"}]}})
+    assert validar({"conclusao": {"ressalvas": [
+        {"texto": "Chiller acima do atestado", "o_que_fazer": "Ver hab-016 em tecnica.json", "fonte": "TR 6.3"}]}})
+    assert validar({"conclusao": {"ressalvas": [
+        {"texto": "Chiller acima do atestado", "o_que_fazer": "x" * 161, "fonte": "TR 6.3"}]}})
+    assert validar({"conclusao": {"ressalvas": [{"o_que_fazer": "Confirmar", "fonte": "TR 6.3"}]}})
     assert validar({"conclusao": {"resumo": "Análise na rodada de G2"}})
     assert validar({"conclusao": {"ressalvas": ["x" * 201]}})
     assert validar(None) == []
+
+
+def test_motivos_nota_aceita_ressalvas_como_objetos(tmp_path):
+    result = calcular(
+        tmp_path, habilitacao=_hab(),
+        tecnica={"conclusao": {"viavel": "com_ressalvas", "ressalvas": [
+            {"texto": "Chiller de 120 TR acima do maior atestado (100 TR)",
+             "o_que_fazer": "Conferir atestados no Cérebro ou somar atestados",
+             "fonte": "TR 6.3"},
+            {"texto": "Rodada limitada à herança (empresa_avaliada = realmak)",
+             "o_que_fazer": "Ignorar",
+             "fonte": "TR 1.1"},
+        ]}},
+        precificacao={"exequivel": "sim", "margem_pct": 14, "margem_minima_pct": 10},
+    )
+    motivos = result["motivos_nota"]
+    assert SCORE["validar_motivos_nota"](motivos) == []
+    assert any(m["sinal"] == "-" and "Chiller de 120 TR" in m["texto"] for m in motivos)
+    assert not any("empresa_avaliada" in m["texto"] for m in motivos)
 
 
 def test_cli_validar(tmp_path, capsys):

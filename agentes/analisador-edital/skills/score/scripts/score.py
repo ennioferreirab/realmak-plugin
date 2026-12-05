@@ -253,7 +253,7 @@ def termo_lucro(prec, params, maximo):
 
 
 NOMES_EMPRESA = {"realmak": "Realmak", "nortfort": "Nortfort", "aforca": "Aforça", "una": "Una"}
-MOTIVOS_MIN, MOTIVOS_MAX, MOTIVO_TEXTO_MAX, RESSALVA_MAX = 3, 5, 90, 200
+MOTIVOS_MIN, MOTIVOS_MAX, MOTIVO_TEXTO_MAX, RESSALVA_MAX, RESSALVA_ACAO_MAX = 3, 5, 90, 200, 160
 # Códigos internos e nomes de arquivo não aparecem em texto visível ao usuário.
 PADROES_INTERNOS = re.compile(
     r"\b(?:hab-\d+|[HP]-\d+|G[123])\b|\b[\w./-]+\.(?:json|html|xlsx|md|pdf|docx?)\b", re.IGNORECASE)
@@ -267,6 +267,14 @@ def _curto(texto, limite=MOTIVO_TEXTO_MAX):
 
 def _limpo(texto):
     return isinstance(texto, str) and bool(texto.strip()) and not PADROES_INTERNOS.search(texto)
+
+
+def _texto_ressalva(item):
+    if isinstance(item, str):
+        return item
+    if isinstance(item, dict) and isinstance(item.get("texto"), str):
+        return item["texto"]
+    return ""
 
 
 def motivos_nota(hab, tec, prec, params, travas=(), avisos=()):
@@ -289,7 +297,10 @@ def motivos_nota(hab, tec, prec, params, travas=(), avisos=()):
         motivos.append(("-", "Habilitação ainda não analisada"))
 
     conclusao = (tec or {}).get("conclusao") or {}
-    ressalvas = [r for r in conclusao.get("ressalvas") or [] if _limpo(r) and not PADROES_BASTIDOR.search(r)]
+    ressalvas = [
+        t for t in (_texto_ressalva(r) for r in conclusao.get("ressalvas") or [])
+        if _limpo(t) and not PADROES_BASTIDOR.search(t)
+    ]
     if (tec or {}).get("premissa_decisiva") is True:
         motivos.append(("-", "Execução depende de premissa ainda sem confirmação"))
     elif conclusao.get("viavel") == "sim":
@@ -350,21 +361,43 @@ def validar_motivos_nota(motivos):
     return problemas
 
 
+def _checar_texto_tecnico(problemas, rotulo, texto, limite=None):
+    if not isinstance(texto, str):
+        return
+    if PADROES_BASTIDOR.search(texto):
+        problemas.append(f"conclusão técnica ({rotulo}): bastidor da rodada ou campo interno no texto")
+    elif PADROES_INTERNOS.search(texto):
+        problemas.append(f"conclusão técnica ({rotulo}): código interno ou nome de arquivo no texto")
+    if limite is not None and len(texto) > limite:
+        problemas.append(f"conclusão técnica ({rotulo}): {len(texto)} caracteres (máximo {limite})")
+
+
 def validar_ressalva_tecnica(tec):
     """Problemas na conclusão técnica: sem bastidores da rodada, ressalvas curtas (lista vazia = ok)."""
     conclusao = (tec or {}).get("conclusao") or {}
-    textos = [("resumo", conclusao.get("resumo"))] + [
-        (f"ressalva {i}", r) for i, r in enumerate(conclusao.get("ressalvas") or [], 1)]
     problemas = []
-    for rotulo, texto in textos:
-        if not isinstance(texto, str):
-            continue
-        if PADROES_BASTIDOR.search(texto):
-            problemas.append(f"conclusão técnica ({rotulo}): bastidor da rodada ou campo interno no texto")
-        elif PADROES_INTERNOS.search(texto):
-            problemas.append(f"conclusão técnica ({rotulo}): código interno ou nome de arquivo no texto")
-        if rotulo != "resumo" and len(texto) > RESSALVA_MAX:
-            problemas.append(f"conclusão técnica ({rotulo}): {len(texto)} caracteres (máximo {RESSALVA_MAX})")
+    _checar_texto_tecnico(problemas, "resumo", conclusao.get("resumo"))
+    for i, item in enumerate(conclusao.get("ressalvas") or [], 1):
+        rotulo = f"ressalva {i}"
+        if isinstance(item, str):
+            _checar_texto_tecnico(problemas, rotulo, item, RESSALVA_MAX)
+        elif isinstance(item, dict):
+            texto = item.get("texto")
+            if not isinstance(texto, str) or not texto.strip():
+                problemas.append(f"conclusão técnica ({rotulo}): texto obrigatório")
+            else:
+                _checar_texto_tecnico(problemas, rotulo, texto, RESSALVA_MAX)
+            acao = item.get("o_que_fazer")
+            if acao is not None:
+                if not isinstance(acao, str):
+                    problemas.append(f"conclusão técnica ({rotulo}.o_que_fazer): deve ser texto")
+                else:
+                    _checar_texto_tecnico(problemas, f"{rotulo}.o_que_fazer", acao, RESSALVA_ACAO_MAX)
+            fonte = item.get("fonte")
+            if fonte is not None and not isinstance(fonte, str):
+                problemas.append(f"conclusão técnica ({rotulo}.fonte): deve ser texto")
+        else:
+            problemas.append(f"conclusão técnica ({rotulo}): deve ser texto ou objeto {{texto, o_que_fazer, fonte}}")
     return problemas
 
 
