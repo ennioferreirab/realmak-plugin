@@ -63,8 +63,8 @@ Sem Python disponível, entregue o Markdown com as mesmas seções e as contas d
 | --- | --- |
 | `capa`, `pilulas`, `titulo_pagina`, `rodape`, `id` | Identificação do certame no topo do relatório e do painel |
 | `ident` | Órgão, edital e processo, objeto, vigência, valor, sessão e data da análise |
-| `conclusao`, `justificativa` | Atende, Atende com condições ou Não atende, e o porquê |
-| `leitura_rapida` | Tópicos da leitura rápida. Use `==texto==` para destacar e os campos `{req}`, `{disp}`, `{cob}`, `{folga}`, `{nb_ok}`, `{gr_ok}`, `{n_nobreaks}`, `{n_geradores}`, `{lim_nobreak}`, `{lim_gerador}`, que o script preenche com os valores calculados. Use campos de nobreaks, geradores e limites só quando aplicáveis ao objeto. |
+| `conclusao`, `justificativa` | Atende, Atende com condições ou Não atende, e o porquê (aceita os marcadores calculados entre chaves) |
+| `leitura_rapida` | Tópicos da leitura rápida. Use `==texto==` para destacar. Os marcadores `{req}`, `{disp}`, `{cob}`, `{folga}`, `{nb_ok}`, `{gr_ok}`, `{n_nobreaks}`, `{n_geradores}`, `{lim_nobreak}`, `{lim_gerador}` são preenchidos pelo script em **qualquer campo textual** do JSON (`justificativa`, `leitura_rapida`, `conclusao_equipe`, quadros e tabelas). Use campos de nobreaks, geradores e limites só quando aplicáveis ao objeto. O gerador reprova qualquer `{marcador}` desconhecido ou não preenchido no HTML. |
 | `condicoes`, `riscos`, `decisoes`, `prazos`, `proximos_passos` | Quadros do resumo |
 | `dados_servico` | Tabela 1. Uma linha de texto abre um grupo (por exemplo `"D. Peças e baterias"`); as demais são `[campo, informação, onde consta]` |
 | `inventario` | Grupos do objeto, cada um com `categoria` e `linhas` no formato `[quantidade, equipamento, especificação, localização, fonte]`. Inclua unidades na especificação apenas quando sustentadas pela fonte. Use um grupo por categoria documentada. |

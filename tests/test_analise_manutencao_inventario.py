@@ -214,3 +214,48 @@ def test_fontes_fornecimento_idempotentes(tmp_path, monkeypatch):
     assert "item=2.1" in novo and "item=2.5" in novo and "item=37" not in novo
     subprocess.run(cmd, check=True)
     assert arq.read_text() == novo
+
+
+def test_marcadores_substituidos_em_todos_os_campos_e_rejeitados_quando_sobram(exemplo, tmp_path):
+    # Regressão do card 6656 (tarefa 75377): {req}, {disp}, {cob}, {folga} vazavam em justificativa e conclusao_equipe.
+    exemplo["justificativa"] = (
+        "Carga de {req} h/mês frente a {disp} h/mês ({cob}), folga de {folga} h; "
+        "nobreaks {nb_ok}/{n_nobreaks} (até {lim_nobreak}) e geradores {gr_ok}/{n_geradores} (até {lim_gerador})."
+    )
+    exemplo["conclusao_equipe"][2] = "Cobertura {cob} com folga {folga} h para {req} h/mês (disp. {disp} h)."
+    exemplo["condicoes"][0][0] = "Garantir disponibilidade de {disp} h/mês para cobrir {req} h/mês."
+    exemplo["riscos"][0][2] = "Se a carga passar de {req} h/mês, folga de {folga} h reduz."
+    exemplo["decisoes"][0][0] = "Validar cobertura {cob} com {n_nobreaks} nobreaks e {n_geradores} geradores."
+    exemplo["proximos_passos"][0] = "Conferir {nb_ok} nobreaks ({lim_nobreak}) e {gr_ok} geradores ({lim_gerador})."
+
+    pasta_ok = tmp_path / "ok"
+    pasta_ok.mkdir()
+    painel, relatorio, md = gerar(exemplo, pasta_ok)
+    dados = json.loads(re.search(r"const DADOS=(.*?);\n", painel, re.S).group(1))
+    marcadores = (
+        "{req}", "{disp}", "{cob}", "{folga}",
+        "{nb_ok}", "{gr_ok}", "{n_nobreaks}", "{n_geradores}", "{lim_nobreak}", "{lim_gerador}",
+    )
+    for m in marcadores:
+        assert m not in dados["D"]["justificativa"]
+        assert m not in dados["D"]["conclusao_equipe"][2]
+        assert m not in relatorio
+        assert m not in md
+        assert m not in painel
+    assert "h/mês frente a" in dados["D"]["justificativa"] and "%" in dados["D"]["justificativa"]
+
+    # Qualquer marcador desconhecido (mesmo misturado com marcadores válidos) deve reprovar sem gravar HTML.
+    ruim = json.loads(json.dumps(exemplo))
+    ruim["justificativa"] = "Carga de {req} h/mês e marcador quebrado {desconhecido}."
+    arq_ruim = tmp_path / "ruim.json"
+    arq_ruim.write_text(json.dumps(ruim, ensure_ascii=False), encoding="utf-8")
+    saida_ruim = tmp_path / "saida-ruim"
+    proc = subprocess.run(
+        [sys.executable, str(MANUTENCAO / "scripts/gerar_analise.py"), str(arq_ruim), str(saida_ruim)],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 2
+    assert "{desconhecido}" in proc.stderr
+    assert not (saida_ruim / "analise-manutencao.html").exists()
+    assert not (saida_ruim / "analise-manutencao-relatorio.html").exists()

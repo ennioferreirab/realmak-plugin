@@ -73,13 +73,18 @@ def main(argv):
         print(f"Dados de análise inválidos: {exc}", file=sys.stderr)
         return 2
     saida = Path(argv[2])
+    try:
+        rota = fontes.contexto(saida)
+        calc = calculo.calcular(dados)
+        html_rel, md_rel = relatorio.render(dados, calc, rota=rota)
+        html_painel = painel.render(dados, calc, rota=rota)
+    except ValueError as exc:
+        print(f"Erro ao gerar análise: {exc}", file=sys.stderr)
+        return 2
     saida.mkdir(parents=True, exist_ok=True)
-    rota = fontes.contexto(saida)
-    calc = calculo.calcular(dados)
-    relatorio.build(
-        dados, calc, saida / "analise-manutencao-relatorio.html", saida / "analise-manutencao.md", rota=rota
-    )
-    painel.build(dados, calc, saida / "analise-manutencao.html", rota=rota)
+    (saida / "analise-manutencao-relatorio.html").write_text(html_rel, encoding="utf-8")
+    (saida / "analise-manutencao.md").write_text(md_rel, encoding="utf-8")
+    (saida / "analise-manutencao.html").write_text(html_painel, encoding="utf-8")
     pdf = gerar_pdf(saida / "analise-manutencao-relatorio.html", saida / "analise-manutencao.pdf")
     n = calc["num"]
     alertas = [c for c in calc["checks"] if c[2] == "ALERTA"]

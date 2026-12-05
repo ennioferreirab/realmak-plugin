@@ -5,7 +5,12 @@ seleção, tabelas numeradas com coluna "Onde consta" e grupos A, B, C...
 """
 
 import html
+import json
 import re
+from html.parser import HTMLParser
+
+MARCADOR_RE = re.compile(r"\{([a-zA-ZÀ-ÿ_][a-zA-ZÀ-ÿ0-9_.-]{0,40})\}")
+DADOS_SCRIPT_RE = re.compile(r"\bconst\s+DADOS\s*=\s*")
 
 
 def esc(s):
@@ -233,33 +238,106 @@ HTML = """<!doctype html>
 """
 
 
-def _fmt_campos(texto, calc):
+class _TextoVisivel(HTMLParser):
+    """Coleta texto fora de <style> e <script> e o conteúdo bruto de <script> para checar const DADOS."""
+
+    def __init__(self):
+        super().__init__()
+        self._ignorar = []
+        self.partes = []
+        self.scripts = []
+
+    def handle_starttag(self, tag, attrs):
+        t = tag.lower()
+        if t in ("style", "script"):
+            self._ignorar.append(t)
+
+    def handle_endtag(self, tag):
+        t = tag.lower()
+        if self._ignorar and self._ignorar[-1] == t:
+            self._ignorar.pop()
+
+    def handle_data(self, data):
+        if not self._ignorar:
+            self.partes.append(data)
+        elif self._ignorar[-1] == "script":
+            self.scripts.append(data)
+
+
+def encontrar_marcadores_texto(texto):
+    return sorted({m.group(0) for m in MARCADOR_RE.finditer(str(texto or ""))})
+
+
+def encontrar_marcadores_html(html_texto):
+    achados = set()
+    parser = _TextoVisivel()
+    parser.feed(html_texto)
+    parser.close()
+    achados.update(encontrar_marcadores_texto("".join(parser.partes)))
+    decoder = json.JSONDecoder()
+    script_texto = "\n".join(parser.scripts)
+    for m in DADOS_SCRIPT_RE.finditer(script_texto):
+        try:
+            dados, _ = decoder.raw_decode(script_texto, m.end())
+        except json.JSONDecodeError:
+            continue
+
+        def _percorrer(valor):
+            if isinstance(valor, dict):
+                for v in valor.values():
+                    _percorrer(v)
+            elif isinstance(valor, list):
+                for v in valor:
+                    _percorrer(v)
+            elif isinstance(valor, str):
+                achados.update(encontrar_marcadores_texto(valor))
+
+        _percorrer(dados)
+    return sorted(achados)
+
+
+def _campos_calculados(calc):
     n = calc["num"]
-    campos = {
+    return {
         "req": fmt_num(n["req"]),
         "disp": fmt_num(n["disp"]),
         "cob": fmt_num(n["cob"] * 100) + "%",
         "folga": fmt_num(n["folga"]),
-        "nb_ok": calc["nb_ok"],
-        "gr_ok": calc["gr_ok"],
-        "n_nobreaks": calc["nNb"],
-        "n_geradores": calc["nGr"],
-        "lim_nobreak": calc["limites"].get("nobreak", "não informado"),
-        "lim_gerador": calc["limites"].get("gerador", "não informado"),
+        "nb_ok": str(calc["nb_ok"]),
+        "gr_ok": str(calc["gr_ok"]),
+        "n_nobreaks": str(calc["nNb"]),
+        "n_geradores": str(calc["nGr"]),
+        "lim_nobreak": str(calc["limites"].get("nobreak", "não informado")),
+        "lim_gerador": str(calc["limites"].get("gerador", "não informado")),
     }
-    try:
-        return str(texto).format_map(campos)
-    except (KeyError, ValueError):
-        return str(texto)
 
 
-def build(D, calc, destino_html, destino_md, *, rota=""):
+def _fmt_campos(texto, calc):
+    campos = _campos_calculados(calc)
+    return MARCADOR_RE.sub(
+        lambda m: campos[m.group(1)] if m.group(1) in campos else m.group(0),
+        str(texto),
+    )
+
+
+def formatar_estrutura(valor, calc):
+    if isinstance(valor, str):
+        return _fmt_campos(valor, calc)
+    if isinstance(valor, list):
+        return [formatar_estrutura(v, calc) for v in valor]
+    if isinstance(valor, tuple):
+        return tuple(formatar_estrutura(v, calc) for v in valor)
+    if isinstance(valor, dict):
+        return {k: formatar_estrutura(v, calc) for k, v in valor.items()}
+    return valor
+
+
+def render(D, calc, *, rota=""):
     from fontes import vincular_html
 
+    D = formatar_estrutura(D, calc)
+    inventarios = formatar_estrutura(calc["inventarios"], calc)
     n, carga = calc["num"], calc["carga"]
-
-    def F(t):
-        return _fmt_campos(t, calc)
 
     cp = D["capa"]
     d = Doc()
@@ -275,7 +353,7 @@ def build(D, calc, destino_html, destino_md, *, rota=""):
     )
     d.add("h2", "Leitura rápida para decisão")
     d.add("conclusao", D["conclusao"])
-    d.add("bullets", [(a, F(t)) for a, t in D["leitura_rapida"]])
+    d.add("bullets", [(a, t) for a, t in D["leitura_rapida"]])
     d.add(
         "cards",
         [
@@ -303,9 +381,9 @@ def build(D, calc, destino_html, destino_md, *, rota=""):
         {"larguras": [18, 60, 22]},
     )
 
-    if calc["inventarios"]:
+    if inventarios:
         d.add("h2", "Tabela 2 - Equipamentos cobertos")
-    for tabela in calc["inventarios"]:
+    for tabela in inventarios:
         d.add("h3", tabela["titulo"])
         resumo = f"TOTAL: {tabela['total']}."
         if tabela["resumo"]:
@@ -462,8 +540,20 @@ def build(D, calc, destino_html, destino_md, *, rota=""):
         {"larguras": [7, 45, 33, 15]},
     )
 
+    html_final = vincular_html(
+        d.html(D.get("titulo_pagina", cp["titulo"]), D.get("rodape", cp["titulo"])),
+        rota,
+    )
+    md_final = d.md()
+    sobrando = sorted(set(encontrar_marcadores_html(html_final)) | set(encontrar_marcadores_texto(md_final)))
+    if sobrando:
+        raise ValueError(f"Marcadores não preenchidos no relatório: {', '.join(sobrando)}")
+    return html_final, md_final
+
+
+def build(D, calc, destino_html, destino_md, *, rota=""):
+    html_final, md_final = render(D, calc, rota=rota)
     with open(destino_html, "w", encoding="utf-8") as arq:
-        html = d.html(D.get("titulo_pagina", cp["titulo"]), D.get("rodape", cp["titulo"]))
-        arq.write(vincular_html(html, rota))
+        arq.write(html_final)
     with open(destino_md, "w", encoding="utf-8") as arq:
-        arq.write(d.md())
+        arq.write(md_final)
