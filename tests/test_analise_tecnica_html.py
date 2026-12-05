@@ -380,11 +380,30 @@ def test_validar_tecnica_atencao_ressalvas_legado_e_entrega_vigencia(tmp_path):
     omisso_none = {**base, "entrega": {"prazo": "10 dias", "local": "Sede", "fonte": "TR 9.1", "vigencia": None}}
     assert vc.validar_tecnica(omisso_none, pasta_agente=pasta_agente) == []
 
-    # Vigência > 120 chars ou tipo inválido deve falhar
+    # Vigência > 120 chars, tipo inválido ou repetida em entrega.prazo deve falhar
     vig_longa = {**base, "entrega": {"vigencia": "v" * 121}}
     assert any("120" in e for e in vc.validar_tecnica(vig_longa, pasta_agente=pasta_agente))
     vig_tipo_ruim = {**base, "entrega": {"vigencia": 12}}
     assert any("entrega.vigencia deve ser texto" in e for e in vc.validar_tecnica(vig_tipo_ruim, pasta_agente=pasta_agente))
+    prazo_com_vigencia = {
+        **base,
+        "entrega": {
+            "prazo": "60 meses, a partir do 1º dia útil após PNCP",
+            "local": "Sede",
+            "fonte": "TR 9.1",
+            "vigencia": "60 meses, prorrogável até 10 anos",
+            "vigencia_fonte": "TR 6.1",
+        },
+    }
+    assert any("sem repetir a vigência" in e for e in vc.validar_tecnica(prazo_com_vigencia, pasta_agente=pasta_agente))
+    prazo_com_prorrogavel = {
+        **base,
+        "entrega": {
+            "prazo": "Início imediato, prorrogável conforme edital",
+            "vigencia": "12 meses",
+        },
+    }
+    assert any("sem repetir a vigência" in e for e in vc.validar_tecnica(prazo_com_prorrogavel, pasta_agente=pasta_agente))
 
     # Objeto de atencao sem titulo ou acima dos limites deve falhar
     sem_titulo = {**base, "conclusao": {"atencao": [{"o_que_fazer": "Fazer algo", "fonte": "TR 6.3"}]}}
