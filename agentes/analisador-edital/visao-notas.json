@@ -374,7 +374,7 @@
       "criterios": [
         "Depende de analise/habilitacao.json e nunca contradiz atestados ou CATs já validados.",
         "Usa o dimensionamento do órgão no cenário-base e isola premissas decisivas em cenário alternativo.",
-        "Grava conclusao.ressalvas[] como objetos {texto, o_que_fazer, fonte} e entrega.vigencia + vigencia_fonte quando o edital informar vigência.",
+        "Grava conclusao.atencao[] como objetos {titulo, o_que_fazer, fonte} mantendo conclusao.ressalvas[] em strings alinhadas, e entrega.vigencia + vigencia_fonte quando o edital informar vigência.",
         "Gera obrigatoriamente os relatórios HTML da skill (manutenção ou fornecimento) em analise/ e os lista em tecnica.json.arquivos."
       ],
       "resumo": [
