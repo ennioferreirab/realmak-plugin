@@ -30,6 +30,10 @@ TODAS_V2 = {
     "cerebro_documentos_da_entidade",
     "cerebro_documentos_ligados",
     "cerebro_buscar_entidades",
+    "cerebro_enviar",
+    "cerebro_envios",
+    "cerebro_comentar",
+    "cerebro_comentarios",
 }
 
 CONTRATO_ESQUEMAS = {
@@ -103,10 +107,6 @@ async def test_tags_cerebro_v2_e_ausencia_total_v1(modo_v2):
         "cerebro_esquema",
         "cerebro_consulta",
         "cerebro_provas",
-        "cerebro_enviar",
-        "cerebro_envios",
-        "cerebro_comentar",
-        "cerebro_comentarios",
     ):
         assert removida not in tools
 
@@ -128,10 +128,6 @@ def test_instrucoes_somente_v2_citam_todas_as_ferramentas(monkeypatch):
         "cerebro_esquema",
         "cerebro_consulta",
         "cerebro_provas",
-        "cerebro_enviar",
-        "cerebro_envios",
-        "cerebro_comentar",
-        "cerebro_comentarios",
     ):
         assert removida not in inst, f"instruções não devem citar {removida!r}"
 
@@ -149,10 +145,6 @@ async def test_todas_v2_visiveis_no_padrao_sem_chamar_v1(modo_v2):
             "cerebro_esquema",
             "cerebro_consulta",
             "cerebro_provas",
-            "cerebro_enviar",
-            "cerebro_envios",
-            "cerebro_comentar",
-            "cerebro_comentarios",
         }
         & nomes
     )
@@ -524,11 +516,11 @@ RAIZ = Path(__file__).resolve().parents[1]
 def test_versao_plugin_0_18_0_consistente():
     claude = json.loads((RAIZ / "plugins/realmak/.claude-plugin/plugin.json").read_text(encoding="utf-8"))
     codex = json.loads((RAIZ / "plugins/realmak/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
-    assert claude["version"] == "0.19.0"
-    assert codex["version"] == "0.19.0"
+    assert claude["version"] == "0.20.0"
+    assert codex["version"] == "0.20.0"
     for visao_path in sorted((RAIZ / "agentes").glob("*/visao.json")):
         visao = json.loads(visao_path.read_text(encoding="utf-8"))
-        assert visao["gerado_de"]["plugin_versao"] == "0.19.0", visao_path
+        assert visao["gerado_de"]["plugin_versao"] == "0.20.0", visao_path
 
 
 async def test_padrao_sem_mcp_cerebro_modo_e_v2_sem_ferramentas_v1(monkeypatch):
@@ -541,14 +533,14 @@ async def test_padrao_sem_mcp_cerebro_modo_e_v2_sem_ferramentas_v1(monkeypatch):
         nomes = set((await _definicoes(c)).keys())
     assert nomes >= TODAS_V2
     assert "cerebro_empresas" in nomes
-    assert not ({"cerebro_buscar", "cerebro_fatos", "cerebro_enviar", "cerebro_comentar"} & nomes)
+    assert not ({"cerebro_buscar", "cerebro_fatos", "cerebro_esquema", "cerebro_consulta", "cerebro_provas"} & nomes)
 
     for valor in ("v1", "desconhecido"):
         monkeypatch.setenv("MCP_CEREBRO_MODO", valor)
         async with abrir_servidor() as c:
             nomes_alt = set((await _definicoes(c)).keys())
         assert nomes_alt >= TODAS_V2
-        assert not ({"cerebro_buscar", "cerebro_fatos", "cerebro_enviar", "cerebro_comentar"} & nomes_alt)
+        assert not ({"cerebro_buscar", "cerebro_fatos", "cerebro_esquema", "cerebro_consulta", "cerebro_provas"} & nomes_alt)
 
 
 def test_skills_usam_somente_v2_sem_ferramentas_v1():
@@ -562,8 +554,7 @@ def test_skills_usam_somente_v2_sem_ferramentas_v1():
     assert "nunca assuma `realmak` por padrão" in skill_cerebro
 
     padrao_v1 = re.compile(
-        r"\b(?:cerebro_buscar|cerebro_fatos|cerebro_esquema|cerebro_consulta|cerebro_provas|"
-        r"cerebro_enviar|cerebro_envios|cerebro_comentar|cerebro_comentarios)\b"
+        r"\b(?:cerebro_buscar|cerebro_fatos|cerebro_esquema|cerebro_consulta|cerebro_provas)\b"
     )
     skills_v2_obrigatorias = (
         ("plugins/realmak/skills/cerebro/SKILL.md", ("cerebro_buscar_entidades", "cerebro_habilitacao", "cerebro_buscar_fichas", "cerebro_buscar_texto", "cerebro_provar")),
@@ -589,11 +580,12 @@ def test_skills_usam_somente_v2_sem_ferramentas_v1():
 
 def test_agente_json_lista_ferramentas_v2_sem_leitura_v1():
     leitura_v1 = {"cerebro_buscar", "cerebro_fatos", "cerebro_esquema", "cerebro_consulta", "cerebro_provas"}
+    leitura_v2 = TODAS_V2 - {"cerebro_enviar", "cerebro_envios", "cerebro_comentar", "cerebro_comentarios"}
     agentes_com_cerebro = {"analisador-edital", "montagem-proposta"}
     for manifesto_path in sorted((RAIZ / "agentes").glob("*/agente.json")):
         manifesto = json.loads(manifesto_path.read_text(encoding="utf-8"))
         ferramentas = set(manifesto.get("ferramentas", []))
         assert not (leitura_v1 & ferramentas), f"{manifesto_path} não deve listar ferramentas de leitura v1"
         if manifesto.get("acao") in agentes_com_cerebro:
-            assert ferramentas >= TODAS_V2, f"{manifesto_path} deve listar todas as 10 ferramentas v2"
+            assert ferramentas >= leitura_v2, f"{manifesto_path} deve listar todas as 10 ferramentas v2 de leitura"
             assert "cerebro_empresas" in ferramentas

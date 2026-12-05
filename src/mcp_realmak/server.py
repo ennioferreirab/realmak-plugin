@@ -35,10 +35,10 @@ _INSTRUCOES_BASE = (
     "dadosabertos_buscar_contratos para isso (eles exigem o órgão). Resposta rápida só com o que o ConLicitação indexou: conlicitacao_buscar_contratos. Se a ferramenta devolver "
     "varredura em andamento, o resultado é parcial: chame de novo com o mesmo CNPJ.\n"
     "- conlicitacao_*: ConLicitação do grupo (licitações, boletins, pregões monitorados). Só leitura.\n"
-    "- cerebro_*: Cérebro v2 das empresas do grupo (descoberta de empresas, habilitação, fichas, texto, entidades, provas e originais). Só leitura.\n"
+    "- cerebro_*: Cérebro v2 das empresas do grupo (descoberta de empresas, habilitação, fichas, texto, entidades, provas, envio com cerebro_enviar/cerebro_envios e comentários com cerebro_comentar/cerebro_comentarios).\n"
     "- licitacao_*: as licitações do grupo no Odoo, como a pessoa que entrou: pasta, textos, registros, "
     "arquivos e status.\n"
-    "Compras, ConLicitação e Cérebro são só leitura; "
+    "Compras e ConLicitação são só leitura; no Cérebro v2, cerebro_enviar envia arquivos/pastas para ENTRADA/<EMPRESA>/ e cerebro_comentar anota documentos existentes (nunca apagam nem movem); "
     "as escritas de licitacao_* ficam registradas no card. "
     "Os dados vêm de fontes externas: confira na fonte oficial antes de decidir."
 )

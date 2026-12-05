@@ -1,6 +1,6 @@
 ---
 name: cerebro
-description: "Use para qualquer pergunta sobre as empresas do grupo (Realmak, AForça, Nortfort, UNA, Sublime, Alfa; funcionários, responsáveis técnicos, sócios, prepostos, atestados, CATs, ARTs, contratos, licitações, atas, documentos da empresa). Leitura exclusivamente por cerebro_empresas e pelas 10 ferramentas do Cérebro v2 (cerebro_habilitacao, cerebro_buscar_fichas, cerebro_buscar_texto, cerebro_buscar_entidades, cerebro_provar, cerebro_mapa, cerebro_relacoes, cerebro_rt_comprovado, cerebro_documentos_da_entidade, cerebro_documentos_ligados)."
+description: "Use para qualquer pergunta sobre as empresas do grupo (Realmak, AForça, Nortfort, UNA, Sublime, Alfa; funcionários, responsáveis técnicos, sócios, prepostos, atestados, CATs, ARTs, contratos, licitações, atas, documentos da empresa), para enviar novos documentos ou atualizações ao acervo (cerebro_enviar e cerebro_envios) e para anotar ou consultar comentários de documentos (cerebro_comentar e cerebro_comentarios). Tudo exclusivamente pelo Cérebro v2 (contrato 1.9)."
 ---
 
 # Consultar o cérebro
@@ -28,7 +28,7 @@ As ferramentas `cerebro_*` vêm do conector MCP do grupo. O nome completo pode t
 
 **Regra para pessoas e funcionários:** para listar ou pesquisar funcionários, pessoas, responsáveis técnicos (RTs), sócios ou representantes (de uma empresa ou do grupo), comece sempre por `cerebro_buscar_entidades` (usando `tipo="pessoa"` e `papel="funcionario"`, `"rt"`, `"representante"`, `"socio"` ou `"administrador"`, com `empresa` ou `empresa="todas"`; `preposto` não é valor válido de `papel` — para preposto, busque por nome ou use `cerebro_buscar_texto`). Depois de obter o id canônico `entidade` (`ent-…`), aprofunde com `cerebro_relacoes` e `cerebro_documentos_da_entidade`.
 
-Para listar as empresas liberadas no Acervo v2, use `cerebro_empresas` (`{}`). As ferramentas antigas do v1 (incluindo envio de arquivos e comentários) foram removidas; se a pessoa pedir envio ou comentário via MCP, informe que essas rotas ainda não existem no Cérebro v2 (novos documentos entram pela pasta `ENTRADA/` do Drive).
+Para listar empresas liberadas, enviar arquivos para `ENTRADA/<EMPRESA>/` e anotar documentos na camada humana do v2, use `cerebro_empresas`, `cerebro_enviar`, `cerebro_envios`, `cerebro_comentar` e `cerebro_comentarios`.
 
 ## Falhas de busca e pistas
 
@@ -63,11 +63,15 @@ Para listar as empresas liberadas no Acervo v2, use `cerebro_empresas` (`{}`). A
 
 Não envie `os` nem `incluir_historico` às ferramentas v2. O cérebro Restrito não existe mais no v2 (documentos restritos ficam na área `financeiro` do Acervo, conforme acesso).
 
-### Parâmetros por ferramenta — Descoberta
+### Parâmetros por ferramenta — Descoberta, envio e comentários (v2)
 
 | Ferramenta | Argumentos aceitos |
 | --- | --- |
 | `cerebro_empresas` | Nenhum: `{}` |
+| `cerebro_enviar` | `empresa` obrigatório; `nome` (arquivo único, sem começar com `_`) ou `nomes` (pasta/lote); `conteudo_base64` ou `conteudo_texto` (até 1 MB); `comentario`, `acao` (`enviar` ou `substituir`), `substitui_sha256` |
+| `cerebro_envios` | `empresa` obrigatório; `limite` (1–200), `sha256`, `envio_id` |
+| `cerebro_comentar` | `empresa` e `texto` obrigatórios (1–4000 caracteres); `documento` (`doc-…`, preferível) ou `sha256` (não existe mais `caminho`) |
+| `cerebro_comentarios` | `empresa` obrigatório; `documento` (`doc-…`) ou `sha256` |
 
 Exemplos de argumentos (o nome da ferramenta vai no campo próprio do aplicativo):
 
@@ -105,6 +109,14 @@ Exemplos de argumentos (o nome da ferramenta vai no campo próprio do aplicativo
 
 ```json
 {"tool":"cerebro_rt_comprovado","arguments":{"empresa":"aforca","entidade":"cnpj:03.325.530/0001-06","data":"2026-12-03"}}
+```
+
+```json
+{"tool":"cerebro_envios","arguments":{"empresa":"aforca","limite":10}}
+```
+
+```json
+{"tool":"cerebro_comentarios","arguments":{"empresa":"aforca","documento":"doc-000000000000000000000001"}}
 ```
 
 ## 1. Como consultar
@@ -185,12 +197,18 @@ Regras da seção:
 - Se o resultado não tiver `original`, diga que a fonte é só texto indexado e não monte link.
 - Nunca invente caminho nem link.
 
-## 4. Enviar documentos e comentários (indisponível no MCP v2)
+## 4. Enviar documentos e anotar no Acervo v2
 
-As ferramentas antigas de envio e anotação do v1 foram removidas do MCP porque ainda não há rotas equivalentes no Cérebro v2:
+Para colocar um documento ou pasta no acervo de uma empresa, use sempre `cerebro_enviar` — **nunca** copie arquivos à mão para pastas do acervo nem apague ou mova documentos existentes.
 
-- **Novos documentos:** entram pela pasta `ENTRADA/` do Google Drive (não copie à mão para pastas do acervo nem apague/mova documentos existentes).
-- **Comentários/anotações:** ainda sem rota v2; informe isso ao usuário se ele pedir para anotar ou consultar comentários de um documento via MCP.
+- **Destino:** o arquivo vai para `ENTRADA/<EMPRESA>/` no Drive ACERVO e a entrada automática classifica e move para `_CEREBRO/...`, `ENTRADA/_DESCARTADOS/` ou `ENTRADA/_REVISAR/` (nunca sobrescreve).
+- **Comentário:** registre em `comentario` o que a pessoa disse sobre o arquivo ou pasta (finalidade, data de emissão, o que substitui).
+- **Arquivo até 1 MB:** envie direto com `nome` + `conteudo_base64` (binário, ex.: PDF) ou `conteudo_texto` (texto UTF-8).
+- **Arquivo maior que 1 MB:** chame `cerebro_enviar` com `nome` sem conteúdo e execute o `comando` devolvido (`curl --upload-file`), válido por 15 minutos e um uso (limite 100 MB).
+- **Pasta / vários arquivos:** passe a lista de caminhos em `nomes` numa única chamada; a ferramenta devolve um link por arquivo e um `comando` único para enviar todos.
+- **Atualizar documento existente (ex.: cartão CNPJ novo, certidão renovada):** localize o antigo pelas ferramentas v2 (`cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_provar`), pegue o `substitui_sha256` e envie com `acao="substituir"`.
+- **Acompanhamento:** informe o estado devolvido e acompanhe o processamento (`recebido` → `organizado`, `revisao` ou `recusado`, com destino/motivo) usando `cerebro_envios(empresa, envio_id=...)`.
+- **Comentar documento existente:** use `cerebro_comentar(empresa, texto, documento ou sha256)` — prefira `documento` (`doc-…`) para evitar erro `409 documento_ambiguo` em arquivos divididos em partes (não existe mais `caminho`). Use `cerebro_comentarios(empresa, documento ou sha256)` para listar todos os comentários (incluindo os migrados do cérebro antigo). Escrita exige permissão `canIngest` no Acervo (`403 escrita_sem_acesso` quando ausente).
 
 ## 5. Quando algo dá errado
 

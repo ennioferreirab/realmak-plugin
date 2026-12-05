@@ -215,9 +215,9 @@ async def test_mcp_v2_bot_e_pessoa_chamam_cerebro_empresas_e_v2_sem_rotas_v1(mon
         # Bot vê cerebro_empresas e todas as 10 v2 no tools/list, sem licitacao_* nem v1.
         lista_bot = parse_body(await rpc(c, "tools/list", token=BOT))["result"]["tools"]
         nomes_bot = {t["name"] for t in lista_bot}
-        assert {"cerebro_empresas", "cerebro_buscar_texto", "cerebro_buscar_fichas", "cerebro_provar"} <= nomes_bot
+        assert {"cerebro_empresas", "cerebro_buscar_texto", "cerebro_buscar_fichas", "cerebro_provar", "cerebro_enviar", "cerebro_envios", "cerebro_comentar", "cerebro_comentarios"} <= nomes_bot
         assert not any(n.startswith("licitacao_") for n in nomes_bot)
-        assert not ({"cerebro_buscar", "cerebro_fatos", "cerebro_enviar", "cerebro_comentar"} & nomes_bot)
+        assert not ({"cerebro_buscar", "cerebro_fatos", "cerebro_esquema", "cerebro_consulta", "cerebro_provas"} & nomes_bot)
 
         # Bot chama cerebro_empresas e cerebro_buscar_texto (enviando a própria chave sem act-as).
         emp_bot = result_data(await call_tool(c, "cerebro_empresas", {}, BOT))
