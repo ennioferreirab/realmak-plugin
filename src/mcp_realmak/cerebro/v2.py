@@ -1,4 +1,4 @@
-"""Ferramentas do cérebro v2 (MCP_CEREBRO_MODO=v2). Contrato do Brain: 1.8.
+"""Ferramentas do cérebro v2 (contrato do Brain: 1.8).
 
 A empresa é sempre um argumento obrigatório, sem valor padrão. Quem decide o que a chave enxerga (áreas,
 sensibilidade, empresa, documento útil) é o Brain; o MCP só repassa a chave de quem chamou e nunca escolhe outra empresa.
@@ -230,7 +230,7 @@ async def cerebro_mapa(
 async def cerebro_buscar_texto(
     empresa: Annotated[str, Field(min_length=1, description="Obrigatória, sem empresa padrão: nome, slug ou CNPJ da empresa do Acervo (REALMAK, AFORCA, NORTFORT, SUBLIME, UNA, ALFA). Só traz documentos dessa empresa.")],
     consulta: Annotated[str, Field(min_length=1, max_length=500, description="Obrigatória, até 500 caracteres. Palavras (todas na mesma página; sem diferenciar maiúscula, acento nem flexão), \"frase exata entre aspas\", parte de palavra (climatiz, coil) ou número/identificador com ou sem pontuação (22333444000181, 22.333.444/0001-81, CAT 1234/2025).")],
-    cerebro: Annotated[Literal["acervo", "restrito"] | None, Field(description="acervo (padrão) ou restrito (só quem tem acesso a ele).")] = None,
+    cerebro: Annotated[Literal["acervo"] | None, Field(description=CEREBRO_V2_DESC)] = None,
     tipo: Annotated[str | None, Field(description="Filtra o tipo do documento (atestado, certidao, contrato...), como em cerebro_buscar_fichas. Aplicado antes do texto.")] = None,
     situacao: Annotated[str | None, Field(description="Estado de hoje: `valor` (qualquer eixo) ou `eixo:valor` (versao, validade, ciclo).")] = None,
     validade_em: Annotated[str | None, Field(description="AAAA-MM-DD: só documentos válidos nessa data.")] = None,
@@ -337,8 +337,8 @@ async def cerebro_buscar_entidades(
     return dumps(await _chamar_v2(client_v2().buscar_entidades(params)))
 
 
-V2_INSTRUCOES = """Cérebro v2 (MCP_CEREBRO_MODO=v2, contrato 1.8):
-Toda leitura do cérebro usa exclusivamente estas 10 ferramentas v2 (sem fallback para v1). Todas exigem `empresa` (sem empresa padrão — pergunte à pessoa se não souber) e consultam o Acervo apenas nas empresas permitidas.
+V2_INSTRUCOES = """Cérebro v2 (contrato 1.8):
+Toda leitura do cérebro usa exclusivamente estas 10 ferramentas v2 (além de `cerebro_empresas`). Todas exigem `empresa` (sem empresa padrão — pergunte à pessoa se não souber) e consultam o Acervo apenas nas empresas permitidas.
 - cerebro_buscar_entidades(empresa, tipo?, papel?, consulta?, limite?, deslocamento?): lista ou busca pessoas (funcionários, RTs, sócios, representantes), órgãos, empresas, contratos, atas e registros técnicos. Aceita `empresa="todas"` para o grupo. Para listar funcionários/pessoas/RTs/sócios, comece sempre por aqui (`tipo="pessoa"`, `papel="funcionario"` | `"rt"` | `"representante"`) e depois aprofunde com `cerebro_relacoes` ou `cerebro_documentos_da_entidade` usando o id `entidade`.
 - cerebro_mapa(empresa): mostra as pastas/grupos do Acervo (JURIDICO, FISCAL, ECONOMICO, TECNICO, CONTRATOS, ATAS) e a contagem de documentos da empresa.
 - cerebro_habilitacao(empresa, data): monta a ficha de habilitação da empresa na data de referência (`AAAA-MM-DD`), por grupo e com lacunas explícitas.
@@ -365,7 +365,6 @@ FERRAMENTAS_V2 = (
 
 
 def registrar(mcp: FastMCP) -> None:
-    # Tag própria: a visibilidade do v1 (empresas liberadas no gateway /v1) não vale para o v2, cujo acesso o Brain decide na chamada.
     ro = {"readOnlyHint": True, "openWorldHint": False}
     for ferramenta in FERRAMENTAS_V2:
-        mcp.tool(ferramenta, tags={"cerebro_v2"}, annotations=ro)
+        mcp.tool(ferramenta, tags={"cerebro", "cerebro_v2"}, annotations=ro)

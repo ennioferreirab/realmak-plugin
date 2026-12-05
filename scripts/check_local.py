@@ -4,8 +4,9 @@ Sobe um Galeed falso e o mcp-realmak em 127.0.0.1 (portas livres), e confere:
   1. /healthz responde ok sem chave;
   2. POST /mcp sem Authorization devolve 401;
   3. chave que o Galeed falso recusa devolve 401;
-  4. tools/list com chave válida, pelo cliente MCP (Streamable HTTP), traz as ferramentas;
-  5. uma chamada de cerebro_buscar chega ao Galeed falso com a chave do próprio usuário.
+  4. tools/list com chave válida, pelo cliente MCP (Streamable HTTP), traz cerebro_empresas e as 10 v2, sem ferramentas v1;
+  5. todos os exemplos da skill cerebro conferem com os schemas MCP reais;
+  6. chamadas v2 chegam ao Galeed falso em /v2 com a chave do próprio usuário e ZERO chamadas a /v1/*.
 
 Uso: uv run python scripts/check_local.py
 """
@@ -34,6 +35,18 @@ CHAVE_VALIDA = "gld_live_chave_de_teste_valida"
 CHAVE_INVALIDA = "gld_live_chave_de_teste_recusada"
 recebidas: list[tuple[str, str]] = []  # (caminho, chave)
 
+FERRAMENTAS_V1_REMOVIDAS = {
+    "cerebro_buscar",
+    "cerebro_fatos",
+    "cerebro_esquema",
+    "cerebro_consulta",
+    "cerebro_provas",
+    "cerebro_enviar",
+    "cerebro_envios",
+    "cerebro_comentar",
+    "cerebro_comentarios",
+}
+
 
 def porta_livre() -> int:
     with socket.socket() as s:
@@ -46,17 +59,20 @@ async def _resposta(request: Request) -> JSONResponse:
     recebidas.append((request.url.path, chave))
     if chave != CHAVE_VALIDA:
         return JSONResponse({"error": "chave inválida"}, status_code=401)
-    if request.url.path.endswith("/acesso"):
-        return JSONResponse({"brain": "Realmak", "nivel": "total", "areas": ["*"], "registros": True})
-    if request.url.path.endswith("/consulta/esquema"):
-        return JSONResponse({"tabelas": []})
-    if request.url.path.endswith("/retrieve"):
-        return JSONResponse({"hits": [{"trecho": "exemplo"}]})
     if request.url.path.endswith("/cerebro/fichas/buscar"):
         return JSONResponse({"empresa": "aforca", "total": 1, "resultados": [{"documento": "AF_DOC_1"}]})
     if request.url.path.endswith("/cerebro/entidades/buscar"):
-        return JSONResponse({"contrato_versao": "1.8", "empresa": "AFORCA", "total": 1, "resultados": [{"entidade": "ent-1", "nome": "Pessoa Exemplo"}]})
-    return JSONResponse({"facts": []})
+        return JSONResponse(
+            {
+                "contrato_versao": "1.8",
+                "cerebro": "acervo",
+                "empresa": request.query_params.get("empresa", "todas"),
+                "filtro": {"empresa": "todas", "empresas": ["REALMAK", "AFORCA"]},
+                "total": 1,
+                "resultados": [{"entidade": "ent-1", "nome": "Pessoa Exemplo"}],
+            }
+        )
+    return JSONResponse({"ok": True})
 
 
 def servir(app, porta: int) -> uvicorn.Server:
@@ -81,7 +97,7 @@ async def principal() -> None:
     from fastmcp import Client
     from fastmcp.client.transports import StreamableHttpTransport
 
-    porta_galeed, porta_mcp, porta_mcp_v2 = porta_livre(), porta_livre(), porta_livre()
+    porta_galeed, porta_mcp = porta_livre(), porta_livre()
     galeed = Starlette(
         routes=[
             Route("/v1/{rest:path}", _resposta, methods=["GET", "POST"]),
@@ -90,8 +106,7 @@ async def principal() -> None:
     )
     servir(galeed, porta_galeed)
     os.environ["GALEED_API_URL"] = f"http://127.0.0.1:{porta_galeed}/v1"
-
-    os.environ["GALEED_SERVICE_KEYS"] = f"realmak={CHAVE_VALIDA},aforca={CHAVE_VALIDA}"
+    os.environ["GALEED_V2_SERVICE_KEY"] = CHAVE_VALIDA
     os.environ.pop("MCP_CEREBRO_MODO", None)
 
     from mcp_realmak.cerebro.v2 import FERRAMENTAS_V2
@@ -126,54 +141,30 @@ async def principal() -> None:
         ferramentas = await cliente.list_tools()
         nomes = sorted(t.name for t in ferramentas)
         esquemas = {t.name: t.input_schema for t in ferramentas}
-        conferir(not (nomes_v2 & set(nomes)), "modo padrão (sem MCP_CEREBRO_MODO) mantém v2 oculto")
+        conferir(not (FERRAMENTAS_V1_REMOVIDAS & set(nomes)), "modo padrão (sem MCP_CEREBRO_MODO) não expõe ferramentas v1")
+        conferir("cerebro_empresas" in esquemas, "modo padrão expõe cerebro_empresas")
+        conferir(nomes_v2 <= set(esquemas), f"modo padrão lista todas as {len(nomes_v2)} ferramentas v2")
         for exemplo in exemplos:
             nome, argumentos = exemplo["tool"], exemplo["arguments"]
-            if nome in nomes_v2:
-                continue
-            conferir(nome in esquemas, f"skill (v1): {nome} existe no tools/list real")
+            conferir(nome in esquemas, f"skill: {nome} existe no tools/list real")
             esquema = esquemas[nome]
             extras = argumentos.keys() - esquema.get("properties", {}).keys()
             erros = list(Draft202012Validator(esquema).iter_errors(argumentos))
-            conferir(not extras and not erros, f"skill (v1): parâmetros de {nome} conferem com o schema MCP")
+            conferir(not extras and not erros, f"skill: parâmetros de {nome} conferem com o schema MCP")
         grupos: dict[str, int] = {}
         for n in nomes:
             grupos[n.split("_")[0]] = grupos.get(n.split("_")[0], 0) + 1
-        print(f"tools/list (padrão v1): {len(nomes)} ferramentas, por grupo: {grupos}")
+        print(f"tools/list (padrão v2): {len(nomes)} ferramentas, por grupo: {grupos}")
         conferir(len(nomes) >= 40, "tools/list com chave válida trouxe as ferramentas")
-        conferir("cerebro_consulta" in nomes, "ferramentas de registros listadas (acesso confirmou registros)")
-        resultado = await cliente.call_tool("cerebro_buscar", {"query": "teste", "empresa": "realmak"})
-        conferir("exemplo" in str(resultado.content), "cerebro_buscar devolveu o trecho do Galeed falso")
-
-    os.environ["MCP_CEREBRO_MODO"] = "v2"
-    servir(build_app(), porta_mcp_v2)
-    transporte_v2 = StreamableHttpTransport(
-        f"http://127.0.0.1:{porta_mcp_v2}/mcp", headers={"Authorization": f"Bearer {CHAVE_VALIDA}"}
-    )
-    async with Client(transporte_v2) as cliente_v2:
-        ferramentas_v2 = await cliente_v2.list_tools()
-        esquemas_v2 = {t.name: t.input_schema for t in ferramentas_v2}
-        leitura_v1 = {"cerebro_buscar", "cerebro_fatos", "cerebro_esquema", "cerebro_consulta", "cerebro_provas"}
-        escrita_v1 = {"cerebro_empresas", "cerebro_enviar", "cerebro_envios", "cerebro_comentar", "cerebro_comentarios"}
-        conferir(not (leitura_v1 & set(esquemas_v2)), "MCP_CEREBRO_MODO=v2 não expõe ferramentas de leitura v1")
-        conferir(escrita_v1 <= set(esquemas_v2), "MCP_CEREBRO_MODO=v2 mantém ferramentas de escrita/admin v1")
-        conferir(nomes_v2 <= set(esquemas_v2), f"MCP_CEREBRO_MODO=v2 lista todas as {len(nomes_v2)} ferramentas v2")
-        exemplos_v2 = [e for e in exemplos if e["tool"] in nomes_v2]
-        conferir(bool(exemplos_v2), "a skill cerebro contém exemplos de argumentos v2")
-        for exemplo in exemplos:
-            nome, argumentos = exemplo["tool"], exemplo["arguments"]
-            conferir(nome in esquemas_v2, f"skill (v2): {nome} existe no tools/list real")
-            esquema = esquemas_v2[nome]
-            extras = argumentos.keys() - esquema.get("properties", {}).keys()
-            erros = list(Draft202012Validator(esquema).iter_errors(argumentos))
-            conferir(not extras and not erros, f"skill (v2): parâmetros de {nome} conferem com o schema MCP")
-        res_v2 = await cliente_v2.call_tool("cerebro_buscar_fichas", {"empresa": "aforca", "tipo": "atestado"})
+        res_emp = await cliente.call_tool("cerebro_empresas", {})
+        conferir("realmak" in str(res_emp.content) and "aforca" in str(res_emp.content), "cerebro_empresas devolveu empresas via v2")
+        res_v2 = await cliente.call_tool("cerebro_buscar_fichas", {"empresa": "aforca", "tipo": "atestado"})
         conferir("AF_DOC_1" in str(res_v2.content), "cerebro_buscar_fichas (v2) devolveu o documento do Galeed falso")
-        res_ent = await cliente_v2.call_tool("cerebro_buscar_entidades", {"empresa": "aforca", "tipo": "pessoa", "papel": "funcionario", "limite": 5})
+        res_ent = await cliente.call_tool("cerebro_buscar_entidades", {"empresa": "aforca", "tipo": "pessoa", "papel": "funcionario", "limite": 5})
         conferir("ent-1" in str(res_ent.content), "cerebro_buscar_entidades (v2) devolveu a entidade do Galeed falso")
 
-    chaves_v1 = {c for p, c in recebidas if p.endswith("/retrieve")}
-    conferir(chaves_v1 == {CHAVE_VALIDA}, "o Galeed v1 recebeu a chave do próprio usuário na chamada")
+    rotas_v1 = [p for p, _ in recebidas if p.startswith("/v1/")]
+    conferir(not rotas_v1, f"nenhuma rota /v1/ foi chamada durante o fluxo (recebidas: {rotas_v1})")
     chaves_v2 = {c for p, c in recebidas if p.endswith("/cerebro/fichas/buscar")}
     conferir(chaves_v2 == {CHAVE_VALIDA}, "o Galeed v2 recebeu a chave do próprio usuário na chamada")
     print("Verificação local concluída sem falhas.")

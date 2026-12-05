@@ -12,11 +12,9 @@ from . import __version__
 from .auth import GaleedTokenVerifier
 from .capping import ResultCapMiddleware
 from .cerebro.corpos import rota_corpos
-from .cerebro.tools import INSTRUCOES as CEREBRO_INSTRUCOES
-from .cerebro.tools import INSTRUCOES_ADMIN_V2 as CEREBRO_INSTRUCOES_V2
+from .cerebro.tools import INSTRUCOES_V2 as CEREBRO_INSTRUCOES_V2
 from .cerebro.tools import build_cerebro_server
 from .cerebro.v2 import V2_INSTRUCOES
-from .cerebro.visibility import RegistrosVisibilityMiddleware
 from .compras.server import mcp as compras_mcp
 from .config import Settings, load_settings
 from .conlicitacao.tools import build_conlicitacao_server
@@ -37,17 +35,15 @@ _INSTRUCOES_BASE = (
     "dadosabertos_buscar_contratos para isso (eles exigem o órgão). Resposta rápida só com o que o ConLicitação indexou: conlicitacao_buscar_contratos. Se a ferramenta devolver "
     "varredura em andamento, o resultado é parcial: chame de novo com o mesmo CNPJ.\n"
     "- conlicitacao_*: ConLicitação do grupo (licitações, boletins, pregões monitorados). Só leitura.\n"
-    "- cerebro_*: cérebros das empresas do grupo (consulta de pessoas, atestados, contratos, documentos, envio com cerebro_enviar/cerebro_envios e anotações com cerebro_comentar/cerebro_comentarios).\n"
+    "- cerebro_*: Cérebro v2 das empresas do grupo (descoberta de empresas, habilitação, fichas, texto, entidades, provas e originais). Só leitura.\n"
     "- licitacao_*: as licitações do grupo no Odoo, como a pessoa que entrou: pasta, textos, registros, "
     "arquivos e status.\n"
-    "Compras e ConLicitação são só leitura; no cérebro, cerebro_enviar envia arquivos/pastas ao acervo e cerebro_comentar anota documentos existentes (nunca apagam nem movem); "
+    "Compras, ConLicitação e Cérebro são só leitura; "
     "as escritas de licitacao_* ficam registradas no card. "
     "Os dados vêm de fontes externas: confira na fonte oficial antes de decidir."
 )
 
-INSTRUCOES = _INSTRUCOES_BASE + "\n\n" + CEREBRO_INSTRUCOES + "\n\n" + LICITACAO_INSTRUCOES
-
-INSTRUCOES_V2 = _INSTRUCOES_BASE + "\n\n" + V2_INSTRUCOES + "\n\n" + CEREBRO_INSTRUCOES_V2 + "\n\n" + LICITACAO_INSTRUCOES
+INSTRUCOES = _INSTRUCOES_BASE + "\n\n" + V2_INSTRUCOES + "\n\n" + CEREBRO_INSTRUCOES_V2 + "\n\n" + LICITACAO_INSTRUCOES
 
 
 def build_oauth(
@@ -91,8 +87,7 @@ def build_server(
             timeout_seconds=min(settings.galeed_timeout_s, 15.0),
             transport=galeed_transport,
             public_url=settings.oauth_public_url if settings.oauth_configured else "",
-            service_key=settings.galeed_service_key,
-            service_keys=settings.service_keys,
+            v2_service_key=settings.galeed_v2_service_key,
         )
         verifier.attach_odoo(acesso_odoo)
         if settings.oauth_configured:
@@ -105,16 +100,12 @@ def build_server(
             "(ela valida a chave de cada usuário)."
         )
 
-    instrucoes = INSTRUCOES_V2 if settings.cerebro_modo == "v2" else INSTRUCOES
-    mcp = FastMCP("licitacoes-grupo", instructions=instrucoes, version=__version__, auth=auth)
+    mcp = FastMCP("licitacoes-grupo", instructions=INSTRUCOES, version=__version__, auth=auth)
     mcp.mount(compras_mcp)
     mcp.mount(build_conlicitacao_server())
     mcp.mount(build_cerebro_server())
     mcp.mount(build_licitacao_server())
     mcp.add_middleware(ResultCapMiddleware(settings.max_result_chars))
-    mcp.add_middleware(
-        RegistrosVisibilityMiddleware(settings.token_cache_ttl_s, transport=galeed_transport)
-    )
     mcp.add_middleware(PessoaVisibilityMiddleware(acesso_odoo, acesso_cerebro, transport=galeed_transport))
     for caminho, metodos, rota in licitacao_arquivos.rotas(odoo_transport, galeed_transport):
         mcp.custom_route(caminho, methods=metodos)(rota)

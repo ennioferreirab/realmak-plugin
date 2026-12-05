@@ -23,6 +23,7 @@ from mcp_realmak.server import build_app
 from .helpers import call_tool, parse_body, rpc
 
 GALEED = "https://galeed.test/v1"
+GALEED_V2 = "https://galeed.test/v2"
 LOGIN = "https://painel.galeed.test"
 PUBLIC = "https://mcp.realmak.test"
 SERVICO = "gld_live_servico"
@@ -31,13 +32,14 @@ REDIRECT = "https://claude.ai/api/mcp/auth_callback"
 VERIFIER = "v" * 64
 
 
-def _galeed_facts(req: httpx.Request) -> httpx.Response:
+def _galeed_v2(req: httpx.Request) -> httpx.Response:
     auth = req.headers.get("authorization", "")
     act_as = req.headers.get("x-galeed-act-as", "")
+    corpo = {"contrato_versao": "1.8", "filtro": {"empresa": "todas", "empresas": ["REALMAK"]}, "total": 0, "resultados": []}
     if auth in ("Bearer gld_live_boa", f"Bearer {SERVICO}") and not act_as:
-        return httpx.Response(200, json={"brain": "Realmak", "nivel": "total", "areas": ["*"], "registros": True})
+        return httpx.Response(200, json=corpo)
     if auth == f"Bearer {SERVICO}" and act_as:
-        return httpx.Response(200 if act_as == ANA else 403, json={"brain": "Realmak", "nivel": "total", "areas": ["*"], "registros": True})
+        return httpx.Response(200 if act_as == ANA else 403, json=corpo)
     return httpx.Response(401, json={"error": "token inválido"})
 
 
@@ -47,7 +49,7 @@ def ambiente(monkeypatch):
         "GALEED_API_URL": GALEED,
         "MCP_REALMAK_PUBLIC_URL": PUBLIC,
         "MCP_REALMAK_OAUTH_SECRET": "s" * 40,
-        "GALEED_SERVICE_KEY": SERVICO,
+        "GALEED_V2_SERVICE_KEY": SERVICO,
         "GALEED_LOGIN_URL": LOGIN,
         "GOOGLE_CLIENT_ID": "gid.apps.googleusercontent.com",
         "GOOGLE_CLIENT_SECRET": "gsecret",
@@ -69,9 +71,7 @@ def ambiente(monkeypatch):
 async def servidor():
     app = build_app()
     with respx.mock(assert_all_called=False) as mock:
-        mock.get(f"{GALEED}/facts").mock(side_effect=_galeed_facts)
-        mock.get(f"{GALEED}/acesso").mock(side_effect=_galeed_facts)
-        mock.get(f"{GALEED}/consulta/esquema").mock(return_value=httpx.Response(200, json={}))
+        mock.get(f"{GALEED_V2}/cerebro/entidades/buscar").mock(side_effect=_galeed_v2)
         async with app.router.lifespan_context(app):
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=PUBLIC) as c:
                 c.mock = mock  # type: ignore[attr-defined]
@@ -138,7 +138,7 @@ async def test_com_oauth_o_401_aponta_os_metadados(ambiente):
 
 
 async def test_sem_chave_de_servico_o_oauth_fica_desligado(ambiente, monkeypatch):
-    monkeypatch.delenv("GALEED_SERVICE_KEY")
+    monkeypatch.delenv("GALEED_V2_SERVICE_KEY")
     async with servidor() as c:
         assert (await c.get("/.well-known/oauth-authorization-server")).status_code == 404
         assert "resource_metadata" not in (await rpc(c, "tools/list", token=None)).headers["www-authenticate"]
@@ -216,8 +216,8 @@ async def test_login_galeed_ponta_a_ponta_e_consulta_em_nome_da_pessoa(ambiente)
         tokens = (await trocar(c, client_id, codigo_do_redirect(r))).json()
         assert tokens["access_token"].startswith("rmk_") and tokens["refresh_token"].startswith("rmkr_")
         assert c.mock.calls  # o login conferiu a senha no Galeed
-        rota = c.mock.post(f"{GALEED}/retrieve").mock(return_value=httpx.Response(200, json={"hits": []}))
-        await call_tool(c, "cerebro_buscar", {"query": "atestado", "empresa": "realmak"}, tokens["access_token"])
+        rota = c.mock.post(f"{GALEED_V2}/cerebro/texto/buscar").mock(return_value=httpx.Response(200, json={"total": 0, "resultados": []}))
+        await call_tool(c, "cerebro_buscar_texto", {"consulta": "atestado", "empresa": "realmak"}, tokens["access_token"])
         req = rota.calls.last.request
         assert req.headers["authorization"] == f"Bearer {SERVICO}"
         assert req.headers["x-galeed-act-as"] == ANA
@@ -254,7 +254,7 @@ async def test_refresh_renova_e_para_quando_o_acesso_e_retirado(ambiente, monkey
             "grant_type": "refresh_token", "refresh_token": tokens["refresh_token"], "client_id": client_id,
         })
         assert novo.status_code == 200 and novo.json()["access_token"].startswith("rmk_")
-        c.mock.get(f"{GALEED}/acesso").mock(return_value=httpx.Response(403, json={}))
+        c.mock.get(f"{GALEED_V2}/cerebro/entidades/buscar").mock(return_value=httpx.Response(403, json={}))
         time.sleep(1.1)
         negado = await c.post("/mcp/oauth/token", data={
             "grant_type": "refresh_token", "refresh_token": tokens["refresh_token"], "client_id": client_id,
@@ -359,7 +359,8 @@ async def test_login_google_sem_o_cookie_do_navegador_e_recusado(ambiente):
         assert r.status_code == 400
 
 
-async def test_header_de_bot_ainda_lista_registros(ambiente):
+async def test_header_de_bot_lista_ferramentas_v2(ambiente):
     async with servidor() as c:
         nomes = {t["name"] for t in parse_body(await rpc(c, "tools/list"))["result"]["tools"]}
-        assert "cerebro_consulta" in nomes
+        assert {"cerebro_empresas", "cerebro_buscar_texto", "cerebro_habilitacao", "cerebro_provar"} <= nomes
+        assert "cerebro_consulta" not in nomes

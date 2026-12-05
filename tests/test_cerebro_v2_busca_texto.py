@@ -42,8 +42,7 @@ RESPOSTA = {
 @pytest.fixture
 def modo_v2(monkeypatch):
     monkeypatch.setenv("GALEED_API_URL", GALEED)
-    monkeypatch.setenv("GALEED_SERVICE_KEY", "gld_live_servico")
-    monkeypatch.setenv("MCP_CEREBRO_MODO", "v2")
+    monkeypatch.setenv("GALEED_V2_SERVICE_KEY", "gld_live_v2_servico")
 
 
 async def nomes(cliente) -> set[str]:
@@ -54,38 +53,42 @@ async def definicoes(cliente) -> dict:
     return {t["name"]: t for t in parse_body(await rpc(cliente, "tools/list"))["result"]["tools"]}
 
 
-async def test_v1_nao_tem_v2_e_v2_remove_leitura_v1_mantendo_escrita(monkeypatch):
+async def test_padrao_expoe_somente_v2_e_cerebro_empresas(monkeypatch):
     monkeypatch.setenv("GALEED_API_URL", GALEED)
-    monkeypatch.setenv("GALEED_SERVICE_KEY", "gld_live_servico")
+    monkeypatch.setenv("GALEED_V2_SERVICE_KEY", "gld_live_v2_servico")
     async with abrir_servidor() as c:
-        v1 = await definicoes(c)
+        padrao = await definicoes(c)
     monkeypatch.setenv("MCP_CEREBRO_MODO", "v1")
     async with abrir_servidor() as c:
-        assert await definicoes(c) == v1  # v1 explícito = padrão
-    monkeypatch.setenv("MCP_CEREBRO_MODO", "v2")
-    async with abrir_servidor() as c:
-        v2_defs = await definicoes(c)
+        assert await definicoes(c) == padrao  # v1 é ignorado; padrão é sempre v2
     from mcp_realmak.cerebro.v2 import FERRAMENTAS_V2
 
     esperadas_v2 = {f.__name__ for f in FERRAMENTAS_V2}
-    leitura_v1 = {"cerebro_buscar", "cerebro_fatos", "cerebro_esquema", "cerebro_consulta", "cerebro_provas"}
-    escrita_admin_v1 = {"cerebro_empresas", "cerebro_enviar", "cerebro_envios", "cerebro_comentar", "cerebro_comentarios"}
-    assert not (esperadas_v2 & set(v1))
-    assert leitura_v1 <= set(v1)
-    assert escrita_admin_v1 <= set(v1)
-    assert not (leitura_v1 & set(v2_defs))
-    assert escrita_admin_v1 <= set(v2_defs)
-    assert esperadas_v2 <= set(v2_defs)
-    assert set(v2_defs) == (set(v1) - leitura_v1) | esperadas_v2
+    removidas_v1 = {
+        "cerebro_buscar",
+        "cerebro_fatos",
+        "cerebro_esquema",
+        "cerebro_consulta",
+        "cerebro_provas",
+        "cerebro_enviar",
+        "cerebro_envios",
+        "cerebro_comentar",
+        "cerebro_comentarios",
+    }
+    assert esperadas_v2 <= set(padrao)
+    assert "cerebro_empresas" in padrao
+    assert not (removidas_v1 & set(padrao))
 
 
-async def test_valor_invalido_do_modo_fica_em_v1(monkeypatch):
+async def test_cerebro_modo_sempre_v2(monkeypatch):
     monkeypatch.setenv("MCP_CEREBRO_MODO", "v3")
-    assert load_settings().cerebro_modo == "v1"
+    assert load_settings().cerebro_modo == "v2"
+    monkeypatch.setenv("MCP_CEREBRO_MODO", "v1")
+    assert load_settings().cerebro_modo == "v2"
     monkeypatch.setenv("MCP_CEREBRO_MODO", " V2 ")
     assert load_settings().cerebro_modo == "v2"
     monkeypatch.delenv("MCP_CEREBRO_MODO")
-    assert load_settings().cerebro_modo == "v1"
+    assert load_settings().cerebro_modo == "v2"
 
 
 def test_url_v2_troca_o_sufixo(monkeypatch):
@@ -193,8 +196,7 @@ def test_erro_traz_o_codigo_sem_mudar_a_mensagem():
     assert exc.value.codigo == "empresa_sem_acesso" and str(exc.value) == "POST /x -> HTTP 403: sem acesso"
 
 
-async def test_visivel_mesmo_quando_o_v1_nao_libera_empresa(modo_v2):
+async def test_visivel_no_v2_sem_ferramentas_v1(modo_v2):
     async with abrir_servidor() as c:
-        c.galeed.get(f"{GALEED}/acesso").mock(return_value=httpx.Response(403, json={"error": "sem acesso"}))
         lista = await nomes(c)
     assert "cerebro_buscar_texto" in lista and "cerebro_buscar" not in lista

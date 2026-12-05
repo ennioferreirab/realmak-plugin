@@ -1,16 +1,20 @@
-"""Cliente HTTP fino do gateway público /v1 do Galeed (porte do client.ts).
+"""Cliente HTTP fino do gateway do Galeed (cérebro v2).
 
-Rotas:
-    POST /retrieve            {query, limit?, include_facts?, incluir_historico?}
-    GET  /facts               ?dim&area&status&as_of&min_confidence&limit&cursor&incluir_historico
-    GET  /consulta/esquema
-    POST /consulta            {sql, limite?}
-    POST /consulta/provas     {ids, incluir_historico?}
-    GET  /original            ?slug   bytes do arquivo original da página (em fluxo)
-    POST /envios              corpo = arquivo cru, x-galeed-nome, x-galeed-contexto (201 novo / 200 repetido)
-    GET  /envios              ?limite&id&sha256   andamento dos envios
-    POST /documentos/comentarios  {sha256|caminho, texto}   anota um documento existente (201)
-    GET  /documentos/comentarios  ?sha256|caminho           lista comentários e nota_revisao
+Rotas v2 (a base do cliente termina em /v2):
+    GET  /cerebro/habilitacao
+    POST /cerebro/fichas/buscar
+    POST /cerebro/texto/buscar
+    GET  /cerebro/provar
+    GET  /cerebro/mapa
+    GET  /cerebro/entidades/relacoes
+    GET  /cerebro/entidades/rt
+    GET  /cerebro/entidades/documentos
+    GET  /cerebro/documentos/ligados
+    GET  /cerebro/entidades/buscar
+
+Rotas auxiliares mantidas temporariamente até o corte no CRM/links legados:
+    POST /corpos     (base /v1, repasse de POST /mcp/corpos)
+    GET  /original   (base /v1, links legados /mcp/arquivos/cerebro/)
 
 Regra de segurança: a chave nunca aparece em mensagem de erro, log ou exceção.
 """
@@ -19,11 +23,8 @@ from __future__ import annotations
 
 import json
 from typing import Any
-from urllib.parse import quote
 
 import httpx
-
-CONTEXTO_ENVIO_MAX_BYTES = 8 * 1024
 
 
 class GaleedApiError(Exception):
@@ -51,56 +52,6 @@ class GaleedClient:
         self._timeout = timeout
         self._transport = transport
 
-    async def retrieve(
-        self,
-        query: str,
-        limit: int | None = None,
-        include_facts: bool | None = None,
-        incluir_historico: bool | None = None,
-    ) -> Any:
-        body: dict[str, Any] = {"query": query}
-        if limit is not None:
-            body["limit"] = limit
-        if include_facts is not None:
-            body["include_facts"] = include_facts
-        if incluir_historico is not None:
-            body["incluir_historico"] = bool(incluir_historico)
-        return await self._request("POST", "/retrieve", json_body=body)
-
-    async def facts(self, **params: Any) -> Any:
-        query: dict[str, Any] = {}
-        for k, v in params.items():
-            if v is None or v == "":
-                continue
-            if k == "incluir_historico":
-                if v:
-                    query[k] = "true"
-                continue
-            query[k] = v
-        return await self._request("GET", "/facts", params=query)
-
-    async def acesso(self) -> Any:
-        return await self._request("GET", "/acesso", expected_status=200)
-
-    async def esquema(self) -> Any:
-        return await self._request("GET", "/consulta/esquema")
-
-    async def consulta(self, sql: str, limite: int | None = None) -> Any:
-        body: dict[str, Any] = {"sql": sql}
-        if limite is not None:
-            body["limite"] = limite
-        return await self._request("POST", "/consulta", json_body=body)
-
-    async def provas(
-        self,
-        ids: list[str],
-        incluir_historico: bool | None = None,
-    ) -> Any:
-        body: dict[str, Any] = {"ids": ids}
-        if incluir_historico is not None:
-            body["incluir_historico"] = bool(incluir_historico)
-        return await self._request("POST", "/consulta/provas", json_body=body)
-
     async def corpos(self, shas: list[str], brain: str | None = None) -> Any:
         body: dict[str, Any] = {"shas": shas}
         if brain:
@@ -110,85 +61,12 @@ class GaleedClient:
     def original(self, slug: str) -> tuple[httpx.AsyncClient, httpx.Request]:
         """Cliente e pedido do original em fluxo; quem chama abre `send(stream=True)` e fecha os dois."""
         cliente = httpx.AsyncClient(timeout=self._timeout, transport=self._transport, follow_redirects=False)
-        return cliente, cliente.build_request("GET", f"{self._base}/original", params={"slug": slug},
-                                              headers=self._headers())
-
-    async def enviar(
-        self,
-        nome: str,
-        conteudo: bytes,
-        *,
-        contexto: dict[str, Any] | None = None,
-        content_type: str = "application/octet-stream",
-    ) -> tuple[int, Any]:
-        headers = {
-            **self._headers(),
-            "Content-Type": content_type or "application/octet-stream",
-            "x-galeed-nome": quote(nome, safe=""),
-        }
-        if contexto:
-            codificado = quote(json.dumps(contexto, ensure_ascii=False, separators=(",", ":")), safe="")
-            if len(codificado.encode("ascii")) > CONTEXTO_ENVIO_MAX_BYTES:
-                raise GaleedApiError(400, "x-galeed-contexto excede o limite de 8 KB", "contexto acima de 8 KB")
-            headers["x-galeed-contexto"] = codificado
-        url = f"{self._base}/envios"
-        try:
-            async with httpx.AsyncClient(
-                timeout=self._timeout, transport=self._transport, follow_redirects=False
-            ) as client:
-                resp = await client.post(url, content=conteudo, headers=headers)
-        except httpx.TimeoutException:
-            raise GaleedApiError(
-                0, f"tempo esgotado após {int(self._timeout * 1000)}ms ao chamar POST /envios"
-            ) from None
-        except httpx.HTTPError as exc:
-            raise GaleedApiError(
-                0, f"falha de rede ao chamar POST /envios: {type(exc).__name__}"
-            ) from None
-        return resp.status_code, self._parse_response("POST", "/envios", resp)
-
-    async def envios(
-        self,
-        *,
-        limite: int | None = None,
-        sha256: str | None = None,
-        envio_id: str | None = None,
-    ) -> Any:
-        params: dict[str, Any] = {}
-        if limite is not None:
-            params["limite"] = limite
-        if sha256:
-            params["sha256"] = sha256
-        if envio_id:
-            params["id"] = envio_id
-        return await self._request("GET", "/envios", params=params or None)
-
-    async def comentar(
-        self,
-        texto: str,
-        *,
-        sha256: str | None = None,
-        caminho: str | None = None,
-    ) -> Any:
-        body: dict[str, Any] = {"texto": texto}
-        if sha256:
-            body["sha256"] = sha256
-        if caminho:
-            body["caminho"] = caminho
-        return await self._request("POST", "/documentos/comentarios", json_body=body)
-
-    async def comentarios(
-        self,
-        *,
-        sha256: str | None = None,
-        caminho: str | None = None,
-    ) -> Any:
-        params: dict[str, Any] = {}
-        if sha256:
-            params["sha256"] = sha256
-        if caminho:
-            params["caminho"] = caminho
-        return await self._request("GET", "/documentos/comentarios", params=params or None)
+        return cliente, cliente.build_request(
+            "GET",
+            f"{self._base}/original",
+            params={"slug": slug},
+            headers=self._headers(),
+        )
 
     async def buscar_texto(self, corpo: dict[str, Any]) -> Any:
         """Cérebro v2 (a base do cliente termina em /v2): busca por texto em todos os documentos úteis."""

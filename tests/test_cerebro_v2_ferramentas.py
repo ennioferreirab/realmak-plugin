@@ -54,8 +54,7 @@ CONTRATO_ESQUEMAS = {
 @pytest.fixture
 def modo_v2(monkeypatch):
     monkeypatch.setenv("GALEED_API_URL", GALEED)
-    monkeypatch.setenv("GALEED_SERVICE_KEY", "gld_live_servico")
-    monkeypatch.setenv("MCP_CEREBRO_MODO", "v2")
+    monkeypatch.setenv("GALEED_V2_SERVICE_KEY", "gld_live_v2_servico")
 
 
 async def _definicoes(cliente) -> dict[str, dict]:
@@ -91,44 +90,72 @@ async def test_esquemas_e_annotations_das_8_ferramentas_v2(modo_v2):
     assert ent_desl["minimum"] == 0
 
 
-async def test_tags_cerebro_v2_em_todas_as_10_ferramentas(modo_v2):
+async def test_tags_cerebro_v2_e_ausencia_total_v1(modo_v2):
     mcp = build_cerebro_server()
     tools = {t.name: t for t in await mcp.list_tools()}
-    for nome in TODAS_V2:
-        assert nome in tools
+    assert set(tools) == TODAS_V2 | {"cerebro_empresas"}
+    for nome in TODAS_V2 | {"cerebro_empresas"}:
         assert "cerebro_v2" in (tools[nome].tags or set())
-        assert "cerebro" not in (tools[nome].tags or set())
-    for leitura_v1 in ("cerebro_buscar", "cerebro_fatos", "cerebro_esquema", "cerebro_consulta", "cerebro_provas"):
-        assert leitura_v1 not in tools
-    for escrita_v1 in ("cerebro_empresas", "cerebro_enviar", "cerebro_envios", "cerebro_comentar", "cerebro_comentarios"):
-        assert escrita_v1 in tools
+        assert "cerebro" in (tools[nome].tags or set())
+    for removida in (
+        "cerebro_buscar",
+        "cerebro_fatos",
+        "cerebro_esquema",
+        "cerebro_consulta",
+        "cerebro_provas",
+        "cerebro_enviar",
+        "cerebro_envios",
+        "cerebro_comentar",
+        "cerebro_comentarios",
+    ):
+        assert removida not in tools
 
 
-def test_instrucoes_v2_so_no_modo_v2_e_citam_todas_as_ferramentas(monkeypatch):
+def test_instrucoes_somente_v2_citam_todas_as_ferramentas(monkeypatch):
     monkeypatch.setenv("GALEED_API_URL", GALEED)
-    monkeypatch.setenv("GALEED_SERVICE_KEY", "gld_live_servico")
-    monkeypatch.setenv("MCP_CEREBRO_MODO", "v1")
-    srv_v1 = build_server()
-    assert "Cérebro v2 (MCP_CEREBRO_MODO=v2" not in (srv_v1.instructions or "")
-
-    monkeypatch.setenv("MCP_CEREBRO_MODO", "v2")
-    srv_v2 = build_server()
-    inst_v2 = srv_v2.instructions or ""
-    assert V2_INSTRUCOES in inst_v2
+    monkeypatch.setenv("GALEED_V2_SERVICE_KEY", "gld_live_v2_servico")
+    srv = build_server()
+    inst = srv.instructions or ""
+    assert V2_INSTRUCOES in inst
     for nome in TODAS_V2:
         assert nome in V2_INSTRUCOES
-    for v1_leitura in ("cerebro_buscar(", "cerebro_buscar ", "`cerebro_buscar`", "cerebro_fatos", "cerebro_esquema", "cerebro_consulta", "cerebro_provas"):
-        assert v1_leitura not in inst_v2, f"instruções v2 não devem citar {v1_leitura!r}"
-    for v1_escrita in ("cerebro_empresas", "cerebro_enviar", "cerebro_envios", "cerebro_comentar", "cerebro_comentarios"):
-        assert v1_escrita in inst_v2, f"instruções v2 devem manter {v1_escrita}"
+    assert "cerebro_empresas" in inst
+    for removida in (
+        "cerebro_buscar(",
+        "cerebro_buscar ",
+        "`cerebro_buscar`",
+        "cerebro_fatos",
+        "cerebro_esquema",
+        "cerebro_consulta",
+        "cerebro_provas",
+        "cerebro_enviar",
+        "cerebro_envios",
+        "cerebro_comentar",
+        "cerebro_comentarios",
+    ):
+        assert removida not in inst, f"instruções não devem citar {removida!r}"
 
 
-async def test_todas_v2_visiveis_mesmo_quando_v1_bloqueia_empresa(modo_v2):
+async def test_todas_v2_visiveis_no_padrao_sem_chamar_v1(modo_v2):
     async with abrir_servidor() as c:
-        c.galeed.get(f"{GALEED}/acesso").mock(return_value=httpx.Response(403, json={"error": "sem acesso"}))
         nomes = set((await _definicoes(c)).keys())
-    assert nomes >= TODAS_V2
-    assert "cerebro_buscar" not in nomes
+        chamadas_v1 = [call.request.url.path for call in c.galeed.calls if call.request.url.path.startswith("/v1/")]
+    assert nomes >= TODAS_V2 | {"cerebro_empresas"}
+    assert not chamadas_v1
+    assert not (
+        {
+            "cerebro_buscar",
+            "cerebro_fatos",
+            "cerebro_esquema",
+            "cerebro_consulta",
+            "cerebro_provas",
+            "cerebro_enviar",
+            "cerebro_envios",
+            "cerebro_comentar",
+            "cerebro_comentarios",
+        }
+        & nomes
+    )
 
 
 @pytest.mark.parametrize(
@@ -351,17 +378,29 @@ async def test_todas_v2_visiveis_mesmo_quando_v1_bloqueia_empresa(modo_v2):
 async def test_traducao_parametros_e_rotas_v2(
     modo_v2, ferramenta, metodo, caminho, args, esperado_query, esperado_body
 ):
-    payload_ok = {"contrato_versao": "1.7", "ok": True, "ferramenta": ferramenta}
+    payload_ok = {"contrato_versao": "1.8", "ok": True, "ferramenta": ferramenta}
     async with abrir_servidor() as c:
-        if metodo == "GET":
+        if metodo == "GET" and caminho == "/cerebro/entidades/buscar":
+            chamadas_tool: list[httpx.Request] = []
+
+            def _ent_handler(req: httpx.Request) -> httpx.Response:
+                if dict(req.url.params) == {"empresa": "todas", "tipo": "ata", "limite": "1"}:
+                    return httpx.Response(200, json={"filtro": {"empresa": "todas", "empresas": ["REALMAK", "AFORCA"]}})
+                chamadas_tool.append(req)
+                return httpx.Response(200, json=payload_ok)
+
+            rota = c.galeed.get(f"{V2}{caminho}").mock(side_effect=_ent_handler)
+        elif metodo == "GET":
+            chamadas_tool = []
             rota = c.galeed.get(f"{V2}{caminho}").mock(return_value=httpx.Response(200, json=payload_ok))
         else:
+            chamadas_tool = []
             rota = c.galeed.post(f"{V2}{caminho}").mock(return_value=httpx.Response(200, json=payload_ok))
         r = await call_tool(c, ferramenta, args, "gld_live_outra")
 
     assert not r.get("isError"), r
     assert rota.called
-    req = rota.calls[0].request
+    req = chamadas_tool[0] if chamadas_tool else rota.calls[0].request
     assert req.headers["authorization"] == "Bearer gld_live_outra"
     if esperado_query is not None:
         assert dict(req.url.params) == esperado_query
@@ -432,7 +471,14 @@ async def test_repasse_de_erros_v2_nas_8_ferramentas(
     if codigo:
         payload_erro["codigo"] = codigo
     async with abrir_servidor() as c:
-        if metodo == "GET":
+        if metodo == "GET" and caminho == "/cerebro/entidades/buscar":
+            def _ent_erro(req: httpx.Request) -> httpx.Response:
+                if dict(req.url.params) == {"empresa": "todas", "tipo": "ata", "limite": "1"}:
+                    return httpx.Response(200, json={"filtro": {"empresa": "todas", "empresas": ["REALMAK", "AFORCA"]}})
+                return httpx.Response(status, json=payload_erro)
+
+            c.galeed.get(f"{V2}{caminho}").mock(side_effect=_ent_erro)
+        elif metodo == "GET":
             c.galeed.get(f"{V2}{caminho}").mock(return_value=httpx.Response(status, json=payload_erro))
         else:
             c.galeed.post(f"{V2}{caminho}").mock(return_value=httpx.Response(status, json=payload_erro))
@@ -478,30 +524,34 @@ RAIZ = Path(__file__).resolve().parents[1]
 def test_versao_plugin_0_18_0_consistente():
     claude = json.loads((RAIZ / "plugins/realmak/.claude-plugin/plugin.json").read_text(encoding="utf-8"))
     codex = json.loads((RAIZ / "plugins/realmak/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
-    assert claude["version"] == "0.18.7"
-    assert codex["version"] == "0.18.7"
+    assert claude["version"] == "0.19.0"
+    assert codex["version"] == "0.19.0"
     for visao_path in sorted((RAIZ / "agentes").glob("*/visao.json")):
         visao = json.loads(visao_path.read_text(encoding="utf-8"))
-        assert visao["gerado_de"]["plugin_versao"] == "0.18.7", visao_path
+        assert visao["gerado_de"]["plugin_versao"] == "0.19.0", visao_path
 
 
-async def test_padrao_sem_mcp_cerebro_modo_seguro_v1(monkeypatch):
+async def test_padrao_sem_mcp_cerebro_modo_e_v2_sem_ferramentas_v1(monkeypatch):
     monkeypatch.setenv("GALEED_API_URL", GALEED)
-    monkeypatch.setenv("GALEED_SERVICE_KEY", "gld_live_servico")
+    monkeypatch.setenv("GALEED_V2_SERVICE_KEY", "gld_live_v2_servico")
     monkeypatch.delenv("MCP_CEREBRO_MODO", raising=False)
     srv = build_server()
-    assert V2_INSTRUCOES not in (srv.instructions or "")
+    assert V2_INSTRUCOES in (srv.instructions or "")
     async with abrir_servidor() as c:
         nomes = set((await _definicoes(c)).keys())
-    assert not (TODAS_V2 & nomes)
+    assert nomes >= TODAS_V2
+    assert "cerebro_empresas" in nomes
+    assert not ({"cerebro_buscar", "cerebro_fatos", "cerebro_enviar", "cerebro_comentar"} & nomes)
 
-    monkeypatch.setenv("MCP_CEREBRO_MODO", "desconhecido")
-    async with abrir_servidor() as c:
-        nomes_inv = set((await _definicoes(c)).keys())
-    assert not (TODAS_V2 & nomes_inv)
+    for valor in ("v1", "desconhecido"):
+        monkeypatch.setenv("MCP_CEREBRO_MODO", valor)
+        async with abrir_servidor() as c:
+            nomes_alt = set((await _definicoes(c)).keys())
+        assert nomes_alt >= TODAS_V2
+        assert not ({"cerebro_buscar", "cerebro_fatos", "cerebro_enviar", "cerebro_comentar"} & nomes_alt)
 
 
-def test_skills_usam_somente_v2_sem_fallback_v1():
+def test_skills_usam_somente_v2_sem_ferramentas_v1():
     import re
 
     skill_cerebro = (RAIZ / "plugins/realmak/skills/cerebro/SKILL.md").read_text(encoding="utf-8")
@@ -511,7 +561,10 @@ def test_skills_usam_somente_v2_sem_fallback_v1():
     assert "cerebro_buscar_entidades" in skill_cerebro
     assert "nunca assuma `realmak` por padrão" in skill_cerebro
 
-    padrao_leitura_v1 = re.compile(r"\b(?:cerebro_buscar|cerebro_fatos|cerebro_esquema|cerebro_consulta|cerebro_provas)\b")
+    padrao_v1 = re.compile(
+        r"\b(?:cerebro_buscar|cerebro_fatos|cerebro_esquema|cerebro_consulta|cerebro_provas|"
+        r"cerebro_enviar|cerebro_envios|cerebro_comentar|cerebro_comentarios)\b"
+    )
     skills_v2_obrigatorias = (
         ("plugins/realmak/skills/cerebro/SKILL.md", ("cerebro_buscar_entidades", "cerebro_habilitacao", "cerebro_buscar_fichas", "cerebro_buscar_texto", "cerebro_provar")),
         ("plugins/realmak/skills/analisar-edital/SKILL.md", ("cerebro_habilitacao", "cerebro_buscar_fichas", "cerebro_buscar_texto", "cerebro_buscar_entidades", "cerebro_provar")),
@@ -530,7 +583,7 @@ def test_skills_usam_somente_v2_sem_fallback_v1():
         texto = (RAIZ / rel).read_text(encoding="utf-8")
         for f in ferramentas:
             assert f in texto, f"{rel} deve orientar o uso de {f}"
-        assert not padrao_leitura_v1.search(texto), f"{rel} não deve citar ferramentas de leitura v1"
+        assert not padrao_v1.search(texto), f"{rel} não deve citar ferramentas v1 removidas"
         assert "empresa" in texto.lower(), f"{rel} deve reforçar empresa explícita"
 
 

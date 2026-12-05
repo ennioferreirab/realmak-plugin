@@ -1,4 +1,4 @@
-"""Servidor completo em memória (ASGI), com o Galeed simulado por respx."""
+"""Servidor completo em memória (ASGI), com o Galeed v2 simulado por respx."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ import functools
 import inspect
 
 import httpx
-import pytest
 import respx
 
 from mcp_realmak.server import build_app
@@ -15,6 +14,18 @@ from mcp_realmak.server import build_app
 from .helpers import call_tool, parse_body, rpc
 
 GALEED = "https://galeed.test/v1"
+GALEED_V2 = "https://galeed.test/v2"
+FERRAMENTAS_V1_REMOVIDAS = {
+    "cerebro_buscar",
+    "cerebro_fatos",
+    "cerebro_esquema",
+    "cerebro_consulta",
+    "cerebro_provas",
+    "cerebro_enviar",
+    "cerebro_envios",
+    "cerebro_comentar",
+    "cerebro_comentarios",
+}
 
 
 def com_servidor(fn):
@@ -24,6 +35,7 @@ def com_servidor(fn):
     async def wrapper(*args, monkeypatch, **kwargs):
         monkeypatch.setenv("GALEED_API_URL", GALEED)
         monkeypatch.setenv("GALEED_SERVICE_KEY", "gld_live_servico")
+        monkeypatch.setenv("GALEED_V2_SERVICE_KEY", "gld_live_v2_servico")
         async with abrir_servidor() as servidor:
             return await fn(servidor, *args, **kwargs)
 
@@ -38,14 +50,19 @@ def com_servidor(fn):
 async def abrir_servidor():
     app = build_app()
     with respx.mock(assert_all_called=False) as mock:
-        mock.get(f"{GALEED}/facts").mock(
+        mock.get(f"{GALEED_V2}/cerebro/entidades/buscar").mock(
             side_effect=lambda r: httpx.Response(
                 200 if r.headers["authorization"] in ("Bearer gld_live_boa", "Bearer gld_live_outra") else 401,
-                json={"facts": []},
+                json={
+                    "contrato_versao": "1.8",
+                    "cerebro": "acervo",
+                    "empresa": "todas",
+                    "filtro": {"empresa": "todas", "empresas": ["REALMAK", "AFORCA", "NORTFORT", "SUBLIME", "UNA", "ALFA"]},
+                    "total": 0,
+                    "resultados": [],
+                },
             )
         )
-        mock.get(f"{GALEED}/acesso").mock(return_value=httpx.Response(200, json={"brain": "Realmak", "nivel": "total", "areas": ["*"], "registros": True}))
-        mock.get(f"{GALEED}/consulta/esquema").mock(return_value=httpx.Response(200, json={"tabelas": []}))
         async with app.router.lifespan_context(app):
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c:
                 c.galeed = mock  # type: ignore[attr-defined]
@@ -75,7 +92,7 @@ async def test_chave_recusada_pelo_galeed_devolve_401(servidor):
 
 @com_servidor
 async def test_galeed_fora_do_ar_devolve_503_claro(servidor):
-    servidor.galeed.get(f"{GALEED}/facts").mock(side_effect=httpx.ConnectError("sem rota"))
+    servidor.galeed.get(f"{GALEED_V2}/cerebro/entidades/buscar").mock(side_effect=httpx.ConnectError("sem rota"))
     r = await rpc(servidor, "tools/list", token="gld_live_nova")
     assert r.status_code == 503
     assert "cérebro não respondeu" in r.json()["message"]
@@ -90,67 +107,31 @@ async def test_header_estatico_funciona_sem_fluxo_oauth(servidor):
         n.startswith("dadosabertos_") for n in nomes
     )
     assert any(n.startswith("contratosgovbr_") for n in nomes)
-    assert {"conlicitacao_buscar_licitacao", "conlicitacao_ler_boletim", "cerebro_buscar"} <= nomes
-    assert "cerebro_consulta" in nomes  # esquema respondeu 200
-
-
-@com_servidor
-async def test_ferramentas_de_registros_somem_quando_o_gateway_nega(servidor):
-    servidor.galeed.get(f"{GALEED}/acesso").mock(
-        return_value=httpx.Response(200, json={"brain": "Realmak", "nivel": "parcial", "areas": ["rh"], "registros": False})
-    )
-    r = await rpc(servidor, "tools/list", token="gld_live_outra")
-    nomes = {t["name"] for t in parse_body(r)["result"]["tools"]}
-    assert "cerebro_buscar" in nomes
-    assert not {"cerebro_esquema", "cerebro_consulta", "cerebro_provas"} & nomes
+    assert {"conlicitacao_buscar_licitacao", "conlicitacao_ler_boletim", "cerebro_empresas", "cerebro_buscar_texto", "cerebro_provar"} <= nomes
+    assert not (FERRAMENTAS_V1_REMOVIDAS & nomes)
 
 
 @com_servidor
 async def test_cada_chamada_usa_a_chave_do_proprio_usuario(servidor):
-    rota = servidor.galeed.post(f"{GALEED}/retrieve").mock(
-        return_value=httpx.Response(200, json={"hits": [{"trecho": "x"}]})
+    rota = servidor.galeed.post(f"{GALEED_V2}/cerebro/texto/buscar").mock(
+        return_value=httpx.Response(200, json={"total": 1, "resultados": []})
     )
-    await call_tool(servidor, "cerebro_buscar", {"query": "atestado", "empresa": "realmak"}, "gld_live_boa")
-    await call_tool(servidor, "cerebro_buscar", {"query": "atestado", "empresa": "realmak"}, "gld_live_outra")
+    await call_tool(servidor, "cerebro_buscar_texto", {"consulta": "atestado", "empresa": "realmak"}, "gld_live_boa")
+    await call_tool(servidor, "cerebro_buscar_texto", {"consulta": "atestado", "empresa": "realmak"}, "gld_live_outra")
     chaves = [c.request.headers["authorization"] for c in rota.calls]
     assert chaves == ["Bearer gld_live_boa", "Bearer gld_live_outra"]
-    corpo = rota.calls[0].request.content.decode()
-    assert '"query":"atestado"' in corpo.replace(" ", "")
-    assert '"os"' not in corpo  # o parâmetro os foi removido
+    # Nenhuma rota /v1/ foi chamada durante a autenticação nem durante a busca.
+    assert not any(c.request.url.path.startswith("/v1/") for c in servidor.galeed.calls)
 
 
 @com_servidor
 async def test_resultado_enorme_e_cortado_no_teto(servidor):
-    grande = {"hits": [{"trecho": "a" * 1000} for _ in range(300)]}
-    servidor.galeed.post(f"{GALEED}/retrieve").mock(return_value=httpx.Response(200, json=grande))
-    r = await call_tool(servidor, "cerebro_buscar", {"query": "x", "empresa": "realmak"})
+    grande = {"total": 300, "resultados": [{"trecho": "a" * 1000} for _ in range(300)]}
+    servidor.galeed.post(f"{GALEED_V2}/cerebro/texto/buscar").mock(return_value=httpx.Response(200, json=grande))
+    r = await call_tool(servidor, "cerebro_buscar_texto", {"consulta": "x", "empresa": "realmak"})
     texto = r["content"][0]["text"]
     assert len(texto) < 100_000 + 300
     assert "Resultado cortado" in texto
-
-
-@pytest.mark.parametrize(
-    ("status", "trecho"),
-    [(403, "não lê o dataset de registros"), (404, "não tem o dataset"), (503, "ainda não está disponível")],
-)
-@com_servidor
-async def test_erros_de_registros_sao_claros(servidor, status, trecho):
-    servidor.galeed.post(f"{GALEED}/consulta").mock(
-        return_value=httpx.Response(status, json={"error": "detalhe do gateway"})
-    )
-    r = await call_tool(servidor, "cerebro_consulta", {"sql": "select 1", "empresa": "realmak"})
-    assert r["isError"] is True
-    assert trecho in r["content"][0]["text"]
-
-
-@com_servidor
-async def test_consulta_400_aponta_o_esquema(servidor):
-    servidor.galeed.post(f"{GALEED}/consulta").mock(
-        return_value=httpx.Response(400, json={"error": "coluna x não existe"})
-    )
-    r = await call_tool(servidor, "cerebro_consulta", {"sql": "select x from y", "empresa": "realmak"})
-    assert "cerebro_esquema" in r["content"][0]["text"]
-    assert "coluna x não existe" in r["content"][0]["text"]
 
 
 @com_servidor
@@ -198,6 +179,7 @@ async def test_mcp_corpos_repassa_e_preserva_texto_grande(servidor):
 
 async def test_mcp_corpos_oauth_repassa_chave_da_empresa_e_act_as(monkeypatch):
     monkeypatch.setenv("GALEED_API_URL", GALEED)
+    monkeypatch.setenv("GALEED_V2_SERVICE_KEY", "gld_srv_v2")
     monkeypatch.setenv("GALEED_SERVICE_KEYS", "realmak=gld_srv_rk,nortfort=gld_srv_nf")
     monkeypatch.setenv("MCP_REALMAK_PUBLIC_URL", "https://mcp.test")
     monkeypatch.setenv("MCP_REALMAK_OAUTH_SECRET", "segredo-de-teste-com-32-caracteres-ok")
@@ -213,15 +195,12 @@ async def test_mcp_corpos_oauth_repassa_chave_da_empresa_e_act_as(monkeypatch):
 
     sha = "4" * 64
     with respx.mock(assert_all_called=False) as mock:
-        def acesso_resp(req: httpx.Request) -> httpx.Response:
-            auth = req.headers["authorization"]
-            if auth == "Bearer gld_srv_rk":
-                return httpx.Response(200, json={"brain": "Realmak", "nivel": "total", "areas": ["*"], "registros": True})
-            if auth == "Bearer gld_srv_nf":
-                return httpx.Response(403, json={"error": "sem acesso"})
-            return httpx.Response(401)
-
-        mock.get(f"{GALEED}/acesso").mock(side_effect=acesso_resp)
+        mock.get(f"{GALEED_V2}/cerebro/entidades/buscar").mock(
+            return_value=httpx.Response(
+                200,
+                json={"filtro": {"empresa": "todas", "empresas": ["REALMAK"]}, "total": 0, "resultados": []},
+            )
+        )
         corpos_mock = mock.post(f"{GALEED}/corpos").mock(
             return_value=httpx.Response(
                 200,
@@ -230,7 +209,6 @@ async def test_mcp_corpos_oauth_repassa_chave_da_empresa_e_act_as(monkeypatch):
         )
         async with app.router.lifespan_context(app):
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c:
-                # Empresa liberada: repassa chave de serviço da empresa + X-Galeed-Act-As
                 ok = await c.post(
                     "/mcp/corpos",
                     headers={"Authorization": f"Bearer {token}"},
@@ -239,11 +217,9 @@ async def test_mcp_corpos_oauth_repassa_chave_da_empresa_e_act_as(monkeypatch):
                 assert ok.status_code == 200
                 assert corpos_mock.calls[0].request.headers["authorization"] == "Bearer gld_srv_rk"
                 assert corpos_mock.calls[0].request.headers["x-galeed-act-as"] == "analista@realmak.test"
-                # Empresa não liberada para a pessoa: 403
                 negado = await c.post(
                     "/mcp/corpos",
                     headers={"Authorization": f"Bearer {token}"},
                     json={"empresa": "nortfort", "shas": [sha]},
                 )
                 assert negado.status_code == 403
-
