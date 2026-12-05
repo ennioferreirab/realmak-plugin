@@ -29,6 +29,7 @@ if str(SCRIPTS_MANUTENCAO) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_MANUTENCAO))
 
 import fontes  # noqa: E402
+from relatorio import encontrar_marcadores_html  # noqa: E402
 
 CONCLUSOES_MAP = {
     "atende": ("Atende", "atende"),
@@ -601,14 +602,18 @@ def main(argv: list[str]) -> int:
         return 2
 
     saida = Path(argv[2])
-    saida.mkdir(parents=True, exist_ok=True)
     rota = fontes.contexto(saida)
     html_texto = construir_html(dados, rota=rota)
     colchetes = re.findall(r"\[[A-ZÁÉÍÓÚÂÊÔÃÕÇ /|_-]{3,}\]", html_texto)
     if colchetes:
         print(f"Erro: placeholders não preenchidos no HTML: {', '.join(sorted(set(colchetes)))}", file=sys.stderr)
         return 2
+    marcadores = encontrar_marcadores_html(html_texto)
+    if marcadores:
+        print(f"Erro: marcadores não preenchidos no HTML: {', '.join(marcadores)}", file=sys.stderr)
+        return 2
 
+    saida.mkdir(parents=True, exist_ok=True)
     arq_html = saida / "analise-fornecimento.html"
     arq_html.write_text(html_texto, encoding="utf-8")
     arq_xlsx = saida / "analise-fornecimento.xlsx"

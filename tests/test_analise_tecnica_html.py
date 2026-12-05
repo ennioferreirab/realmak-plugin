@@ -428,3 +428,64 @@ def test_validar_tecnica_atencao_ressalvas_legado_e_entrega_vigencia(tmp_path):
         {**base, "conclusao": {"ressalvas": [{"texto": "Objeto errado", "o_que_fazer": "Mover", "fonte": "TR 1"}]}},
         pasta_agente=pasta_agente,
     ))
+
+
+def test_validar_tecnica_reprova_marcadores_no_html_sem_falso_positivo_em_css_js(tmp_path):
+    pasta_agente = tmp_path / "agents/analisador-edital"
+    analise = pasta_agente / "analise"
+    analise.mkdir(parents=True)
+
+    # CSS e JS com chaves comuns NÃO podem dar falso positivo.
+    html_limpo = (
+        "<!doctype html><html><head><style>:root{--a:1}.card{margin:0} @media(max-width:600px){body{font:14px}}</style>"
+        "</head><body><p>Carga de 287,5 h/mês (129,4%).</p>"
+        "<script>const DADOS={\"D\":{\"justificativa\":\"Sem marcadores.\"}};\n"
+        "function render(){const {D}=DADOS; return `${D.justificativa}`;}</script></body></html>"
+    )
+    (analise / "analise-manutencao.html").write_text(html_limpo, encoding="utf-8")
+    (analise / "analise-manutencao-relatorio.html").write_text(html_limpo, encoding="utf-8")
+
+    tec = {
+        "versao": 1,
+        "tipo": "manutencao",
+        "arquivos": [
+            {"rotulo": "Painel", "caminho": "analise/analise-manutencao.html"},
+            {"rotulo": "Relatório", "caminho": "analise/analise-manutencao-relatorio.html"},
+        ],
+    }
+    assert vc.validar_tecnica(tec, pasta_agente=pasta_agente) == []
+
+    # Marcador sobrando dentro de const DADOS=...; do painel deve ser reprovado.
+    html_com_dados_marcador = (
+        "<!doctype html><html><body><p>OK</p>"
+        "<script>const DADOS={\"D\":{\"justificativa\":\"Carga de {req} h/mês ({cob}).\"}};</script></body></html>"
+    )
+    (analise / "analise-manutencao.html").write_text(html_com_dados_marcador, encoding="utf-8")
+    erros = vc.validar_tecnica(tec, pasta_agente=pasta_agente)
+    assert any("marcadores não preenchidos" in e and "{req}" in e and "{cob}" in e for e in erros)
+
+    # Marcador sobrando no texto visível do relatório HTML também deve ser reprovado.
+    (analise / "analise-manutencao.html").write_text(html_limpo, encoding="utf-8")
+    (analise / "analise-manutencao-relatorio.html").write_text(
+        "<!doctype html><html><body><p>Folga de {folga} h.</p></body></html>",
+        encoding="utf-8",
+    )
+    erros_rel = vc.validar_tecnica(tec, pasta_agente=pasta_agente)
+    assert any("marcadores não preenchidos" in e and "{folga}" in e for e in erros_rel)
+
+
+def test_gerar_fornecimento_reprova_marcador_entre_chaves_no_html(tmp_path):
+    dados = {
+        "ident": {"orgao": "Órgão Teste", "edital": "PE 1/2026", "objeto": "Aquisição de {equipamento}"},
+        "conclusao": "Atende",
+        "justificativa": "Resumo sem marcador.",
+        "itens": [{"lote": "1", "item": "1", "descricao": "Bomba", "qtd": 1, "un": "UN"}],
+    }
+    arq = tmp_path / "forn.json"
+    arq.write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")
+    saida = tmp_path / "saida"
+    script = str(SKILLS / "analisar-edital-fornecimento/scripts/gerar_fornecimento.py")
+    proc = subprocess.run([sys.executable, script, str(arq), str(saida)], capture_output=True, text=True)
+    assert proc.returncode == 2
+    assert "{equipamento}" in proc.stderr
+    assert not (saida / "analise-fornecimento.html").exists()

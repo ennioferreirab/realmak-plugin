@@ -10,9 +10,12 @@ import re
 html_esc = _html.escape
 
 
-def build(D, calc, destino, *, rota=""):
+def render(D, calc, *, rota=""):
     from fontes import fontes_do_painel
-    from relatorio import _fmt_campos
+    from relatorio import encontrar_marcadores_html, formatar_estrutura
+
+    D = formatar_estrutura(D, calc)
+    inventarios = formatar_estrutura(calc["inventarios"], calc)
 
     tabelas = {
         "requisitos": {
@@ -128,9 +131,9 @@ def build(D, calc, destino, *, rota=""):
         "carga": calc["carga"],
         "ciclo": calc["ciclo"],
         "tabelas": tabelas,
-        "inventarios": calc["inventarios"],
+        "inventarios": inventarios,
         "servico": servico,
-        "leitura": [[a, _fmt_campos(t, calc)] for a, t in D["leitura_rapida"]],
+        "leitura": [[a, t] for a, t in D["leitura_rapida"]],
         "chave": D.get("id", "analise"),
     }
     titulo = D.get("titulo_pagina", "Análise de manutenção")
@@ -139,6 +142,14 @@ def build(D, calc, destino, *, rota=""):
         "const DADOS=" + json.dumps(dados, ensure_ascii=False).replace("</", "<\\/") + ";",
     ).replace("{{TITULO}}", html_esc(titulo))
     html = html.replace('<main id="painel">', fontes_do_painel(dados, rota) + '<main id="painel">', 1)
+    sobrando = encontrar_marcadores_html(html)
+    if sobrando:
+        raise ValueError(f"Marcadores não preenchidos no painel HTML: {', '.join(sobrando)}")
+    return html
+
+
+def build(D, calc, destino, *, rota=""):
+    html = render(D, calc, rota=rota)
     with open(destino, "w", encoding="utf-8") as arq:
         arq.write(html)
 

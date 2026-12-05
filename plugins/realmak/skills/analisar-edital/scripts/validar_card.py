@@ -23,12 +23,15 @@ from __future__ import annotations
 import json
 import re
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 MODOS_CONVOCACAO = ("separada", "conjunta")
 SITUACOES_ATENCAO = ("aberto", "resolvido")
 TIPOS_DESTINO = ("exigencia", "precificacao", "tecnica", "edital", "etapa")
 ETAPAS_DESTINO = ("sessao", "proposta", "habilitacao", "contrato")
+MARCADOR_HTML_RE = re.compile(r"\{([a-zA-ZÀ-ÿ_][a-zA-ZÀ-ÿ0-9_.-]{0,40})\}")
+DADOS_SCRIPT_RE = re.compile(r"\bconst\s+DADOS\s*=\s*")
 # Micro-prazo (horas/minutos) não é prazo de etapa: só a data da sessão; o resto é momento.
 MICRO_PRAZO_RE = re.compile(
     r"\b\d+\s*(?:h|hs|hr|hrs|horas?|min|minutos?)\b|\b(?:uma|duas|tr[eê]s|quatro|meia)\s+horas?\b",
@@ -228,6 +231,60 @@ def _validar_entrega_tecnica(tec: dict) -> list[str]:
     return erros
 
 
+class _TextoVisivelHtml(HTMLParser):
+    """Coleta texto fora de <style> e <script> e o conteúdo bruto de <script> para checar const DADOS."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._ignorar: list[str] = []
+        self.partes: list[str] = []
+        self.scripts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        if t in ("style", "script"):
+            self._ignorar.append(t)
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if self._ignorar and self._ignorar[-1] == t:
+            self._ignorar.pop()
+
+    def handle_data(self, data: str) -> None:
+        if not self._ignorar:
+            self.partes.append(data)
+        elif self._ignorar[-1] == "script":
+            self.scripts.append(data)
+
+
+def _encontrar_marcadores_html(conteudo: str) -> list[str]:
+    achados: set[str] = set()
+    parser = _TextoVisivelHtml()
+    parser.feed(conteudo)
+    parser.close()
+    achados.update(m.group(0) for m in MARCADOR_HTML_RE.finditer("".join(parser.partes)))
+    decoder = json.JSONDecoder()
+    script_texto = "\n".join(parser.scripts)
+    for m in DADOS_SCRIPT_RE.finditer(script_texto):
+        try:
+            dados, _ = decoder.raw_decode(script_texto, m.end())
+        except json.JSONDecodeError:
+            continue
+
+        def _percorrer(valor: object) -> None:
+            if isinstance(valor, dict):
+                for v in valor.values():
+                    _percorrer(v)
+            elif isinstance(valor, list):
+                for v in valor:
+                    _percorrer(v)
+            elif isinstance(valor, str):
+                achados.update(hit.group(0) for hit in MARCADOR_HTML_RE.finditer(valor))
+
+        _percorrer(dados)
+    return sorted(achados)
+
+
 def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
     erros: list[str] = []
     if not isinstance(tec, dict):
@@ -272,6 +329,12 @@ def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
                 erros.append(f"{nome}.caminho '{caminho_str}' não é arquivo regular")
             elif alvo.stat().st_size <= 0:
                 erros.append(f"{nome}.caminho '{caminho_str}' está vazio (0 bytes)")
+            elif alvo.suffix.lower() in (".html", ".htm"):
+                marcadores = _encontrar_marcadores_html(alvo.read_text(encoding="utf-8", errors="replace"))
+                if marcadores:
+                    erros.append(
+                        f"{nome}.caminho '{caminho_str}' contém marcadores não preenchidos: {', '.join(marcadores)}"
+                    )
 
     if tipo in HTMLS_OBRIGATORIOS_TECNICA:
         obrigatorios = HTMLS_OBRIGATORIOS_TECNICA[tipo]
