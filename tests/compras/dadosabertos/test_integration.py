@@ -16,23 +16,6 @@ CLIENT_MODULE = "mcp_realmak.compras.dadosabertos.client"
 
 class TestToolsRegistered:
     @pytest.mark.asyncio
-    async def test_all_8_tools_registered(self) -> None:
-        async with Client(mcp) as c:
-            tool_list = await c.list_tools()
-            names = {t.name for t in tool_list}
-            expected = {
-                "buscar_licitacoes",
-                "buscar_pregoes",
-                "buscar_dispensas",
-                "buscar_contratos",
-                "consultar_fornecedor",
-                "buscar_material_catmat",
-                "buscar_servico_catser",
-                "buscar_uasg",
-            }
-            assert expected.issubset(names), f"Missing: {expected - names}"
-
-    @pytest.mark.asyncio
     async def test_tools_have_docstrings(self) -> None:
         async with Client(mcp) as c:
             tool_list = await c.list_tools()

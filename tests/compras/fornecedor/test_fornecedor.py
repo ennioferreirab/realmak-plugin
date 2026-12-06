@@ -1,5 +1,6 @@
 """Testes da busca de contratos vigentes por CNPJ (PNCP + Compras.gov.br)."""
 
+import asyncio
 from datetime import date, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
@@ -26,6 +27,17 @@ def _estado_limpo(monkeypatch: pytest.MonkeyPatch) -> None:
     client._VARREDURAS.clear()
     client._UG_CACHE.clear()
     dados_abertos.listar_orgaos.cache.clear()  # type: ignore[attr-defined]
+
+
+@pytest.fixture
+def sem_espera(monkeypatch: pytest.MonkeyPatch) -> None:
+    """As novas tentativas continuam acontecendo, mas sem esperar de verdade entre elas."""
+    dormir = asyncio.sleep
+
+    async def imediato(_segundos: float, *args: object, **kwargs: object) -> None:
+        await dormir(0)
+
+    monkeypatch.setattr(asyncio, "sleep", imediato)
 
 
 def _orgaos() -> httpx.Response:
@@ -178,7 +190,7 @@ class TestContratosVigentes:
 
     @pytest.mark.asyncio
     @respx.mock
-    async def test_pncp_fora_do_ar_nao_derruba_o_resultado_do_compras(self) -> None:
+    async def test_pncp_fora_do_ar_nao_derruba_o_resultado_do_compras(self, sem_espera: None) -> None:
         respx.get(FORNECEDOR_URL).mock(return_value=httpx.Response(200, json={"resultado": []}))
         respx.get(ORGAO_URL).mock(return_value=_orgaos())
         respx.get(SEARCH_URL).mock(side_effect=httpx.ConnectError("reset"))
@@ -313,7 +325,7 @@ class TestVerificarProrrogacoes:
 
     @pytest.mark.asyncio
     @respx.mock
-    async def test_ug_lenta_deixa_pendente_sem_derrubar_a_resposta(self) -> None:
+    async def test_ug_lenta_deixa_pendente_sem_derrubar_a_resposta(self, sem_espera: None) -> None:
         respx.get(f"{CONTRATO_POR_UG_URL}/158124").mock(side_effect=httpx.ReadTimeout("lento"))
         c = client.ContratoVigente(
             fontes={"Compras.gov.br"}, numero="00011/2020", data_fim="2025-09-30", codigo_ug="158124"

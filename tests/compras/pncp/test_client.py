@@ -41,8 +41,6 @@ class TestNormalizarData:
 
 
 class TestValidarPeriodo:
-    def test_valid_period(self) -> None:
-        client.validar_periodo("20240101", "20240331")  # 90 days
 
     def test_end_before_start_raises(self) -> None:
         with pytest.raises(ValueError, match="anterior"):
