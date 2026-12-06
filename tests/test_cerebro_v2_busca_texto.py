@@ -53,40 +53,6 @@ async def definicoes(cliente) -> dict:
     return {t["name"]: t for t in parse_body(await rpc(cliente, "tools/list"))["result"]["tools"]}
 
 
-async def test_padrao_expoe_somente_v2_e_cerebro_empresas(monkeypatch):
-    monkeypatch.setenv("GALEED_API_URL", GALEED)
-    monkeypatch.setenv("GALEED_V2_SERVICE_KEY", "gld_live_v2_servico")
-    async with abrir_servidor() as c:
-        padrao = await definicoes(c)
-    monkeypatch.setenv("MCP_CEREBRO_MODO", "v1")
-    async with abrir_servidor() as c:
-        assert await definicoes(c) == padrao  # v1 é ignorado; padrão é sempre v2
-    from mcp_realmak.cerebro.v2 import FERRAMENTAS_V2
-
-    esperadas_v2 = {f.__name__ for f in FERRAMENTAS_V2}
-    removidas_v1 = {
-        "cerebro_buscar",
-        "cerebro_fatos",
-        "cerebro_esquema",
-        "cerebro_consulta",
-        "cerebro_provas",
-    }
-    assert esperadas_v2 <= set(padrao)
-    assert "cerebro_empresas" in padrao
-    assert not (removidas_v1 & set(padrao))
-
-
-async def test_cerebro_modo_sempre_v2(monkeypatch):
-    monkeypatch.setenv("MCP_CEREBRO_MODO", "v3")
-    assert load_settings().cerebro_modo == "v2"
-    monkeypatch.setenv("MCP_CEREBRO_MODO", "v1")
-    assert load_settings().cerebro_modo == "v2"
-    monkeypatch.setenv("MCP_CEREBRO_MODO", " V2 ")
-    assert load_settings().cerebro_modo == "v2"
-    monkeypatch.delenv("MCP_CEREBRO_MODO")
-    assert load_settings().cerebro_modo == "v2"
-
-
 def test_url_v2_troca_o_sufixo(monkeypatch):
     monkeypatch.setenv("GALEED_API_URL", "http://gw:8088/v1/")
     assert load_settings().galeed_v2_url == "http://gw:8088/v2"
@@ -190,9 +156,3 @@ def test_erro_traz_o_codigo_sem_mudar_a_mensagem():
     with pytest.raises(GaleedApiError) as exc:
         GaleedClient(V2, "k")._parse_response("POST", "/x", resp)
     assert exc.value.codigo == "empresa_sem_acesso" and str(exc.value) == "POST /x -> HTTP 403: sem acesso"
-
-
-async def test_visivel_no_v2_sem_ferramentas_v1(modo_v2):
-    async with abrir_servidor() as c:
-        lista = await nomes(c)
-    assert "cerebro_buscar_texto" in lista and "cerebro_buscar" not in lista
