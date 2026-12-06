@@ -112,6 +112,21 @@ async def _resposta(request: Request) -> JSONResponse:
                 "comentarios": [{"id": "com-1", "documento": "doc-000000000000000000000001", "texto": "ok"}],
             }
         )
+    if request.url.path.endswith("/cerebro/corpos"):
+        corpo_req = await request.json()
+        shas = corpo_req.get("shas") or []
+        return JSONResponse(
+            {
+                "contrato_versao": "1.10",
+                "fonte": "cerebro",
+                "cerebro": "acervo",
+                "empresa": corpo_req.get("empresa", "REALMAK"),
+                "brain": "Realmak",
+                "corpos": {s: {"corpo": "[PÁGINA 1]\nMétodo desta unidade: texto\nok", "body_sha": "b" * 64} for s in shas},
+                "ausentes": [],
+                "adiados": [],
+            }
+        )
     return JSONResponse({"ok": True})
 
 
@@ -206,6 +221,18 @@ async def principal() -> None:
         conferir("recebido" in str(res_env.content), "cerebro_enviar (v2) enviou para /v2/cerebro/envios")
         res_com = await cliente.call_tool("cerebro_comentar", {"empresa": "aforca", "documento": "doc-000000000000000000000001", "texto": "nota teste"})
         conferir("com-1" in str(res_com.content), "cerebro_comentar (v2) anotou via /v2/cerebro/documentos/comentarios")
+
+    async with httpx.AsyncClient() as http:
+        sha_teste = "a" * 64
+        r_corpos = await http.post(
+            f"{base}/mcp/corpos",
+            json={"empresa": "realmak", "shas": [sha_teste]},
+            headers={"Authorization": f"Bearer {CHAVE_VALIDA}"},
+        )
+        conferir(
+            r_corpos.status_code == 200 and sha_teste in (r_corpos.json().get("corpos") or {}),
+            "POST /mcp/corpos repassou para /v2/cerebro/corpos",
+        )
 
     rotas_v1 = [p for p, _ in recebidas if p.startswith("/v1/")]
     conferir(not rotas_v1, f"nenhuma rota /v1/ foi chamada durante o fluxo (recebidas: {rotas_v1})")

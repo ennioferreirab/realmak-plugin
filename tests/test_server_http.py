@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import functools
 import inspect
+import json
 
 import httpx
 import respx
@@ -30,7 +31,6 @@ def com_servidor(fn):
     @functools.wraps(fn)
     async def wrapper(*args, monkeypatch, **kwargs):
         monkeypatch.setenv("GALEED_API_URL", GALEED)
-        monkeypatch.setenv("GALEED_SERVICE_KEY", "gld_live_servico")
         monkeypatch.setenv("GALEED_V2_SERVICE_KEY", "gld_live_v2_servico")
         async with abrir_servidor() as servidor:
             return await fn(servidor, *args, **kwargs)
@@ -151,11 +151,20 @@ async def test_mcp_corpos_auth_e_validacao(servidor):
 @com_servidor
 async def test_mcp_corpos_repassa_e_preserva_texto_grande(servidor):
     sha = "a" * 64
-    texto_grande = "[PÁGINA 1]\n" + ("x" * 60_000)
-    rota = servidor.galeed.post(f"{GALEED}/corpos").mock(
+    texto_grande = "[PÁGINA 1]\nMétodo desta unidade: texto\n" + ("x" * 60_000)
+    rota = servidor.galeed.post(f"{GALEED_V2}/cerebro/corpos").mock(
         return_value=httpx.Response(
             200,
-            json={"brain": "Realmak", "corpos": {sha: {"corpo": texto_grande, "body_sha": "b" * 64}}, "ausentes": [], "adiados": []},
+            json={
+                "contrato_versao": "1.10",
+                "fonte": "cerebro",
+                "cerebro": "acervo",
+                "empresa": "REALMAK",
+                "brain": "Realmak",
+                "corpos": {sha: {"corpo": texto_grande, "body_sha": "b" * 64}},
+                "ausentes": [],
+                "adiados": [],
+            },
         )
     )
     r = await servidor.post(
@@ -167,16 +176,46 @@ async def test_mcp_corpos_repassa_e_preserva_texto_grande(servidor):
     assert r.headers.get("cache-control") == "private, no-store"
     dados = r.json()
     assert dados["brain"] == "Realmak"
+    assert dados["empresa"] == "REALMAK"
     assert len(dados["corpos"][sha]["corpo"]) == len(texto_grande)
     assert rota.calls[0].request.headers["authorization"] == "Bearer gld_live_boa"
-    enviado = rota.calls[0].request.content.decode()
-    assert f'"shas":["{sha}"]' in enviado.replace(" ", "")
+    assert "x-galeed-act-as" not in rota.calls[0].request.headers
+    assert json.loads(rota.calls[0].request.content) == {"empresa": "REALMAK", "shas": [sha]}
+    assert not any(c.request.url.path.startswith("/v1/") for c in servidor.galeed.calls)
 
 
-async def test_mcp_corpos_oauth_repassa_chave_da_empresa_e_act_as(monkeypatch):
+@com_servidor
+async def test_mcp_corpos_aceita_alfa_v2(servidor):
+    sha = "9" * 64
+    rota = servidor.galeed.post(f"{GALEED_V2}/cerebro/corpos").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "contrato_versao": "1.10",
+                "fonte": "cerebro",
+                "cerebro": "acervo",
+                "empresa": "ALFA",
+                "brain": "alfa",
+                "corpos": {sha: {"corpo": "[PÁGINA 1]\nMétodo desta unidade: ocr\nAlfa ok", "body_sha": "d" * 64}},
+                "ausentes": [],
+                "adiados": [],
+            },
+        )
+    )
+    r = await servidor.post(
+        "/mcp/corpos",
+        headers={"Authorization": "Bearer gld_live_boa"},
+        json={"empresa": "alfa", "shas": [sha]},
+    )
+    assert r.status_code == 200
+    assert r.json()["brain"] == "alfa"
+    assert json.loads(rota.calls[0].request.content) == {"empresa": "ALFA", "shas": [sha]}
+    assert not any(c.request.url.path.startswith("/v1/") for c in servidor.galeed.calls)
+
+
+async def test_mcp_corpos_oauth_repassa_chave_v2_e_act_as(monkeypatch):
     monkeypatch.setenv("GALEED_API_URL", GALEED)
     monkeypatch.setenv("GALEED_V2_SERVICE_KEY", "gld_srv_v2")
-    monkeypatch.setenv("GALEED_SERVICE_KEYS", "realmak=gld_srv_rk,nortfort=gld_srv_nf")
     monkeypatch.setenv("MCP_REALMAK_PUBLIC_URL", "https://mcp.test")
     monkeypatch.setenv("MCP_REALMAK_OAUTH_SECRET", "segredo-de-teste-com-32-caracteres-ok")
     monkeypatch.setenv("GALEED_LOGIN_URL", "https://painel.galeed.test")
@@ -197,10 +236,19 @@ async def test_mcp_corpos_oauth_repassa_chave_da_empresa_e_act_as(monkeypatch):
                 json={"filtro": {"empresa": "todas", "empresas": ["REALMAK"]}, "total": 0, "resultados": []},
             )
         )
-        corpos_mock = mock.post(f"{GALEED}/corpos").mock(
+        corpos_mock = mock.post(f"{GALEED_V2}/cerebro/corpos").mock(
             return_value=httpx.Response(
                 200,
-                json={"brain": "Realmak", "corpos": {sha: {"corpo": "[PÁGINA 1] ok", "body_sha": "c" * 64}}, "ausentes": [], "adiados": []},
+                json={
+                    "contrato_versao": "1.10",
+                    "fonte": "cerebro",
+                    "cerebro": "acervo",
+                    "empresa": "REALMAK",
+                    "brain": "Realmak",
+                    "corpos": {sha: {"corpo": "[PÁGINA 1]\nMétodo desta unidade: texto\nok", "body_sha": "c" * 64}},
+                    "ausentes": [],
+                    "adiados": [],
+                },
             )
         )
         async with app.router.lifespan_context(app):
@@ -211,11 +259,13 @@ async def test_mcp_corpos_oauth_repassa_chave_da_empresa_e_act_as(monkeypatch):
                     json={"empresa": "realmak", "shas": [sha]},
                 )
                 assert ok.status_code == 200
-                assert corpos_mock.calls[0].request.headers["authorization"] == "Bearer gld_srv_rk"
+                assert corpos_mock.calls[0].request.headers["authorization"] == "Bearer gld_srv_v2"
                 assert corpos_mock.calls[0].request.headers["x-galeed-act-as"] == "analista@realmak.test"
+                assert json.loads(corpos_mock.calls[0].request.content) == {"empresa": "REALMAK", "shas": [sha]}
                 negado = await c.post(
                     "/mcp/corpos",
                     headers={"Authorization": f"Bearer {token}"},
                     json={"empresa": "nortfort", "shas": [sha]},
                 )
                 assert negado.status_code == 403
+        assert not any(call.request.url.path.startswith("/v1/") for call in mock.calls)

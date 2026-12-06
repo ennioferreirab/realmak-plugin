@@ -21,6 +21,9 @@ async def test_rotas_e_corpos_v2():
     fic = respx.post(f"{URL_V2}/cerebro/fichas/buscar").mock(return_value=httpx.Response(200, json={"candidatos": []}))
     prv = respx.get(f"{URL_V2}/cerebro/provar").mock(return_value=httpx.Response(200, json={"provas": []}))
     ent = respx.get(f"{URL_V2}/cerebro/entidades/buscar").mock(return_value=httpx.Response(200, json={"resultados": []}))
+    crp = respx.post(f"{URL_V2}/cerebro/corpos").mock(
+        return_value=httpx.Response(200, json={"brain": "Realmak", "corpos": {}, "ausentes": [], "adiados": []})
+    )
     c = GaleedClient(URL_V2 + "/", "gld_live_k")
 
     await c.buscar_texto({"empresa": "REALMAK", "consulta": "chiller"})
@@ -33,7 +36,10 @@ async def test_rotas_e_corpos_v2():
     assert dict(prv.calls[0].request.url.params) == {"empresa": "UNA", "documento": "DOC_1"}
     await c.buscar_entidades({"empresa": "todas", "tipo": "ata", "limite": 1})
     assert dict(ent.calls[0].request.url.params) == {"empresa": "todas", "tipo": "ata", "limite": "1"}
-    for rota in (txt, hab, fic, prv, ent):
+    sha = "a" * 64
+    await c.corpos("REALMAK", [sha])
+    assert json.loads(crp.calls[0].request.content) == {"empresa": "REALMAK", "shas": [sha]}
+    for rota in (txt, hab, fic, prv, ent, crp):
         assert rota.calls[0].request.headers["authorization"] == "Bearer gld_live_k"
 
 

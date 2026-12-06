@@ -9,34 +9,14 @@ from __future__ import annotations
 
 from typing import Any
 
-import httpx
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.server.auth import AccessToken
 from fastmcp.server.dependencies import get_access_token
 
 from ..capping import dumps
-from ..config import Settings
-from .client import GaleedApiError, GaleedClient
-from .empresas import Empresa, get_empresas
-
-
-def client_for_access(
-    access: AccessToken,
-    settings: Settings,
-    *,
-    empresa: Empresa,
-    transport: httpx.AsyncBaseTransport | None = None,
-) -> GaleedClient:
-    """Cliente da rota legada POST /mcp/corpos (usada pelo CRM até o corte na Parte D)."""
-    email = (access.claims or {}).get("email")
-    return GaleedClient(
-        settings.galeed_api_url,
-        settings.service_keys.get(empresa, "") if email else access.token,
-        timeout=settings.galeed_timeout_s,
-        transport=transport,
-        act_as=email or "",
-    )
+from .client import GaleedApiError
+from .empresas import get_empresas
 
 
 def request_access() -> AccessToken:

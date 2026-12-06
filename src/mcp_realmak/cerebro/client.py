@@ -1,4 +1,4 @@
-"""Cliente HTTP fino do gateway do Galeed (cérebro v2, contrato 1.9).
+"""Cliente HTTP fino do gateway do Galeed (cérebro v2, contrato 1.10).
 
 Rotas v2 (a base do cliente termina em /v2):
     GET  /cerebro/habilitacao
@@ -11,13 +11,13 @@ Rotas v2 (a base do cliente termina em /v2):
     GET  /cerebro/entidades/documentos
     GET  /cerebro/documentos/ligados
     GET  /cerebro/entidades/buscar
+    POST /cerebro/corpos                  {empresa, shas}  textos em lote (repasse de POST /mcp/corpos)
     POST /cerebro/envios?empresa=         corpo = arquivo cru, x-galeed-nome, x-galeed-contexto (201 novo / 200 repetido ou ja_no_acervo)
     GET  /cerebro/envios?empresa=         ?id&sha256&limite   andamento dos envios
     POST /cerebro/documentos/comentarios  {empresa, documento|sha256, texto}  anota documento (201)
     GET  /cerebro/documentos/comentarios  ?empresa&documento|sha256           lista comentários
 
-Rotas auxiliares mantidas temporariamente até o corte no CRM/links legados:
-    POST /corpos     (base /v1, repasse de POST /mcp/corpos)
+Rotas auxiliares mantidas temporariamente até o corte dos links legados:
     GET  /original   (base /v1, links legados /mcp/arquivos/cerebro/)
 
 Regra de segurança: a chave nunca aparece em mensagem de erro, log ou exceção.
@@ -59,11 +59,9 @@ class GaleedClient:
         self._timeout = timeout
         self._transport = transport
 
-    async def corpos(self, shas: list[str], brain: str | None = None) -> Any:
-        body: dict[str, Any] = {"shas": shas}
-        if brain:
-            body["brain"] = brain
-        return await self._request("POST", "/corpos", json_body=body)
+    async def corpos(self, empresa: str, shas: list[str]) -> Any:
+        """Cérebro v2 (1.10): textos de documentos em lote (`galeed_v2_paginas`)."""
+        return await self._request("POST", "/cerebro/corpos", json_body={"empresa": empresa, "shas": shas})
 
     def original(self, slug: str) -> tuple[httpx.AsyncClient, httpx.Request]:
         """Cliente e pedido do original em fluxo; quem chama abre `send(stream=True)` e fecha os dois."""
