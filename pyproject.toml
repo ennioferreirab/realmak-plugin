@@ -13,7 +13,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "duckdb>=2.0.1",
     "openpyxl>=3.1.5",
+    "pypdf>=7.3.0",
     "pytest>=8.0",
     "pytest-asyncio>=0.24",
     "pyyaml>=6.0.3",
