@@ -1,7 +1,7 @@
-"""Rota HTTP enxuta `POST /mcp/corpos`: repasse em lote para `POST /v1/corpos` do Brain.
+"""Rota HTTP enxuta `POST /mcp/corpos`: repasse em lote para `POST /v2/cerebro/corpos` do Brain.
 
-Usada pelo daemon de análises do CRM para ler textos já extraídos (`galeed_registros_corpos`)
-sem duplicar `GALEED_SERVICE_KEYS` fora do servidor MCP e sem teto de 40 KB das tools MCP.
+Usada pelo daemon de análises do CRM para ler textos já extraídos (`galeed_v2_paginas`)
+sem duplicar `GALEED_V2_SERVICE_KEY` fora do servidor MCP e sem teto de 40 KB das tools MCP.
 """
 
 from __future__ import annotations
@@ -14,10 +14,9 @@ from fastmcp.server.dependencies import get_access_token
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from ..config import EMPRESAS, NOMES_EMPRESAS, Settings
-from .client import GaleedApiError
-from .empresas import Empresa, get_empresas
-from .tools import client_for_access
+from ..config import NOMES_EMPRESAS_V2, Settings
+from .client import GaleedApiError, GaleedClient
+from .empresas import get_empresas
 
 _SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 _MAX_SHAS = 100
@@ -48,9 +47,8 @@ def rota_corpos(settings: Settings, galeed_transport: httpx.AsyncBaseTransport |
         if not isinstance(empresa_bruta, str):
             return _erro(400, "invalid_empresa", "Informe empresa válida.")
         empresa_norm = empresa_bruta.strip().lower()
-        if empresa_norm not in EMPRESAS:
+        if empresa_norm not in NOMES_EMPRESAS_V2:
             return _erro(400, "invalid_empresa", "Empresa inválida.")
-        empresa: Empresa = empresa_norm  # type: ignore[assignment]
 
         shas_brutos = payload.get("shas")
         if not isinstance(shas_brutos, list) or not (1 <= len(shas_brutos) <= _MAX_SHAS):
@@ -67,19 +65,31 @@ def rota_corpos(settings: Settings, galeed_transport: httpx.AsyncBaseTransport |
                 vistos.add(sha)
                 shas.append(sha)
 
-        if not settings.galeed_configured or empresa not in settings.service_keys:
-            return _erro(400, "empresa_indisponivel", f"Empresa {NOMES_EMPRESAS[empresa]} não configurada neste servidor.")
+        if not settings.galeed_configured:
+            return _erro(503, "cerebro_indisponivel", "Cérebro não configurado neste servidor.")
+
+        email = str((access.claims or {}).get("email") or "")
+        if email and not settings.galeed_v2_service_key:
+            return _erro(503, "cerebro_indisponivel", "Cérebro v2 sem chave de serviço configurada neste servidor.")
 
         descoberta = await get_empresas(settings, galeed_transport).descobrir(access)
-        liberada = next((e for e in descoberta.empresas if e.empresa == empresa), None)
+        liberada = next((e for e in descoberta.empresas if e.empresa == empresa_norm), None)
         if not liberada:
-            if empresa in descoberta.indisponiveis:
-                return _erro(503, "cerebro_indisponivel", f"Cérebro da empresa {NOMES_EMPRESAS[empresa]} indisponível.")
-            return _erro(403, "forbidden", f"Sem acesso à empresa {NOMES_EMPRESAS[empresa]}.")
+            if descoberta.chave_recusada:
+                return _erro(401, "invalid_token", "Chave ausente ou inválida.")
+            if descoberta.indisponiveis:
+                return _erro(503, "cerebro_indisponivel", f"Cérebro da empresa {NOMES_EMPRESAS_V2[empresa_norm]} indisponível.")
+            return _erro(403, "forbidden", f"Sem acesso à empresa {NOMES_EMPRESAS_V2[empresa_norm]}.")
 
-        client = client_for_access(access, settings, transport=galeed_transport, empresa=empresa)
+        client = GaleedClient(
+            settings.galeed_v2_url,
+            settings.galeed_v2_service_key if email else access.token,
+            timeout=settings.galeed_timeout_s,
+            transport=galeed_transport,
+            act_as=email,
+        )
         try:
-            dados = await client.corpos(shas, brain=empresa)
+            dados = await client.corpos(empresa_norm.upper(), shas)
         except GaleedApiError as exc:
             if exc.status == 0:
                 status = 504 if "tempo esgotado" in str(exc).lower() else 502
