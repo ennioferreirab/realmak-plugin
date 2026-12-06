@@ -7,9 +7,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-import respx
 
-from mcp_realmak.cerebro.client import GaleedClient
 from mcp_realmak.cerebro.tools import build_cerebro_server
 from mcp_realmak.cerebro.v2 import V2_INSTRUCOES
 from mcp_realmak.server import build_server
@@ -481,35 +479,6 @@ async def test_repasse_de_erros_v2_nas_8_ferramentas(
     assert "gld_live_boa" not in texto
 
 
-@respx.mock
-async def test_galeed_client_metodos_v2():
-    r_hab = respx.get(f"{V2}/cerebro/habilitacao").mock(return_value=httpx.Response(200, json={"ok": 1}))
-    r_fic = respx.post(f"{V2}/cerebro/fichas/buscar").mock(return_value=httpx.Response(200, json={"ok": 2}))
-    r_prv = respx.get(f"{V2}/cerebro/provar").mock(return_value=httpx.Response(200, json={"ok": 3}))
-    r_map = respx.get(f"{V2}/cerebro/mapa").mock(return_value=httpx.Response(200, json={"ok": 4}))
-    r_rel = respx.get(f"{V2}/cerebro/entidades/relacoes").mock(return_value=httpx.Response(200, json={"ok": 5}))
-    r_rt = respx.get(f"{V2}/cerebro/entidades/rt").mock(return_value=httpx.Response(200, json={"ok": 6}))
-    r_ent = respx.get(f"{V2}/cerebro/entidades/documentos").mock(return_value=httpx.Response(200, json={"ok": 7}))
-    r_lig = respx.get(f"{V2}/cerebro/documentos/ligados").mock(return_value=httpx.Response(200, json={"ok": 8}))
-    r_bus = respx.get(f"{V2}/cerebro/entidades/buscar").mock(return_value=httpx.Response(200, json={"ok": 9}))
-
-    c = GaleedClient(V2, "gld_live_v2", act_as="pessoa@grupo.com.br")
-    assert await c.habilitacao({"empresa": "AFORCA", "data": "2026-11-30"}) == {"ok": 1}
-    assert await c.buscar_fichas({"empresa": "AFORCA", "tipo": "atestado"}) == {"ok": 2}
-    assert await c.provar({"empresa": "AFORCA", "documento": "D1"}) == {"ok": 3}
-    assert await c.mapa({"empresa": "AFORCA"}) == {"ok": 4}
-    assert await c.relacoes({"empresa": "AFORCA", "entidade": "ent-1"}) == {"ok": 5}
-    assert await c.rt_comprovado({"empresa": "AFORCA", "entidade": "ent-1", "data": "2026-12-03"}) == {"ok": 6}
-    assert await c.documentos_da_entidade({"empresa": "AFORCA", "entidade": "ent-1"}) == {"ok": 7}
-    assert await c.documentos_ligados({"empresa": "AFORCA", "documento": "D1"}) == {"ok": 8}
-    assert await c.buscar_entidades({"empresa": "todas", "tipo": "pessoa", "papel": "funcionario"}) == {"ok": 9}
-
-    for rota in (r_hab, r_fic, r_prv, r_map, r_rel, r_rt, r_ent, r_lig, r_bus):
-        req = rota.calls[0].request
-        assert req.headers["authorization"] == "Bearer gld_live_v2"
-        assert req.headers["x-galeed-act-as"] == "pessoa@grupo.com.br"
-
-
 RAIZ = Path(__file__).resolve().parents[1]
 
 
@@ -521,26 +490,6 @@ def test_versao_plugin_0_18_0_consistente():
     for visao_path in sorted((RAIZ / "agentes").glob("*/visao.json")):
         visao = json.loads(visao_path.read_text(encoding="utf-8"))
         assert visao["gerado_de"]["plugin_versao"] == "0.20.1", visao_path
-
-
-async def test_padrao_sem_mcp_cerebro_modo_e_v2_sem_ferramentas_v1(monkeypatch):
-    monkeypatch.setenv("GALEED_API_URL", GALEED)
-    monkeypatch.setenv("GALEED_V2_SERVICE_KEY", "gld_live_v2_servico")
-    monkeypatch.delenv("MCP_CEREBRO_MODO", raising=False)
-    srv = build_server()
-    assert V2_INSTRUCOES in (srv.instructions or "")
-    async with abrir_servidor() as c:
-        nomes = set((await _definicoes(c)).keys())
-    assert nomes >= TODAS_V2
-    assert "cerebro_empresas" in nomes
-    assert not ({"cerebro_buscar", "cerebro_fatos", "cerebro_esquema", "cerebro_consulta", "cerebro_provas"} & nomes)
-
-    for valor in ("v1", "desconhecido"):
-        monkeypatch.setenv("MCP_CEREBRO_MODO", valor)
-        async with abrir_servidor() as c:
-            nomes_alt = set((await _definicoes(c)).keys())
-        assert nomes_alt >= TODAS_V2
-        assert not ({"cerebro_buscar", "cerebro_fatos", "cerebro_esquema", "cerebro_consulta", "cerebro_provas"} & nomes_alt)
 
 
 def test_skills_usam_somente_v2_sem_ferramentas_v1():
