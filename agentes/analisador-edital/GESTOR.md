@@ -40,15 +40,37 @@ Disparo manual pela seção IA do card pode trazer comentário de quem pediu. El
 
 ## Como escrever a pergunta
 
-Quem responde não abre o edital. A pergunta traz:
+Quem responde não abre o edital e lê no card. Escreva blocos curtos, nunca um parágrafo só. Preencha os campos de `pergunta`; o CRM mostra cada um num bloco:
 
-1. requisito em uma frase, com a fonte (documento, item, página);
-2. o que já foi encontrado da empresa (e melhores pistas para diligência) e o que falta;
-3. um fato a responder, fechado; lotes diferentes numa tabela curta (lote, exigência, o que temos);
-4. opções completas e mutuamente exclusivas, com "não sei" quando couber; nunca opção que peça complemento;
-5. o efeito de cada resposta e a hipótese sem resposta.
+| Campo | O que traz | Tamanho |
+|---|---|---|
+| `titulo` | a pergunta em uma linha: um fato a responder, fechado | até 160 |
+| `exigencia` | o que o edital exige, com a fonte (documento, item, página) | 1–2 frases |
+| `achamos` | o que já foi encontrado da empresa (e melhores pistas para diligência) | 1–3 frases |
+| `falta` | o que falta para atender; lotes diferentes, um por frase (lote, exigência, o que temos) | 1–2 frases |
+| `efeitos` | um item por opção: `<resposta>: <efeito>` | 1 frase cada |
+| `sem_resposta` | prazo e hipótese que a análise vai usar | 1 frase |
+| `opcoes` | respostas completas e mutuamente exclusivas, com "Não sei" quando couber; nunca opção que peça complemento | curtas |
 
-Exemplo: "O TR (item 8.2, p. 14) exige atestado de manutenção de VRF ≥ 120 TR no lote 02. Achamos atestado de 96 TR (SEDF 2023). Temos atestado ≥ 120 TR? [Temos] [Não temos, via consórcio] [Não temos] [Não sei]. Sem atestado, recomendo parar o lote 02. Sem resposta em 4 horas, a análise segue supondo que temos e marca o lote como condicionado."
+Linguagem simples:
+
+- pessoas pelo nome e função ("o engenheiro mecânico Fulano"); documentos pelo que são ("atestado do CREA de manutenção de VRF"), com número só quando ajuda a achá-lo;
+- sem códigos internos no texto: nada de id de exigência (`hab-015`), nome de portão (G1, G2, G3), nome de arquivo ou de item da análise;
+- sigla fora do dia a dia da licitação, por extenso na primeira vez.
+
+Sem os campos (só `texto`), use o mesmo formato: a pergunta na primeira linha e os blocos `Exigência:`, `O que achamos:`, `O que falta:`, `Efeito de cada resposta:` e `Sem resposta:` separados por linha em branco.
+
+Exemplo (campos), com o prazo padrão (Sem resposta em 4 horas, vale a hipótese):
+
+```
+titulo: "Temos atestado de manutenção de VRF de 120 TR ou mais para o lote 02?"
+exigencia: "Atestado de manutenção de ar-condicionado VRF de pelo menos 120 TR no lote 02 (Termo de Referência, item 8.2, página 14)."
+achamos: "Um atestado de 96 TR, da Secretaria de Educação do DF, de 2023."
+falta: "Comprovar mais 24 TR."
+efeitos: ["Temos: o lote 02 segue na disputa.", "Não temos, mas há consórcio: o lote 02 segue condicionado ao consórcio.", "Não temos: recomendo parar o lote 02.", "Não sei: vale a hipótese sem resposta."]
+sem_resposta: "Em 4 horas, a análise segue supondo que temos e marca o lote 02 como condicionado."
+opcoes: ["Temos", "Não temos, mas há consórcio", "Não temos", "Não sei"]
+```
 
 ## G1 · Triagem e seleção (depois do edital e da triagem no Cérebro)
 
