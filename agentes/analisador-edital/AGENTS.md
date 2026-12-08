@@ -140,7 +140,7 @@ Cada skill do agente fica em `skills/<nome>/` com `SKILL.md` ([modelo](templates
 
 ## 7. Skills do realmak-plugin
 
-O daemon usa `skills/` para as sete skills locais (`coletar-edital`, `pasta-licitacao`, `guia-leitura-edital`, `analise-tecnica`, `conferir-habilitacao`, `cotacao-fornecedor`, `score`) e `../../plugins/realmak/skills/` para as compartilhadas. Faça mudanças nas skills compartilhadas na árvore do plugin. A conversa manual e o agente usam os mesmos arquivos.
+O daemon usa `skills/` para as oito skills locais (`coletar-edital`, `pasta-licitacao`, `guia-leitura-edital`, `analise-tecnica`, `conferir-habilitacao`, `cotacao-fornecedor`, `score`, `checar-suspensao`) e `../../plugins/realmak/skills/` para as compartilhadas. Faça mudanças nas skills compartilhadas na árvore do plugin. A conversa manual e o agente usam os mesmos arquivos.
 
 | A skill pede | Aqui |
 |---|---|
