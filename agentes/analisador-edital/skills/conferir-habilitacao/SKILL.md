@@ -14,7 +14,7 @@ Refaça a conferência documental de habilitação **somente da empresa indicada
 3. Pasta **DOCUMENTOS PARA DISPUTA** no Drive (caminho informado no pedido) — documentos novos adicionados pela equipe para a disputa (certidões emitidas, declarações assinadas, atestados, ARTs/CATs, comprovantes). Ignore arquivos `*.atalho-drive` e temporários (`~$*`, `.tmp-*`).
 4. Textos extraídos de envios recentes na licitação (`extraidos/`).
 5. Marcações do checklist **"A fazer"** feitas pela equipe no card (indicam quais itens a equipe já providenciou ou sinalizou).
-6. Ferramentas do **Cérebro** — use **exclusivamente** as ferramentas **v2** (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_buscar_entidades`, `cerebro_provar`, `cerebro_rt_comprovado`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`, sempre com `empresa` explícita), sem recorrer ao v1 — para verificar se certidões, balanços, contratos ou atestados pendentes foram atualizados no `acervo-2.0` da empresa (se a v2 não cobrir algo, informe isso).
+6. Ferramentas do **Cérebro** — use **exclusivamente** as ferramentas **v2** (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_buscar_entidades`, `cerebro_provar`, `cerebro_rt_comprovado`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`, sempre com `empresa` explícita), sem recorrer ao v1 — para verificar se certidões, balanços, contratos ou atestados pendentes foram atualizados no **Cérebro v2** da empresa (arquivos em `_CEREBRO/` no Drive; se a v2 não cobrir algo, informe isso).
 
 ## Como conferir
 
