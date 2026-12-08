@@ -16,6 +16,8 @@ Regras (CONTRATO.md):
   `conclusao.ressalvas[]` (lista de strings curtas <= 200) e `conclusao.atencao[]` opcional
   com objetos `{titulo (<= 120), o_que_fazer (opcional <= 200), fonte (opcional)}`; `entrega.vigencia`
   (opcional <= 120) e `entrega.vigencia_fonte` (opcional).
+  Em `itens[]` (`atende`) e `sla[]` (`viavel`), resposta "nao" ou "verificar" exige `motivo` (<= 160) e
+  `o_que_fazer` (<= 200): o card mostra os dois no balão da situação.
 """
 
 from __future__ import annotations
@@ -285,6 +287,21 @@ def _encontrar_marcadores_html(conteudo: str) -> list[str]:
     return sorted(achados)
 
 
+def _validar_porques(tec: dict) -> list[str]:
+    erros: list[str] = []
+    for lista, campo in (("itens", "atende"), ("sla", "viavel")):
+        for i, linha in enumerate(tec.get(lista) or []):
+            if not isinstance(linha, dict) or linha.get(campo) not in ("nao", "verificar"):
+                continue
+            for chave, limite in (("motivo", 160), ("o_que_fazer", 200)):
+                texto = linha.get(chave)
+                if not _texto(texto):
+                    erros.append(f"{lista}[{i}].{chave} obrigatório quando {campo} é '{linha[campo]}'")
+                elif len(str(texto)) > limite:
+                    erros.append(f"{lista}[{i}].{chave} com mais de {limite} caracteres")
+    return erros
+
+
 def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
     erros: list[str] = []
     if not isinstance(tec, dict):
@@ -295,6 +312,7 @@ def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
 
     erros += _validar_conclusao_tecnica(tec)
     erros += _validar_entrega_tecnica(tec)
+    erros += _validar_porques(tec)
 
     arquivos = tec.get("arquivos")
     if not isinstance(arquivos, list) or not arquivos:

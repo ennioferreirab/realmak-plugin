@@ -31,6 +31,7 @@ description: Item `tecnica` (E2). Lê `cabecalho.tipo_objeto` de `analise/edital
    - `conclusao.ressalvas[]`: mantenha como lista de **strings** curtas alinhada a `conclusao.atencao[]` (usada pelo score, topo do card e cards antigos), mantendo a ressalva principal e mais útil na posição 0 (≤ 100 caracteres recomendada, máximo 200). Nunca grave objetos dentro de `conclusao.ressalvas[]`.
    - Em reexecuções, nunca copie `tecnica.json` de tarefa anterior sem atualizá-lo para este contrato vigente (`conclusao.atencao[]`, `conclusao.ressalvas[]` em strings e `entrega.prazo` separado de `entrega.vigencia`/`vigencia_fonte`).
    - Sem códigos internos nem nomes de arquivo em `resumo`, `ressalvas[]` ou `atencao[]`; `score.py --validar` e `validar_card.py` conferem.
+   - Cada linha de `itens[]` (`atende`) e de `sla[]` (`viavel`) marcada `nao` ou `verificar` leva `motivo` (≤ 160 caracteres: o que falta, o que não foi confirmado ou o que o edital não diz) e `o_que_fazer` (≤ 200: a próxima ação), em linguagem simples ([contrato](../../referencias/card/CONTRATO.md)). `verificar` sem dizer a dúvida não serve a quem lê o card.
 5. Em `entrega`, separe estritamente início de vigência:
    - `prazo`: **apenas o início do serviço ou prazo inicial de entrega** (ex.: `"10 dias após a assinatura"`, `"1º dia útil após divulgação no PNCP; ART em 10 dias, PMOC em 30 dias"`), **sem repetir a vigência** (`12 meses`, `60 meses`, `prorrogável` nunca entram em `entrega.prazo`).
    - `local` e `fonte`: local de execução/entrega e referência curta de início/local/geral.

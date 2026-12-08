@@ -235,3 +235,12 @@ def test_contrato_e_skills_citam_os_campos_novos():
     conferir = (RAIZ / "agentes/analisador-edital/skills/conferir-habilitacao/SKILL.md").read_text(encoding="utf-8")
     assert "depende_lance" in conferir and "validar_card.py" in conferir
     assert "depende_lance" in (RAIZ / "agentes/montagem-proposta/AGENTS.md").read_text(encoding="utf-8")
+
+
+def test_duvida_na_tecnica_exige_motivo_e_acao():
+    tec = {"itens": [{"item": "UPS", "atende": "verificar"}], "sla": [{"indicador": "Resposta", "viavel": "sim"}]}
+    erros = vc.validar_tecnica(tec)
+    assert any(e.startswith("itens[0].motivo") for e in erros) and any(e.startswith("itens[0].o_que_fazer") for e in erros)
+    assert not any(e.startswith("sla[") for e in erros)
+    tec["itens"][0].update(motivo="Falta a carta do fabricante.", o_que_fazer="Pedir a carta.")
+    assert not any(e.startswith("itens[") for e in vc.validar_tecnica(tec))

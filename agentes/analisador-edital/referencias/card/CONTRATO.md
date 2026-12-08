@@ -120,15 +120,22 @@ Todos opcionais; análise antiga sem eles continua válida e o card trata a aus�
 {"versao": 1, "gerado_em": "", "tipo": "manutencao|fornecimento", "empresa_avaliada": "realmak|nortfort|aforca|una",
  "conclusao": {"viavel": "sim|com_ressalvas|nao", "resumo": "", "ressalvas": [""],
    "atencao": [{"titulo": "", "o_que_fazer": "", "fonte": ""}]},
- "itens": [{"item": "", "descricao": "", "quantidade": 0, "unidade": "", "exigencias": [""], "atende": "sim|nao|verificar", "fonte": ""}],
+ "itens": [{"item": "", "descricao": "", "quantidade": 0, "unidade": "", "exigencias": [""], "atende": "sim|nao|verificar", "motivo": "", "o_que_fazer": "", "fonte": ""}],
  "cotacoes_online": [{"item": "", "preco_unit": 0, "unidade": "", "fornecedor": "", "link": "", "data": "", "observacao": ""}],
  "escopo": [{"frente": "", "descricao": "", "fonte": ""}],
  "equipe": [{"funcao": "", "quantidade": 0, "jornada": "", "fonte": ""}],
- "sla": [{"indicador": "", "exigido": "", "viavel": "sim|nao|verificar", "fonte": ""}],
+ "sla": [{"indicador": "", "exigido": "", "viavel": "sim|nao|verificar", "motivo": "", "o_que_fazer": "", "fonte": ""}],
  "entrega": {"prazo": "", "local": "", "fonte": "", "vigencia": "", "vigencia_fonte": ""},
  "dimensionamento": {"carga_horas_mes": 0, "horas_disponiveis_mes": 0, "cobertura_pct": 0, "folga_pct": 0, "primeiro_ciclo": "", "pior_sla": ""},
  "arquivos": [{"rotulo": "", "caminho": ""}]}
 ```
+
+**Por que está em dúvida ou não atende.** Toda linha de `itens[]` com `atende` ou de `sla[]` com `viavel` igual a `nao` ou `verificar` traz `motivo` e `o_que_fazer`; o card mostra os dois num balão sobre a situação, para quem não leu o edital.
+- `motivo` (≤ 160 caracteres): uma frase dizendo o que falta à empresa, o que ainda não foi confirmado ou o que o edital deixa sem resposta. Não repita a exigência nem o nome do item.
+- `o_que_fazer` (≤ 200 caracteres): uma frase com a próxima ação concreta e, se houver, a data limite.
+- Linguagem simples, sem códigos internos nem nomes de arquivo; explique a sigla na primeira vez.
+- Exemplo: `"motivo": "Não encontramos carta do fabricante, exigida junto com a proposta."`, `"o_que_fazer": "Pedir a carta à assistência autorizada antes da sessão."`
+Com `sim`, deixe os dois vazios.
 
 `itens` vale para fornecimento e para peças da manutenção; `escopo`, `equipe` e `sla` só para manutenção. `empresa_avaliada` (opcional aditivo) identifica o alias da empresa avaliada pela análise técnica, alinhado a `habilitacao.mais_aderente`. `conclusao.resumo`, `conclusao.ressalvas[]` e `conclusao.atencao[]` não citam a rodada, a herança da habilitação nem `empresa_avaliada` (a seção Habilitação já mostra as empresas analisadas). `conclusao.ressalvas[]` permanece como lista de strings curtas (usada pelo score, topo do card e cards antigos; posição 0 = ressalva principal curta, recomendada até ~100 caracteres, máximo 200, sem códigos internos nem nomes de arquivo). `conclusao.atencao[]` (opcional aditivo) lista os pontos de atenção técnicos em objetos `{"titulo", "o_que_fazer", "fonte"}`: `titulo` obrigatório (≤ 120 caracteres), `o_que_fazer` opcional em frase curta (≤ 200 caracteres) e `fonte` opcional com referência curta do edital (`TR 6.3`, `Edital 7.4`), sem códigos internos nem nomes de arquivo. Quando `conclusao.atencao[]` vier preenchida, a tela nova do card usa `atencao[]` e ignora `ressalvas[]`; sem ela, cada ressalva vira um ponto só com título — mantenha `conclusao.ressalvas[]` alinhado em strings. Em `entrega`, `prazo` traz **apenas o início do serviço ou prazo inicial de entrega** (ex.: `"10 dias após a assinatura"`, `"1º dia útil após divulgação no PNCP"`), **sem repetir a vigência**; `local` traz o local e `fonte` a referência de início/local/geral. Os campos planos opcionais `vigencia` (string curta ≤ 120 caracteres, ex.: `"12 meses, prorrogável até 60"`) e `vigencia_fonte` (referência curta opcional do edital para a vigência, ex.: `"Edital 14.1"` / `"TR 9.2"`) concentram **somente ali** a vigência do contrato/ata — reaproveite a fonte de `edital.json.vigencia` quando vier dele; se o edital for omisso, deixe vazio `""` ou `null` (nunca invente); sem `vigencia`, a linha "Vigência" some na tela. `cotacoes_online` é a pesquisa de preço por item na internet (preço real, link individual da oferta, data), que vinha do relatório antigo e passa a ser parte de `analisar-edital-fornecimento`.
 
