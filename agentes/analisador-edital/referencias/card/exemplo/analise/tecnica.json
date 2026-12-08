@@ -27,7 +27,9 @@
     "Validade mínima 12 meses (TR 5.3)"
    ],
    "atende": "verificar",
-   "fonte": "TR anexo I, item 1"
+   "fonte": "TR anexo I, item 1",
+   "motivo": "Falta confirmar com o fornecedor se o produto cumpre o que o edital pede.",
+   "o_que_fazer": "Pedir a ficha técnica ao fornecedor antes da proposta."
   },
   {
    "item": "2",
@@ -38,7 +40,9 @@
     "Valor unitário estimado R$ 450,00 (TR anexo I)"
    ],
    "atende": "verificar",
-   "fonte": "TR anexo I, item 2"
+   "fonte": "TR anexo I, item 2",
+   "motivo": "Falta confirmar com o fornecedor se o produto cumpre o que o edital pede.",
+   "o_que_fazer": "Pedir a ficha técnica ao fornecedor antes da proposta."
   }
  ],
  "escopo": [],
