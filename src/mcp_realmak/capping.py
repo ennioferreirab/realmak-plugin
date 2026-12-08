@@ -17,6 +17,14 @@ AVISO = (
 )
 
 
+_MARCA_CORTE = "\n\n[Resultado cortado em "
+
+
+def _ja_cortado(text: str) -> bool:
+    """Evita cortar duas vezes um texto que já veio limitado por `dumps`/`cap_text`."""
+    return _MARCA_CORTE in text[-220:]
+
+
 def cap_text(text: str, limit: int = MAX_RESULT_CHARS) -> str:
     """Corta o texto no limite e acrescenta um aviso em português."""
     if len(text) <= limit:
@@ -38,10 +46,21 @@ class ResultCapMiddleware(Middleware):
     async def on_call_tool(self, context: MiddlewareContext[mt.CallToolRequestParams], call_next):
         result: ToolResult = await call_next(context)
         for block in result.content:
-            if isinstance(block, mt.TextContent) and len(block.text) > self.limit:
+            if isinstance(block, mt.TextContent) and len(block.text) > self.limit and not _ja_cortado(block.text):
                 block.text = cap_text(block.text, self.limit)
         structured = result.structured_content
-        if structured is not None:
+        if (
+            isinstance(structured, dict)
+            and set(structured.keys()) == {"result"}
+            and isinstance(structured["result"], str)
+        ):
+            # Ferramentas FastMCP que retornam str declaram outputSchema {"result": str}.
+            # Zerar structured_content viola o schema e faz clientes MCP recusarem a resposta.
+            texto = structured["result"]
+            if len(texto) > self.limit and not _ja_cortado(texto):
+                texto = cap_text(texto, self.limit)
+            result.structured_content = {"result": texto}
+        elif structured is not None:
             size = len(json.dumps(structured, ensure_ascii=False, default=str))
             if size > self.limit:
                 # O texto cortado já vai no conteúdo; o estruturado inteiro estouraria o teto.

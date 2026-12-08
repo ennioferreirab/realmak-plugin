@@ -23,6 +23,7 @@ from ..capping import dumps
 from ..config import load_settings
 from ..licitacao import arquivos
 from .client import CONTEXTO_ENVIO_MAX_BYTES, GaleedApiError, GaleedClient
+from .habilitacao import formatar_habilitacao
 from .tools import explicar_erro, request_access
 
 AcaoEnvio = Literal["enviar", "substituir"]
@@ -237,7 +238,8 @@ async def cerebro_habilitacao(
         {"empresa": empresa.strip(), "data": data.strip()},
         (("cerebro", cerebro),),
     )
-    return dumps(await _chamar_v2(client_v2().habilitacao(params)))
+    resposta = await _chamar_v2(client_v2().habilitacao(params))
+    return formatar_habilitacao(resposta, load_settings().max_result_chars)
 
 
 async def cerebro_buscar_fichas(
