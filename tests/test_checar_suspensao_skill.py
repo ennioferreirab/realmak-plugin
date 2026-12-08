@@ -120,6 +120,9 @@ def test_regras_obrigatorias_e_ordem_de_custo():
     assert "etapa do card" in texto.lower()
     assert "análise do edital" in texto.lower()
     assert "Divulgada no PNCP" in texto
+    assert "chat indisponível (pregão não monitorado)" in texto.lower()
+    passo2 = texto[idx_passo2:idx_passo3]
+    assert passo2.index("conlicitacao_pregoes_monitorados") < passo2.index("conlicitacao_mensagens_pregao")
 
 
 def test_exemplos_json_cumprem_contrato():

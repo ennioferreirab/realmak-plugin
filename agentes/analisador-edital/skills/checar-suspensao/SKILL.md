@@ -36,7 +36,7 @@ O prompt traz uma linha por dado (com `"não informado"` quando ausente):
 ## Ferramentas disponíveis na rotina
 
 - `conlicitacao_detalhe_licitacao({id_conlicitacao})` — detalhe completo da licitação no ConLicitação (`situacoes`, `followups`, datas, `link` e `bidding_info_em_ordem_de_data` do mais antigo ao mais recente).
-- `conlicitacao_pregoes_monitorados({pagina, por_pagina})` — lista pregões acompanhados no ConLicitação (só se precisar confirmar se há monitoramento ativo).
+- `conlicitacao_pregoes_monitorados({pagina, por_pagina})` — lista pregões acompanhados no ConLicitação; chame **antes** de `conlicitacao_mensagens_pregao` para confirmar se o `bidding_id` está monitorado.
 - `conlicitacao_mensagens_pregao({bidding_id, pagina, por_pagina})` — mensagens do chat da sessão do pregoeiro (apenas para disputas monitoradas).
 - `pncp_consultar_contratacao_detalhe` (`numero_controle_pncp` **ou** `cnpj`, `ano`, `sequencial`) — situação atual, datas de abertura/encerramento de propostas, atualização e links no PNCP.
 - `pncp_historico_contratacao` (`numero_controle_pncp` **ou** `cnpj`, `ano`, `sequencial`) — eventos cronológicos (mais recentes primeiro): inclusões, retificações, exclusões e justificativas.
@@ -73,9 +73,12 @@ Execute os passos nesta ordem exata e **encerre assim que obtiver resposta concl
 
 Execute **somente** se o Passo 1 não confirmou `"reaberta"` **e** houver `ID ConLicitação` (`bidding_id`) informado.
 
-1. Chame `conlicitacao_mensagens_pregao({bidding_id, pagina: 1, por_pagina: 50})`.
-   - Se a ferramenta retornar erro indicando que o pregão não está monitorado ou não retornar mensagens, **não tente paginar nem repetir**: se o Passo 1 já confirmou `"suspensa"` com evidência oficial, **pare** e grave `"suspensa"`; caso contrário, vá ao Passo 3.
-2. Leia as mensagens mais recentes (atenção ao horário e a quem enviou — pregoeiro/sistema):
+1. **Verifique primeiro se o pregão é monitorado:** chame `conlicitacao_pregoes_monitorados({pagina: 1, por_pagina: 50})` e procure o `bidding_id` (avance páginas somente enquanto `pagina < total_paginas` e ainda não tiver encontrado).
+   - Se o `bidding_id` **não** estiver na lista de pregões monitorados, **não chame `conlicitacao_mensagens_pregao`**: trate como **chat indisponível (pregão não monitorado)**. Se o Passo 1 já confirmou `"suspensa"` com evidência oficial, **pare** e grave `"suspensa"` (informando no `motivo` que o chat está indisponível por pregão não monitorado); caso contrário, vá ao Passo 3.
+   - Se o `bidding_id` estiver monitorado mas vier com `tem_mensagens: false`, **não precisa chamar `conlicitacao_mensagens_pregao`**: se o Passo 1 já confirmou `"suspensa"` com evidência oficial, **pare** e grave `"suspensa"`; caso contrário, vá ao Passo 3.
+2. **Somente se o `bidding_id` estiver monitorado (e com mensagens):** chame `conlicitacao_mensagens_pregao({bidding_id, pagina: 1, por_pagina: 50})`.
+   - Se ainda assim a ferramenta retornar erro indicando chat indisponível / pregão não monitorado ou não retornar mensagens, **não tente paginar nem repetir**: se o Passo 1 já confirmou `"suspensa"` com evidência oficial, **pare** e grave `"suspensa"`; caso contrário, vá ao Passo 3.
+3. Leia as mensagens mais recentes (atenção ao horário e a quem enviou — pregoeiro/sistema):
    - **Se houver aviso explícito de reabertura, retomada ou nova data/horário da sessão** posterior à suspensão → **pare**, grave `"reaberta"` com `fonte: "chat_pregoeiro"`, `nova_data` extraída da mensagem, `evidencia.link` (`https://...` do ConLicitação ou portal) e `evidencia.trecho` literal da mensagem (≤500 caracteres).
    - **Se houver mensagem recente reafirmando que a sessão segue suspensa** (sem mensagem posterior de reabertura) → **pare**, grave `"suspensa"` com `fonte: "chat_pregoeiro"` (ou mantenha a fonte oficial do Passo 1 se mais completa), `evidencia.link` e `evidencia.trecho` literal.
    - Se o chat não trouxer nada novo e o Passo 1 já confirmou `"suspensa"` com evidência oficial → **pare** e grave `"suspensa"` com a evidência do Passo 1 (não navegue no portal sem necessidade).

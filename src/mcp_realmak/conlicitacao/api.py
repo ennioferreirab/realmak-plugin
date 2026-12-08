@@ -18,6 +18,26 @@ from .errors import ConlicitacaoError
 log = logging.getLogger("mcp_realmak.conlicitacao.api")
 
 RETRY_STATUS = {429, 500, 502, 503, 504}
+MSG_PREGAO_NAO_MONITORADO = (
+    "Chat indisponível (pregão não monitorado no ConLicitação). "
+    "Use conlicitacao_pregoes_monitorados para listar os pregões monitorados."
+)
+
+
+def _erro_simples_json(resp: httpx.Response) -> str:
+    """Extrai apenas o campo `error` (nunca `errors`, que ecoa o token)."""
+    try:
+        data = resp.json()
+    except ValueError:
+        return ""
+    if not isinstance(data, dict):
+        return ""
+    err = data.get("error")
+    if isinstance(err, str):
+        return err.strip().lower()
+    if isinstance(err, list):
+        return " ".join(str(x).strip().lower() for x in err if isinstance(x, str))
+    return ""
 
 
 class ConlicitacaoApiClient:
@@ -65,10 +85,14 @@ class ConlicitacaoApiClient:
             break
         assert resp is not None
         if resp.status_code == 401:
+            if path == "/monitored_biddings/messages" and "monitoramento" in _erro_simples_json(resp):
+                raise ConlicitacaoError(MSG_PREGAO_NAO_MONITORADO)
             raise ConlicitacaoError(
                 "A API do ConLicitação recusou o token (401). Pode ser token trocado ou IP de saída "
                 "do servidor não cadastrado. Avise quem administra o servidor."
             )
+        if resp.status_code == 404 and path == "/monitored_biddings/messages":
+            raise ConlicitacaoError(MSG_PREGAO_NAO_MONITORADO)
         if resp.status_code != 200:
             raise ConlicitacaoError(f"A API do ConLicitação respondeu HTTP {resp.status_code}.")
         try:

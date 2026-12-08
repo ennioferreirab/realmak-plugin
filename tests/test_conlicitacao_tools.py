@@ -205,6 +205,56 @@ async def test_api_401_explica_sem_vazar_token(cfg):
 
 
 @respx.mock
+async def test_mensagens_pregao_nao_monitorado_401_da_mensagem_clara(cfg):
+    respx.get(f"{BASE}/api/monitored_biddings/messages").mock(
+        return_value=httpx.Response(
+            401,
+            json={"error": ["Ative o monitoramento para ter acesso às mensagens dessa licitação!"]},
+        )
+    )
+    async with Client(build_conlicitacao_server()) as c:
+        with pytest.raises(ToolError) as exc:
+            await c.call_tool("conlicitacao_mensagens_pregao", {"bidding_id": 19590193})
+    msg = str(exc.value)
+    assert "pregão não monitorado" in msg.lower()
+    assert "token" not in msg.lower()
+
+
+@respx.mock
+async def test_mensagens_pregao_nao_monitorado_404_da_mensagem_clara(cfg):
+    respx.get(f"{BASE}/api/monitored_biddings/messages").mock(
+        return_value=httpx.Response(404, json={"error": ["Electronic trading não encontrado"]})
+    )
+    async with Client(build_conlicitacao_server()) as c:
+        with pytest.raises(ToolError) as exc:
+            await c.call_tool("conlicitacao_mensagens_pregao", {"bidding_id": 999999999})
+    assert "pregão não monitorado" in str(exc.value).lower()
+
+
+@respx.mock
+async def test_mensagens_pregao_401_token_invalido_mantem_erro_sem_vazar_token(cfg):
+    respx.get(f"{BASE}/api/monitored_biddings/messages").mock(
+        return_value=httpx.Response(
+            401,
+            json={
+                "errors": [
+                    {
+                        "error": "Token inválido ou IP de origem não cadastrado",
+                        "request_ip": "1.2.3.4",
+                        "token": "token-api-teste",
+                    }
+                ]
+            },
+        )
+    )
+    async with Client(build_conlicitacao_server()) as c:
+        with pytest.raises(ToolError) as exc:
+            await c.call_tool("conlicitacao_mensagens_pregao", {"bidding_id": 7})
+    msg = str(exc.value)
+    assert "IP de saída" in msg and "token-api-teste" not in msg
+
+
+@respx.mock
 async def test_api_tenta_de_novo_em_503(cfg, monkeypatch):
     monkeypatch.setattr("mcp_realmak.conlicitacao.api.asyncio.sleep", lambda s: _noop())
     respostas = iter([httpx.Response(503), httpx.Response(200, json={"filtros": []})])
