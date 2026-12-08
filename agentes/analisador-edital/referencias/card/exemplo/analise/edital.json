@@ -49,6 +49,18 @@
     "tipo": "tecnica",
     "ref": ""
    }
+  },
+  {
+   "titulo": "Proposta e lance: marca, modelo e fabricante obrigatórios",
+   "ponto": "Proposta inicial sem marca, modelo ou fabricante de cada item é desclassificada.",
+   "gravidade": "alta",
+   "fonte": "Edital 6.2",
+   "o_que_fazer": "Preencher marca, modelo e fabricante de cada item ao cadastrar a proposta no portal.",
+   "situacao": "aberto",
+   "destino": {
+    "tipo": "edital",
+    "ref": ""
+   }
   }
  ],
  "prazos": [

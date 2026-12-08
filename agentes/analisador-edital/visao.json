@@ -3,7 +3,7 @@
   "agente": "analisador-edital",
   "titulo": "Analisador de Edital",
   "gerado_de": {
-    "plugin_versao": "0.20.1",
+    "plugin_versao": "0.20.2",
     "fluxo_sha256": "323f711ec25f022c929659881fe7bc77625781a4c947c1269f859515e01026bd"
   },
   "resumo": "Analisa o edital, tria as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
@@ -158,13 +158,15 @@
               "saida": "analise/edital.json",
               "objetivo": "Extrair prazos, exigências de habilitação, declarações, impugnações e pontos de atenção do edital.",
               "criterios": [
-                "Cada exigência traz cláusula, grupo, fonte e observações verificáveis."
+                "Cada exigência traz cláusula, grupo, fonte e observações verificáveis.",
+                "Regras eliminatórias de preenchimento da proposta e do lance no portal entram em atencao[] com prefixo 'Proposta e lance:' e cláusula citada, nunca como exigência ou tarefa."
               ],
               "resumo": [
                 "Lê o edital, TR, ETP, anexos e minutas e registra prazos, exigências, avisos e pontos de atenção."
               ],
               "restricoes": [
-                "Cita a fonte de cada exigência e confere a versão vigente."
+                "Cita a fonte de cada exigência e confere a versão vigente.",
+                "Passo manual no portal nunca vira exigência, item nem pendência; exceção única são riscos eliminatórios de proposta e lance em edital.json.atencao[]."
               ],
               "tolera_falha": false,
               "cerebro_apoio": false

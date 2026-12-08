@@ -30,6 +30,9 @@ from pathlib import Path
 
 MODOS_CONVOCACAO = ("separada", "conjunta")
 SITUACOES_ATENCAO = ("aberto", "resolvido")
+GRAVIDADES_ATENCAO = ("alta", "media", "baixa")
+PREFIXO_PROPOSTA_LANCE = "proposta e lance:"
+ATENCAO_TITULO_MAX = 80
 TIPOS_DESTINO = ("exigencia", "precificacao", "tecnica", "edital", "etapa")
 ETAPAS_DESTINO = ("sessao", "proposta", "habilitacao", "contrato")
 MARCADOR_HTML_RE = re.compile(r"\{([a-zA-ZÀ-ÿ_][a-zA-ZÀ-ÿ0-9_.-]{0,40})\}")
@@ -72,6 +75,16 @@ def validar_edital(edital: dict) -> list[str]:
     ids_hab = {h.get("id") for h in edital.get("habilitacao") or [] if isinstance(h, dict) and h.get("id")}
     for i, ponto in enumerate(edital.get("atencao") or []):
         nome = f"atencao[{i}]"
+        titulo = ponto.get("titulo")
+        if isinstance(titulo, str) and titulo.strip().lower().startswith(PREFIXO_PROPOSTA_LANCE):
+            if len(titulo.strip()) > ATENCAO_TITULO_MAX:
+                erros.append(f"{nome}.titulo com mais de {ATENCAO_TITULO_MAX} caracteres")
+            if not _texto(ponto.get("fonte")):
+                erros.append(f"{nome}.fonte obrigatória em alerta de proposta e lance (cite a cláusula)")
+            if not _texto(ponto.get("o_que_fazer")):
+                erros.append(f"{nome}.o_que_fazer obrigatório em alerta de proposta e lance (o que conferir ao preencher)")
+            if ponto.get("gravidade") not in GRAVIDADES_ATENCAO:
+                erros.append(f"{nome}.gravidade deve ser um de {', '.join(GRAVIDADES_ATENCAO)}")
         situacao = ponto.get("situacao")
         if situacao is not None and situacao not in SITUACOES_ATENCAO:
             erros.append(f"{nome}.situacao deve ser 'aberto' ou 'resolvido'")

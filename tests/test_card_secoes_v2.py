@@ -244,3 +244,58 @@ def test_duvida_na_tecnica_exige_motivo_e_acao():
     assert not any(e.startswith("sla[") for e in erros)
     tec["itens"][0].update(motivo="Falta a carta do fabricante.", o_que_fazer="Pedir a carta.")
     assert not any(e.startswith("itens[") for e in vc.validar_tecnica(tec))
+
+
+def test_alerta_proposta_e_lance_valido_e_invalido():
+    edital = edital_base()
+    alerta = {
+        "titulo": "Proposta e lance: vedada identificação da empresa na proposta inicial",
+        "ponto": "Proposta inicial que identifique a licitante é desclassificada.",
+        "gravidade": "alta",
+        "fonte": "Edital 5.3",
+        "o_que_fazer": "Remover razão social, CNPJ, timbre e nome de arquivo antes de anexar.",
+        "situacao": "aberto",
+        "destino": {"tipo": "edital", "ref": ""},
+    }
+    edital["atencao"].append(alerta)
+    assert vc.validar_edital(edital) == []
+
+    sem_fonte = copy.deepcopy(edital)
+    sem_fonte["atencao"][-1]["fonte"] = ""
+    assert any("fonte obrigatória" in e for e in vc.validar_edital(sem_fonte))
+
+    sem_acao = copy.deepcopy(edital)
+    sem_acao["atencao"][-1]["o_que_fazer"] = ""
+    assert any("o_que_fazer obrigatório" in e for e in vc.validar_edital(sem_acao))
+
+    sem_gravidade = copy.deepcopy(edital)
+    sem_gravidade["atencao"][-1]["gravidade"] = "critica"
+    assert any("gravidade" in e for e in vc.validar_edital(sem_gravidade))
+
+    titulo_longo = copy.deepcopy(edital)
+    titulo_longo["atencao"][-1]["titulo"] = "Proposta e lance: " + "x" * 70
+    assert any("80 caracteres" in e for e in vc.validar_edital(titulo_longo))
+
+
+def test_reconciliacao_proposta_e_lance_vs_passo_manual_portal():
+    edital_skill = (SKILLS / "analisar-edital/SKILL.md").read_text(encoding="utf-8")
+    assert "### Preenchimento da proposta e lance" in edital_skill
+    assert '"Proposta e lance:"' in edital_skill
+    assert "edital.json.atencao[]" in edital_skill
+
+    contrato = (RAIZ / "agentes/analisador-edital/referencias/card/CONTRATO.md").read_text(encoding="utf-8")
+    assert "Proposta e lance:" in contrato
+
+    arquivos_reconciliados = (
+        SKILLS / "analisar-edital/SKILL.md",
+        SKILLS / "analisar-edital-fornecimento/SKILL.md",
+        SKILLS / "analisar-edital-manutencao/SKILL.md",
+        SKILLS / "analisar-habilitacao/SKILL.md",
+        SKILLS / "montar-documentacao-disputa/SKILL.md",
+        RAIZ / "agentes/analisador-edital/skills/conferir-habilitacao/SKILL.md",
+        RAIZ / "agentes/montagem-proposta/AGENTS.md",
+    )
+    for caminho in arquivos_reconciliados:
+        texto = caminho.read_text(encoding="utf-8")
+        assert "nunca vira exigência, item nem aviso" not in texto, caminho
+        assert "edital.json.atencao[]" in texto, caminho
