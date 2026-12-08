@@ -23,7 +23,7 @@ Da habilitação, esta skill trata só da **qualificação técnica**, porque el
 ## Entrada
 
 - **Análise geral do edital** (`analisar-edital`), quando existir. Parta dela e não repita o que ela já traz. Se não existir, recomende rodá-la; se o analista quiser só a análise técnica, siga sem ela e diga isso na entrega.
-- **Análise de habilitação** (`analisar-habilitacao`), quando já existir. Herde explicitamente os atestados, CATs e provas de capacidade técnica validados nessa análise e nunca contradiga os quantitativos ou acervos já comprovados (por exemplo, não afirme capacidade máxima inferior à de uma CAT validada na habilitação).
+- **Análise de habilitação** (`analisar-habilitacao`), quando já existir. Avalie a empresa-alvo da rodada (se houver `dados.empresa_escolhida` no pedido, use obrigatoriamente a empresa escolhida pelo usuário; sem escolha, use `mais_aderente`). Herde explicitamente os atestados, CATs e provas de capacidade técnica validados **para essa empresa** e nunca contradiga os quantitativos ou acervos já comprovados (por exemplo, não afirme capacidade máxima inferior à de uma CAT validada na habilitação). Se a empresa escolhida não fechar a habilitação, registre a ressalva claramente e **não troque de empresa**.
 - **Documentos do certame:** edital, termo de referência, ETP, minuta de contrato, inventários de equipamentos e locais, listas de peças e histórico de manutenção.
 
 Se o trabalho for feito na plataforma de licitações, leia a skill `licitacao` para abrir a licitação, ler os documentos, anexar os arquivos e registrar as pendências. Fora da plataforma, obtenha os documentos como a skill `analisar-edital` orienta na seção "Onde estão os documentos": anexos da conversa, ConLicitação e, quando faltar algum arquivo, o portal de origem da licitação.
@@ -62,7 +62,7 @@ Sem Python disponível, entregue o Markdown com as mesmas seções e as contas d
 | Campo | Conteúdo |
 | --- | --- |
 | `capa`, `pilulas`, `titulo_pagina`, `rodape`, `id` | Identificação do certame no topo do relatório e do painel |
-| `ident` | Órgão, edital e processo, objeto, vigência, valor, sessão e data da análise |
+| `ident` | Órgão, edital e processo, objeto, vigência, valor, sessão, data da análise e, quando houver, empresa avaliada (`["Empresa avaliada", "<Nome>"]`) |
 | `conclusao`, `justificativa` | Atende, Atende com condições ou Não atende, e o porquê (aceita os marcadores calculados entre chaves) |
 | `leitura_rapida` | Tópicos da leitura rápida. Use `==texto==` para destacar. Os marcadores `{req}`, `{disp}`, `{cob}`, `{folga}`, `{nb_ok}`, `{gr_ok}`, `{n_nobreaks}`, `{n_geradores}`, `{lim_nobreak}`, `{lim_gerador}` são preenchidos pelo script em **qualquer campo textual** do JSON (`justificativa`, `leitura_rapida`, `conclusao_equipe`, quadros e tabelas). Use campos de nobreaks, geradores e limites só quando aplicáveis ao objeto. O gerador reprova qualquer `{marcador}` desconhecido ou não preenchido no HTML. |
 | `condicoes`, `riscos`, `decisoes`, `prazos`, `proximos_passos` | Quadros do resumo |

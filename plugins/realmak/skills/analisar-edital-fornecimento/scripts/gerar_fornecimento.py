@@ -360,6 +360,12 @@ def construir_html(dados: dict[str, Any], rota: str = "") -> str:
         else ""
     )
 
+    empresa_row = (
+        f'\n  <tr><th>Empresa avaliada</th><td>{_esc(ident.get("empresa"))}</td></tr>'
+        if str(ident.get("empresa") or "").strip()
+        else ""
+    )
+
     pagina = f"""<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -382,7 +388,7 @@ def construir_html(dados: dict[str, Any], rota: str = "") -> str:
   <tr><th>Objeto</th><td>{_esc(ident.get("objeto"))}</td></tr>
   <tr><th>Critério de julgamento</th><td>{_esc(ident.get("criterio"))}</td></tr>
   <tr><th>Registro de preços</th><td>{_esc(ident.get("registro_precos"))}</td></tr>
-  <tr><th>Data desta análise</th><td>{_esc(ident.get("data"))}</td></tr>
+  <tr><th>Data desta análise</th><td>{_esc(ident.get("data"))}</td></tr>{empresa_row}
 </table>
 <p class="legenda">Prazos do certame, habilitação jurídica, fiscal e econômica, declarações e impugnação estão na análise geral do edital, não aqui.</p>
 

@@ -65,6 +65,7 @@ def test_validar_tecnica_manutencao_ok_e_falhas(tmp_path):
     ok = {
         "versao": 1,
         "tipo": "manutencao",
+        "empresa_avaliada": "realmak",
         "arquivos": [
             {"rotulo": "Painel da análise de manutenção", "caminho": "analise/analise-manutencao.html"},
             {"rotulo": "Relatório para impressão", "caminho": "analise/analise-manutencao-relatorio.html"},
@@ -101,6 +102,7 @@ def test_validar_tecnica_fornecimento_ok_e_falhas(tmp_path):
     ok = {
         "versao": 1,
         "tipo": "fornecimento",
+        "empresa_avaliada": "realmak",
         "arquivos": [{"rotulo": "Análise de fornecimento", "caminho": "analise/analise-fornecimento.html"}],
     }
     assert vc.validar_tecnica(ok, pasta_agente=pasta_agente) == []
@@ -249,6 +251,7 @@ def test_gerar_fornecimento_gera_html_xlsx_e_links(tmp_path):
     tec = {
         "versao": 1,
         "tipo": "fornecimento",
+        "empresa_avaliada": "realmak",
         "arquivos": [
             {"rotulo": "Análise de fornecimento", "caminho": "analise/analise-fornecimento.html"},
             {"rotulo": "Planilha da análise", "caminho": "analise/analise-fornecimento.xlsx"},
@@ -313,6 +316,7 @@ def test_gerar_analise_manutencao_funciona_para_outro_servico_sem_carga(tmp_path
     tec = {
         "versao": 1,
         "tipo": "manutencao",
+        "empresa_avaliada": "realmak",
         "arquivos": [
             {"rotulo": "Painel da análise de manutenção", "caminho": "analise/analise-manutencao.html"},
             {"rotulo": "Relatório da análise de manutenção (impressão)", "caminho": "analise/analise-manutencao-relatorio.html"},
@@ -331,6 +335,7 @@ def test_validar_tecnica_atencao_ressalvas_legado_e_entrega_vigencia(tmp_path):
     base = {
         "versao": 1,
         "tipo": "manutencao",
+        "empresa_avaliada": "realmak",
         "arquivos": [
             {"rotulo": "Painel", "caminho": "analise/analise-manutencao.html"},
             {"rotulo": "Relatório", "caminho": "analise/analise-manutencao-relatorio.html"},
@@ -448,6 +453,7 @@ def test_validar_tecnica_reprova_marcadores_no_html_sem_falso_positivo_em_css_js
     tec = {
         "versao": 1,
         "tipo": "manutencao",
+        "empresa_avaliada": "realmak",
         "arquivos": [
             {"rotulo": "Painel", "caminho": "analise/analise-manutencao.html"},
             {"rotulo": "Relatório", "caminho": "analise/analise-manutencao-relatorio.html"},

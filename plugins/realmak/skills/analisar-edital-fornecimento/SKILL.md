@@ -32,7 +32,7 @@ Da habilitação, esta skill trata só da **qualificação técnica** ligada ao 
 ## Entrada
 
 - **Análise geral do edital** (`analisar-edital`), quando existir. Parta dela e não repita o que ela já traz. Se não existir, recomende rodá-la; se o analista quiser só a análise do objeto, siga sem ela e diga isso na entrega.
-- **Análise de habilitação** (`analisar-habilitacao`), quando já existir. Herde explicitamente os atestados, CATs e provas técnicas validados nessa análise e nunca contradiga os acervos ou capacidades já comprovados na habilitação.
+- **Análise de habilitação** (`analisar-habilitacao`), quando já existir. Avalie a empresa-alvo da rodada (se houver `dados.empresa_escolhida` no pedido, use obrigatoriamente a empresa escolhida pelo usuário; sem escolha, use `mais_aderente`). Herde explicitamente os atestados, CATs e provas técnicas validados **para essa empresa** e nunca contradiga os acervos ou capacidades já comprovados na habilitação. Se a empresa escolhida não fechar a habilitação, registre a ressalva claramente e **não troque de empresa**.
 - **Documentos do certame:** edital, termo de referência, planilha de itens, ETP, minuta de contrato e minuta de ata de registro de preços.
 
 Se o trabalho for feito na plataforma de licitações, leia a skill `licitacao` para abrir a licitação, ler os documentos, anexar os arquivos e registrar as pendências. Fora da plataforma, obtenha os documentos como a skill `analisar-edital` orienta na seção "Onde estão os documentos": anexos da conversa, ConLicitação e, quando faltar algum arquivo, o portal de origem da licitação.
@@ -65,7 +65,7 @@ Se o analista não indicar a pasta do processo, use a pasta onde estão os docum
 ### Como gerar (script recomendado)
 
 1. Monte `dados-fornecimento.json` na pasta do processo (`analise/dados-fornecimento.json` no CRM) com as chaves:
-   - `ident`: `{orgao, edital, objeto, criterio, registro_precos, data, valor_estimado}`
+   - `ident`: `{orgao, edital, objeto, criterio, registro_precos, data, valor_estimado, empresa}` (`empresa` opcional com o nome da empresa avaliada para exibição no cabeçalho do HTML)
    - `conclusao` (`"Atende"`, `"Atende com condições"` ou `"Não atende"`), `justificativa`, `condicoes[]`, `riscos[]` (`{ponto, referencia, motivo, medida}`), `decisoes[]`
    - `itens[]` (`{lote, item, descricao, especificacao_restritiva, marca_referencia, unidade, quantidade, valor_unitario, valor_total, catmat, atendemos, fonte}`)
    - `cotacoes_online[]` (`{lote, item, produto, vendedor, preco_unit, unidade, condicao, data, link}`)
