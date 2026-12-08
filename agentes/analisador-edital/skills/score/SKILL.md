@@ -13,7 +13,7 @@ Três perguntas, pontos em `score.pontos` (AGENTS §2). Não precisa ser exato; 
 
 | Pergunta (chave) | Pontos |
 |---|---|
-| **Podemos participar?** (`triagem`, 30) | Aderência da `mais_aderente` em `habilitacao.json`: alta 100%, média 75%, baixa 40%, não atende 0. Sem habilitação: metade. |
+| **Podemos participar?** (`triagem`, 30) | Aderência da empresa-alvo em `habilitacao.json` (`precificacao.empresa_precificada` → `tecnica.empresa_avaliada` → `habilitacao.mais_aderente`): alta 100%, média 75%, baixa 40%, não atende 0. Sem habilitação: metade. |
 | **Dá para executar?** (`lote`, 30) | `tecnica.json.conclusao.viavel`: sim 100%, com ressalvas 2/3, não 0. Sem conclusão: 1/3. |
 | **Dá lucro?** (`margem`, 40) | `precificacao.json`: inexequível 0; `margem_pct` ≥ `precificacao.margem_minima_pct` 100%; entre 0 e a mínima, metade; negativa 0. Sem margem ou sem precificação: 1/4. |
 
@@ -29,7 +29,7 @@ Use `tributos_pct`, `margem_pct` e `margem_minima_pct` da precificação quando 
 ## Saída
 `relatorio/topo.json`: `score` (número), `nota`, `rotulo`, `termos[]` {`rotulo`, `pontos`, `maximo`, `motivo`}, `motivos_nota`, `trava`, `avisos`, `hipotese_precificacao`, `tip_score`. Não é chance de vencer.
 
-`motivos_nota` (3 a 5 itens `{sinal: "+"|"-", texto}`, texto até 90 caracteres) é o "Por quê?" da nota no card. O script gera uma versão a cada execução, do estado atual da habilitação, da técnica e do preço; o G3 do gestor a reescreve com os motivos finais (ver GESTOR). Sem códigos internos nem nomes de arquivo. `python3 .../score.py --dados <pasta> --validar` confere `motivos_nota` e a conclusão de `tecnica.json` (sai com 1 se houver problema).
+`motivos_nota` (3 a 5 itens `{sinal: "+"|"-", texto}`, texto até 90 caracteres) é o "Por quê?" da nota no card. O script gera uma versão a cada execução, do estado atual da habilitação (usando a empresa-alvo da rodada quando `empresa_precificada` ou `empresa_avaliada` diferir de `mais_aderente`, registrando ressalva em `motivos_nota` e `avisos` se a empresa escolhida não fechar a habilitação, sem trocar de empresa), da técnica e do preço; o G3 do gestor a reescreve com os motivos finais (ver GESTOR). Sem códigos internos nem nomes de arquivo. `python3 .../score.py --dados <pasta> --validar` confere `motivos_nota` e a conclusão de `tecnica.json` (sai com 1 se houver problema).
 
 ## Limites
 - O script só calcula; não reavalia conteúdo. Nenhuma skill grava score.

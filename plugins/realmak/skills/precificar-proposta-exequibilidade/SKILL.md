@@ -14,7 +14,7 @@ O preço parte do escopo e do dimensionamento de equipe. Procure `analise-manute
 - Se existir, use os números dele. Não refaça contagens nem horas por conta própria, para que análise, proposta e eventual recurso falem dos mesmos dados.
 - Se não existir, faça primeiro a análise com `analisar-edital-manutencao`. Preço formado sem carga de trabalho calculada é palpite.
 
-Defina também **qual empresa do grupo vai disputar** (`aforca`, `realmak`, `una` ou `nortfort`). Tributos e encargos mudam de uma empresa para outra, então o mesmo contrato tem preço diferente em cada uma. Use estritamente a `empresa_escolhida` informada no pedido ou na decisão anterior (fallback: `mais_aderente` de `analisar-habilitacao`); nunca precifique a Realmak silenciosamente quando outra empresa tiver sido escolhida. Em `analise/precificacao.json`, grave obrigatoriamente `empresa_precificada` com o alias efetivamente precificado (`realmak`, `nortfort`, `aforca` ou `una`).
+Defina também **qual empresa do grupo vai disputar** (`aforca`, `realmak`, `una`, `nortfort`, ou `sublime` quando explicitamente escolhida). Tributos e encargos mudam de uma empresa para outra, então o mesmo contrato tem preço diferente em cada uma. Siga estritamente esta precedência: (1) `dados.empresa_escolhida` informado pelo usuário no prompt (`Empresa escolhida pelo usuário neste pedido (dados.empresa_escolhida): ...` — a escolha do usuário vence a escolha do gestor); (2) `empresa_escolhida` da decisão G2; (3) fallback: `mais_aderente` de `analisar-habilitacao`. Use **exclusivamente** salários, encargos, tributos e custos dessa empresa; nunca precifique a Realmak silenciosamente nem troque para outra empresa. Se a empresa escolhida pelo usuário não fechar a habilitação, **não troque de empresa**: forme o preço para ela e registre a ressalva de habilitação claramente no `resumo` e em `condicoes`. Em `analise/precificacao.json`, grave obrigatoriamente `empresa_precificada` com o alias efetivamente precificado (`realmak`, `nortfort`, `aforca`, `una` ou `sublime`) — sempre, com ou sem escolha manual.
 
 **Bloqueio para obra ou reforma sem planilha orçamentária:** nunca aplique premissas, custos de equipe ou a planilha-modelo de manutenção em licitações de **obra ou reforma** (por exemplo, reforma de cobertura/telhado, obra civil, estrutura metálica) sem uma planilha orçamentária válida do certame ou composição própria de obra. Explicite a limitação e a pendência orçamentária em vez de inventar margem de manutenção.
 
@@ -217,10 +217,10 @@ Em `analise/precificacao.json`, grave a margem operacional do cenário-base em `
 Prepare apenas o JSON com os números, premissas e fontes, seguindo [o formato de entrada](references/planilha.md). Execute o preenchimento do modelo:
 
 ```bash
-python scripts/preencher_planilha.py dados.json proposta.xlsx
+python scripts/preencher_planilha.py dados.json proposta-<empresa>.xlsx
 ```
 
-No ambiente manual sem openpyxl, use `uv run --with openpyxl python scripts/preencher_planilha.py dados.json proposta.xlsx`. O script usa o modelo original e preserva abas, fórmulas, verificações e cores. Corrija os dados no JSON e rode de novo. Não edite nem descompacte o XLSX para preencher entradas. Quando o edital exigir planilha própria, preserve esse formato na proposta oficial; use o modelo da skill para a memória de exequibilidade.
+Use o sufixo da empresa no nome da planilha (ex.: `analise/proposta-realmak.xlsx`, `analise/proposta-aforca.xlsx`) e liste sempre cada `.xlsx` gerado em `precificacao.json.arquivos[]`. No ambiente manual sem openpyxl, use `uv run --with openpyxl python scripts/preencher_planilha.py dados.json proposta-<empresa>.xlsx`. O script usa o modelo original e preserva abas, fórmulas, verificações e cores. Corrija os dados no JSON e rode de novo. Não edite nem descompacte o XLSX para preencher entradas. Quando o edital exigir planilha própria, preserve esse formato na proposta oficial; use o modelo da skill para a memória de exequibilidade.
 
 
 ## Passo 4: verificação

@@ -239,7 +239,7 @@
             "habilitacao-una",
             "habilitacao-nortfort"
           ],
-          "passos": "consolidar empresas aprofundadas no contrato do card com resumo curto da triagem para puladas e lacunas de falhas",
+          "passos": "consolidar empresas aprofundadas mantendo mais_aderente pelo critério normal; com dados.empresa_escolhida, preservar demais parciais e registrar ressalva se não fechar",
           "tolera_falha": true
         },
         {

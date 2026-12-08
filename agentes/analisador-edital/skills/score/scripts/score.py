@@ -168,11 +168,26 @@ def prazo_encerrado(sessao, hoje, agora):
     return sessao < hoje
 
 
-def termo_participar(hab, maximo):
+def empresa_alvo_habilitacao(hab, tec=None, prec=None):
+    """Resolve a empresa avaliada na habilitação: empresa_precificada > empresa_avaliada > mais_aderente > 1ª."""
     empresas = [e for e in (hab or {}).get("empresas") or [] if isinstance(e, dict)]
     if not empresas:
+        return None, False
+    por_chave = {e.get("empresa"): e for e in empresas if isinstance(e.get("empresa"), str)}
+    for origem in ((prec or {}).get("empresa_precificada"), (tec or {}).get("empresa_avaliada")):
+        if isinstance(origem, str) and origem in por_chave:
+            mais = (hab or {}).get("mais_aderente")
+            return por_chave[origem], bool(mais and origem != mais)
+    mais = (hab or {}).get("mais_aderente")
+    if isinstance(mais, str) and mais in por_chave:
+        return por_chave[mais], False
+    return empresas[0], False
+
+
+def termo_participar(hab, maximo, tec=None, prec=None):
+    escolhida, _ = empresa_alvo_habilitacao(hab, tec, prec)
+    if not escolhida:
         return round(maximo / 2), "Habilitação não analisada"
-    escolhida = next((e for e in empresas if e.get("empresa") == hab.get("mais_aderente")), empresas[0])
     fator = ADERENCIA.get(escolhida.get("aderencia"))
     if fator is None:
         return round(maximo / 2), "Aderência não informada"
@@ -252,7 +267,13 @@ def termo_lucro(prec, params, maximo):
     return 0, margem, f"Margem negativa ({pct(margem)})"
 
 
-NOMES_EMPRESA = {"realmak": "Realmak", "nortfort": "Nortfort", "aforca": "Aforça", "una": "Una"}
+NOMES_EMPRESA = {
+    "realmak": "Realmak",
+    "nortfort": "Nortfort",
+    "aforca": "Aforça",
+    "una": "Una",
+    "sublime": "Sublime",
+}
 MOTIVOS_MIN, MOTIVOS_MAX, MOTIVO_TEXTO_MAX, RESSALVA_MAX, RESSALVA_ACAO_MAX = 3, 5, 90, 200, 160
 ATENCAO_TEC_TITULO_MAX, ATENCAO_TEC_ACAO_MAX = 120, 200
 # Códigos internos e nomes de arquivo não aparecem em texto visível ao usuário.
@@ -282,10 +303,10 @@ def motivos_nota(hab, tec, prec, params, travas=(), avisos=()):
     """3 a 5 motivos curtos da nota (`sinal` + ou -, `texto` até 90 caracteres), do estado atual."""
     motivos = []
     empresas = [e for e in (hab or {}).get("empresas") or [] if isinstance(e, dict)]
-    escolhida = next((e for e in empresas if e.get("empresa") == (hab or {}).get("mais_aderente")),
-                     empresas[0] if empresas else None)
+    escolhida, escolhida_diferente = empresa_alvo_habilitacao(hab, tec, prec)
     aderencia = (escolhida or {}).get("aderencia")
     nome = NOMES_EMPRESA.get((escolhida or {}).get("empresa"), "Nenhuma empresa")
+    todas_nao_atendem = bool(empresas) and all(e.get("aderencia") == "nao_atende" for e in empresas)
     if aderencia == "alta":
         motivos.append(("+", f"{nome} atende bem à habilitação"))
     elif aderencia == "media":
@@ -293,7 +314,10 @@ def motivos_nota(hab, tec, prec, params, travas=(), avisos=()):
     elif aderencia == "baixa":
         motivos.append(("-", f"{nome} atende pouco da habilitação"))
     elif aderencia == "nao_atende":
-        motivos.append(("-", "Nenhuma empresa do grupo atende à habilitação"))
+        if escolhida_diferente or not todas_nao_atendem:
+            motivos.append(("-", f"{nome} não atende à habilitação"))
+        else:
+            motivos.append(("-", "Nenhuma empresa do grupo atende à habilitação"))
     else:
         motivos.append(("-", "Habilitação ainda não analisada"))
 
@@ -440,7 +464,7 @@ def calcular(pasta, params, fallbacks=(), hoje=None, agora=None):
     edital, hab, tec, prec = (ler(pasta, n) for n in ("edital", "habilitacao", "tecnica", "precificacao"))
     config = params["score"]
     maximos = config["pontos"]
-    pt, mt = termo_participar(hab, maximos["triagem"])
+    pt, mt = termo_participar(hab, maximos["triagem"], tec=tec, prec=prec)
     pl, ml = termo_executar(tec, maximos["lote"])
     pm, margem, mm = termo_lucro(prec, params, maximos["margem"])
     score = pt + pl + pm
@@ -460,6 +484,11 @@ def calcular(pasta, params, fallbacks=(), hoje=None, agora=None):
     avaliadas = [e for e in (hab or {}).get("empresas") or [] if isinstance(e, dict) and e.get("exigencias")]
     if avaliadas and all(e.get("aderencia") == "nao_atende" for e in avaliadas):
         travas.append({"motivo": "Nenhuma empresa do grupo atende à habilitação", "escopo": "global", "fonte": "habilitacao.json"})
+    else:
+        alvo_hab, escolhida_diferente = empresa_alvo_habilitacao(hab, tec, prec)
+        if escolhida_diferente and (alvo_hab or {}).get("aderencia") == "nao_atende":
+            nome_alvo = NOMES_EMPRESA.get(alvo_hab.get("empresa"), alvo_hab.get("empresa") or "empresa escolhida")
+            avisos.append(f"Empresa escolhida ({nome_alvo}) não atende à habilitação; revisar antes de disputar")
     tecnica_condicionada = (tec or {}).get("premissa_decisiva") is True
     preco_condicionado = (prec or {}).get("premissa_decisiva") is True
     if not tecnica_condicionada and ((tec or {}).get("conclusao") or {}).get("viavel") == "nao":

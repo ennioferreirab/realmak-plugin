@@ -5,7 +5,7 @@ description: Rechecagem manual de habilitação da empresa disputante comparando
 
 # Conferir habilitação (rechecagem manual)
 
-Refaça a conferência documental de habilitação **somente da empresa indicada no pedido**, sem refazer leitura do edital, análise técnica nem precificação.
+Refaça a conferência documental de habilitação **somente da empresa indicada no pedido** (inclusive quando vier `dados.empresa_escolhida` no prompt), sem refazer leitura do edital, análise técnica nem precificação, e sem trocar de empresa nem sobrescrever `mais_aderente`. Se a empresa escolhida não fechar a habilitação, registre isso claramente como ressalva em `ultima_conferencia.resumo` e no resumo final.
 
 ## Entradas
 

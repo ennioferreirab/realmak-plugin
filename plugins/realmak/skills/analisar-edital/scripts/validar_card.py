@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Confere os campos do card (seções v2) em edital.json, habilitacao.json, tecnica.json e indice-envio.json.
+"""Confere os campos do card (seções v2) em edital.json, habilitacao.json, tecnica.json, precificacao.json e indice-envio.json.
 
 Uso: python3 validar_card.py <pasta analise/ ou arquivo.json> [...]
-  Pasta: confere edital.json, habilitacao.json, tecnica.json e, se existir, ../../montagem-proposta/indice-envio.json.
+  Pasta: confere edital.json, habilitacao.json, tecnica.json, precificacao.json e, se existir, ../../montagem-proposta/indice-envio.json.
   Sai com 1 e lista o que corrigir; 0 quando tudo confere. Campos v2 de edital/habilitacao são opcionais.
 
 Regras (CONTRATO.md):
@@ -10,7 +10,8 @@ Regras (CONTRATO.md):
   `resolucao` (obrigatória quando resolvido) e `destino` {tipo, ref}; sem micro-prazo em `prazos[]`.
 - habilitacao.json (empresas[].exigencias[]) e indice-envio.json (itens[]): `depende_lance` booleano; item da
   etapa proposta que carrega preço (proposta ajustada, planilha, anexo com preço) precisa de `depende_lance: true`.
-- tecnica.json: `tipo` em manutencao|fornecimento; `arquivos[]` obrigatório listando os HTMLs da skill
+- tecnica.json: `tipo` em manutencao|fornecimento; `empresa_avaliada` obrigatória em realmak|aforca|nortfort|una|sublime;
+  `arquivos[]` obrigatório listando os HTMLs fixos da skill
   (manutenção: `analise/analise-manutencao.html` e `analise/analise-manutencao-relatorio.html`; fornecimento:
   `analise/analise-fornecimento.html`), com caminho relativo seguro e arquivo existente não vazio no disco;
   `conclusao.ressalvas[]` (lista de strings curtas <= 200) e `conclusao.atencao[]` opcional
@@ -18,6 +19,8 @@ Regras (CONTRATO.md):
   (opcional <= 120) e `entrega.vigencia_fonte` (opcional).
   Em `itens[]` (`atende`) e `sla[]` (`viavel`), resposta "nao" ou "verificar" exige `motivo` (<= 160) e
   `o_que_fazer` (<= 200): o card mostra os dois no balão da situação.
+- precificacao.json: `empresa_precificada` obrigatória em realmak|aforca|nortfort|una|sublime;
+  `arquivos[]` (quando presente) com caminhos relativos seguros e arquivos existentes não vazios no disco.
 """
 
 from __future__ import annotations
@@ -145,6 +148,7 @@ def validar_indice(indice: dict) -> list[str]:
     return erros
 
 
+EMPRESAS_ACEITAS = ("realmak", "aforca", "nortfort", "una", "sublime")
 TIPOS_TECNICA = ("manutencao", "fornecimento")
 HTMLS_OBRIGATORIOS_TECNICA = {
     "manutencao": ("analise/analise-manutencao.html", "analise/analise-manutencao-relatorio.html"),
@@ -315,24 +319,13 @@ def _validar_porques(tec: dict) -> list[str]:
     return erros
 
 
-def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
+def _validar_arquivos_lista(
+    arquivos: object, pasta_agente: Path | None, *, checar_marcadores_html: bool = False
+) -> tuple[list[str], list[str]]:
     erros: list[str] = []
-    if not isinstance(tec, dict):
-        return ["tecnica.json deve ser um objeto JSON"]
-    tipo = tec.get("tipo")
-    if tipo not in TIPOS_TECNICA:
-        erros.append(f"tipo deve ser um de {', '.join(TIPOS_TECNICA)} (recebeu {tipo!r})")
-
-    erros += _validar_conclusao_tecnica(tec)
-    erros += _validar_entrega_tecnica(tec)
-    erros += _validar_porques(tec)
-
-    arquivos = tec.get("arquivos")
-    if not isinstance(arquivos, list) or not arquivos:
-        erros.append("arquivos obrigatório e não vazio (liste os relatórios HTML gerados pela skill)")
-        return erros
-
     caminhos: list[str] = []
+    if not isinstance(arquivos, list):
+        return ["arquivos deve ser uma lista"], caminhos
     raiz_real = pasta_agente.resolve() if pasta_agente is not None else None
     for i, item in enumerate(arquivos):
         nome = f"arquivos[{i}]"
@@ -360,12 +353,39 @@ def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
                 erros.append(f"{nome}.caminho '{caminho_str}' não é arquivo regular")
             elif alvo.stat().st_size <= 0:
                 erros.append(f"{nome}.caminho '{caminho_str}' está vazio (0 bytes)")
-            elif alvo.suffix.lower() in (".html", ".htm"):
+            elif checar_marcadores_html and alvo.suffix.lower() in (".html", ".htm"):
                 marcadores = _encontrar_marcadores_html(alvo.read_text(encoding="utf-8", errors="replace"))
                 if marcadores:
                     erros.append(
                         f"{nome}.caminho '{caminho_str}' contém marcadores não preenchidos: {', '.join(marcadores)}"
                     )
+    return erros, caminhos
+
+
+def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
+    erros: list[str] = []
+    if not isinstance(tec, dict):
+        return ["tecnica.json deve ser um objeto JSON"]
+    tipo = tec.get("tipo")
+    if tipo not in TIPOS_TECNICA:
+        erros.append(f"tipo deve ser um de {', '.join(TIPOS_TECNICA)} (recebeu {tipo!r})")
+    empresa = tec.get("empresa_avaliada")
+    if not isinstance(empresa, str) or empresa not in EMPRESAS_ACEITAS:
+        erros.append(
+            f"empresa_avaliada obrigatória em {', '.join(EMPRESAS_ACEITAS)} (recebeu {empresa!r})"
+        )
+
+    erros += _validar_conclusao_tecnica(tec)
+    erros += _validar_entrega_tecnica(tec)
+    erros += _validar_porques(tec)
+
+    arquivos = tec.get("arquivos")
+    if not isinstance(arquivos, list) or not arquivos:
+        erros.append("arquivos obrigatório e não vazio (liste os relatórios HTML gerados pela skill)")
+        return erros
+
+    erros_arq, caminhos = _validar_arquivos_lista(arquivos, pasta_agente, checar_marcadores_html=True)
+    erros += erros_arq
 
     if tipo in HTMLS_OBRIGATORIOS_TECNICA:
         obrigatorios = HTMLS_OBRIGATORIOS_TECNICA[tipo]
@@ -386,12 +406,32 @@ def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
     return erros
 
 
+def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[str]:
+    erros: list[str] = []
+    if not isinstance(prec, dict):
+        return ["precificacao.json deve ser um objeto JSON"]
+    empresa = prec.get("empresa_precificada")
+    if not isinstance(empresa, str) or empresa not in EMPRESAS_ACEITAS:
+        erros.append(
+            f"empresa_precificada obrigatória em {', '.join(EMPRESAS_ACEITAS)} (recebeu {empresa!r})"
+        )
+    arquivos = prec.get("arquivos")
+    if arquivos is not None:
+        erros_arq, _ = _validar_arquivos_lista(arquivos, pasta_agente)
+        erros += erros_arq
+    return erros
+
+
 def validar_pasta(pasta: Path) -> dict[str, list[str]]:
     pasta_agente = pasta.parent
     alvos = {
         "edital.json": (pasta / "edital.json", validar_edital),
         "habilitacao.json": (pasta / "habilitacao.json", validar_habilitacao),
         "tecnica.json": (pasta / "tecnica.json", lambda dados: validar_tecnica(dados, pasta_agente=pasta_agente)),
+        "precificacao.json": (
+            pasta / "precificacao.json",
+            lambda dados: validar_precificacao(dados, pasta_agente=pasta_agente),
+        ),
         "indice-envio.json": (pasta.parent / "montagem-proposta" / "indice-envio.json", validar_indice),
     }
     saida: dict[str, list[str]] = {}
@@ -413,9 +453,11 @@ def main(argv: list[str]) -> int:
         else:
             dados = json.loads(caminho.read_text(encoding="utf-8"))
             stem = caminho.stem.split("-")[0]
+            pasta_agente = caminho.parent.parent if caminho.parent.name == "analise" else None
             if stem == "tecnica":
-                pasta_agente = caminho.parent.parent if caminho.parent.name == "analise" else None
                 resultado = {caminho.name: validar_tecnica(dados, pasta_agente=pasta_agente)}
+            elif stem == "precificacao":
+                resultado = {caminho.name: validar_precificacao(dados, pasta_agente=pasta_agente)}
             else:
                 funcao = {"edital": validar_edital, "habilitacao": validar_habilitacao}.get(
                     stem, validar_indice if caminho.stem.startswith("indice") else validar_edital

@@ -2,6 +2,7 @@
  "versao": 1,
  "gerado_em": "2026-11-16T10:30",
  "tipo": "fornecimento",
+ "empresa_avaliada": "realmak",
  "conclusao": {
   "viavel": "com_ressalvas",
   "resumo": "Itens comuns de mercado; depende de catálogo no prazo e validade de 12 meses.",
