@@ -1,16 +1,18 @@
 ---
 name: checar-suspensao
-description: "Verifica se uma licitação marcada como suspensa segue suspensa ou já foi reaberta (com nova data de abertura/sessão), consultando fontes por ordem de custo (ConLicitação/PNCP, chat do pregoeiro, portal/órgão) e gravando o JSON estruturado em suspensao/resultado.json sem analisar edital, baixar documentos nem alterar o card."
+description: "Verifica se uma licitação marcada como suspensa segue suspensa, foi reaberta (com nova data de abertura/sessão) ou foi encerrada na fonte (Revogada, Anulada, Cancelada, Deserta ou Fracassada), consultando fontes por ordem de custo (ConLicitação/PNCP, chat do pregoeiro, portal/órgão) e gravando o JSON estruturado em suspensao/resultado.json sem analisar edital, baixar documentos nem alterar o card."
 ---
 
 # Checar suspensão de licitação
 
-Confere, com o menor custo possível de chamadas e tokens, se uma licitação marcada como **Suspensa** no CRM permanece suspensa ou já teve aviso oficial de reabertura/retomada/nova data.
+Confere, com o menor custo possível de chamadas e tokens, se uma licitação marcada como **Suspensa** no CRM permanece suspensa, já teve aviso oficial de reabertura/retomada/nova data ou foi **encerrada definitivamente na fonte** (`Revogada`, `Anulada`, `Cancelada`, `Deserta` ou `Fracassada`).
 
 ## Regras inegociáveis
 
 1. **Parada antecipada:** siga estritamente a ordem de custo (Passo 1 → Passo 2 → Passo 3) e **pare assim que tiver resposta conclusiva com evidência**.
-2. **Proibido declarar `"reaberta"` sem prova completa:** só grave `"situacao": "reaberta"` quando houver **ambos** — `evidencia.link` real (`http://` ou `https://`) **e** `evidencia.trecho` literal (copiado da fonte consultada, até 500 caracteres) comprovando reabertura, republicação, retomada ou nova data posterior à suspensão.
+2. **Proibido declarar `"reaberta"` ou `"encerrada"` sem prova completa:** só grave `"situacao": "reaberta"` ou `"situacao": "encerrada"` quando houver **ambos** — `evidencia.link` real (`http://` ou `https://`) **e** `evidencia.trecho` literal (copiado da fonte consultada, até 500 caracteres) comprovando a situação oficial.
+   - **Nunca grave `"reaberta"` para licitação revogada, anulada, cancelada, declarada deserta ou fracassada:** esses casos só podem sair como `"encerrada"` com `situacao_fonte` exata (`"Revogada"`, `"Anulada"`, `"Cancelada"`, `"Deserta"` ou `"Fracassada"`) quando houver aviso ou situação oficial.
+   - **Republicação com nova data continua `"reaberta"`** (não `"encerrada"`). Se houver dúvida se o certame foi encerrado ou reaberto, grave `"nao_conferido"`.
 3. **Proibido chutar `"suspensa"` quando falhar:** se não conseguir consultar nenhuma fonte oficial com sucesso (erro de ferramenta, timeout, login, captcha, HTTP 4xx/5xx, identificadores insuficientes ou resultado inconclusivo), grave **`"situacao": "nao_conferido"`** com `motivo` objetivo — **nunca** `"suspensa"`.
 4. **O que NÃO fazer:**
    - **Não** faça análise do edital, TR, itens, habilitação, técnica ou preço.
@@ -54,16 +56,18 @@ Execute os passos nesta ordem exata e **encerre assim que obtiver resposta concl
 1. **Se houver ID ConLicitação:** chame `conlicitacao_detalhe_licitacao({id_conlicitacao})`.
    - Leia `situacoes`, `followups` (acompanhamentos/avisos oficiais publicados, como aviso de suspensão ou aviso de reabertura), `datahora_abertura`, `datahora_prazo`, `link` e o fim de `bidding_info_em_ordem_de_data` (eventos mais recentes).
    - **Atenção:** uma decisão de suspensão pode mencionar "posterior republicação e reabertura de prazo" no futuro sem definir nova data — isso **não** é reabertura; só classifique como `"reaberta"` quando houver aviso efetivo de reabertura/retomada ou nova data definida posterior à suspensão.
-   - **Reabertura conclusiva no ConLicitação:** se o aviso/followup/evento oficial mais recente trouxer reabertura, republicação, retomada ou nova data de abertura posterior à suspensão, com trecho literal claro e URL `http(s)://...` (`link` da licitação ou link oficial do portal retornado) → **pare**, grave `"reaberta"` com `fonte: "conlicitacao"`.
-   - **Suspensão confirmada no ConLicitação:** anote o status/aviso mais recente de suspensão e o link; se houver identificador PNCP, faça também a checagem rápida no PNCP abaixo (às vezes a retificação aparece antes no PNCP).
+   - **Reabertura conclusiva no ConLicitação:** se o aviso/followup/evento oficial mais recente trouxer reabertura, republicação com nova data, retomada ou nova data de abertura posterior à suspensão, com trecho literal claro e URL `http(s)://...` (`link` da licitação ou link oficial do portal retornado) → **pare**, grave `"reaberta"` com `fonte: "conlicitacao"`.
+   - **Encerramento oficial no ConLicitação:** se a situação ou o aviso/followup oficial mais recente confirmar que a licitação foi **Revogada**, **Anulada**, **Cancelada**, **Deserta** ou **Fracassada** (sem republicação com nova data), com trecho literal claro e URL `http(s)://...` → **pare**, grave `"encerrada"` com `situacao_fonte` exata, `nova_data: null` e `fonte: "conlicitacao"`.
+   - **Suspensão confirmada no ConLicitação:** anote o status/aviso mais recente de suspensão e o link; se houver identificador PNCP, faça também a checagem rápida no PNCP abaixo (às vezes a retificação ou o encerramento aparece antes no PNCP).
 2. **Se houver identificador PNCP** (`cnpj` + `ano` + `sequencial` ou chave `pncp-<cnpj>-1-<sequencial>-<ano>`):
    - Chame `pncp_consultar_contratacao_detalhe` e `pncp_historico_contratacao`.
    - **Atenção crítica no PNCP:** `"Situação: Divulgada no PNCP"` **sozinha NÃO prova reabertura** (o PNCP mantém `"Divulgada no PNCP"` mesmo em certames suspensos por aviso ou em julgamento).
    - **Quando concluir `"reaberta"` pelo PNCP:** somente se houver evidência objetiva de reabertura/retificação posterior à suspensão ou à `data de abertura conhecida`, por exemplo:
-     - evento recente no `pncp_historico_contratacao` com justificativa explícita de reabertura, republicação, retomada ou nova data de sessão/abertura (acompanhado da data atualizada em `Abertura propostas` / `Encerramento propostas`), **ou**
+     - evento recente no `pncp_historico_contratacao` com justificativa explícita de reabertura, republicação com nova data, retomada ou nova data de sessão/abertura (acompanhado da data atualizada em `Abertura propostas` / `Encerramento propostas`), **ou**
      - nova data de abertura/encerramento de propostas no detalhe claramente posterior à data de abertura anterior conhecida **e** compatível com evento de retificação recente no histórico.
      - Use o link do PNCP (`https://pncp.gov.br/app/editais/<cnpj>/<ano>/<sequencial>`) e o trecho literal do histórico/detalhe → **pare**, grave `"reaberta"` com `fonte: "pncp"`.
-   - **Quando concluir `"suspensa"` no Passo 1:** se a situação no PNCP for `"Suspensa"` (ou o último evento relevante no histórico/ConLicitação confirmar suspensão sem retificação/reabertura posterior) e não houver `bidding_id` para checar chat → **pare**, grave `"suspensa"` com `fonte: "pncp"` ou `"conlicitacao"` (a que tiver a evidência oficial mais recente) e o link + trecho literal do status/aviso.
+   - **Quando concluir `"encerrada"` pelo PNCP:** se a situação oficial no detalhe ou o evento mais recente no `pncp_historico_contratacao` confirmar **Revogada**, **Anulada**, **Cancelada**, **Deserta** ou **Fracassada** (sem republicação posterior com nova data), com link do PNCP e trecho literal → **pare**, grave `"encerrada"` com `situacao_fonte` exata, `nova_data: null` e `fonte: "pncp"`.
+   - **Quando concluir `"suspensa"` no Passo 1:** se a situação no PNCP for `"Suspensa"` (ou o último evento relevante no histórico/ConLicitação confirmar suspensão sem retificação, reabertura nem encerramento posterior) e não houver `bidding_id` para checar chat → **pare**, grave `"suspensa"` com `fonte: "pncp"` ou `"conlicitacao"` (a que tiver a evidência oficial mais recente) e o link + trecho literal do status/aviso.
 3. **Se faltarem tanto ID ConLicitação quanto identificador PNCP:**
    - Faça no máximo **1 chamada** a `pncp_pesquisar` usando órgão + número do edital (com `status: "todos"`).
    - Só aceite resultado se órgão/UASG e número do edital coincidirem inequivocamente; nesse caso, consulte `pncp_consultar_contratacao_detalhe` e `pncp_historico_contratacao` acima.
@@ -71,7 +75,7 @@ Execute os passos nesta ordem exata e **encerre assim que obtiver resposta concl
 
 ### Passo 2 — Mensagens do pregoeiro (chat da sessão)
 
-Execute **somente** se o Passo 1 não confirmou `"reaberta"` **e** houver `ID ConLicitação` (`bidding_id`) informado.
+Execute **somente** se o Passo 1 não confirmou `"reaberta"` nem `"encerrada"` **e** houver `ID ConLicitação` (`bidding_id`) informado.
 
 1. **Verifique primeiro se o pregão é monitorado:** chame `conlicitacao_pregoes_monitorados({pagina: 1, por_pagina: 50})` e procure o `bidding_id` (avance páginas somente enquanto `pagina < total_paginas` e ainda não tiver encontrado).
    - Se o `bidding_id` **não** estiver na lista de pregões monitorados, **não chame `conlicitacao_mensagens_pregao`**: trate como **chat indisponível (pregão não monitorado)**. Se o Passo 1 já confirmou `"suspensa"` com evidência oficial, **pare** e grave `"suspensa"` (informando no `motivo` que o chat está indisponível por pregão não monitorado); caso contrário, vá ao Passo 3.
@@ -80,7 +84,8 @@ Execute **somente** se o Passo 1 não confirmou `"reaberta"` **e** houver `ID Co
    - Se ainda assim a ferramenta retornar erro indicando chat indisponível / pregão não monitorado ou não retornar mensagens, **não tente paginar nem repetir**: se o Passo 1 já confirmou `"suspensa"` com evidência oficial, **pare** e grave `"suspensa"`; caso contrário, vá ao Passo 3.
 3. Leia as mensagens mais recentes (atenção ao horário e a quem enviou — pregoeiro/sistema):
    - **Se houver aviso explícito de reabertura, retomada ou nova data/horário da sessão** posterior à suspensão → **pare**, grave `"reaberta"` com `fonte: "chat_pregoeiro"`, `nova_data` extraída da mensagem, `evidencia.link` (`https://...` do ConLicitação ou portal) e `evidencia.trecho` literal da mensagem (≤500 caracteres).
-   - **Se houver mensagem recente reafirmando que a sessão segue suspensa** (sem mensagem posterior de reabertura) → **pare**, grave `"suspensa"` com `fonte: "chat_pregoeiro"` (ou mantenha a fonte oficial do Passo 1 se mais completa), `evidencia.link` e `evidencia.trecho` literal.
+   - **Se houver aviso oficial do pregoeiro/sistema confirmando revogação, anulação, cancelamento, deserta ou fracassada** (sem republicação com nova data) → **pare**, grave `"encerrada"` com `situacao_fonte` exata, `nova_data: null`, `fonte: "chat_pregoeiro"`, `evidencia.link` (`https://...`) e `evidencia.trecho` literal (≤500 caracteres).
+   - **Se houver mensagem recente reafirmando que a sessão segue suspensa** (sem mensagem posterior de reabertura nem encerramento) → **pare**, grave `"suspensa"` com `fonte: "chat_pregoeiro"` (ou mantenha a fonte oficial do Passo 1 se mais completa), `evidencia.link` e `evidencia.trecho` literal.
    - Se o chat não trouxer nada novo e o Passo 1 já confirmou `"suspensa"` com evidência oficial → **pare** e grave `"suspensa"` com a evidência do Passo 1 (não navegue no portal sem necessidade).
 
 ### Passo 3 — Link do portal da disputa ou do órgão (maior custo)
@@ -90,7 +95,8 @@ Execute **somente** quando os Passos 1 e 2 não trouxeram evidência conclusiva 
 1. Se houver **link da fonte** (`http://` ou `https://`) no prompt (ou link de sistema de origem retornado pelo PNCP/ConLicitação), chame `abrir_pagina({url})` (limite de 2 a 3 páginas oficiais: página do certame e eventual página/aviso de retificação diretamente ligado a ela).
 2. Se não houver link válido no prompt, faça no máximo **1 chamada** a `buscar_web({consultas: ["<órgão> <edital> reabertura OR suspensão"]})` e abra apenas 1 link oficial do portal da disputa ou do órgão.
 3. Analise o texto retornado:
-   - **Aviso oficial de reabertura/retomada/nova data** com trecho literal e `url_final` (`http(s)://...`) → grave `"reaberta"` com `fonte: "portal"`.
+   - **Aviso oficial de reabertura/retomada/republicação com nova data** com trecho literal e `url_final` (`http(s)://...`) → grave `"reaberta"` com `fonte: "portal"`.
+   - **Aviso ou situação oficial confirmando Revogada, Anulada, Cancelada, Deserta ou Fracassada** (sem nova data de republicação) com trecho literal e `url_final` (`http(s)://...`) → grave `"encerrada"` com `situacao_fonte` exata, `nova_data: null` e `fonte: "portal"`.
    - **Status ou aviso oficial confirmando que segue suspensa** com trecho literal e `url_final` → grave `"suspensa"` com `fonte: "portal"`.
    - **Bloqueio (`login`, `captcha`, `http`), erro, página genérica sem dados do certame ou conteúdo inconclusivo** → grave `"nao_conferido"` com `motivo` objetivo explicando o bloqueio/falha.
 
@@ -100,10 +106,11 @@ Grave **um único objeto JSON válido em UTF-8** no caminho absoluto informado n
 
 | Campo | Tipo e regras |
 | --- | --- |
-| `situacao` | Obrigatório: `"suspensa"`, `"reaberta"` ou `"nao_conferido"`. |
-| `nova_data` | `"AAAA-MM-DD"` (quando só há data), `"AAAA-MM-DDTHH:MM-03:00"` (horário de Brasília, quando há hora) ou `null`. Em `"suspensa"` e `"nao_conferido"`, sempre `null`. |
-| `fonte` | `"conlicitacao"`, `"pncp"`, `"portal"`, `"chat_pregoeiro"` ou `null`. **Obrigatório** (não nulo) em `"suspensa"` e `"reaberta"`. Em `"nao_conferido"`, use `null`. |
-| `evidencia` | Objeto `{"link": ..., "trecho": ...}`. Em `"reaberta"`: **ambos obrigatórios** (`link` começando com `http://` ou `https://` e `trecho` literal ≤500 caracteres). Em `"suspensa"`: informe `link` HTTP(S) e `trecho` literal da fonte consultada (≤500 caracteres). Em `"nao_conferido"`: `{"link": null, "trecho": null}`. Links que não sejam `http(s)://` são descartados pelo daemon. |
+| `situacao` | Obrigatório: `"suspensa"`, `"reaberta"`, `"encerrada"` ou `"nao_conferido"`. |
+| `situacao_fonte` | **Obrigatório em `"encerrada"`**: exatamente `"Revogada"`, `"Anulada"`, `"Cancelada"`, `"Deserta"` ou `"Fracassada"`. Em `"suspensa"`, `"reaberta"` e `"nao_conferido"`, omita ou use `null`. |
+| `nova_data` | `"AAAA-MM-DD"` (quando só há data), `"AAAA-MM-DDTHH:MM-03:00"` (horário de Brasília, quando há hora) ou `null`. Em `"suspensa"`, `"encerrada"` e `"nao_conferido"`, sempre `null`. |
+| `fonte` | `"conlicitacao"`, `"pncp"`, `"portal"`, `"chat_pregoeiro"` ou `null`. **Obrigatório** (não nulo) em `"suspensa"`, `"reaberta"` e `"encerrada"`. Em `"nao_conferido"`, use `null`. |
+| `evidencia` | Objeto `{"link": ..., "trecho": ...}`. Em `"reaberta"` e `"encerrada"`: **ambos obrigatórios** (`link` começando com `http://` ou `https://` e `trecho` literal ≤500 caracteres). Em `"suspensa"`: informe `link` HTTP(S) e `trecho` literal da fonte consultada (≤500 caracteres). Em `"nao_conferido"`: `{"link": null, "trecho": null}`. Links que não sejam `http(s)://` são descartados pelo daemon. |
 | `motivo` | Obrigatório: texto curto e objetivo em português, **máximo 300 caracteres**. Em `"nao_conferido"`, explique exatamente o que impediu a conferência. |
 | `conferido_em` | Obrigatório: data e hora atuais da conferência em ISO-8601 UTC (ex.: `"2026-12-08T22:15:00Z"`). |
 
@@ -141,7 +148,24 @@ Grave **um único objeto JSON válido em UTF-8** no caminho absoluto informado n
 }
 ```
 
-### Exemplo 3 — Não foi possível conferir (bloqueio no portal)
+### Exemplo 3 — Licitação encerrada na fonte (PNCP)
+
+```json
+{
+  "situacao": "encerrada",
+  "situacao_fonte": "Revogada",
+  "nova_data": null,
+  "fonte": "pncp",
+  "evidencia": {
+    "link": "https://pncp.gov.br/app/editais/00394452000103/2026/24935",
+    "trecho": "Situação: Revogada. 2026-12-08 11:05 — Alteração de Contratação: Pregão Eletrônico revogado por conveniência administrativa conforme despacho publicado no DOU."
+  },
+  "motivo": "PNCP registra situação oficial Revogada em 08/12/2026, sem republicação com nova data.",
+  "conferido_em": "2026-12-08T22:13:00Z"
+}
+```
+
+### Exemplo 4 — Não foi possível conferir (bloqueio no portal)
 
 ```json
 {
