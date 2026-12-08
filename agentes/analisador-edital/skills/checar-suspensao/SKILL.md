@@ -35,7 +35,7 @@ O prompt traz uma linha por dado (com `"não informado"` quando ausente):
 
 ## Ferramentas disponíveis na rotina
 
-- `conlicitacao_detalhe_licitacao({id_conlicitacao})` — detalhe completo da licitação no ConLicitação (`situacoes`, datas, `link` e `bidding_info_em_ordem_de_data` do mais antigo ao mais recente).
+- `conlicitacao_detalhe_licitacao({id_conlicitacao})` — detalhe completo da licitação no ConLicitação (`situacoes`, `followups`, datas, `link` e `bidding_info_em_ordem_de_data` do mais antigo ao mais recente).
 - `conlicitacao_pregoes_monitorados({pagina, por_pagina})` — lista pregões acompanhados no ConLicitação (só se precisar confirmar se há monitoramento ativo).
 - `conlicitacao_mensagens_pregao({bidding_id, pagina, por_pagina})` — mensagens do chat da sessão do pregoeiro (apenas para disputas monitoradas).
 - `pncp_consultar_contratacao_detalhe` (`numero_controle_pncp` **ou** `cnpj`, `ano`, `sequencial`) — situação atual, datas de abertura/encerramento de propostas, atualização e links no PNCP.
@@ -52,8 +52,9 @@ Execute os passos nesta ordem exata e **encerre assim que obtiver resposta concl
 ### Passo 1 — ConLicitação e PNCP (menor custo)
 
 1. **Se houver ID ConLicitação:** chame `conlicitacao_detalhe_licitacao({id_conlicitacao})`.
-   - Leia `situacoes`, `datahora_abertura`, `datahora_prazo`, `link` e o fim de `bidding_info_em_ordem_de_data` (eventos mais recentes).
-   - **Reabertura conclusiva no ConLicitação:** se o último aviso/evento oficial trouxer reabertura, republicação, retomada ou nova data de abertura posterior à suspensão, com trecho literal claro e URL `http(s)://...` (`link` da licitação ou link oficial do portal retornado) → **pare**, grave `"reaberta"` com `fonte: "conlicitacao"`.
+   - Leia `situacoes`, `followups` (acompanhamentos/avisos oficiais publicados, como aviso de suspensão ou aviso de reabertura), `datahora_abertura`, `datahora_prazo`, `link` e o fim de `bidding_info_em_ordem_de_data` (eventos mais recentes).
+   - **Atenção:** uma decisão de suspensão pode mencionar "posterior republicação e reabertura de prazo" no futuro sem definir nova data — isso **não** é reabertura; só classifique como `"reaberta"` quando houver aviso efetivo de reabertura/retomada ou nova data definida posterior à suspensão.
+   - **Reabertura conclusiva no ConLicitação:** se o aviso/followup/evento oficial mais recente trouxer reabertura, republicação, retomada ou nova data de abertura posterior à suspensão, com trecho literal claro e URL `http(s)://...` (`link` da licitação ou link oficial do portal retornado) → **pare**, grave `"reaberta"` com `fonte: "conlicitacao"`.
    - **Suspensão confirmada no ConLicitação:** anote o status/aviso mais recente de suspensão e o link; se houver identificador PNCP, faça também a checagem rápida no PNCP abaixo (às vezes a retificação aparece antes no PNCP).
 2. **Se houver identificador PNCP** (`cnpj` + `ano` + `sequencial` ou chave `pncp-<cnpj>-1-<sequencial>-<ano>`):
    - Chame `pncp_consultar_contratacao_detalhe` e `pncp_historico_contratacao`.
