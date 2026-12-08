@@ -71,7 +71,7 @@ Portal: <Compras.gov.br / outro>. Link: <link da licitação, se houver>
 
 ## Atenção
 
-<De 1 a 5 pontos que podem inabilitar a empresa ou tornar a proposta inviável. Do mais grave ao menos grave. Cada um com fonte e o que fazer. O que já está atendido ou virou orientação entra como resolvido, com a frase que o resolve.>
+<De 1 a 5 pontos que podem inabilitar ou desclassificar a empresa ou tornar a proposta inviável (mais eventuais alertas eliminatórios de preenchimento da proposta e do lance com prefixo `Proposta e lance:`). Do mais grave ao menos grave. Cada um com fonte e o que fazer. O que já está atendido ou virou orientação entra como resolvido, com a frase que o resolve.>
 
 ## Prazos
 
@@ -157,6 +157,27 @@ Procure especialmente o que costuma tirar a empresa de disputas:
 - **Garantia:** de proposta ou de contrato, com o percentual.
 - **Exigências de órgão:** Judiciário (parentesco no quadro societário), governos estaduais e distrital (declarações de decretos próprios), Forças Armadas (documentos próprios).
 
+### Preenchimento da proposta e lance
+
+Alerte sobre regras de preenchimento da proposta e de envio de lances no portal que **o edital trata expressamente como eliminatórias (desclassificação ou recusa)**, **sempre com a cláusula citada** em `fonte`. Se o edital não trouxer nada eliminatório sobre o tema, **não gere alerta e não invente**.
+
+Exemplos a verificar no edital e no TR:
+- identificação da empresa na proposta inicial ou nos anexos quando o edital exige sigilo do licitante;
+- campo de marca, modelo ou fabricante obrigatório no cadastro, e descrição que precisa reproduzir exatamente a do edital ou do TR (ou que proíbe copiar sem detalhar);
+- forma do preço: unitário ou global, número de casas decimais, unidade de medida, disputa por item ou lote, teto por item ou valor unitário acima do estimado;
+- anexos e planilha exigidos junto com a proposta inicial (no cadastro antes da sessão);
+- regras do lance: intervalo mínimo entre lances, modo de disputa, critério de inexequibilidade, itens com valor fixo ou que não recebem desconto;
+- declarações no sistema com efeito eliminatório (por exemplo, marcação indevida de ME/EPP sem direito ao benefício);
+- validade mínima da proposta e prazos que precisam constar declarados no campo.
+
+**Onde gravar no card:** esses alertas entram **exclusivamente** em `edital.json.atencao[]` (seção **"Riscos do edital"** do card), nunca em seção nova e nunca como tarefa, exigência, item de checklist ou pendência (`habilitacao[]`, `habilitacao.json` ou pacote):
+- `titulo`: começa com `"Proposta e lance:"` (até 80 caracteres no total);
+- `ponto`: regra do edital e o efeito eliminatório (desclassificação ou recusa);
+- `fonte`: cláusula exata do edital ou do TR (`Edital 5.3`, `TR 6.2`);
+- `o_que_fazer`: o que conferir ao preencher a proposta ou lançar no portal;
+- `gravidade`: definida pelo efeito previsto no edital (`"alta"` para desclassificação ou recusa direta/imediata; `"media"` ou `"baixa"` conforme o impacto);
+- `situacao`: `"aberto"`, com `destino: {"tipo": "edital", "ref": ""}` (ou `{"tipo": "etapa", "ref": "proposta"}` / `"sessao"` quando ligado a uma etapa).
+
 ## Portal da sessão pública
 
 Identifique o portal onde ocorre a sessão pública (disputa eletrônica) e o número do certame nele, distinguindo-o do PNCP quando este for apenas o portal de divulgação. Não é necessário buscar link direto da sessão.
@@ -174,7 +195,7 @@ Identifique o portal onde ocorre a sessão pública (disputa eletrônica) e o n�
 - Não invente item, data ou valor. Se o edital for contraditório (edital × TR, TR × minuta), mostre os dois trechos e diga qual prevalece só se o próprio edital disser.
 - Não dê parecer jurídico definitivo. Na impugnação, aponte o fundamento e recomende que a analista ou o advogado avaliem.
 - Não envie nada ao órgão, não dê lance e não registre nada em portal.
-- **Passo manual no portal nunca vira exigência, item nem aviso na análise, em nenhuma etapa (sessão, proposta, habilitação):** clicar, marcar ou cadastrar no portal (declarações do sistema, cadastro da proposta, envio pelo "Enviar anexo") fica fora; só entram documentos que a plataforma prepara ou confere.
+- **Passo manual no portal nunca vira exigência, item nem pendência de documentação, em nenhuma etapa (sessão, proposta, habilitação):** clicar, marcar ou cadastrar no portal (declarações do sistema, cadastro da proposta, envio pelo "Enviar anexo") fica fora de `habilitacao[]`, checklist e pacote; só entram documentos que a plataforma prepara ou confere. **Única exceção:** regras do edital com efeito eliminatório (desclassificação ou recusa) sobre preenchimento da proposta e do lance entram **exclusivamente** como risco em `edital.json.atencao[]` ("Riscos do edital", `titulo` iniciando em `"Proposta e lance:"` e cláusula citada), nunca como tarefa, exigência, item de checklist ou pendência.
 
 ## Próximo passo
 
@@ -196,7 +217,7 @@ Sempre que precisar consultar o Cérebro de alguma empresa do grupo (histórico 
 
 ## Campos opcionais do card
 
-Para cada `atencao[]`, escreva `titulo` de até 80 caracteres. Na pauta `habilitacao[]`, atribua `id` pela ordem dos documentos (`hab-001`, `hab-002`, etc.) e `rotulo` de até 40 caracteres. Preserve o identificador de requisito inalterado quando revisar a mesma pauta.
+Para cada `atencao[]`, escreva `titulo` de até 80 caracteres; alertas eliminatórios de preenchimento da proposta e do lance no portal usam `titulo` começando por `"Proposta e lance:"`, `fonte` com a cláusula, `o_que_fazer` dizendo o que conferir ao preencher, `gravidade` conforme o efeito, `situacao: "aberto"` e `destino: {"tipo": "edital", "ref": ""}` (sem criar tarefa nem exigência). Na pauta `habilitacao[]`, atribua `id` pela ordem dos documentos (`hab-001`, `hab-002`, etc.) e `rotulo` de até 40 caracteres. Preserve o identificador de requisito inalterado quando revisar a mesma pauta.
 
 Em cada `atencao[]`, preencha também `situacao`: `"aberto"` quando pede ação ou decisão da equipe, `"resolvido"` quando já está atendido (ex.: a empresa tem a CAO exigida) ou virou orientação de uma etapa. Todo ponto resolvido leva `resolucao` (frase curta, até 160 caracteres, ex.: `"Atende: CAO de 1.140 TR"`) e `destino` `{tipo, ref}`: `"exigencia"` com o `id` da pauta `habilitacao[]` (ex.: `hab-012`), `"etapa"` com `"sessao"|"proposta"|"habilitacao"|"contrato"`, ou `"precificacao"`, `"tecnica"` e `"edital"` com `ref` vazio. Nos pontos abertos o `destino` aponta onde a equipe resolve. Se a habilitação das empresas ainda não foi analisada, não declare resolvido por atendimento de empresa: deixe `"aberto"`. Depois de gravar `edital.json`, rode `python3 /plugin-realmak/skills/analisar-edital/scripts/validar_card.py <pasta analise/>` e corrija o que listar (convocação, atenção, micro-prazos).
 
