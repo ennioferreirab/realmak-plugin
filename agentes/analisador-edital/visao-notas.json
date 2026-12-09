@@ -376,7 +376,7 @@
       "criterios": [
         "Depende de analise/habilitacao.json e nunca contradiz atestados ou CATs já validados.",
         "Usa o dimensionamento do órgão no cenário-base e isola premissas decisivas em cenário alternativo.",
-        "Quando envolver ar-condicionado, climatização ou gerador, lê referencias/DIRETRIZES-DIRECAO.md e publica o bloco 'Diretrizes da direção' (atende / não atende / não informado no edital + página/trecho) sem descartar o edital.",
+        "Quando envolver ar-condicionado, climatização ou gerador, lê referencias/DIRETRIZES-DIRECAO.md e aplica os pontos na análise publicada (bloco 'Diretrizes da direção'), sem descartar o edital.",
         "Grava conclusao.atencao[] como objetos {titulo, o_que_fazer, fonte} mantendo conclusao.ressalvas[] em strings alinhadas, e entrega.vigencia + vigencia_fonte quando o edital informar vigência.",
         "Gera obrigatoriamente os relatórios HTML da skill (manutenção ou fornecimento) em analise/ e os lista em tecnica.json.arquivos."
       ],
@@ -395,7 +395,7 @@
         "Grava empresa_precificada idêntica à empresa_escolhida de G2.",
         "Bloqueia planilha de manutenção em obra/reforma sem planilha orçamentária válida.",
         "Não reaplica encargos sobre custo-hora cheio e explicita faixa/ressalva tributária quando alíquota ausente ou n=1.",
-        "Em ar-condicionado, climatização ou gerador, compara o valor máximo do edital com os preços de referência de referencias/DIRETRIZES-DIRECAO.md em resumo e condicoes[], sem formar preço por eles."
+        "Em ar-condicionado, climatização ou gerador, lê referencias/DIRETRIZES-DIRECAO.md e compara os preços de referência com o valor do edital, mantendo o preço da proposta na base de custos."
       ],
       "resumo": [
         "Calcula custos, preço, tributos, margem e cenários para a empresa_escolhida. Em manutenção, preenche a planilha pelo script da skill."

@@ -13,41 +13,122 @@ DIRETRIZES = ANALISADOR / "referencias/DIRETRIZES-DIRECAO.md"
 GERAR_ANALISE = RAIZ / "plugins/realmak/skills/analisar-edital-manutencao/scripts/gerar_analise.py"
 EXEMPLO_MANUT = RAIZ / "plugins/realmak/skills/analisar-edital-manutencao/assets/exemplo-dados.json"
 
+TEXTO_APROVADO = """# Diretrizes da direção: ar-condicionado e gerador
 
-def test_arquivo_diretrizes_direcao_existe_e_tem_conteudo_completo():
+Fonte: conversa de Ennio com o dono e o engenheiro responsável da Realmak. Texto aprovado por Ennio em 09/12/2026.
+
+## 1. Pontos de atenção no edital
+- Analisar os locais de execução (alta prioridade). Quando a operação for distribuída por várias cidades, considerar a distância de cada local até a capital.
+- Compressor de ar-condicionado tem valor considerável: atenção se a troca de peça ficar a cargo da empresa.
+- Verificar a garantia, que pode exigir seguro.
+- Verificar se a preventiva inclui peças.
+
+## 2. Equipe de ar-condicionado
+- 2 ajudantes lavam 10 aparelhos por dia (split e janela).
+- Preventiva mensal: 1 dupla lava até 15 aparelhos.
+- Corretiva: 1 ajudante e 1 técnico.
+- Dimensionar com 21 dias de trabalho no mês.
+
+## 3. Unidades de medida
+- A capacidade do ar-condicionado aparece em três unidades: TR (tonelada de refrigeração), BTU e HP (horse power).
+- Não há regra de qual usar. Em VRF, geralmente aparecem as três.
+- São equivalentes: é só converter pela tabela. 1 TR = 12.000 BTU/h. Em VRF, 1 HP equivale a cerca de 9.500 BTU/h (0,8 TR).
+
+## 4. Preços de referência
+- Preventiva de ar-condicionado: R$ 120 por aparelho (valor baixo).
+- Split ou VRF, preventiva: R$ 300 mensais.
+- PMOC: pelo menos R$ 30 por TR. O valor pode variar.
+- Gerador, preventiva mensal: R$ 900.
+- Gerador, corretiva: homem-hora de R$ 250 a R$ 350.
+
+## 5. Gerador
+- Levantar quais são os insumos.
+- Bateria é item crítico.
+- Fornecimento de combustível: atenção, pode pesar no custo. O mesmo vale para o gás de um chiller.
+
+## 6. Tipos de serviço
+- Equipamento sigiloso: tende a dar margem melhor, e há muito.
+- Chiller: não é tão interessante, só se o valor estiver bom.
+- Instalação e desinstalação de ar-condicionado: pouco interessante (muitas horas, valor baixo).
+"""
+
+TRECHOS_PROIBIDOS_GERAIS = tuple(
+    "".join(partes)
+    for partes in (
+        ("split ", "grande"),
+        ("split ", "pequeno"),
+        ("verba ", "separada"),
+        ("por equipamento ", "por mês"),
+        ("por aparelho ", "por mês"),
+        ("TR = ", "equipamento"),
+        ("inter", "pretação"),
+        ("tática ", "8"),
+        ("é o ", "piso"),
+        ("não paga um ", "contrato inteiro"),
+        ("confirmado pelo ", "engenheiro"),
+    )
+)
+
+TRECHOS_PROIBIDOS_DIRETRIZES = (
+    *TRECHOS_PROIBIDOS_GERAIS,
+    "".join(("a ", "confirmar")),
+    "".join(("08/12/", "2026")),
+)
+
+
+def test_arquivo_diretrizes_direcao_e_fiel_ao_texto_literal_aprovado():
     assert DIRETRIZES.is_file()
     texto = DIRETRIZES.read_text(encoding="utf-8")
-    for trecho in (
-        "# Diretrizes da direção: ar-condicionado e gerador",
-        "08/12/2026",
-        'Itens marcados "interpretação" ainda não foram confirmados pela direção.',
-        "## 1. Verificar no edital (prioridade alta)",
-        "Locais de execução",
-        "compressor de ar-condicionado",
-        "seguro-garantia",
-        "Combustível do gerador e gás de chiller",
-        "bateria é item crítico",
-        "## 2. Equipe e produtividade de ar-condicionado",
-        "2 ajudantes lavam 10 aparelhos por dia",
-        "1 dupla faz até 15 aparelhos por dia",
-        "1 técnico e 1 ajudante",
-        "21 dias",
-        "tática 8 da Luciene",
-        "## 3. Preços de referência (comparar com o valor máximo do edital)",
-        "R$ 120 por aparelho por mês",
-        "R$ 300 por equipamento por mês",
-        "R$ 30 por TR",
-        "1 TR = 12.000 BTU/h",
-        "Período (mensal ou por visita) a confirmar; trate como mensal e sinalize.",
-        "R$ 900",
-        "R$ 250 a R$ 350 por hora de trabalho",
-        "## 4. Interesse por tipo de serviço",
-        "Equipamento sigiloso",
-        "Chiller: só interessa se o valor for bom",
-        "Instalação e desinstalação de ar-condicionado",
-        "Registre isso como observação na nota da análise; não descarte o edital por esses pontos.",
+    assert texto == TEXTO_APROVADO
+    for secao in (
+        "## 1. Pontos de atenção no edital",
+        "## 2. Equipe de ar-condicionado",
+        "## 3. Unidades de medida",
+        "## 4. Preços de referência",
+        "## 5. Gerador",
+        "## 6. Tipos de serviço",
     ):
-        assert trecho in texto, f"DIRETRIZES-DIRECAO.md sem {trecho!r}"
+        assert secao in texto
+
+
+def test_nenhum_trecho_antigo_nos_arquivos_do_analisador_edital():
+    arquivos_atualizados = (
+        DIRETRIZES,
+        ANALISADOR / "AGENTS.md",
+        ANALISADOR / "DECISOES.md",
+        ANALISADOR / "GESTOR.md",
+        ANALISADOR / "fluxo.json",
+        ANALISADOR / "skills/analise-tecnica/SKILL.md",
+        ANALISADOR / "visao-notas.json",
+        ANALISADOR / "visao.json",
+    )
+    for arq in arquivos_atualizados:
+        texto = arq.read_text(encoding="utf-8").lower()
+        for proibido in TRECHOS_PROIBIDOS_GERAIS:
+            assert proibido.lower() not in texto, f"{arq.name} contém trecho antigo proibido: {proibido!r}"
+
+    # Nos arquivos/blocos específicos de diretrizes, também não pode haver menção antiga a data/pendência
+    for arq in (
+        DIRETRIZES,
+        ANALISADOR / "GESTOR.md",
+        ANALISADOR / "fluxo.json",
+        ANALISADOR / "skills/analise-tecnica/SKILL.md",
+        ANALISADOR / "visao-notas.json",
+        ANALISADOR / "visao.json",
+    ):
+        texto = arq.read_text(encoding="utf-8").lower()
+        for proibido in TRECHOS_PROIBIDOS_DIRETRIZES:
+            assert proibido.lower() not in texto, f"{arq.name} contém trecho antigo proibido: {proibido!r}"
+
+    agents = (ANALISADOR / "AGENTS.md").read_text(encoding="utf-8")
+    linha_diretrizes = next(ln for ln in agents.splitlines() if "**Diretrizes da direção" in ln)
+    for proibido in TRECHOS_PROIBIDOS_DIRETRIZES:
+        assert proibido.lower() not in linha_diretrizes.lower(), f"AGENTS.md (diretrizes) contém {proibido!r}"
+
+    decisoes = (ANALISADOR / "DECISOES.md").read_text(encoding="utf-8")
+    linha_dec17 = next(ln for ln in decisoes.splitlines() if ln.startswith("| 17 |"))
+    for proibido in TRECHOS_PROIBIDOS_DIRETRIZES:
+        assert proibido.lower() not in linha_dec17.lower(), f"DECISOES.md (#17) contém {proibido!r}"
 
 
 def test_referencias_e_instrucoes_no_analisador_edital():
@@ -59,14 +140,11 @@ def test_referencias_e_instrucoes_no_analisador_edital():
 
     for trecho in (
         "referencias/DIRETRIZES-DIRECAO.md",
-        'Bloco "Diretrizes da direção"',
-        "atende",
-        "não atende",
-        "não informado no edital",
-        "página ou trecho",
-        "comparar com o valor máximo do edital" if False else "valor máximo do edital",
-        "nunca",
+        "ar-condicionado, climatização ou gerador",
+        'bloco `"Diretrizes da direção"`',
+        "comparar com o valor do edital",
         "base-custos.json",
+        "não são regra de corte",
         "relatorio/topo.json",
     ):
         assert trecho in agents, f"AGENTS.md sem {trecho!r}"
@@ -78,11 +156,8 @@ def test_referencias_e_instrucoes_no_analisador_edital():
         'bloco **"Diretrizes da direção"**',
         "dados_servico",
         "leitura_rapida",
-        "`atende`",
-        "`não atende`",
-        "`não informado no edital`",
-        "página ou trecho",
-        "nunca para formar preço",
+        "comparar com o valor do edital",
+        "não são regra de corte",
         'viavel = "nao"',
     ):
         assert trecho in tec_skill, f"analise-tecnica/SKILL.md sem {trecho!r}"
@@ -96,11 +171,13 @@ def test_referencias_e_instrucoes_no_analisador_edital():
 
     gestor = (ANALISADOR / "GESTOR.md").read_text(encoding="utf-8")
     assert "referencias/DIRETRIZES-DIRECAO.md" in gestor
+    assert "não são regra de corte" in gestor
     assert "sem descartar o edital" in gestor
 
     decisoes = (ANALISADOR / "DECISOES.md").read_text(encoding="utf-8")
     assert "referencias/DIRETRIZES-DIRECAO.md" in decisoes
-    assert "| 17 |" in decisoes
+    assert "| 17 | 2026-12-09 |" in decisoes
+    assert "09/12/2026" in decisoes
 
     visao = json.loads((ANALISADOR / "visao.json").read_text(encoding="utf-8"))
     itens = {
@@ -118,7 +195,7 @@ def test_bloco_diretrizes_direcao_renderiza_nos_htmls_e_md_de_manutencao(tmp_pat
     dados["leitura_rapida"].append(
         [
             "Diretrizes da direção",
-            "Locais distribuídos (7 cidades); peças e baterias incluídas até o teto; garantia de 3%.",
+            "Operação distribuída (7 cidades); preventiva inclui peças e bateria; garantia de 3%.",
         ]
     )
     dados["dados_servico"].extend(
@@ -126,28 +203,23 @@ def test_bloco_diretrizes_direcao_renderiza_nos_htmls_e_md_de_manutencao(tmp_pat
             "E. Diretrizes da direção",
             [
                 "Locais de execução",
-                "não atende — 7 municípios em Goiás, até Campos Belos (~600 km de Goiânia).",
+                "Operação distribuída por 7 municípios em Goiás, até Campos Belos (~600 km de Goiânia).",
                 "TR 4.1.1 (p. 12)",
             ],
             [
-                "Peças",
-                "não atende — peças e baterias incluídas no preço mensal até o teto anual.",
+                "Peças e compressor",
+                "Preventiva inclui troca de peças (inclusive compressor) até o teto anual.",
                 "TR 3.5 e 4.3 (p. 9)",
             ],
             [
                 "Garantia",
-                "atende — exige garantia contratual de 3% (~R$ 10.565,44).",
+                "Exige garantia contratual de 3% (~R$ 10.565,44), admitindo seguro-garantia.",
                 "TR 8.17 (p. 21)",
             ],
             [
-                "Combustível do gerador e gás de chiller",
-                "não informado no edital — TR não atribui expressamente o diesel dos testes.",
-                "TR 4.4 (p. 14)",
-            ],
-            [
-                "Insumos do gerador (bateria)",
-                "não atende — baterias incluídas no teto de R$ 83 mil/ano (item 2).",
-                "TR 4.3.1 (p. 13)",
+                "Gerador (insumos, bateria e combustível)",
+                "Baterias incluídas no teto anual; TR não atribui expressamente o diesel dos testes.",
+                "TR 4.3.1 e 4.4 (p. 13-14)",
             ],
         ]
     )
@@ -164,7 +236,5 @@ def test_bloco_diretrizes_direcao_renderiza_nos_htmls_e_md_de_manutencao(tmp_pat
     for nome in ("analise-manutencao.html", "analise-manutencao-relatorio.html", "analise-manutencao.md"):
         conteudo = (tmp_path / nome).read_text(encoding="utf-8")
         assert "Diretrizes da direção" in conteudo, f"{nome} não trouxe o bloco Diretrizes da direção"
-        assert "atende —" in conteudo, f"{nome} não trouxe marcação 'atende'"
-        assert "não atende —" in conteudo, f"{nome} não trouxe marcação 'não atende'"
-        assert "não informado no edital —" in conteudo, f"{nome} não trouxe marcação 'não informado no edital'"
         assert "TR 4.1.1 (p. 12)" in conteudo, f"{nome} não trouxe página/trecho"
+        assert "Peças e compressor" in conteudo, f"{nome} não trouxe item de peças e compressor"
