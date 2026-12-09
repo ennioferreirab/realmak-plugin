@@ -288,7 +288,7 @@
           "tier": "T2",
           "skill": "precificar-proposta-exequibilidade",
           "saida": "analise/precificacao.json",
-          "passos": "formar preço p/ empresa_escolhida (empresa_precificada) c/ fontes/pecas.json; bloquear obra/reforma; AC/gerador: comparar teto c/ DIRETRIZES-DIRECAO.md; pedido no prompt: aplicar_pedido.py"
+          "passos": "formar preço p/ empresa_escolhida (empresa_precificada) c/ fontes/pecas.json; bloquear obra/reforma; AC/gerador: comparar valor c/ DIRETRIZES-DIRECAO.md; pedido no prompt: aplicar_pedido.py"
         },
         {
           "id": "score",
