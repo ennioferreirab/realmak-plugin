@@ -4,7 +4,7 @@
   "titulo": "Analisador de Edital",
   "gerado_de": {
     "plugin_versao": "0.20.4",
-    "fluxo_sha256": "7fd0e44478ffc75f11a8a12b9efe2b9ca6e9151397af3028ac5d590f90dd551e"
+    "fluxo_sha256": "84bfb8431e9549c9b2def7f8ac0b154dffa95f4570b3404444a2373ea8b9b0dc"
   },
   "resumo": "Analisa o edital, tria as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
   "etapas": [
@@ -800,6 +800,7 @@
               "criterios": [
                 "Depende de analise/habilitacao.json e nunca contradiz atestados ou CATs já validados.",
                 "Usa o dimensionamento do órgão no cenário-base e isola premissas decisivas em cenário alternativo.",
+                "Quando envolver ar-condicionado, climatização ou gerador, lê referencias/DIRETRIZES-DIRECAO.md e publica o bloco 'Diretrizes da direção' (atende / não atende / não informado no edital + página/trecho) sem descartar o edital.",
                 "Grava conclusao.atencao[] como objetos {titulo, o_que_fazer, fonte} mantendo conclusao.ressalvas[] em strings alinhadas, e entrega.vigencia + vigencia_fonte quando o edital informar vigência.",
                 "Gera obrigatoriamente os relatórios HTML da skill (manutenção ou fornecimento) em analise/ e os lista em tecnica.json.arquivos."
               ],
@@ -889,7 +890,8 @@
               "criterios": [
                 "Grava empresa_precificada idêntica à empresa_escolhida de G2.",
                 "Bloqueia planilha de manutenção em obra/reforma sem planilha orçamentária válida.",
-                "Não reaplica encargos sobre custo-hora cheio e explicita faixa/ressalva tributária quando alíquota ausente ou n=1."
+                "Não reaplica encargos sobre custo-hora cheio e explicita faixa/ressalva tributária quando alíquota ausente ou n=1.",
+                "Em ar-condicionado, climatização ou gerador, compara o valor máximo do edital com os preços de referência de referencias/DIRETRIZES-DIRECAO.md em resumo e condicoes[], sem formar preço por eles."
               ],
               "resumo": [
                 "Calcula custos, preço, tributos, margem e cenários para a empresa_escolhida. Em manutenção, preenche a planilha pelo script da skill."
