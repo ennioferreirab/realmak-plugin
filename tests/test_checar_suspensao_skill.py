@@ -15,7 +15,17 @@ SKILL_PATH = ANALISADOR / "skills/checar-suspensao/SKILL.md"
 PLUGIN_SKILL_PATH = RAIZ / "plugins/realmak/skills/checar-suspensao/SKILL.md"
 
 SITUACOES_VALIDAS = {"suspensa", "reaberta", "encerrada", "nao_conferido"}
-SITUACOES_FONTE_ENCERRADA = {"Revogada", "Anulada", "Cancelada", "Deserta", "Fracassada"}
+SITUACOES_FONTE_ENCERRADA = {
+    "Revogada",
+    "Anulada",
+    "Cancelada",
+    "Deserta",
+    "Fracassada",
+    "Disputa encerrada",
+    "Homologada",
+    "Adjudicada",
+    "Concluída",
+}
 FONTES_VALIDAS = {"conlicitacao", "pncp", "portal", "chat_pregoeiro"}
 RE_NOVA_DATA = re.compile(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?-03:00)?$")
 RE_HTTP = re.compile(r"^https?://\S+$")
@@ -125,6 +135,7 @@ def test_regras_obrigatorias_e_ordem_de_custo():
     assert "situacao_fonte" in texto
     for rotulo in SITUACOES_FONTE_ENCERRADA:
         assert f'"{rotulo}"' in texto, rotulo
+    assert "Encaminhado para adjudicação/homologação" in texto
     assert "≤500" in texto or "500 caracteres" in texto
     assert "≤300" in texto or "300 caracteres" in texto
     assert "http(s)://" in texto or "http://" in texto
