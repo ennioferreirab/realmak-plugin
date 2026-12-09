@@ -170,11 +170,15 @@ Esta regra vale para **toda** exigência de credenciamento, carta de solidarieda
    - Em `habilitacao[].fonte`: cite a cláusula da exigência e a seção/página do inventário e da planilha (ex.: `TR 5.13, 5.14; Anexo VII (itens 1.6 e 3); planilha de serviços especializados`).
    - Em `atencao[].titulo`, `atencao[].ponto` e `atencao[].o_que_fazer`: nomeie diretamente os emissores, os equipamentos/itens/valor e a ação concreta (ex.: `"Pedir a carta à Socomec e à Trane, ou a uma assistência autorizada de cada uma"`).
    - Em `perguntas_tecnico[]`: não pergunte quem é o fabricante ou qual a marca instalada quando o edital/TR/anexo já informar.
+5. **Ligação ao item, lote ou grupo e efeito na disputa:** ligue cada exigência de terceiro ao **item, lote ou grupo** do edital em que o equipamento está e diga explicitamente o **efeito na disputa**:
+   - **Edital por item ou com vários lotes/grupos, e marcas em partes diferentes:** diga quais partes dá para disputar com cada carta e o que fica de fora sem a carta que falta (ex.: `"Lote 2 (chillers Trane): disputável com a carta da Trane. Lote 3 (nobreaks Socomec): exige a carta da Socomec"`).
+   - **Marcas no mesmo lote/grupo ou grupo único:** diga que precisa de **todas** as cartas daquela parte (ex.: `"Socomec e Trane: ambas exigidas por ser grupo único"`). Se o edital permitir subcontratar o fabricante, **cite a cláusula como saída** (ex.: `"saída por subcontratação do fabricante, TR 4.2.2 e 4.2.4"`) e, quando o edital não disser se vale a carta do subcontratado, **marque como ponto a esclarecer até a data limite de esclarecimento do edital** (ex.: `"esclarecer até 17/12 se vale a carta do subcontratado"`).
+   - **Só mostre esse desdobramento** quando houver exigência de terceiro **e** o edital tiver mais de uma parte (vários itens, lotes ou grupos) **ou** mais de um emissor; sem isso, não acrescente texto.
 
 Exemplo de nível de detalhe esperado:
 - Rótulo: `Carta de credenciamento do fabricante: Socomec (nobreaks) e Trane (chillers)`
-- Exigência: `Carta de credenciamento expedida pelos fabricantes Socomec (3 nobreaks de 160 kVA cada, 480 kVA no total) e Trane (2 chillers modelo R1HD de 230 TR cada, 460 TR no total) — itens 2 e 4 da planilha de serviços especializados, R$ 289 mil por ano — apresentada com a proposta comercial.`
-- O que fazer: `Pedir a carta à Socomec (3 nobreaks 160 kVA) e à Trane (2 chillers R1HD 230 TR), ou a uma assistência autorizada de cada uma — itens 2 e 4 da planilha de serviços especializados, R$ 289 mil/ano.`
+- Exigência: `Carta de credenciamento expedida pelos fabricantes Socomec (3 nobreaks de 160 kVA cada, 480 kVA no total) e Trane (2 chillers modelo R1HD de 230 TR cada, 460 TR no total) — itens 2 e 4 da planilha de serviços especializados, R$ 289 mil por ano — apresentada com a proposta comercial. Ambas exigidas por ser grupo único; o TR (4.2.2 e 4.2.4) permite subcontratar esses itens com o respectivo fabricante, mas não diz se vale a carta do subcontratado.`
+- O que fazer: `Pedir a carta à Socomec (3 nobreaks 160 kVA) e à Trane (2 chillers R1HD 230 TR), ou a uma assistência autorizada de cada uma — ambas exigidas por ser grupo único (itens 2 e 4 da planilha de serviços especializados, R$ 289 mil/ano). Como saída, usar subcontratação do fabricante (TR 4.2.2 e 4.2.4) e esclarecer até o prazo limite (ex.: 17/12) se vale a carta do subcontratado.`
 
 ### Preenchimento da proposta e lance
 
