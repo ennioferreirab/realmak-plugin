@@ -51,6 +51,18 @@ DEPENDE_LANCE_RE = re.compile(
     r"|pre[cç]os? (?:unit|global|final|de refer)|anexos? (?:de|com) pre[cç]o",
     re.IGNORECASE,
 )
+# Credenciamento / carta de solidariedade / autorização de terceiro não depende do lance mesmo quando cita itens da planilha.
+DOCUMENTO_TERCEIRO_RE = re.compile(
+    r"credenciamento|carta de solidariedade|autoriza[cç][aã]o (?:do|de) fabricante",
+    re.IGNORECASE,
+)
+# Anti-padrão: mandar descobrir/confirmar a marca com o órgão ou em anexo sem constatar "marca não informada no edital".
+MARCA_NAO_PROCURADA_RE = re.compile(
+    r"(?:descobrir|identificar)\s+(?:a\s+|o\s+)?(?:marca(?:/modelo)?|fabricante)"
+    r"|confirmar\s+(?:a\s+)?marca(?:\s+\w+){0,3}\s+(?:com\s+o\s+[oó]rg[aã]o|junto\s+ao\s+[oó]rg[aã]o)",
+    re.IGNORECASE,
+)
+MARCA_NAO_INFORMADA_RE = re.compile(r"marca\s+n[aã]o\s+informada\s+no\s+edital", re.IGNORECASE)
 
 
 def depende_do_lance(item: dict) -> bool:
@@ -59,8 +71,22 @@ def depende_do_lance(item: dict) -> bool:
         return item["depende_lance"]
     if item.get("etapa_envio") != "proposta":
         return False
+    rotulo = str(item.get("rotulo") or item.get("nome") or "")
+    if rotulo and DOCUMENTO_TERCEIRO_RE.search(rotulo) and not DEPENDE_LANCE_RE.search(rotulo):
+        return False
     texto = " ".join(str(item.get(c) or "") for c in ("rotulo", "exigencia", "nome"))
     return bool(DEPENDE_LANCE_RE.search(texto))
+
+
+def _checar_marca_nao_procurada(texto_acao: object, contexto: str, origem: str) -> list[str]:
+    if not _texto(texto_acao):
+        return []
+    if MARCA_NAO_PROCURADA_RE.search(str(texto_acao)) and not MARCA_NAO_INFORMADA_RE.search(contexto):
+        return [
+            f"{origem} manda descobrir/confirmar a marca sem procurar no edital, TR e anexos; "
+            "procure no inventário/anexos ou escreva explicitamente 'marca não informada no edital'"
+        ]
+    return []
 
 
 def _texto(valor: object) -> bool:
@@ -88,6 +114,8 @@ def validar_edital(edital: dict) -> list[str]:
                 erros.append(f"{nome}.o_que_fazer obrigatório em alerta de proposta e lance (o que conferir ao preencher)")
             if ponto.get("gravidade") not in GRAVIDADES_ATENCAO:
                 erros.append(f"{nome}.gravidade deve ser um de {', '.join(GRAVIDADES_ATENCAO)}")
+        contexto_at = " ".join(str(ponto.get(c) or "") for c in ("titulo", "ponto", "o_que_fazer"))
+        erros += _checar_marca_nao_procurada(ponto.get("o_que_fazer"), contexto_at, f"{nome}.o_que_fazer")
         situacao = ponto.get("situacao")
         if situacao is not None and situacao not in SITUACOES_ATENCAO:
             erros.append(f"{nome}.situacao deve ser 'aberto' ou 'resolvido'")
@@ -110,6 +138,10 @@ def validar_edital(edital: dict) -> list[str]:
             erros.append(f"{nome}.destino.ref de etapa deve ser um de {', '.join(ETAPAS_DESTINO)}")
         elif tipo == "exigencia" and ids_hab and ref not in ids_hab:
             erros.append(f"{nome}.destino.ref '{ref}' não existe em habilitacao[].id do edital")
+    for i, perg in enumerate(edital.get("perguntas_tecnico") or []):
+        if isinstance(perg, dict):
+            texto_p = str(perg.get("pergunta") or "")
+            erros += _checar_marca_nao_procurada(texto_p, texto_p, f"perguntas_tecnico[{i}].pergunta")
     for i, prazo in enumerate(edital.get("prazos") or []):
         for campo in ("prazo", "data", "momento"):
             if MICRO_PRAZO_RE.search(str(prazo.get(campo) or "")):
@@ -136,7 +168,20 @@ def _validar_itens(itens: list, nome: str) -> list[str]:
 def validar_habilitacao(hab: dict) -> list[str]:
     erros: list[str] = []
     for e, empresa in enumerate(hab.get("empresas") or []):
-        erros += _validar_itens(empresa.get("exigencias") or [], f"empresas[{e}].exigencias")
+        exigencias = empresa.get("exigencias") or []
+        erros += _validar_itens(exigencias, f"empresas[{e}].exigencias")
+        for i, item in enumerate(exigencias):
+            if not isinstance(item, dict):
+                continue
+            acao = item.get("acao")
+            if isinstance(acao, dict):
+                contexto = " ".join(
+                    str(v or "")
+                    for v in (item.get("rotulo"), item.get("exigencia"), item.get("motivo"), acao.get("o_que"))
+                )
+                erros += _checar_marca_nao_procurada(
+                    acao.get("o_que"), contexto, f"empresas[{e}].exigencias[{i}].acao.o_que"
+                )
     return erros
 
 
