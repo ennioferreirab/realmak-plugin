@@ -329,3 +329,23 @@ def test_risco_do_edital_x_nivel():
     hab["empresas"][0]["exigencias"][0].update(nivel="atencao")
     hab["empresas"][0]["exigencias"][0].pop("grupo_aviso")
     assert vc.validar_risco_x_nivel(edital, hab) == []
+
+
+def test_codigo_fora_do_texto_em_precificacao_topo_e_nota_do_cerebro(tmp_path):
+    prec = {"empresa_precificada": "aforca", "resumo": "Margem de 12%.",
+            "cenarios": [{"rotulo": "Base", "nota": "vale se hab-001 for resolvido"}],
+            "condicoes": [{"id": "c1", "texto": "o preço só vale se hab-010-02 for resolvido"}]}
+    erros = vc.validar_precificacao(prec, tmp_path)
+    assert any(e.startswith("cenarios[0].nota") for e in erros)
+    assert any(e.startswith("condicoes[0].texto") for e in erros)
+    assert vc.textos_com_codigo({"motivos_nota": [{"texto": "Sem CBMDF", "ref": "hab-015"}], "sintese": "ok"}) == []
+    assert vc.textos_com_codigo({"sintese": "Falta hab-001"})
+    hab = {"pesquisa_incompleta": [{"empresa": "realmak", "motivo": "A busca por disjuntor devolveu 102 documentos; hab-010"}]}
+    erros = vc._validar_pesquisa_incompleta(hab)
+    assert any("código interno" in e for e in erros) and any("bastidor" in e for e in erros)
+    hab["pesquisa_incompleta"][0]["motivo"] = "Atestados de disjuntor conferidos só em parte no Cérebro; pode haver prova não lida."
+    assert vc._validar_pesquisa_incompleta(hab) == []
+    (tmp_path / "analise").mkdir()
+    (tmp_path / "relatorio").mkdir()
+    (tmp_path / "relatorio" / "topo.json").write_text(json.dumps({"sintese": "Falta hab-001"}), encoding="utf-8")
+    assert vc.validar_pasta(tmp_path / "analise")["relatorio/topo.json"]
