@@ -280,7 +280,7 @@ ATENCAO_TEC_TITULO_MAX, ATENCAO_TEC_ACAO_MAX = 120, 200
 PADROES_INTERNOS = re.compile(
     r"\b(?:hab-\d+|[HP]-\d+|G[123])\b|\b[\w./-]+\.(?:json|html|xlsx|md|pdf|docx?)\b", re.IGNORECASE)
 CONTAGEM_PENDENCIAS = re.compile(
-    r"\b\d+\s+(?:pend[êe]ncias?|exig[êe]ncias?\s+(?:a fazer|pendentes?|em aberto)|inabilit\w*|de aten[çc][ãa]o|de rotina|a fazer)\b",
+    r"\b(?:\d+|dois|duas|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|qua?torze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte)\s+(?:pend[êe]ncias?|exig[êe]ncias?\s+(?:a fazer|pendentes?|em aberto)|inabilit\w*|de aten[çc][ãa]o|de rotina|a fazer)\b",
     re.IGNORECASE,
 )
 PADROES_BASTIDOR = re.compile(r"empresa_avaliada|rodada|herança|heranca", re.IGNORECASE)

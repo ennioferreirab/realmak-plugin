@@ -384,3 +384,12 @@ def test_cat_fora_do_quadro_e_motivo_com_nivel():
     cat.update(situacao="atende", prova="CAT de William Souza Rodrigues, RT atual no CREA-DF.", motivo="")
     cat.pop("acao")
     assert not any("nem do quadro" in e or "exige motivo" in e for e in vc.validar_habilitacao(hab))
+
+
+def test_contagem_por_extenso_na_prosa():
+    erros = vc.contagem_na_prosa([("porque", "Ainda inabilitam: CAT e CBMDF (quatro pendências)"),
+                                  ("resumo", "Três inabilitam e duas de atenção."),
+                                  ("ok", "Há pendência que pode inabilitar; uma empresa atende.")])
+    assert [e.split(":")[0] for e in erros] == ["porque", "resumo"]
+    assert score.CONTAGEM_PENDENCIAS.search("Ainda inabilitam: CAT (quatro pendências)")
+    assert not score.CONTAGEM_PENDENCIAS.search("AForça: há pendências que podem inabilitar")

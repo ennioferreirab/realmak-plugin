@@ -930,7 +930,7 @@ BASTIDOR_BUSCA_RE = re.compile(
     r"\brodada\b|ferramenta|pagin[ae]|\bdevolveu\b|\bretornou\b|foram lidos|\bbusca por\b|\bd\d{2,}\b", re.IGNORECASE
 )
 CONTAGEM_PENDENCIAS_RE = re.compile(
-    r"\b\d+\s+(?:pend[êe]ncias?|exig[êe]ncias?\s+(?:a fazer|pendentes?|em aberto)|inabilit\w*|de aten[çc][ãa]o|de rotina|a fazer)\b",
+    r"\b(?:\d+|dois|duas|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|qua?torze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte)\s+(?:pend[êe]ncias?|exig[êe]ncias?\s+(?:a fazer|pendentes?|em aberto)|inabilit\w*|de aten[çc][ãa]o|de rotina|a fazer)\b",
     re.IGNORECASE,
 )
 ATO_SOCIETARIO_RE = re.compile(
