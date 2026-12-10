@@ -2,7 +2,7 @@
 
 Servidor MCP remoto (Streamable HTTP, caminho `/mcp`) que dá aos analistas de licitação da Realmak, dentro do Claude e do Codex, quatro grupos de ferramentas, e um plugin com as skills que ensinam a usá-las, instalável nos dois. Só as ferramentas `licitacao_*` escrevem, e só na licitação do Odoo, como a pessoa que entrou.
 
-A versão atual do plugin é **0.20.6**. Veja os [limites](#limites-do-mvp) no fim.
+A versão atual do plugin é **0.21.0**. Veja os [limites](#limites-do-mvp) no fim.
 
 O checkout também fornece os [agentes do CRM](agentes/), fora do pacote do plugin. O Analisador de Edital usa as mesmas [skills publicadas](plugins/realmak/skills/) e mantém [o contrato de saídas do card](agentes/analisador-edital/referencias/card/CONTRATO.md).
 
@@ -15,7 +15,7 @@ Até 58 ferramentas, em quatro grupos, conforme o acesso da pessoa.
 | Compras públicas | `pncp_*` (18), `dadosabertos_*` (11), `contratosgovbr_*` (7), `compras_*` (1) | 37 | PNCP, Compras.gov.br e Contratos.gov.br: busca por texto no PNCP, contratos vigentes por CNPJ, licitações, itens, vencedores, documentos e histórico de editais, atas, contratos, fornecedores, CATMAT/CATSER e preços praticados |
 | ConLicitação | `conlicitacao_*` | 8 | Achar licitação no site (UASG, edital, processo, órgão, objeto, UF), detalhe com itens e impugnações, contratos por fornecedor, filtros, boletins, pregões monitorados e mensagens |
 | Cérebro | `cerebro_*` | 15 | `cerebro_empresas`, 10 ferramentas de leitura v2 (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_buscar_entidades`, `cerebro_provar`, `cerebro_mapa`, `cerebro_relacoes`, `cerebro_rt_comprovado`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`) e 4 de envio/comentários v2 (`cerebro_enviar`, `cerebro_envios`, `cerebro_comentar`, `cerebro_comentarios`) |
-| Licitações da plataforma | `licitacao_*` | 7 | Buscar e abrir a pasta da licitação no Odoo (JSON), ler o texto dos documentos, link de download, registrar nota, anexar arquivo na Saída IA (pasta "Agentes MCP") e deixar o status no card. Só no login de pessoa |
+| Licitações da plataforma | `licitacao_*` | 12 | Criar, buscar e abrir a pasta da licitação no Odoo (JSON), ler o texto dos documentos, link de download, registrar nota, anexar arquivo na Saída IA (pasta "Agentes MCP"), deixar o status no card e ler, simular e alterar os filtros de entrada e de pré-análise do fluxo. Só no login de pessoa |
 
 As ferramentas de compras foram extraídas do projeto [mcp-brasil](https://github.com/Mcp-Brasil/mcp-brasil) (MIT). Veja [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
@@ -192,3 +192,5 @@ O `check_local.py` confere `/healthz`, o `401` sem chave, o `tools/list` pelo cl
 MIT. As ferramentas de compras incorporam código do mcp-brasil, também MIT, com os avisos em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 A ferramenta `licitacao_buscar_fontes` pesquisa as passagens dos documentos de um card usando as permissões da pessoa no CRM. Consulte o [contrato e os exemplos por item, página e texto](plugins/realmak/skills/licitacao/SKILL.md#localizar-e-citar-uma-passagem-do-card).
+
+`licitacao_filtros`, `licitacao_filtros_simular` e `licitacao_filtros_alterar` leem, simulam e alteram o filtro de entrada (`entrada_acervo`) e o de pré-análise (`entrada_analise_ia`) do fluxo do CRM, como a pessoa (grupo Licitações). Alterar publica na hora uma revisão nova do fluxo e não toca no rascunho da tela. Veja o [guia de montagem](plugins/realmak/skills/licitacao/SKILL.md#7-filtros-de-entrada-e-pré-análise).
