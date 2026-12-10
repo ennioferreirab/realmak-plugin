@@ -69,8 +69,8 @@ Refaça a conferência documental de habilitação **somente da empresa indicada
        "resolvidas": ["Inscrição no CNPJ", "..."],
        "ainda_pendentes": ["Atestados em TR por item", "..."],
        "ainda_pendentes_ref": ["hab-012", "..."],
-       "resumo": "6 exigências comprovadas com os novos documentos; seguem 2 que inabilitam, 1 de atenção e a rotina (3 certidões, 2 declarações)."
+       "resumo": "Os novos documentos comprovam os atestados e o balanço; segue a falta do credenciamento no CBMDF."
      }
      ```
-   - Em `ainda_pendentes_ref`, liste o `id` de cada exigência ainda a fazer, uma vez. `ainda_pendentes` (legado) traz o `rotulo` de cada pendência `inabilita` ou `atencao` e a rotina numa entrada só, como "Certidões de rotina (3) e declarações (2)". O `resumo` dá só a contagem por nível e o que decide, sem enumerar pendências.
+   - Em `ainda_pendentes_ref`, liste o `id` de cada exigência ainda a fazer, uma vez. `ainda_pendentes` (legado) traz o `rotulo` de cada pendência `inabilita` ou `atencao` e a rotina numa entrada só, como "Certidões de rotina (3) e declarações (2)". O `resumo` diz o que mudou e o que decide, sem número de pendências e sem enumerá-las.
 2. Responda com um resumo curto em português listando o que foi comprovado e o que segue pendente.
