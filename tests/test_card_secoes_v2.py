@@ -153,13 +153,15 @@ def test_indice_ok_nao_pode_depender_do_lance():
 def test_cli_valida_pasta(tmp_path):
     analise = tmp_path / "agents/analisador-edital/analise"
     analise.mkdir(parents=True)
-    (analise / "edital.json").write_text(json.dumps(edital_base()), encoding="utf-8")
+    completo = {"versao": 1, "gerado_em": "2026-11-28T10:00", "cabecalho": {"objeto": "manutenção"}, "prazos": [],
+                **edital_base()}
+    (analise / "edital.json").write_text(json.dumps(completo), encoding="utf-8")
     montagem = tmp_path / "agents/analisador-edital/../montagem-proposta"
     montagem.mkdir(parents=True)
     script = str(SKILLS / "analisar-edital/scripts/validar_card.py")
     ok = subprocess.run([sys.executable, script, str(analise)], capture_output=True, text=True)
     assert ok.returncode == 0 and "edital.json: OK" in ok.stdout
-    ruim = edital_base()
+    ruim = copy.deepcopy(completo)
     ruim["convocacao"]["modo"] = "x"
     (analise / "edital.json").write_text(json.dumps(ruim), encoding="utf-8")
     falha = subprocess.run([sys.executable, script, str(analise)], capture_output=True, text=True)
