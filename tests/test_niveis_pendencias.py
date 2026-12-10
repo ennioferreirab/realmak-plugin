@@ -1,0 +1,200 @@
+"""Níveis e agrupamento das pendências da habilitação (CONTRATO.md, 10/12/2026): validação, contagem e score."""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+VALIDAR = RAIZ / "plugins/realmak/skills/analisar-edital/scripts/validar_card.py"
+SCORE = RAIZ / "agentes/analisador-edital/skills/score/scripts/score.py"
+
+
+def _carregar(caminho: Path):
+    spec = importlib.util.spec_from_file_location(caminho.stem, caminho)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+vc = _carregar(VALIDAR)
+score = _carregar(SCORE)
+PARAMS = {"precificacao": {"margem_minima_pct": 10, "tributos_pct": 15}}
+
+
+def _exig(ident, rotulo, situacao="atende", acao=True, **extra):
+    item = {"id": ident, "rotulo": rotulo, "exigencia": rotulo, "fonte": "TR 9.1", "situacao": situacao}
+    if acao:
+        item["acao"] = {"tipo": "emitir", "o_que": f"Providenciar {rotulo}", "quem": "Analista", "ate": ""}
+    item.update(extra)
+    return item
+
+
+def hab_nova() -> dict:
+    """Caso do 6664 (CAPES): CBMDF inabilita, CREA a conferir, certidões e declarações agrupadas."""
+    return {
+        "versao": 1,
+        "empresas": [
+            {
+                "empresa": "aforca",
+                "aderencia": "media",
+                "resumo": "Falta o credenciamento no CBMDF.",
+                "exigencias": [
+                    _exig("hab-005", "FGTS", nivel="rotina", grupo_aviso="certidoes_rotina", ordem_edital=5),
+                    _exig("hab-009", "Certidão de falência", nivel="rotina", grupo_aviso="certidoes_rotina", ordem_edital=9),
+                    _exig("hab-011", "Declaração do contador", nivel="rotina", grupo_aviso="declaracoes", ordem_edital=11),
+                    _exig("hab-014", "Registro da empresa no CREA", nivel="atencao", ordem_edital=14),
+                    _exig("hab-015", "Atestados técnico-operacionais", acao=False, ordem_edital=15),
+                    _exig("hab-019", "Credenciamento no CBMDF (NT 19)", situacao="verificar", nivel="inabilita", ordem_edital=19),
+                ],
+                "pendencias": [],
+            }
+        ],
+    }
+
+
+def test_habilitacao_com_niveis_valida():
+    assert vc.validar_habilitacao(hab_nova()) == []
+
+
+def test_analise_antiga_sem_nivel_continua_valida():
+    hab = hab_nova()
+    for x in hab["empresas"][0]["exigencias"]:
+        x.pop("nivel", None)
+        x.pop("grupo_aviso", None)
+    assert vc.validar_habilitacao(hab) == []
+
+
+def test_pendencia_sem_nivel_em_analise_nova_e_recusada():
+    hab = hab_nova()
+    del hab["empresas"][0]["exigencias"][0]["nivel"]
+    del hab["empresas"][0]["exigencias"][0]["grupo_aviso"]
+    erros = vc.validar_habilitacao(hab)
+    assert any("FGTS" in e and "sem nivel" in e for e in erros)
+
+
+def test_exigencia_comprovada_sem_acao_dispensa_nivel():
+    hab = hab_nova()
+    assert "nivel" not in hab["empresas"][0]["exigencias"][4]
+    assert vc.validar_habilitacao(hab) == []
+
+
+def test_valores_e_grupo_so_com_rotina():
+    hab = hab_nova()
+    hab["empresas"][0]["exigencias"][0]["nivel"] = "baixa"
+    hab["empresas"][0]["exigencias"][3]["grupo_aviso"] = "certidoes_rotina"
+    hab["empresas"][0]["exigencias"][1]["grupo_aviso"] = "outros"
+    erros = vc.validar_habilitacao(hab)
+    assert any("nivel deve ser um de" in e for e in erros)
+    assert any("grupo_aviso só vale com nivel 'rotina'" in e for e in erros)
+    assert any("grupo_aviso deve ser um de" in e for e in erros)
+
+
+def test_rotina_exige_grupo():
+    hab = hab_nova()
+    del hab["empresas"][0]["exigencias"][0]["grupo_aviso"]
+    assert any("exige grupo_aviso" in e for e in vc.validar_habilitacao(hab))
+
+
+def test_credenciamento_cbmdf_nunca_e_rotina():
+    hab = hab_nova()
+    cbmdf = hab["empresas"][0]["exigencias"][5]
+    cbmdf.update(nivel="rotina", grupo_aviso="certidoes_rotina")
+    erros = vc.validar_habilitacao(hab)
+    assert any("CBMDF" in e and "não é rotina" in e for e in erros)
+
+
+def test_decisivas_nunca_rotina_mas_declaracao_sobre_elas_pode():
+    for rotulo in ("Atestado de capacidade técnica", "CAT do engenheiro", "Registro no CREA", "Contrato social",
+                   "Balanço e índices", "Carta do fabricante Trane", "Patrimônio líquido mínimo"):
+        hab = hab_nova()
+        hab["empresas"][0]["exigencias"][0].update(rotulo=rotulo, exigencia=rotulo)
+        assert any("não é rotina" in e for e in vc.validar_habilitacao(hab)), rotulo
+    hab = hab_nova()
+    hab["empresas"][0]["exigencias"][2].update(rotulo="Declaração de indicação do responsável técnico")
+    assert vc.validar_habilitacao(hab) == []
+    hab["empresas"][0]["exigencias"][0].update(rotulo="Cadastro no SICAF", exigencia="Credenciamento no SICAF")
+    assert vc.validar_habilitacao(hab) == []
+
+
+def test_grupo_declaracoes_so_para_declaracao():
+    hab = hab_nova()
+    hab["empresas"][0]["exigencias"][0]["grupo_aviso"] = "declaracoes"
+    assert any("grupo 'declaracoes'" in e for e in vc.validar_habilitacao(hab))
+
+
+def test_id_repetido_na_empresa_e_rotulo_divergente_entre_empresas():
+    hab = hab_nova()
+    exigs = hab["empresas"][0]["exigencias"]
+    exigs.append(copy.deepcopy(exigs[5]))
+    assert any("repetido" in e for e in vc.validar_habilitacao(hab))
+    hab = hab_nova()
+    outra = copy.deepcopy(hab["empresas"][0])
+    outra["empresa"] = "realmak"
+    outra["exigencias"][5]["rotulo"] = "Corpo de Bombeiros"
+    hab["empresas"].append(outra)
+    assert any("rotulo diferente entre empresas" in e for e in vc.validar_habilitacao(hab))
+
+
+def test_resumo_agrupa_rotina_e_poe_graves_primeiro():
+    (emp,) = vc.resumo_pendencias(hab_nova())
+    assert emp["a_fazer"] == 5
+    assert emp["por_nivel"] == {"inabilita": 1, "atencao": 1, "rotina": 3}
+    assert emp["linhas"] == [
+        "[inabilita] hab-019 Credenciamento no CBMDF (NT 19)",
+        "[atencao] hab-014 Registro da empresa no CREA",
+        "Certidões de rotina: 2 a emitir/renovar",
+        "Declarações a gerar (1)",
+    ]
+    assert emp["inabilita"] == ["hab-019"] and emp["nivel_estimado"] is False
+
+
+def test_resumo_estima_analise_antiga_sem_descartar():
+    hab = hab_nova()
+    for x in hab["empresas"][0]["exigencias"]:
+        x.pop("nivel", None)
+        x.pop("grupo_aviso", None)
+    (emp,) = vc.resumo_pendencias(hab)
+    assert emp["nivel_estimado"] is True
+    assert sum(emp["por_nivel"].values()) == emp["a_fazer"] == 5
+    assert emp["inabilita"] == ["hab-019"]
+    assert emp["grupos"]["certidoes_rotina"] == ["FGTS", "Certidão de falência"]
+
+
+def test_resumo_pula_empresa_nao_aprofundada():
+    hab = hab_nova()
+    hab["empresas"].append({"empresa": "una", "resumo": "Não aprofundada nesta licitação.", "exigencias": [
+        _exig("hab-019", "Credenciamento no CBMDF (NT 19)", situacao="verificar")]})
+    assert [e["empresa"] for e in vc.resumo_pendencias(hab)] == ["aforca"]
+
+
+def test_cli_pendencias(tmp_path):
+    (tmp_path / "habilitacao.json").write_text(json.dumps(hab_nova()), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(VALIDAR), "--pendencias", str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 0
+    assert json.loads(r.stdout)["empresas"][0]["por_nivel"]["inabilita"] == 1
+
+
+def test_ref_em_atencao_tecnica():
+    tec = {"conclusao": {"atencao": [{"titulo": "Credenciamento exigido", "ref": "hab-019"}]}}
+    assert vc._validar_conclusao_tecnica(tec) == []
+    tec["conclusao"]["atencao"][0]["ref"] = "CBMDF"
+    assert any(".ref deve ser" in e for e in vc._validar_conclusao_tecnica(tec))
+
+
+def test_score_conta_so_o_que_inabilita_e_liga_pela_ref():
+    motivos = score.motivos_nota(hab_nova(), {}, {}, PARAMS)
+    assert motivos[0] == {"sinal": "-", "texto": "Aforça: 1 pendência que pode inabilitar", "ref": "hab-019"}
+    assert score.validar_motivos_nota(motivos + [{"sinal": "+", "texto": "Margem boa"}]) == []
+    assert score.validar_motivos_nota([{"sinal": "-", "texto": "x", "ref": "CBMDF"}] * 3)
+
+
+def test_score_sem_nivel_mantem_texto_antigo():
+    hab = hab_nova()
+    for x in hab["empresas"][0]["exigencias"]:
+        x.pop("nivel", None)
+    assert score.motivos_nota(hab, {}, {}, PARAMS)[0]["texto"].endswith("há documentos a conferir")

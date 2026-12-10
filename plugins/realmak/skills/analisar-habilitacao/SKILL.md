@@ -206,12 +206,39 @@ Em cada parcial `analise/habilitacao/<alias>.json` e na consolidação `analise/
   - Todo o resto leva `bloqueia: false`, `momento` adequado e `risco_inabilitacao: true` se não resolver até o momento levar à inabilitação. Na dúvida, `bloqueia: false` com `risco_inabilitacao: true` e `motivo_bloqueio` citando `"verificar (<item>)"`.
 - `empresas[].exigencias[].situacao`, critério único de `CONTRATO.md`: **`atende`** quando a empresa cumpre o requisito, inclusive se falta só coletar (assinatura, documento a emitir ou reemitir, confirmar vigência, preencher a proposta com o lance), com a providência em `acao`; **`parcial`** só para dúvida real de equivalência; **`nao_atende`** só para impedimento comprovado. Falta de coleta nunca é `parcial` nem `nao_atende`. Itens com `etapa_envio: "proposta"` não entram na conta da habilitação.
 - `empresas[].exigencias[].depende_lance` (booleano): `true` nas exigências que dependem do preço final (proposta ajustada, planilha de composição de custos, qualquer anexo com preço, em geral `etapa_envio: "proposta"`); nas demais, `false` ou ausente. O card usa o campo para mostrar "Já pode adiantar" só nos itens a fazer que não dependem do lance. Preserve o valor de rodadas anteriores e confira com `python3 /plugin-realmak/skills/analisar-edital/scripts/validar_card.py <pasta analise/>`.
+- `empresas[].exigencias[].nivel` e `grupo_aviso`: veja [Nível e agrupamento das pendências](#nível-e-agrupamento-das-pendências).
 - `empresas[].exigencias[].etapa_envio` de orientação e diligência (`momento: "orientacao"` ou `"diligencia"`) é o da etapa que pode originá-la (ex.: diligência sobre a CAO fica em `"habilitacao"`); a etapa **Contrato e execução** é só `momento: "contrato"`.
 - `empresas[].exigencias[].motivo`: para `situacao` diferente de `atende`, escreva em até 120 caracteres a lacuna documental ou o impedimento. Exemplo: “Balanço 2025 não localizado; o de 2024 não vale”.
 - `empresas[].exigencias[].acao`: use `{"o_que":"…","quem":"…","ate":"AAAA-MM-DD"}` quando houver providência concreta, como emitir certidão, preparar declaração, pedir nova via ou confirmar equivalência. Use `ate: ""` se o prazo não estiver confirmado. Falha de pesquisa do agente não é providência da analista.
 - `pesquisa_incompleta` na raiz: reúna por empresa **somente** falhas reais de acesso, teto ou tempo ocorridas em empresas que deveriam ter sido pesquisadas. **Nunca** inclua empresa pulada de propósito pela triagem (G1 escolheu outra empresa) — ela permanece apenas em `empresas[]` com o resumo curto da triagem, sem aviso. Use `{"empresa":"<alias>","motivo":"<vias afetadas, tentativas e impacto>"}`. Detalhes operacionais ficam só aqui no JSON do card. Na linha, indique a prova que falta, por exemplo “CATs 41/2023 e 52/2024 não lidas”. Preserve `cobertura[].estado: "falha"` quando aplicável, com via e consulta para o G2, sem repetir o detalhe do erro.
 
-Na consolidação, preserve `grupo`, `motivo`, `acao` e a prova de cada parcial válido. Reúna as falhas por alias, sem duplicar o mesmo motivo. Se o daemon indicar que uma parcial esperada falhou por erro operacional (não por ter sido pulada em G1), registre o motivo operacional em `pesquisa_incompleta` e recrie as linhas com os grupos do edital, `situacao: "verificar"` e a lacuna documental. Não invente provas, responsáveis ou prazos.
+### Nível e agrupamento das pendências
+
+Toda exigência continua listada, com prova, motivo e ação. O nível só ordena e agrupa o que o card mostra como "a fazer", que é a exigência com `situacao` diferente de `atende` ou com `acao`. Ele não descarta achado nem põe teto. O contrato do card está em `CONTRATO.md`, seção "Níveis e agrupamento das pendências".
+
+- **`nivel`**: grave um dos três valores em toda exigência a fazer, nos parciais e no consolidado. O nível diz o que acontece se a prova faltar na sessão, e não a dificuldade de obter a prova.
+  - **`"inabilita"`**: a falta na sessão tira a empresa e não se resolve com emissão pela internet. Exemplos: atestado, CAT ou CAO sem prova suficiente, inclusive com equivalência ou quantitativo em dúvida (`parcial`); contrato social vigente ausente; registro no conselho (CREA, CAU, CFT) ausente ou vencido sem renovação certa; credenciamento, licença ou autorização específica (CBMDF, fabricante, órgão ambiental); patrimônio líquido ou capital mínimo sem prova; certidão que a empresa não consegue obter (débito, falência requerida).
+  - **`"atencao"`**: a prova existe ou é viável, mas pode gerar diligência ou depende de decisão. Exemplos: ressalva no balanço; ato societário ou alteração a conferir; escolha do RT ou do vínculo a provar, quando há profissional; enquadramento sindical; certidão que não se emite pela internet ou não sai a tempo (cartório, débito a regularizar, jurisdição incomum).
+  - **`"rotina"`**: certidões e consultas emitidas na internet e declarações redigidas pela própria empresa.
+    - Certidões e consultas: FGTS, falência, CNDT, federal, estadual, distrital ou municipal, cartão e situação do CNPJ, sanções (CEIS, CNEP, TCU, CADIN) e SICAF.
+    - Declarações: modelos do edital, declaração do contador, vistoria ou conhecimento do local, escritório, equipe, ME/EPP, compromissos e indicação do RT quando o profissional já existe.
+- **`grupo_aviso`**: obrigatório com `nivel: "rotina"`.
+  - `"certidoes_rotina"` agrupa as certidões e consultas. Validade que acaba antes da sessão, mas se renova pela internet, fica no grupo, com a renovação em `acao`. O card mostra uma linha "Certidões de rotina: N a emitir/renovar", com a lista dentro.
+  - `"declaracoes"` agrupa as declarações. O card mostra "Declarações a gerar (N)".
+  - A certidão só sai do grupo e vira `atencao` ou `inabilita` quando vence antes da sessão sem poder ser renovada pela internet a tempo, ou quando não dá para emitir.
+- **Nunca é rotina**: atestado, CAT, CAO, registro no conselho, ato societário, balanço e índices, capital ou patrimônio, credenciamento, licença, garantia e documento de terceiro. A exceção é a declaração da própria empresa sobre esses temas. O validador recusa essas combinações.
+- **Uma vez, com o mesmo `id`.** Cada pendência é emitida uma única vez por empresa, na exigência de `id` estável (`hab-NNN`), com o `rotulo` do edital igual em todas as empresas e rodadas. O card usa o rótulo como chave do checklist, então não renomeie a mesma exigência entre rodadas. Nos demais lugares, cite a pendência pelo `id`, sem repetir o texto:
+  - `edital.json` `atencao[].destino {tipo: "exigencia", ref}`;
+  - `tecnica.json` `conclusao.atencao[].ref`;
+  - `relatorio/topo.json` `motivos_nota[].ref`.
+- **`empresas[].pendencias[]`**:
+  - traga uma linha por pendência `inabilita` ou `atencao`, na ordem inabilita, atencao e, dentro do nível, `ordem_edital`;
+  - acrescente no máximo as duas linhas agrupadas: "Certidões de rotina: N a emitir/renovar (FGTS, falência…)" e "Declarações a gerar (N)";
+  - não repita certidão ou declaração uma a uma.
+- **`empresas[].resumo` e `resultado`**: cite só a pendência decisiva, uma vez. Não liste certidões nem declarações de rotina.
+- **Conferência:** depois de gravar, rode `python3 /plugin-realmak/skills/analisar-edital/scripts/validar_card.py <pasta analise/>` e corrija o que listar. `--pendencias <pasta analise/>` mostra a contagem por nível e as linhas que o card vai exibir.
+
+Na consolidação, preserve `grupo`, `nivel`, `grupo_aviso`, `motivo`, `acao` e a prova de cada parcial válido. Reúna as falhas por alias, sem duplicar o mesmo motivo. Se o daemon indicar que uma parcial esperada falhou por erro operacional (não por ter sido pulada em G1), registre o motivo operacional em `pesquisa_incompleta` e recrie as linhas com os grupos do edital, `situacao: "verificar"` e a lacuna documental. Não invente provas, responsáveis ou prazos.
 
 ## Saída
 
@@ -232,9 +259,9 @@ Mais aderente: <empresa e lote, ou nenhuma>. <Recomende seguir, seguir com condi
 
 ### <Empresa mais aderente>
 
-| Exigência | Fonte | Situação | O que fazer | Quem faz |
-| --- | --- | --- | --- | --- |
-(inclua também os requisitos não avaliados que podem alterar a decisão)
+| Nível | Exigência | Fonte | Situação | O que fazer | Quem faz |
+| --- | --- | --- | --- | --- | --- |
+(uma linha por pendência que inabilita ou pede atenção, as graves primeiro; inclua também os requisitos não avaliados que podem alterar a decisão. Feche com no máximo duas linhas de rotina: "Certidões de rotina: N a emitir/renovar (lista)" e "Declarações a gerar (N) (lista)".)
 
 ### <Demais empresas, em ordem de aderência>
 
@@ -257,9 +284,9 @@ Mais aderente: <empresa e lote, ou nenhuma>. <Recomende seguir, seguir com condi
 
 (mesma tabela)
 
-## Emitíveis na hora
+## Certidões de rotina e declarações
 
-<Documento, empresa e site de emissão. A analista emite.>
+<Lista única por empresa: certidões a emitir ou renovar, com o site de emissão, e declarações a gerar. A analista emite e a montagem gera as declarações. Certidão que não dá para emitir fica nas pendências, não aqui.>
 
 ## Perguntas ao técnico
 

@@ -35,6 +35,7 @@ description: Item `tecnica` (E2). Lê `cabecalho.tipo_objeto` de `analise/edital
      - `titulo`: obrigatório, frase curta, completa e natural (≤ 120 caracteres — **nunca corte palavra no meio**; ex.: `"Chiller de 120 TR acima do maior atestado (100 TR)"`).
      - `o_que_fazer`: frase curta (≤ 200 caracteres) com a ação prática (ex.: `"Conferir atestados no Cérebro ou somar atestados, se o edital permitir"`).
      - `fonte`: referência curta do edital/TR/minuta (ex.: `"TR 6.3"`).
+     - `ref` (opcional): o `id` da exigência de habilitação (`hab-NNN`) quando o ponto é a mesma pendência que já está na habilitação, como o credenciamento exigido ou a CAT. Com `ref`, escreva só o efeito técnico na execução, sem repetir o que juntar. Pendência só documental, como certidão, declaração ou ato societário, não vira ponto técnico.
    - `conclusao.ressalvas[]`: mantenha como lista de **strings** curtas alinhada a `conclusao.atencao[]` (usada pelo score, topo do card e cards antigos), mantendo a ressalva principal e mais útil na posição 0 (≤ 100 caracteres recomendada, máximo 200). Nunca grave objetos dentro de `conclusao.ressalvas[]`.
    - Em reexecuções, nunca copie `tecnica.json` de tarefa anterior sem atualizá-lo para este contrato vigente (`conclusao.atencao[]`, `conclusao.ressalvas[]` em strings e `entrega.prazo` separado de `entrega.vigencia`/`vigencia_fonte`).
    - Sem códigos internos nem nomes de arquivo em `resumo`, `ressalvas[]` ou `atencao[]`; `score.py --validar` e `validar_card.py` conferem.

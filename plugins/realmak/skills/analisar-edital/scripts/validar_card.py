@@ -2,6 +2,8 @@
 """Confere os campos do card (seções v2) em edital.json, habilitacao.json, tecnica.json, precificacao.json e indice-envio.json.
 
 Uso: python3 validar_card.py <pasta analise/ ou arquivo.json> [...]
+     python3 validar_card.py --pendencias <pasta analise/ ou habilitacao.json> [...]
+       (pendências a fazer por nível e linhas do card com o agrupamento; sem `nivel`, estima pela régua do contrato)
   Pasta: confere edital.json, habilitacao.json, tecnica.json, precificacao.json e, se existir, ../../montagem-proposta/indice-envio.json.
   Sai com 1 e lista o que corrigir; 0 quando tudo confere. Campos v2 de edital/habilitacao são opcionais.
 
@@ -10,12 +12,16 @@ Regras (CONTRATO.md):
   `resolucao` (obrigatória quando resolvido) e `destino` {tipo, ref}; sem micro-prazo em `prazos[]`.
 - habilitacao.json (empresas[].exigencias[]) e indice-envio.json (itens[]): `depende_lance` booleano; item da
   etapa proposta que carrega preço (proposta ajustada, planilha, anexo com preço) precisa de `depende_lance: true`.
+- habilitacao.json, níveis das pendências (empresa que já usa `nivel`): toda pendência a fazer tem `nivel`
+  inabilita|atencao|rotina; `rotina` exige `grupo_aviso` certidoes_rotina|declaracoes e nunca cabe a atestado, CAT,
+  registro no conselho, ato societário, balanço, capital, credenciamento ou documento de terceiro; `id` não se repete
+  na empresa e tem o mesmo `rotulo` em todas as empresas.
 - tecnica.json: `tipo` em manutencao|fornecimento; `empresa_avaliada` obrigatória em realmak|aforca|nortfort|una|sublime;
   `arquivos[]` obrigatório listando os HTMLs fixos da skill
   (manutenção: `analise/analise-manutencao.html` e `analise/analise-manutencao-relatorio.html`; fornecimento:
   `analise/analise-fornecimento.html`), com caminho relativo seguro e arquivo existente não vazio no disco;
   `conclusao.ressalvas[]` (lista de strings curtas <= 200) e `conclusao.atencao[]` opcional
-  com objetos `{titulo (<= 120), o_que_fazer (opcional <= 200), fonte (opcional)}`; `entrega.vigencia`
+  com objetos `{titulo (<= 120), o_que_fazer (opcional <= 200), fonte (opcional), ref (opcional, id hab-NNN)}`; `entrega.vigencia`
   (opcional <= 120) e `entrega.vigencia_fonte` (opcional).
   Em `itens[]` (`atende`) e `sla[]` (`viavel`), resposta "nao" ou "verificar" exige `motivo` (<= 160) e
   `o_que_fazer` (<= 200): o card mostra os dois no balão da situação.
@@ -63,6 +69,20 @@ MARCA_NAO_PROCURADA_RE = re.compile(
     re.IGNORECASE,
 )
 MARCA_NAO_INFORMADA_RE = re.compile(r"marca\s+n[aã]o\s+informada\s+no\s+edital", re.IGNORECASE)
+# Nível das pendências da habilitação (CONTRATO.md): o que tira a empresa, o que pede decisão e a rotina agrupada.
+NIVEIS_PENDENCIA = ("inabilita", "atencao", "rotina")
+GRUPOS_AVISO = ("certidoes_rotina", "declaracoes")
+DECLARACAO_RE = re.compile(r"\bdeclara[cç](?:[aã]o|[oõ]es)\b", re.IGNORECASE)
+# Nunca é rotina (salvo declaração da própria empresa): o que decide a habilitação ou depende de terceiro.
+NUNCA_ROTINA_RE = re.compile(
+    r"atestado|\bCATs?\b|\bCAOs?\b|acervo|credenciament|solidariedade|fabricante|autoriza[cç][aã]o"
+    r"|\bCREA\b|\bCAU\b|\bCFT\b|\bCRQ\b|\bCRA\b|conselho|ato constitutivo|contrato social|estatuto|ato societ"
+    r"|balan[cç]o|\bDRE\b|[ií]ndices? cont|capital|patrim[oô]nio l[ií]quido|licen[cç]a|alvar[aá]|garantia"
+    r"|bombeiro|CBM[A-Z]{2}\b|registro profissional|respons[aá]vel t[eé]cnico",
+    re.IGNORECASE,
+)
+SICAF_RE = re.compile(r"\bSICAF\b", re.IGNORECASE)
+REF_PENDENCIA_RE = re.compile(r"hab-\d{3}(?:-\d{2})?\Z")
 
 
 def depende_do_lance(item: dict) -> bool:
@@ -165,11 +185,158 @@ def _validar_itens(itens: list, nome: str) -> list[str]:
     return erros
 
 
-def validar_habilitacao(hab: dict) -> list[str]:
+def a_fazer(item: dict) -> bool:
+    """Exigência que o card mostra como "a fazer": não atende ou tem providência em `acao`."""
+    acao = item.get("acao")
+    tem_acao = isinstance(acao, dict) and _texto(acao.get("o_que"))
+    return item.get("situacao") != "atende" or tem_acao
+
+
+def _texto_exigencia(item: dict) -> str:
+    return " ".join(str(item.get(c) or "") for c in ("rotulo", "exigencia"))
+
+
+def _validar_niveis(empresa: dict, e: int) -> list[str]:
+    """Nível e agrupamento das pendências (CONTRATO.md, "Níveis e agrupamento das pendências").
+
+    Só vale para a empresa que já usa `nivel` (análise nova); análise antiga sem o campo continua válida.
+    """
     erros: list[str] = []
+    exigencias = [x for x in empresa.get("exigencias") or [] if isinstance(x, dict)]
+    usa_nivel = any("nivel" in x for x in exigencias)
+    vistos: set[str] = set()
+    for i, item in enumerate(empresa.get("exigencias") or []):
+        if not isinstance(item, dict):
+            continue
+        nome = f"empresas[{e}].exigencias[{i}]"
+        rotulo = item.get("rotulo") or item.get("exigencia") or item.get("id")
+        ident = item.get("id")
+        if usa_nivel and _texto(ident):
+            if ident in vistos:
+                erros.append(f"{nome}: id '{ident}' repetido na empresa; emita cada pendência uma vez")
+            vistos.add(ident)
+        nivel = item.get("nivel")
+        grupo_aviso = item.get("grupo_aviso")
+        if nivel is not None and nivel not in NIVEIS_PENDENCIA:
+            erros.append(f"{nome}.nivel deve ser um de {', '.join(NIVEIS_PENDENCIA)}")
+            continue
+        if grupo_aviso is not None:
+            if grupo_aviso not in GRUPOS_AVISO:
+                erros.append(f"{nome}.grupo_aviso deve ser um de {', '.join(GRUPOS_AVISO)}")
+            elif nivel != "rotina":
+                erros.append(f"{nome}.grupo_aviso só vale com nivel 'rotina'")
+        if usa_nivel and nivel is None and a_fazer(item):
+            erros.append(f"{nome} ({rotulo}): pendência sem nivel (inabilita, atencao ou rotina)")
+        if nivel == "rotina":
+            if grupo_aviso is None:
+                erros.append(f"{nome} ({rotulo}): nivel 'rotina' exige grupo_aviso (certidoes_rotina ou declaracoes)")
+            rotulo_txt = str(item.get("rotulo") or item.get("exigencia") or "")
+            declaracao = bool(DECLARACAO_RE.search(rotulo_txt))
+            sicaf = bool(SICAF_RE.search(rotulo_txt))
+            if not declaracao and not sicaf and NUNCA_ROTINA_RE.search(rotulo_txt):
+                erros.append(
+                    f"{nome} ({rotulo}): atestado, CAT, registro no conselho, ato societário, balanço, capital, "
+                    "credenciamento ou documento de terceiro não é rotina; use 'inabilita' ou 'atencao'"
+                )
+            elif grupo_aviso == "declaracoes" and not DECLARACAO_RE.search(_texto_exigencia(item)):
+                erros.append(f"{nome} ({rotulo}): grupo 'declaracoes' só para declaração redigida pela empresa")
+    return erros
+
+
+def _validar_rotulos_entre_empresas(hab: dict) -> list[str]:
+    """O mesmo `id` tem o mesmo `rotulo` em todas as empresas: a chave do checklist do card vem do rótulo."""
+    if not any(
+        isinstance(x, dict) and "nivel" in x
+        for emp in hab.get("empresas") or []
+        for x in emp.get("exigencias") or []
+    ):
+        return []
+    erros: list[str] = []
+    rotulos: dict[str, str] = {}
+    for emp in hab.get("empresas") or []:
+        for item in emp.get("exigencias") or []:
+            if not isinstance(item, dict) or not _texto(item.get("id")):
+                continue
+            rotulo = str(item.get("rotulo") or "")
+            anterior = rotulos.setdefault(item["id"], rotulo)
+            if anterior != rotulo:
+                erros.append(
+                    f"{item['id']}: rotulo diferente entre empresas ('{anterior}' x '{rotulo}'); use o rótulo do edital"
+                )
+    return erros
+
+
+# Certidão ou consulta de rotina emitida na internet (estimativa para análises antigas sem `nivel`).
+CERTIDAO_ROTINA_RE = re.compile(
+    r"FGTS|\bCRF\b|fal[eê]ncia|recupera[cç][aã]o judicial|concordata|\bCNDT\b|trabalhist|RFB|PGFN|federal"
+    r"|estadual|distrital|municipal|fazenda|tribut|\bCNPJ\b|SICAF|\bCEIS\b|\bCNEP\b|CADIN|san[cç][oõ]|inid[oô]ne"
+    r"|improbidade|impedid|cadastro|inscri[cç][aã]o|certid[aã]o negativa|regularidade",
+    re.IGNORECASE,
+)
+NAO_APROFUNDADA_RE = re.compile(r"n[ãa]o aprofundada|n[ãa]o avaliada em profundidade", re.IGNORECASE)
+
+
+def estimar_nivel(item: dict) -> tuple[str, str | None]:
+    """Nível e grupo de uma pendência sem `nivel` (análise antiga), pela mesma régua do contrato.
+
+    Serve para contar avisos antes/depois; não substitui o `nivel` que a análise nova grava.
+    """
+    if item.get("nivel") in NIVEIS_PENDENCIA:
+        return item["nivel"], item.get("grupo_aviso")
+    rotulo = str(item.get("rotulo") or item.get("exigencia") or "")
+    if DECLARACAO_RE.search(rotulo):
+        return "rotina", "declaracoes"
+    decisiva = NUNCA_ROTINA_RE.search(rotulo) and not SICAF_RE.search(rotulo)
+    if decisiva:
+        return ("atencao" if item.get("situacao") == "atende" else "inabilita"), None
+    if CERTIDAO_ROTINA_RE.search(rotulo):
+        if item.get("situacao") in ("nao_atende", "parcial"):
+            return "atencao", None
+        return "rotina", "certidoes_rotina"
+    return ("inabilita" if item.get("risco_principal") else "atencao"), None
+
+
+def resumo_pendencias(hab: dict) -> list[dict]:
+    """Por empresa aprofundada: pendências a fazer por nível e quantas linhas o card mostra com o agrupamento."""
+    saida = []
+    for emp in hab.get("empresas") or []:
+        if not isinstance(emp, dict):
+            continue
+        if NAO_APROFUNDADA_RE.search(f"{emp.get('resumo') or ''} {emp.get('resultado') or ''}"):
+            continue
+        itens = [x for x in emp.get("exigencias") or [] if isinstance(x, dict) and a_fazer(x)]
+        contagem = {n: 0 for n in NIVEIS_PENDENCIA}
+        grupos: dict[str, list[str]] = {g: [] for g in GRUPOS_AVISO}
+        destacadas = []
+        estimado = False
+        for x in itens:
+            estimado = estimado or x.get("nivel") not in NIVEIS_PENDENCIA
+            nivel, grupo = estimar_nivel(x)
+            contagem[nivel] += 1
+            if nivel == "rotina" and grupo in grupos:
+                grupos[grupo].append(str(x.get("rotulo") or x.get("id")))
+            else:
+                destacadas.append((NIVEIS_PENDENCIA.index(nivel), x.get("ordem_edital") or 999, nivel, x))
+        destacadas.sort(key=lambda t: (t[0], t[1]))
+        linhas = [f"[{n}] {x.get('id') or ''} {x.get('rotulo') or ''}".strip() for _, _, n, x in destacadas]
+        if grupos["certidoes_rotina"]:
+            linhas.append(f"Certidões de rotina: {len(grupos['certidoes_rotina'])} a emitir/renovar")
+        if grupos["declaracoes"]:
+            linhas.append(f"Declarações a gerar ({len(grupos['declaracoes'])})")
+        saida.append({
+            "empresa": emp.get("empresa"), "a_fazer": len(itens), "por_nivel": contagem,
+            "linhas_card": len(linhas), "linhas": linhas, "grupos": grupos, "nivel_estimado": estimado,
+            "inabilita": [x.get("id") for _, _, n, x in destacadas if n == "inabilita"],
+        })
+    return saida
+
+
+def validar_habilitacao(hab: dict) -> list[str]:
+    erros: list[str] = _validar_rotulos_entre_empresas(hab)
     for e, empresa in enumerate(hab.get("empresas") or []):
         exigencias = empresa.get("exigencias") or []
         erros += _validar_itens(exigencias, f"empresas[{e}].exigencias")
+        erros += _validar_niveis(empresa, e)
         for i, item in enumerate(exigencias):
             if not isinstance(item, dict):
                 continue
@@ -263,6 +430,9 @@ def _validar_conclusao_tecnica(tec: dict) -> list[str]:
                 fonte = item.get("fonte")
                 if fonte is not None and not isinstance(fonte, str):
                     erros.append(f"{nome}.fonte deve ser texto")
+                ref = item.get("ref")
+                if ref is not None and not (isinstance(ref, str) and REF_PENDENCIA_RE.match(ref)):
+                    erros.append(f"{nome}.ref deve ser o id da pendência na habilitação (ex.: hab-019)")
     return erros
 
 
@@ -490,6 +660,13 @@ def main(argv: list[str]) -> int:
     if not argv:
         print(__doc__)
         return 2
+    if argv[0] == "--pendencias":
+        for arg in argv[1:]:
+            caminho = Path(arg)
+            caminho = caminho / "habilitacao.json" if caminho.is_dir() else caminho
+            resumo = resumo_pendencias(json.loads(caminho.read_text(encoding="utf-8")))
+            print(json.dumps({"arquivo": str(caminho), "empresas": resumo}, ensure_ascii=False, indent=1))
+        return 0
     total = 0
     for arg in argv:
         caminho = Path(arg)
