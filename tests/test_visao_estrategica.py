@@ -226,6 +226,9 @@ def test_habilitacao_parecer_prova_curta_entrega_e_tarefa():
     sem_parecer = copy.deepcopy(hab)
     del sem_parecer["empresas"][0]["parecer"]
     assert any("parecer obrigatório" in e for e in vc.validar_texto_habilitacao(sem_parecer))
+    pulada = copy.deepcopy(hab)
+    pulada["empresas"].append({"empresa": "una", "exigencias": [], "resumo": "Triagem: sem atestado."})
+    assert any("empresas[2].parecer obrigatório" in e for e in vc.validar_texto_habilitacao(pulada))
     barra_e_fecha = copy.deepcopy(hab)
     barra_e_fecha["empresas"][1]["parecer"].append({"rotulo": "Fecha", "texto": "x"})
     assert any("só a linha Barra" in e for e in vc.validar_texto_habilitacao(barra_e_fecha))

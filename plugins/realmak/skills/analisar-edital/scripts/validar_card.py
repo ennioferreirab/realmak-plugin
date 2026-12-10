@@ -506,10 +506,10 @@ def validar_texto_habilitacao(hab: dict) -> list[str]:
         nome_emp = f"empresas[{e}]"
         exigencias = [x for x in empresa.get("exigencias") or [] if isinstance(x, dict)]
         if parecer is None:
-            if exigencias and novo:
+            if novo:
                 erros.append(
                     f"{nome_emp}.parecer obrigatório: até 3 linhas Fecha, Atenção, Decidem "
-                    "(empresa não aprofundada: uma linha Barra)"
+                    "(empresa não aprofundada: uma linha Barra com o que a barra)"
                 )
         elif not isinstance(parecer, list) or not parecer:
             erros.append(f"{nome_emp}.parecer deve ser uma lista de linhas {{rotulo, texto}}")
