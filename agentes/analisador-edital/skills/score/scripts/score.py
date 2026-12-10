@@ -309,6 +309,10 @@ def motivos_nota(hab, tec, prec, params, travas=(), avisos=()):
     todas_nao_atendem = bool(empresas) and all(e.get("aderencia") == "nao_atende" for e in empresas)
     if aderencia == "alta":
         motivos.append(("+", f"{nome} atende bem à habilitação"))
+    elif aderencia in ("media", "baixa") and _inabilitam(escolhida):
+        ids = _inabilitam(escolhida)
+        texto = f"{nome}: {len(ids)} pendência{'s' if len(ids) > 1 else ''} que pode{'m' if len(ids) > 1 else ''} inabilitar"
+        motivos.append(("-", texto, ids[0]) if len(ids) == 1 else ("-", texto))
     elif aderencia == "media":
         motivos.append(("-", f"{nome} atende parte da habilitação; há documentos a conferir"))
     elif aderencia == "baixa":
@@ -369,7 +373,22 @@ def motivos_nota(hab, tec, prec, params, travas=(), avisos=()):
             1 if conclusao.get("viavel") == "com_ressalvas" else 0):
         extras.append(("-", ressalvas[1 if conclusao.get("viavel") == "com_ressalvas" else 0]))
     motivos = motivos + [m for m in extras if m[1] not in {x[1] for x in motivos}]
-    return [{"sinal": s, "texto": _curto(t)} for s, t in motivos[:MOTIVOS_MAX]]
+    return [
+        {"sinal": m[0], "texto": _curto(m[1]), **({"ref": m[2]} if len(m) > 2 else {})}
+        for m in motivos[:MOTIVOS_MAX]
+    ]
+
+
+def _inabilitam(empresa):
+    """Ids das pendências `nivel: "inabilita"` a fazer da empresa (CONTRATO.md, níveis das pendências)."""
+    saida = []
+    for x in (empresa or {}).get("exigencias") or []:
+        if not isinstance(x, dict) or x.get("nivel") != "inabilita":
+            continue
+        acao = x.get("acao") if isinstance(x.get("acao"), dict) else {}
+        if (x.get("situacao") != "atende" or acao.get("o_que")) and x.get("id") not in saida:
+            saida.append(x.get("id"))
+    return saida
 
 
 def validar_motivos_nota(motivos):
@@ -388,6 +407,9 @@ def validar_motivos_nota(motivos):
             problemas.append(f"motivo {i}: texto com {len(texto)} caracteres (máximo {MOTIVO_TEXTO_MAX})")
         elif PADROES_INTERNOS.search(texto):
             problemas.append(f"motivo {i}: código interno ou nome de arquivo no texto")
+        ref = m.get("ref")
+        if ref is not None and not (isinstance(ref, str) and re.fullmatch(r"hab-\d{3}(?:-\d{2})?", ref)):
+            problemas.append(f"motivo {i}: ref deve ser o id da pendência (ex.: hab-019)")
     return problemas
 
 

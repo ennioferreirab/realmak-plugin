@@ -16,6 +16,7 @@
           "prova": "Técnico decide · Atestado fictício, p. 2: “25 unidades entregues”; o TR exige 30 unidades. Conferir se outra prova válida pode compor o total.",
           "validade": "",
           "grupo": "tecnica",
+          "nivel": "inabilita",
           "motivo": "Atestado comprova 25 das 30 unidades exigidas.",
           "acao": {
             "o_que": "Confirmar se os atestados podem ser somados",
@@ -40,6 +41,7 @@
           "prova": "Falta · não achado no cérebro",
           "validade": "",
           "grupo": "tecnica",
+          "nivel": "inabilita",
           "motivo": "Atestado do objeto não localizado."
         }
       ],
@@ -59,6 +61,7 @@
           "prova": "Validação pendente · sem original lido.",
           "validade": "",
           "grupo": "tecnica",
+          "nivel": "inabilita",
           "motivo": "Atestado do objeto não conferido."
         }
       ],
@@ -76,6 +79,7 @@
           "prova": "Validação pendente · sem original lido.",
           "validade": "",
           "grupo": "tecnica",
+          "nivel": "inabilita",
           "motivo": "Atestado do objeto não conferido."
         }
       ],
