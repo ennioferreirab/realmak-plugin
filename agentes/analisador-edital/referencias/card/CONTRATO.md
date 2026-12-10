@@ -16,6 +16,11 @@ O agente grava em `licitacoes/<id>/agents/analisador-edital/analise/`. Toda list
  "atencao": [{"titulo": "", "ponto": "", "gravidade": "alta|media|baixa", "fonte": "", "o_que_fazer": "",
    "situacao": "aberto|resolvido", "resolucao": "", "destino": {"tipo": "exigencia|precificacao|tecnica|edital|etapa", "ref": ""}}],
  "prazos": [{"prazo": "", "data": "", "fonte": "", "observacao": "", "grupo": "sessao|validade|contrato|outros", "momento": ""}],
+ "registro_precos": {"e_registro_precos": true, "fonte": "", "adesao": "sim|nao|edital_nao_diz|null", "adesao_fonte": "",
+   "limite_adesao": "", "limite_adesao_fonte": "", "vigencia_ata": "", "vigencia_ata_fonte": "", "resumo": ""},
+ "visao_estrategica": [{"id": "", "pergunta": "", "situacao": "sem_alerta|atencao|nao_verificado|nao_se_aplica", "destaque": "", "resposta": "", "fonte": "", "exibir": true,
+   "comparacao": {"edital": {"valor": 0, "unidade": "", "inclui": ""}, "referencia": {"valor": 0, "unidade": "", "inclui": ""}, "mesma_base": true, "vezes": null}}],
+ "objeto_blocos": [{"texto": "", "valor_anual": 0, "ate": false, "fonte": ""}],
  "vigencia": {"tipo": "contrato|ata", "meses": 12, "prorrogavel_ate_meses": 60, "conta_a_partir_de": "assinatura", "texto": "", "fonte": "",
    "mecanismo_correcao": "reajuste_indice|repactuacao|ambos|omisso|vedado|null", "indice": "", "data_base_orcamento": ""},
  "habilitacao": [{"id": "", "rotulo": "", "grupo": "juridica|fiscal|trabalhista|economico_financeira|tecnica", "exigencia": "", "fonte": "", "observacao": ""}],
@@ -39,7 +44,8 @@ Se houver diferença material na ordenação, indique em `mais_aderente` a prime
 ```json
 {"versao": 1, "gerado_em": "", "mais_aderente": "aforca|realmak|una|nortfort|null", "resultado": "",
  "empresas": [{"empresa": "aforca|realmak|una|nortfort", "aderencia": "alta|media|baixa|nao_atende", "resumo": "",
-   "exigencias": [{"id": "", "rotulo": "", "risco_principal": false, "exigencia": "", "fonte": "", "situacao": "atende|parcial|nao_atende|verificar", "prova": "", "validade": "",
+   "parecer": [{"rotulo": "Fecha|Atenção|Decidem|Barra", "texto": ""}],
+   "exigencias": [{"id": "", "rotulo": "", "risco_principal": false, "exigencia": "", "fonte": "", "situacao": "atende|parcial|nao_atende|verificar", "prova": "", "prova_curta": "", "validade": "", "entrega": "",
     "depende_lance": false, "nivel": "inabilita|atencao|rotina", "grupo_aviso": "certidoes_rotina|declaracoes", "grupo": "juridica|fiscal|trabalhista|economico_financeira|tecnica", "etapa_envio": "sessao|proposta|habilitacao", "ordem_edital": 1, "item_edital": "", "bloqueia": false, "momento": "ate_convocacao|diligencia|contrato|orientacao", "risco_inabilitacao": false, "motivo_bloqueio": "", "motivo": "",
     "assinaturas": [{"nome": "", "papel": "", "pagina": 1, "local": "", "como_assinar": "", "assinado": true, "forma": "modelo|retornado", "conferencia": ""}],
     "acao": {"tipo": "emitir|consultar|localizar_prova|decidir", "onde": "", "o_que": "", "quem": "", "ate": ""}}],
@@ -149,7 +155,7 @@ Todos opcionais; análise antiga sem eles continua válida e o card trata a aus�
 
 ```json
 {"versao": 1, "gerado_em": "", "tipo": "manutencao|fornecimento", "empresa_avaliada": "realmak|nortfort|aforca|una",
- "conclusao": {"viavel": "sim|com_ressalvas|nao", "resumo": "", "ressalvas": ["", {"texto": "", "ref": "hab-NNN"}],
+ "conclusao": {"viavel": "sim|com_ressalvas|nao", "resumo": "", "linhas": [{"rotulo": "", "texto": ""}], "ressalvas": ["", {"texto": "", "ref": "hab-NNN"}],
    "atencao": [{"titulo": "", "o_que_fazer": "", "fonte": ""}]},
  "itens": [{"item": "", "descricao": "", "quantidade": 0, "unidade": "", "exigencias": [""], "atende": "sim|nao|verificar", "motivo": "", "o_que_fazer": "", "fonte": ""}],
  "cotacoes_online": [{"item": "", "preco_unit": 0, "unidade": "", "fornecedor": "", "link": "", "data": "", "observacao": ""}],
@@ -178,8 +184,9 @@ Com `sim`, deixe os dois vazios.
  "exequivel": "sim|no_limite|nao", "resumo": "", "piso_sugerido": 0,
  "sensibilidade": [{"rotulo": "", "margem_pct": 0}], "condicoes": [{"id": "", "texto": ""}],
  "pecas_grupos": [{"rotulo": "", "itens": 0, "valor_anual": 0, "situacao": ""}],
- "vigencia_precificacao": {"meses_iniciais": 12, "prorrogavel_ate_meses": 60, "mecanismo": "", "indice_ou_cct": "", "data_base": "", "clausula": "", "defasagem_reais": 0, "defasagem_pp": 0, "base_fechamento": "", "recomendacao": ""},
- "cenarios": [{"nome": "", "preco_global": 0, "margem_pct": 0, "exequivel": "sim|no_limite|nao"}],
+ "vigencia_precificacao": {"meses_iniciais": 12, "prorrogavel_ate_meses": 60, "mecanismo": "", "indice_ou_cct": "", "data_base": "", "clausula": "", "defasagem_reais": 0, "defasagem_pp": 0, "base_fechamento": "", "recomendacao": "",
+   "linhas": [{"rotulo": "Vigência|Reajuste|Efeito na margem", "destaque": "", "texto": ""}]},
+ "cenarios": [{"nome": "", "preco_global": 0, "margem_pct": 0, "exequivel": "sim|no_limite|nao", "destaque": false}],
  "componentes": [{"componente": "mao_de_obra|operacao|pecas|tributos|margem", "valor_mensal": 0, "fonte": ""}],
  "cotacoes_online": [{"item": "", "preco_unit": 0, "unidade": "", "fornecedor": "", "link": "", "data": "", "observacao": ""}],
  "arquivos": [{"rotulo": "", "caminho": ""}]}
@@ -239,6 +246,80 @@ Disparo manual pela seção IA do card pode levar comentário de quem pediu, e o
 - na retomada, `retomar = {tarefa_id, de}` (`de` é o id do portão ou da etapa: `G1`, `G2`, `G3`, `E2`…) e a linha `Retomada da tarefa <tarefa_id> a partir de <de>`. O daemon mantém os itens já concluídos e roda o gestor/etapa `de`; o plugin não refaz o que veio antes.
 
 O gestor e as skills tratam o comentário como decisão humana ([GESTOR.md](../../GESTOR.md#comentário-do-analista-e-retomada)). Quando ele mudou ou sustentou o portão, o `porque` da decisão (gravado pelo daemon em `relatorio/gestor.json`) começa com `Decidido com o comentário de <nome>: <texto curto>`. Divergência entre comentário e edital vira risco em `atencao[]` do `edital.json` (ou no `porque`, se o portão já passou), sem travar. Prazo novo dado pelo comentário corrige só o campo do `edital.json` (`prazos`) com `fonte: "Comentário de <nome>"`.
+
+### Visão estratégica e texto objetivo (especificação v1, 10/12/2026)
+
+Pedido do Líder Realmak, mock aprovado por Ennio em 10/12/2026. Contrato na versão 1: todos os campos abaixo são opcionais para o card, e a análise antiga sem eles continua válida (o card mostra o que mostra hoje). Toda análise nova os grava; `validar_card.py` confere. "Diretrizes da direção" não aparece mais em texto que o usuário lê: o nome é **Visão estratégica**.
+
+Regras de texto de leitura rápida (valem para todos os campos marcados "leitura" abaixo):
+- uma frase por campo, fato e não tarefa (a tarefa fica no Plano);
+- sem número de cláusula, item, subitem ou anexo no texto ("item 16", "TR 5.13", "Anexo I"): a cláusula vai só no campo `fonte`, e a tela mostra "Ver no edital";
+- sem sigla quando houver nome comum: convenção coletiva (não CCT), nobreak (não UPS), barramento blindado (não bus-way), Corpo de Bombeiros do DF (não CBMDF), registro de preços (não SRP), o nome do serviço (não "item 16");
+- cada coisa em um só lugar: exigência de documento mora no Plano e na Habilitação; ponto da Visão estratégica não volta nos riscos do edital nem na atenção da técnica.
+- Nenhum achado sai da análise: citação literal, cláusulas e texto longo continuam nos campos de detalhe (`prova`, `exigencia`, `ponto`, `motivo_bloqueio`, `resumo`, `recomendacao`) e nos relatórios. Os limites valem só para os campos de leitura.
+
+#### `edital.json.visao_estrategica` (item `edital`, E1)
+
+Lista na ordem fixa abaixo. A pergunta é o texto fixo da tabela (a IA não reescreve nem abrevia); a IA só responde.
+
+| `id` | `pergunta` (texto fixo) | Quando entra |
+|---|---|---|
+| `registro_precos` | É registro de preços? | sempre |
+| `local_execucao` | Onde o serviço é executado? | sempre |
+| `preventiva_pecas` | A preventiva inclui peças? | objeto com ar-condicionado, VRF, chiller ou gerador |
+| `pecas_caras` | Quem paga a troca de peças caras (compressor, bateria)? | idem |
+| `preco_<servico>` | Quanto o edital paga por/pelo(s) <serviço>? (ex.: `preco_gerador`, "Quanto o edital paga pelos geradores?") | quando a Visão estratégica tem preço de referência para o serviço |
+| `garantia_seguro` | A garantia exige seguro? | ar-condicionado, VRF, chiller ou gerador; `exibir: true` só quando o seguro for obrigatório |
+| `combustivel_gerador` | Quem paga o combustível do gerador? | gerador (insumos do gerador e gás do chiller seguem a mesma lógica, na resposta da pergunta do equipamento) |
+| `chiller` | Tem chiller no contrato? | quando houver chiller |
+| `equipamento_sigiloso` | Tem equipamento sigiloso? | quando houver |
+| `instalacao_desinstalacao` | Tem instalação ou desinstalação? | quando houver |
+
+- `situacao`: `"sem_alerta"` (✓), `"atencao"` (▲), `"nao_verificado"` (o documento não foi lido ou o valor depende de outra etapa) ou `"nao_se_aplica"` (não exibe). Toda pergunta aplicável tem situação.
+- `destaque` (leitura, até 40 caracteres): início curto em negrito ("Não.", "Sim, 2 chillers.", "R$ 21,9 mil por mês", "Indefinido.", "O edital não diz."). Em `preventiva_pecas`, `pecas_caras` e `combustivel_gerador` o fato é sempre "inclui", "não inclui" ou "o edital não diz" (ou "Indefinido." quando o edital se contradiz); se mudar por equipamento, a mesma resposta diz por equipamento.
+- `resposta` (leitura, até 160 caracteres): o resto da frase, sem repetir o destaque. A tela mostra `destaque` + `resposta`.
+- `fonte`: cláusulas e páginas (`"Edital 1.1; TR 3.1 (p. 4)"`). Obrigatória quando a pergunta é aplicável (`situacao` diferente de `nao_se_aplica`).
+- `exibir`: `false` em `nao_se_aplica` e na garantia sem seguro obrigatório; `true` no resto. A tela só mostra `exibir: true`.
+- `comparacao` (só em `preco_<servico>`): `edital` e `referencia`, cada um com `valor` (reais, número) e `unidade` ("por mês, 2 geradores", "por gerador por mês"); `inclui` diz o que o valor cobre. `mesma_base: true` só quando o serviço e a unidade são os mesmos; só então `vezes` (número) pode vir preenchido. Com `mesma_base: false` (o edital paga um pacote maior que a referência), `vezes` é `null` e o texto diz o valor, o que inclui e a referência, sem multiplicador e sem veredito. O texto (`destaque` + `resposta`) traz sempre os dois valores, cada um com a unidade.
+- Preços e preferências da direção são só comparação: não são regra de corte e não mudam score nem nota. Registro de preços com adesão permitida vira motivo a favor em `motivos_nota`, sem mudar número.
+- Técnica e precificação só completam a comparação de preço quando o valor depende delas: gravam `visao_estrategica` em `tecnica.json` ou `precificacao.json` com o mesmo `id`, e o `score.py` copia a lista final para `relatorio/topo.json.visao_estrategica` (a do edital, com as completadas trocadas pelo `id`). A tela lê `topo.json.visao_estrategica` quando existir; senão, `edital.json.visao_estrategica`.
+
+#### `edital.json.registro_precos`
+
+Interesse alto da direção quando a contratação for por registro de preços e o edital permitir adesão à ata por outros órgãos. Vale para toda licitação, qualquer objeto. Alimenta o selo do card e a pergunta `registro_precos` da Visão estratégica.
+
+- `e_registro_precos`: `true` ou `false`. `fonte`: documento, item e página; quando não for registro de preços, o trecho do objeto ou da forma de contratação.
+- `adesao`: `"sim"`, `"nao"` ou `"edital_nao_diz"` em registro de preços; `null` quando não for. `adesao_fonte`: obrigatória quando sim ou não.
+- `limite_adesao` e `vigencia_ata` (texto curto) com `limite_adesao_fonte` e `vigencia_ata_fonte`: só quando o edital, o termo de referência ou a minuta da ata trouxerem; senão `null`.
+- `resumo` (leitura, até 160 caracteres): "registro de preços" por extenso, sem sigla e sem cláusula (a fonte fica nos campos `*_fonte`). Quando não for registro de preços, uma linha curta que diz isso ("Não é registro de preços: licitação comum, contrato de 12 meses.").
+- `relatorio/topo.json.registro_precos`: cópia do `resumo` gravada pelo `score.py` (`null` sem o campo). Com `e_registro_precos: true` e `adesao: "sim"`, `motivos_nota` traz `{"sinal": "+", "texto": "Registro de preços com adesão à ata permitida a outros órgãos"}`, também depois do G3.
+
+#### `edital.json.objeto_blocos` (linha "No termo de referência" do objeto)
+
+Uma linha por bloco de valor do objeto, até 4 blocos: `texto` (leitura, até 90 caracteres: o que é, com nome comum e sem número de item, ex.: `"24 postos fixos"`, `"11 serviços especializados (geradores, nobreaks, chillers, automação e outros)"`), `valor_anual` (reais por ano, número; a tela escreve "R$ 2,98 mi por ano"), `ate: true` quando o valor é teto sob demanda (a tela escreve "até R$ 1,5 mi por ano") e `fonte`. Sem "sem BDI". A lista item a item fica só na Análise técnica (`tecnica.json.itens[]`).
+
+#### `edital.json.atencao[]` (Riscos do edital)
+
+- `titulo` (leitura, até 80 caracteres): o risco como fato em uma frase. `o_que_fazer` (até 160 caracteres) fica como detalhe; a tarefa vai para o Plano.
+- Exigência de documento é sempre marcada como tal: `destino: {"tipo": "exigencia", "ref": "hab-NNN"}`. A tela tira esses pontos da lista e mostra "N exigências de documento não se repetem aqui: estão no Plano por etapa".
+
+#### `tecnica.json.conclusao.linhas`
+
+Até 3 linhas `{rotulo, texto}` com rótulo fixo, uma frase por linha (leitura, até 140 caracteres). Manutenção: `"Equipe"`, `"Fora da equipe fixa"`, `"Depende de terceiros"`. Fornecimento: `"Produto"`, `"Entrega"`, `"Depende de terceiros"`. Sem linha para o rótulo que não se aplica. `conclusao.resumo` continua como detalhe e fallback (até 600 caracteres). `conclusao.atencao[]` só traz ponto técnico: o ponto que é pendência de documento leva `ref` (a tela o tira da lista e mostra "N pendências de documento não se repetem aqui"), e ponto da Visão estratégica (peças caras, gerador, chiller, combustível) não entra. `atencao[].titulo` segue a regra de leitura (sem cláusula e sem sigla).
+
+#### `precificacao.json`
+
+- `vigencia_precificacao.linhas`: 3 linhas `{rotulo, destaque, texto}` com os rótulos `"Vigência"`, `"Reajuste"` e `"Efeito na margem"`, só o que muda o preço (leitura, `texto` até 160 caracteres; `destaque` opcional até 50, em negrito antes do texto, ex.: "Sem perda nos primeiros 12 meses."). Os campos estruturados atuais continuam.
+- `cenarios[].destaque: true` em exatamente 3 cenários: teto, piso sugerido e crítico (com menos de 3 cenários, todos). A tela mostra os destacados e abre o resto em "Mostrar mais". `cenarios[].nome` segue a regra de leitura ("serviços especializados +25%", não "item 16 +25%").
+- `resumo` (leitura, até 400 caracteres): fato e efeito; vigência e reajuste ficam nas `linhas`.
+
+#### `habilitacao.json`
+
+- `empresas[].parecer`: na empresa aprofundada, até 3 linhas `{rotulo, texto}` com `"Fecha"`, `"Atenção"` e `"Decidem"` (leitura, até 160 caracteres cada); na não aprofundada, uma linha `{"rotulo": "Barra", "texto": "sem atestado de barramento blindado."}` (até 120). Sem CNPJ, sem número de atestado ou de certidão, sem índice contábil por extenso ("índices contábeis de 2024 e 2025 acima do mínimo"). `empresas[].resumo` continua como detalhe e fallback.
+- `exigencias[].prova_curta` (leitura, até 110 caracteres): documento, data e validade, com o que decide ("certidão do FGTS válida só até 10/12/2026, antes da sessão de 22/12"). Sem cláusula, sem número do documento e sem nome de arquivo. A citação literal continua inteira em `prova`.
+- `exigencias[].entrega` (leitura, até 60 caracteres): quando entregar, sem cláusula ("junto com a proposta", "quando o pregoeiro pedir a proposta", "na assinatura do contrato"). `motivo_bloqueio` continua como detalhe, com a cláusula.
+- `exigencias[].acao.o_que` (leitura, até 120 caracteres): a tarefa do Plano, verbo + o quê, uma tarefa por item ("Pedir a carta à Socomec ou subcontratar o fabricante."). Sem data de esclarecimento (prazo de esclarecimento aparece só em Prazos) e sem cláusula.
+- `exigencias[].rotulo` (título no Plano): nome comum, sem cláusula nem número de item ("Carta de credenciamento Socomec (3 nobreaks de 160 kVA)"). Numa nova rodada do mesmo card, o rótulo anterior que traz cláusula ou sigla é reescrito uma vez, mantendo o `id`.
 
 ### Campos aditivos do card enxuto
 
