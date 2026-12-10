@@ -276,3 +276,15 @@ def test_ressalva_objeto_no_validador_do_card(tmp_path):
         {"empresas": [{"exigencias": [{"id": "hab-015"}]}]}), encoding="utf-8")
     erros = vc._validar_refs_tecnica(tec, tmp_path)
     assert erros == ["conclusao.ressalvas[3].ref 'hab-016' não existe em habilitacao.json"]
+
+
+def test_ponto_de_atencao_com_ref_exige_ressalva_com_ref():
+    tec = {"conclusao": {"ressalvas": ["Plantão 24x7 exige base local", "Técnicos sem certificados DEIF"],
+                         "atencao": [{"titulo": "Base em São Paulo"},
+                                     {"titulo": "Certificados DEIF dos técnicos", "ref": "hab-016"}]}}
+    erros = vc._validar_conclusao_tecnica(tec)
+    assert any("atencao[1] aponta hab-016" in e for e in erros)
+    tec["conclusao"]["ressalvas"][1] = {"texto": "Técnicos sem certificados DEIF", "ref": "hab-016"}
+    assert vc._validar_conclusao_tecnica(tec) == []
+    motivos = score.motivos_nota({}, {**tec, "conclusao": {**tec["conclusao"], "viavel": "com_ressalvas"}}, {}, PARAMS)
+    assert {"sinal": "-", "texto": "Técnicos sem certificados DEIF", "ref": "hab-016"} in motivos
