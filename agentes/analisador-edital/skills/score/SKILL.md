@@ -15,10 +15,10 @@ Três perguntas, pontos em `score.pontos` (AGENTS §2). Não precisa ser exato; 
 |---|---|
 | **Podemos participar?** (`triagem`, 30) | Aderência da empresa-alvo em `habilitacao.json` (`precificacao.empresa_precificada` → `tecnica.empresa_avaliada` → `habilitacao.mais_aderente`): alta 100%, média 75%, baixa 40%, não atende 0. Sem habilitação: metade. |
 | **Dá para executar?** (`lote`, 30) | `tecnica.json.conclusao.viavel`: sim 100%, com ressalvas 2/3, não 0. Sem conclusão: 1/3. |
-| **Dá lucro?** (`margem`, 40) | `precificacao.json`: inexequível 0; `margem_pct` ≥ margem mínima do grupo 100%; entre 0 e a mínima, metade; negativa 0. Sem margem ou sem precificação: 1/4. |
+| **Dá lucro?** (`margem`, 40) | Só a `margem_pct` de `precificacao.json` contra a margem mínima do grupo: ≥ mínima (`sim`) 100%; entre 0 e a mínima (`no_limite`), metade; negativa (`nao`, inexequível) 0. O `exequivel` gravado não é lido. Sem margem ou sem precificação: 1/4. |
 
 ## Nota 1–5
-1. Trava (prazo de envio de propostas/sessão já encerrado; todas as empresas avaliadas `nao_atende`; análise técnica `nao`; preço inexequível): score até 20, nota 1. Prazo curto mas ainda aberto (hoje ou amanhã) não aciona trava.
+1. Trava (prazo de envio de propostas/sessão já encerrado; todas as empresas avaliadas `nao_atende`; análise técnica `nao`; preço inexequível, isto é, margem negativa): score até 20, nota 1. Prazo curto mas ainda aberto (hoje ou amanhã) não aciona trava.
 2. Sem margem calculada e com execução possível: nota 3, Inconclusivo. O score continua visível.
 3. Senão, `score.faixas_nota`: 0–29 → 1 · 30–54 → 2 · 55–74 → 4 · 75–100 → 5.
 
