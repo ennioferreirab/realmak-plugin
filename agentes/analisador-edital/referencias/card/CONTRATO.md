@@ -70,7 +70,7 @@ Combinado com o realmak-crm em 10/12/2026, pedido do Líder Realmak aprovado por
   - `"declaracoes"`: o card mostra uma linha "Declarações a gerar (N)", com a lista dentro.
   - A certidão que não dá para emitir ou renovar a tempo sai do grupo, com `atencao` ou `inabilita`, e aparece destacada.
 - Ordem no card: `inabilita`, `atencao` e depois as linhas de rotina; dentro do nível, `ordem_edital`.
-- **Identificador estável:** a pendência é a exigência de `id` `hab-NNN`, igual em todas as empresas e rodadas. O `rotulo` também é igual para o mesmo `id`, porque a chave do checklist do card (`checklist_fazer`) vem dele. Cada `id` aparece uma vez por empresa.
+- **Identificador estável:** a pendência é a exigência de `id` `hab-NNN` (ou `hab-NNN-NN` no desdobramento da pauta), igual em todas as empresas e rodadas. Cada documento exigido continua como exigência própria; o nível não junta documentos diferentes numa linha. O `rotulo` também é igual para o mesmo `id`, porque a chave do checklist do card (`checklist_fazer`) vem dele. Cada `id` aparece uma vez por empresa.
 - **Referência em vez de repetição:** quem cita a pendência fora da habilitação usa o `id`:
   - `edital.json` `atencao[].destino {tipo: "exigencia", ref}`;
   - `tecnica.json` `conclusao.atencao[].ref` (opcional);
