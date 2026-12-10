@@ -238,6 +238,21 @@ def _validar_niveis(empresa: dict, e: int) -> list[str]:
                 erros.append(f"{nome}.grupo_aviso só vale com nivel 'rotina'")
         if usa_nivel and nivel is None and a_fazer(item):
             erros.append(f"{nome} ({rotulo}): pendência sem nivel (inabilita, atencao ou rotina)")
+        if nivel in ("inabilita", "atencao") and a_fazer(item) and not _texto(item.get("motivo")):
+            erros.append(
+                f"{nome} ({rotulo}): nivel '{nivel}' exige motivo (a lacuna, a ressalva ou o caminho conhecido), "
+                "inclusive com situacao 'atende'"
+            )
+        if (
+            item.get("situacao") == "atende"
+            and ACERVO_PROFISSIONAL_RE.search(_texto_exigencia(item))
+            and PROFISSIONAL_FORA_QUADRO_RE.search(str(item.get("prova") or ""))
+        ):
+            erros.append(
+                f"{nome} ({rotulo}): a prova diz que o profissional não é RT atual nem do quadro; use situacao "
+                "'parcial' com nivel 'atencao' se o edital aceita membro da equipe (ação: compromisso de participar) "
+                "ou 'inabilita' se exige vínculo na sessão, com o motivo"
+            )
         if nivel == "rotina":
             if grupo_aviso is None:
                 erros.append(f"{nome} ({rotulo}): nivel 'rotina' exige grupo_aviso (certidoes_rotina ou declaracoes)")
@@ -422,6 +437,13 @@ ATO_SOCIETARIO_RE = re.compile(
 )
 PROVA_INEXISTENCIA_RE = re.compile(
     r"n[ãa]o (?:existe|est[áa] registrad|foi registrad|consta (?:da|na) junta)|inexistente|sem registro", re.IGNORECASE
+)
+ACERVO_PROFISSIONAL_RE = re.compile(r"\bCATs?\b|acervo t[ée]cnico|atestado|t[ée]cnico[- ]profissional", re.IGNORECASE)
+PROFISSIONAL_FORA_QUADRO_RE = re.compile(
+    r"(?:n[ãa]o|nenhum\w*(?: dos \w+)?)\s+(?:consta\w*|[ée]|s[ãa]o|est[áa]\w*|aparece\w*|figura\w*)\s+"
+    r"(?:mais\s+)?(?:como\s+|entre\s+(?:os\s+)?|no\s+)?(?:o\s+|um\s+)?"
+    r"(?:RTs?\b|respons[áa]ve(?:l|is)\s+t[ée]cnic|quadro)",
+    re.IGNORECASE,
 )
 CAMPOS_REFERENCIA = {"id", "ref", "ainda_pendentes_ref", "caminho", "arquivos", "tipo"}
 
