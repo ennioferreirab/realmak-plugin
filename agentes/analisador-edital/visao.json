@@ -3,8 +3,8 @@
   "agente": "analisador-edital",
   "titulo": "Analisador de Edital",
   "gerado_de": {
-    "plugin_versao": "0.25.1",
-    "fluxo_sha256": "acce11e95434f9c692e7be587f211b92ea6ab70a196d5e934a43dfdd4fa4fa81"
+    "plugin_versao": "0.26.0",
+    "fluxo_sha256": "8946100812d4049b0435cb4fd35def2c84ac597c5c7a35f5936f9ee9f1f509d3"
   },
   "resumo": "Analisa o edital, tria as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
   "etapas": [
@@ -159,7 +159,9 @@
               "objetivo": "Extrair prazos, exigências de habilitação, declarações, impugnações e pontos de atenção do edital.",
               "criterios": [
                 "Cada exigência traz cláusula, grupo, fonte e observações verificáveis.",
-                "Regras eliminatórias de preenchimento da proposta e do lance no portal entram em atencao[] com prefixo 'Proposta e lance:' e cláusula citada, nunca como exigência ou tarefa."
+                "Regras eliminatórias de preenchimento da proposta e do lance no portal entram em atencao[] com prefixo 'Proposta e lance:' e cláusula citada, nunca como exigência ou tarefa.",
+                "Em toda licitação responde se é registro de preços e se o edital permite adesão à ata por outros órgãos (com limite e vigência da ata quando constarem), com item e página, em registro_precos; seção 7 de referencias/DIRETRIZES-DIRECAO.md, sem ser regra de corte.",
+                "Responde as perguntas fixas da Visão estratégica (seção 8 de referencias/DIRETRIZES-DIRECAO.md) em visao_estrategica: fato em uma frase, sem tarefa, sigla ou cláusula, fonte em campo próprio; comparação de preço só no mesmo serviço e unidade."
               ],
               "resumo": [
                 "Lê o edital, TR, ETP, anexos e minutas e registra prazos, exigências, avisos e pontos de atenção."
@@ -800,7 +802,7 @@
               "criterios": [
                 "Depende de analise/habilitacao.json e nunca contradiz atestados ou CATs já validados.",
                 "Usa o dimensionamento do órgão no cenário-base e isola premissas decisivas em cenário alternativo.",
-                "Quando envolver ar-condicionado, climatização ou gerador, lê referencias/DIRETRIZES-DIRECAO.md e aplica os pontos na análise publicada (bloco 'Diretrizes da direção'), sem descartar o edital.",
+                "Quando envolver ar-condicionado, climatização ou gerador, lê referencias/DIRETRIZES-DIRECAO.md e aplica os pontos na análise publicada (bloco 'Visão estratégica'), sem descartar o edital; conclusão em até 3 linhas com rótulo fixo.",
                 "Grava conclusao.atencao[] como objetos {titulo, o_que_fazer, fonte} mantendo conclusao.ressalvas[] em strings alinhadas, e entrega.vigencia + vigencia_fonte quando o edital informar vigência.",
                 "Gera obrigatoriamente os relatórios HTML da skill (manutenção ou fornecimento) em analise/ e os lista em tecnica.json.arquivos."
               ],
@@ -891,7 +893,7 @@
                 "Grava empresa_precificada idêntica à empresa_escolhida de G2.",
                 "Bloqueia planilha de manutenção em obra/reforma sem planilha orçamentária válida.",
                 "Não reaplica encargos sobre custo-hora cheio e explicita faixa/ressalva tributária quando alíquota ausente ou n=1.",
-                "Em ar-condicionado, climatização ou gerador, lê referencias/DIRETRIZES-DIRECAO.md e compara os preços de referência com o valor do edital, mantendo o preço da proposta na base de custos."
+                "Em ar-condicionado, climatização ou gerador, lê referencias/DIRETRIZES-DIRECAO.md e compara os preços de referência com o valor do edital só na Visão estratégica, mantendo o preço da proposta na base de custos; vigência e reajuste em 3 linhas e 3 cenários destacados."
               ],
               "resumo": [
                 "Calcula custos, preço, tributos, margem e cenários para a empresa_escolhida. Em manutenção, preenche a planilha pelo script da skill."
@@ -923,7 +925,8 @@
               "saida": "relatorio/topo.json",
               "objetivo": "Calcular score 0–100 e nota 1–5 determinísticos a partir das saídas consolidadas.",
               "criterios": [
-                "Combina participação (30), execução (30) e margem (40) após precificacao."
+                "Combina participação (30), execução (30) e margem (40) após precificacao.",
+                "Registro de preços com adesão à ata permitida entra como motivo a favor em motivos_nota, sem mudar score nem nota."
               ],
               "resumo": [
                 "Calcula a régua de participação, execução e lucro e publica nota, trava e avisos."

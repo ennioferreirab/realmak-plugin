@@ -207,7 +207,7 @@ def test_fluxo_e_referencias():
 def test_visao_fluxo_contrato_canvas():
     visao = ler_json(ANALISADOR / "visao.json")
     assert visao["versao"] == 1
-    assert visao["gerado_de"]["plugin_versao"] == "0.25.1"
+    assert visao["gerado_de"]["plugin_versao"] == "0.26.0"
     destinos_validos = {"proxima", "parar", "humano", "rerodar", "precos"}
     itens_por_id = {}
     for etapa in visao["etapas"]:
@@ -349,7 +349,7 @@ def test_contrato_do_card(arquivo, objetos, listas):
 def test_montagem_proposta_e_assinaturas():
     visao = ler_json(AGENTES / "montagem-proposta/visao.json")
     assert visao["agente"] == "montagem-proposta"
-    assert visao["gerado_de"]["plugin_versao"] == "0.25.1"
+    assert visao["gerado_de"]["plugin_versao"] == "0.26.0"
     for rel in (
         "plugins/realmak/skills/redigir-declaracoes/SKILL.md",
         "plugins/realmak/skills/montar-documentacao-disputa/SKILL.md",
@@ -613,7 +613,7 @@ def _validar_vigencia_precificacao(vp):
         "base_fechamento",
         "recomendacao",
     }
-    assert set(vp) == chaves
+    assert set(vp) - {"linhas"} == chaves
     for campo_int in ("meses_iniciais", "prorrogavel_ate_meses"):
         valor = vp[campo_int]
         assert valor is None or (type(valor) is int and valor > 0)
@@ -639,7 +639,7 @@ def test_contrato_vigencia_precificacao():
         "Decreto 11.462/2023",
         "premissas.vigencia_meses",
         "proposta.reajuste",
-        "campo `resumo`",
+        "vigencia_precificacao.linhas",
         "mecanismo_correcao",
         "base_fechamento",
         "não garante volume",

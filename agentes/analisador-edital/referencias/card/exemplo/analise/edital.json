@@ -1,6 +1,6 @@
 {
  "versao": 1,
- "gerado_em": "2026-11-16T10:00",
+ "gerado_em": "2026-12-10T10:00",
  "cabecalho": {
   "modalidade": "Pregão Eletrônico 90012/2026",
   "orgao": "Órgão Exemplo (fictício)",
@@ -85,6 +85,48 @@
    "observacao": "",
    "grupo": "sessao",
    "momento": "quando o pregoeiro pedir"
+  }
+ ],
+ "registro_precos": {
+  "e_registro_precos": false,
+  "fonte": "TR 5.1 (p. 14)",
+  "adesao": null,
+  "limite_adesao": null,
+  "vigencia_ata": null,
+  "resumo": "Não é registro de preços: licitação comum, contrato de 12 meses."
+ },
+ "visao_estrategica": [
+  {
+   "id": "registro_precos",
+   "pergunta": "É registro de preços?",
+   "situacao": "sem_alerta",
+   "destaque": "Não.",
+   "resposta": "É licitação comum, contrato de 12 meses.",
+   "fonte": "TR 5.1 (p. 14)",
+   "exibir": true
+  },
+  {
+   "id": "local_execucao",
+   "pergunta": "Onde o serviço é executado?",
+   "situacao": "sem_alerta",
+   "destaque": "Entrega em 1 local,",
+   "resposta": "na sede do órgão.",
+   "fonte": "TR 6.1 (p. 15)",
+   "exibir": true
+  }
+ ],
+ "objeto_blocos": [
+  {
+   "texto": "Resina fotossensível",
+   "valor_anual": 52800.0,
+   "ate": false,
+   "fonte": "TR anexo I (p. 4)"
+  },
+  {
+   "texto": "Kits de manutenção das impressoras 3D",
+   "valor_anual": 15600.0,
+   "ate": false,
+   "fonte": "TR anexo I (p. 4)"
   }
  ],
  "vigencia": {

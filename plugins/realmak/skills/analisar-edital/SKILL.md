@@ -64,6 +64,7 @@ Entregue a análise na própria conversa, sem gravar arquivos. Use esta estrutur
 Objeto: <uma frase>. Tipo de objeto: <serviço de manutenção | fornecimento de bens | obras | outro serviço | misto>.
 Valor estimado: R$ <valor>. Critério: <menor preço global/por item/lote>. Modo de disputa: <aberto, aberto e fechado>.
 Portal: <Compras.gov.br / outro>. Link: <link da licitação, se houver>
+Registro de preços: <sim | não>. Adesão à ata por órgão não participante: <sim | não | edital não diz>. <Limite de adesão e vigência da ata, quando constarem.> (<documento, item e página>)
 
 ## Recomendação
 
@@ -165,7 +166,7 @@ Esta regra vale para **toda** exigência de credenciamento, carta de solidarieda
 2. **Para quais equipamentos ou itens da planilha vale:** liste os equipamentos ou serviços cobertos com **quantidade, capacidade e modelo** e, quando o edital der, os **itens da planilha e o valor estimado/anual**, além da **fonte** (seção/página da exigência, do inventário e da planilha).
 3. **Quando a marca realmente não constar no conjunto documental:** escreva explicitamente **`"marca não informada no edital"`** e **só então** sugira pedido de esclarecimento ao órgão. **Nunca** mande `"confirmar a marca com o órgão"` nem `"descobrir marca/modelo no Anexo ..."` sem antes ter procurado no edital, no TR e em todos os anexos.
 4. **Nomes já no rótulo, na exigência e em `"o que fazer"`:**
-   - Em `habilitacao[].rotulo`: nomeie quem emite e o equipamento/escopo (ex.: `"Carta de credenciamento do fabricante: Socomec (nobreaks) e Trane (chillers)"`; `"Credenciamento no CBMDF (NT 19)"`). Quando precisar nomear emissores e equipamentos, o rótulo pode passar de 40 caracteres (até ~100 caracteres) para não perder os nomes no card.
+   - Em `habilitacao[].rotulo`: nomeie quem emite e o equipamento/escopo com nome comum, sem cláusula, número de item ou sigla que tenha nome comum (ex.: `"Carta de credenciamento do fabricante: Socomec (nobreaks) e Trane (chillers)"`; `"Credenciamento no Corpo de Bombeiros do DF"`). Quando precisar nomear emissores e equipamentos, o rótulo pode passar de 40 caracteres (até ~100 caracteres) para não perder os nomes no card.
    - Em `habilitacao[].exigencia`: detalhe quem emite pelo nome, cada equipamento/item coberto (quantidade, capacidade/modelo), os itens e o valor da planilha quando o edital der, e o momento de cobrança.
    - Em `habilitacao[].fonte`: cite a cláusula da exigência e a seção/página do inventário e da planilha (ex.: `TR 5.13, 5.14; Anexo VII (itens 1.6 e 3); planilha de serviços especializados`).
    - Em `atencao[].titulo`, `atencao[].ponto` e `atencao[].o_que_fazer`: nomeie diretamente os emissores, os equipamentos/itens/valor e a ação concreta (ex.: `"Pedir a carta à Socomec e à Trane, ou a uma assistência autorizada de cada uma"`).
@@ -212,6 +213,73 @@ Identifique o portal onde ocorre a sessão pública (disputa eletrônica) e o n�
 - **Fonte (`fonte`):** item ou página do edital/aviso (ex.: `Edital 2.3`, `Edital 1.1`), ou `"PNCP"` quando vier dos metadados da contratação.
 - **Portal não identificado:** se nem o edital nem os metadados do PNCP identificarem o portal, grave `portal_sessao: null` e registre aviso em `avisos` informando a ausência — nunca invente portal nem URL.
 
+## Registro de preços e adesão à ata
+
+Em toda licitação, qualquer que seja o objeto, responda com a fonte (documento, item e página):
+
+1. **É registro de preços?** Procure no preâmbulo e no objeto do edital, no termo de referência e na minuta da ata ("sistema de registro de preços", "ata de registro de preços"). Contratação por contrato, sem ata, é "não".
+2. **Se for, o edital permite adesão à ata por órgão não participante?** Procure "adesão", "órgão não participante" e a cláusula da ata. Responda sim, não ou "edital não diz". Não presuma pela lei: só vale o que o edital, o termo de referência ou a minuta da ata dizem.
+3. **Quando constar:** o limite de adesão (por órgão e no total) e a vigência da ata.
+
+Escreva sempre "registro de preços" por extenso, nunca a sigla. A resposta informa o interesse comercial; não é regra de corte e não muda sozinha a recomendação.
+
+No JSON do card (`edital.json`), grave na raiz o objeto `registro_precos`:
+
+```json
+{"e_registro_precos": true, "fonte": "Edital, preâmbulo e item 1.1 (p. 1)",
+ "adesao": "sim", "adesao_fonte": "Edital 21.1 (p. 30)",
+ "limite_adesao": "Até 50% dos itens por órgão; no total, o dobro do registrado", "limite_adesao_fonte": "Edital 21.3 (p. 30)",
+ "vigencia_ata": "12 meses, prorrogável por igual período", "vigencia_ata_fonte": "Minuta da ata, cláusula 3 (p. 45)",
+ "resumo": "Registro de preços com adesão de outros órgãos permitida, até 50% por órgão; ata de 12 meses."}
+```
+
+- `e_registro_precos`: `true` ou `false`. `fonte` cita documento, item e página (`p. N`) de onde vem a resposta; quando não for registro de preços, cite o trecho do objeto ou da forma de contratação.
+- `adesao`: `"sim"`, `"nao"` ou `"edital_nao_diz"` quando for registro de preços; `null` quando não for. `adesao_fonte` com item e página quando a resposta for sim ou não.
+- `limite_adesao`, `vigencia_ata` e as fontes deles: texto curto quando o edital trouxer; senão `null`. Nunca invente.
+- `resumo`: uma frase de até 160 caracteres para o leitor, sem cláusula nem página (a fonte fica nos campos `*_fonte`). Quando não for registro de preços, diga isso em uma linha curta (ex.: `"Não é registro de preços: licitação comum, contrato de 12 meses."`), para quem lê saber que foi verificado.
+
+## Visão estratégica
+
+No JSON do card, grave em `edital.json.visao_estrategica` as respostas às perguntas fixas da direção, já na primeira leitura do edital, para o Resumo do card mostrar. No agente, a tabela e os preços de referência estão em `referencias/DIRETRIZES-DIRECAO.md` (seções 4 e 8); na conversa, use a tabela abaixo e pergunte os preços de referência se não os tiver.
+
+| `id` | `pergunta` (texto fixo, nunca abreviado) | Quando entra |
+| --- | --- | --- |
+| `registro_precos` | É registro de preços? | sempre; diz se permite adesão de outros órgãos e o limite (a mesma resposta de `registro_precos`) |
+| `local_execucao` | Onde o serviço é executado? | sempre; cidade/UF e quantos locais; fora da capital, a distância |
+| `preventiva_pecas` | A preventiva inclui peças? | objeto com ar-condicionado, VRF, chiller ou gerador |
+| `pecas_caras` | Quem paga a troca de peças caras (compressor, bateria)? | idem |
+| `preco_<servico>` | Quanto o edital paga por <serviço>? (ex.: `preco_gerador`, "Quanto o edital paga pelos geradores?") | quando a direção tem preço de referência para o serviço |
+| `garantia_seguro` | A garantia exige seguro? | ar-condicionado, VRF, chiller ou gerador; `exibir: true` só com seguro obrigatório |
+| `combustivel_gerador` | Quem paga o combustível do gerador? | gerador; insumos do gerador e gás do chiller na mesma lógica |
+| `chiller` | Tem chiller no contrato? | quando houver |
+| `equipamento_sigiloso` | Tem equipamento sigiloso? | quando houver |
+| `instalacao_desinstalacao` | Tem instalação ou desinstalação? | quando houver |
+
+Grave na ordem da tabela só as aplicáveis (a pergunta que não cabe no objeto pode ir com `situacao: "nao_se_aplica"` e `exibir: false`). Para cada uma:
+
+- `situacao`: `"sem_alerta"`, `"atencao"` (pesa contra ou deixa dúvida de custo), `"nao_verificado"` (documento não lido ou valor que depende de outra etapa) ou `"nao_se_aplica"`.
+- `destaque`: início curto, até 40 caracteres ("Não.", "Sim, 2 chillers.", "R$ 21,9 mil por mês", "O edital não diz.", "Indefinido."). Peças e combustível respondem sempre "inclui", "não inclui" ou "o edital não diz"; se mudar por equipamento, diga por equipamento na mesma resposta. Quando dois trechos se contradizem, "Indefinido." e a resposta diz os dois lados.
+- `resposta`: o resto da frase, até 160 caracteres, sem repetir o destaque. É fato: sem tarefa ("pedir esclarecimento", "confirmar", "verificar"), sem sigla e sem número de cláusula ou de item.
+- `fonte`: cláusulas e páginas que sustentam a resposta. `exibir`: `true`, exceto em `nao_se_aplica` e na garantia sem seguro obrigatório.
+- Preço (`preco_<servico>`): compare só o mesmo serviço na mesma unidade e grave `comparacao` com `edital` e `referencia` (`valor` em reais e `unidade`, mais `inclui`), `mesma_base` e `vezes`. O texto traz sempre os dois valores, cada um com a unidade. Pode dizer quantas vezes só com `mesma_base: true`. Quando o edital paga um pacote maior que a referência (por exemplo, R$ 21.930,45 por mês por 2 geradores com rotina mensal, revisão anual e reparos, contra a referência de R$ 900 por gerador só da preventiva mensal), diga o valor, o que inclui e a referência, sem multiplicador e sem veredito. Quando o valor depender da técnica ou da precificação, grave `nao_verificado`: elas completam a pergunta com o mesmo `id`.
+- Os preços e preferências da direção são só comparação: não são regra de corte e não mudam a recomendação, o score nem a nota.
+
+Exemplo (dados ilustrativos):
+
+```json
+[{"id": "registro_precos", "pergunta": "É registro de preços?", "situacao": "sem_alerta", "destaque": "Não.", "resposta": "É licitação comum.", "fonte": "Edital 1.1 (p. 1)", "exibir": true},
+ {"id": "local_execucao", "pergunta": "Onde o serviço é executado?", "situacao": "sem_alerta", "destaque": "Brasília/DF,", "resposta": "em 2 prédios do órgão.", "fonte": "TR 1.1 (p. 3)", "exibir": true},
+ {"id": "preco_gerador", "pergunta": "Quanto o edital paga pelos geradores?", "situacao": "sem_alerta", "destaque": "R$ 21,9 mil por mês", "resposta": "pelos 2 geradores, com revisão anual e reparos incluídos. Referência só da preventiva mensal: R$ 900 por gerador.", "fonte": "Anexo I(A), serviços especializados (p. 66)", "exibir": true,
+  "comparacao": {"edital": {"valor": 21930.45, "unidade": "por mês, 2 geradores", "inclui": "rotina mensal, revisão anual e reparos"}, "referencia": {"valor": 900, "unidade": "por gerador por mês", "inclui": "preventiva mensal"}, "mesma_base": false, "vezes": null}},
+ {"id": "garantia_seguro", "pergunta": "A garantia exige seguro?", "situacao": "sem_alerta", "destaque": "Não.", "resposta": "A garantia de 5% aceita qualquer modalidade.", "fonte": "Edital 12.1 (p. 20)", "exibir": false}]
+```
+
+Os pontos da Visão estratégica (peças caras, combustível, chiller, preço) não se repetem em `atencao[]`.
+
+## Objeto em blocos de valor
+
+Grave em `edital.json.objeto_blocos` a linha "No termo de referência" do card: até 4 blocos, um por bloco de valor do objeto, com `texto` (o que é, até 90 caracteres, nome comum e sem número de item, ex.: `"24 postos fixos"`, `"11 serviços especializados (geradores, nobreaks, chillers, automação e outros)"`), `valor_anual` (reais por ano), `ate: true` quando o valor é teto sob demanda e `fonte`. Sem "sem BDI". A lista item a item fica na análise técnica.
+
 ## Regras
 
 - Escreva em português, com frases curtas. Separe o que o edital diz do que você conclui ("o TR exige…" × "isso pode inabilitar porque…").
@@ -240,7 +308,7 @@ Sempre que precisar consultar o Cérebro de alguma empresa do grupo (histórico 
 
 ## Campos opcionais do card
 
-Para cada `atencao[]`, escreva `titulo` de até 80 caracteres; alertas eliminatórios de preenchimento da proposta e do lance no portal usam `titulo` começando por `"Proposta e lance:"`, `fonte` com a cláusula, `o_que_fazer` dizendo o que conferir ao preencher, `gravidade` conforme o efeito, `situacao: "aberto"` e `destino: {"tipo": "edital", "ref": ""}` (sem criar tarefa nem exigência). Na pauta `habilitacao[]`, atribua `id` pela ordem dos documentos (`hab-001`, `hab-002`, etc.) e `rotulo` de até 40 caracteres (exceção: em credenciamento, carta de solidariedade, autorização ou certificado emitido por terceiro, use até ~100 caracteres quando necessário para nomear o(s) emissor(es) e os equipamentos/escopo). Preserve o identificador de requisito inalterado quando revisar a mesma pauta. Numa nova rodada do mesmo card, leia o `analise/edital.json` anterior antes de gravar. A mesma exigência mantém o `id` e o `rotulo` anteriores. A exigência nova recebe o próximo número livre. Nunca reaproveite o `id` de uma exigência que saiu para outra diferente. O card liga o checklist, os riscos e as pendências por esse `id` e pelo rótulo.
+Para cada `atencao[]`, escreva `titulo` de até 80 caracteres: o risco como fato em uma frase, sem número de cláusula ou de item e sem sigla que tenha nome comum (convenção coletiva, nobreak, barramento blindado, Corpo de Bombeiros do DF, termo de referência). A cláusula vai em `fonte`; `ponto` e `o_que_fazer` guardam o detalhe; alertas eliminatórios de preenchimento da proposta e do lance no portal usam `titulo` começando por `"Proposta e lance:"`, `fonte` com a cláusula, `o_que_fazer` dizendo o que conferir ao preencher, `gravidade` conforme o efeito, `situacao: "aberto"` e `destino: {"tipo": "edital", "ref": ""}` (sem criar tarefa nem exigência). Na pauta `habilitacao[]`, atribua `id` pela ordem dos documentos (`hab-001`, `hab-002`, etc.) e `rotulo` de até 40 caracteres, com nome comum, sem cláusula e sem número de item (o rótulo é o título da tarefa no Plano) (exceção: em credenciamento, carta de solidariedade, autorização ou certificado emitido por terceiro, use até ~100 caracteres quando necessário para nomear o(s) emissor(es) e os equipamentos/escopo). Preserve o identificador de requisito inalterado quando revisar a mesma pauta. Numa nova rodada do mesmo card, leia o `analise/edital.json` anterior antes de gravar. A mesma exigência mantém o `id` e o `rotulo` anteriores; só reescreva uma vez o rótulo anterior que traz cláusula, número de item ou sigla, mantendo o `id`. A exigência nova recebe o próximo número livre. Nunca reaproveite o `id` de uma exigência que saiu para outra diferente. O card liga o checklist, os riscos e as pendências por esse `id` e pelo rótulo.
 
 Em cada `atencao[]`, preencha também `situacao`: `"aberto"` quando pede ação ou decisão da equipe, `"resolvido"` quando já está atendido (ex.: a empresa tem a CAO exigida) ou virou orientação de uma etapa. Todo ponto resolvido leva `resolucao` (frase curta, até 160 caracteres, ex.: `"Atende: CAO de 1.140 TR"`) e `destino` `{tipo, ref}`: `"exigencia"` com o `id` da pauta `habilitacao[]` (ex.: `hab-012`), `"etapa"` com `"sessao"|"proposta"|"habilitacao"|"contrato"`, ou `"precificacao"`, `"tecnica"` e `"edital"` com `ref` vazio. Nos pontos abertos o `destino` aponta onde a equipe resolve. Se a habilitação das empresas ainda não foi analisada, não declare resolvido por atendimento de empresa: deixe `"aberto"`.
 
@@ -250,9 +318,9 @@ Em cada `atencao[]`, preencha também `situacao`: `"aberto"` quando pede ação 
 - cláusula contraditória;
 - efeito no lote.
 
-Nesse caso, use um único ponto por exigência, com `destino {"tipo": "exigencia", "ref": "<id>"}`, e descreva o risco do edital, sem repetir a lista do que juntar. O título não diz a consequência ("sem isso, inabilita"): o card mostra ao lado o nível da exigência (Inabilita, Atenção ou Rotina), e o validador recusa "inabilita" no título de risco ligado a exigência. Diga o que o edital pede de diferente (ex.: "Vistoria com visto do servidor ou declaração do RT"). Certidões emitidas na internet (FGTS, falência, CNDT, federal, estadual, distrital ou municipal, CNPJ, sanções, SICAF) e declarações redigidas pela empresa não viram ponto de atenção. A exceção é o edital exigir algo fora do comum, como certidão de outra jurisdição, prazo de emissão menor que o usual ou modelo com conteúdo atípico.
+Nesse caso, use um único ponto por exigência, sempre com `destino {"tipo": "exigencia", "ref": "<id>"}` (a tela tira esses pontos da lista de riscos e aponta o Plano), e descreva o risco do edital, sem repetir a lista do que juntar. O título não diz a consequência ("sem isso, inabilita"): o card mostra ao lado o nível da exigência (Inabilita, Atenção ou Rotina), e o validador recusa "inabilita" no título de risco ligado a exigência. Diga o que o edital pede de diferente (ex.: "Vistoria com visto do servidor ou declaração do RT"). Certidões emitidas na internet (FGTS, falência, CNDT, federal, estadual, distrital ou municipal, CNPJ, sanções, SICAF) e declarações redigidas pela empresa não viram ponto de atenção. A exceção é o edital exigir algo fora do comum, como certidão de outra jurisdição, prazo de emissão menor que o usual ou modelo com conteúdo atípico.
 
-Depois de gravar `edital.json`, rode `python3 /plugin-realmak/skills/analisar-edital/scripts/validar_card.py <pasta analise/>` e corrija o que listar (convocação, atenção, micro-prazos).
+Depois de gravar `edital.json`, rode `python3 /plugin-realmak/skills/analisar-edital/scripts/validar_card.py <pasta analise/>` e corrija o que listar (convocação, atenção, micro-prazos, registro de preços, Visão estratégica, blocos do objeto e texto de leitura).
 
 No cabeçalho (`cabecalho`), mantenha o campo texto livre `portal` e preencha também:
 - `portal_sessao` (`{nome, url, id_no_portal, fonte}` ou `null` com aviso em `avisos` quando não identificado), seguindo as regras de [Portal da sessão pública](#portal-da-sessão-pública).

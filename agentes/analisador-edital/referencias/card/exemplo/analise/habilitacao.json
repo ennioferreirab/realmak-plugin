@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "gerado_em": "2026-11-16T10:20",
+  "gerado_em": "2026-12-10T10:20",
   "mais_aderente": "realmak",
   "resultado": "Realmak tem prova parcial para a exigência técnica. A comprovação depende de validação técnica.",
   "empresas": [
@@ -8,6 +8,16 @@
       "empresa": "realmak",
       "aderencia": "media",
       "resumo": "Atestado de 2025 cobre 25% da quantidade; técnico decide se soma com outro.",
+      "parecer": [
+        {
+          "rotulo": "Fecha",
+          "texto": "Atestado de 2025 cobre 25 das 30 unidades exigidas."
+        },
+        {
+          "rotulo": "Decidem",
+          "texto": "Soma de atestados, se o edital permitir."
+        }
+      ],
       "exigencias": [
         {
           "id": "hab-001",
@@ -24,7 +34,9 @@
             "o_que": "Confirmar se os atestados podem ser somados",
             "quem": "Responsável técnico",
             "ate": ""
-          }
+          },
+          "prova_curta": "atestado de 2025 · 25 unidades entregues, o termo de referência exige 30",
+          "entrega": "quando o pregoeiro pedir a habilitação"
         }
       ],
       "pendencias": [
@@ -37,6 +49,12 @@
       "empresa": "aforca",
       "aderencia": "baixa",
       "resumo": "Sem atestado do objeto no cérebro.",
+      "parecer": [
+        {
+          "rotulo": "Barra",
+          "texto": "sem atestado do objeto."
+        }
+      ],
       "exigencias": [
         {
           "id": "hab-001",
@@ -48,7 +66,9 @@
           "validade": "",
           "grupo": "tecnica",
           "nivel": "inabilita",
-          "motivo": "Atestado do objeto não localizado."
+          "motivo": "Atestado do objeto não localizado.",
+          "prova_curta": "nenhum atestado do objeto encontrado",
+          "entrega": "quando o pregoeiro pedir a habilitação"
         }
       ],
       "pendencias": [
@@ -61,6 +81,12 @@
       "empresa": "una",
       "aderencia": "baixa",
       "resumo": "Atestado do objeto ainda sem conferência.",
+      "parecer": [
+        {
+          "rotulo": "Barra",
+          "texto": "atestado do objeto ainda sem conferência."
+        }
+      ],
       "exigencias": [
         {
           "id": "hab-001",
@@ -72,7 +98,9 @@
           "validade": "",
           "grupo": "tecnica",
           "nivel": "inabilita",
-          "motivo": "Atestado do objeto não conferido."
+          "motivo": "Atestado do objeto não conferido.",
+          "prova_curta": "atestado sem original lido",
+          "entrega": "quando o pregoeiro pedir a habilitação"
         }
       ],
       "pendencias": []
@@ -81,6 +109,12 @@
       "empresa": "nortfort",
       "aderencia": "baixa",
       "resumo": "Atestado do objeto ainda sem conferência.",
+      "parecer": [
+        {
+          "rotulo": "Barra",
+          "texto": "atestado do objeto ainda sem conferência."
+        }
+      ],
       "exigencias": [
         {
           "id": "hab-001",
@@ -92,7 +126,9 @@
           "validade": "",
           "grupo": "tecnica",
           "nivel": "inabilita",
-          "motivo": "Atestado do objeto não conferido."
+          "motivo": "Atestado do objeto não conferido.",
+          "prova_curta": "atestado sem original lido",
+          "entrega": "quando o pregoeiro pedir a habilitação"
         }
       ],
       "pendencias": []
