@@ -38,7 +38,7 @@ O pedido tem `modo` (`preco`, `desconto`, `margem` ou `premissas`), os números 
    - `margem`: preço = custo ÷ (1 − tributos − margem).
    - `premissas`: recalcula o custo (folha, peças, tributos) e acha o preço pela margem.
    - A margem é sempre (preço × (1 − tributos) − custo) ÷ preço.
-3. **O que o script já grava:** o preço do pedido vira o preço-alvo (`preco_mensal`, `preco_global`, `margem_pct`, `exequivel`, componentes de tributos e margem); o cenário do pedido (`origem: "pedido"`); o `Preço-alvo anterior` (`origem: "anterior"`, avaliado com o custo de agora); a margem mínima e o limite de 75% do valor orçado como referências; os cenários de risco da rodada anterior (conservador, crítico) reavaliados no preço do pedido (`origem: "ia"`); a sensibilidade refeita; `piso_sugerido`; o eco em `pedido`; `avisos_pedido`; e um `resumo` novo. Inexequível não se esconde: preço abaixo de 75% do valor orçado ou margem negativa vira `exequivel: "nao"` com o aviso. O script aceita só o que consegue calcular e recusa o resto com mensagem.
+3. **O que o script já grava:** o preço do pedido vira o preço-alvo (`preco_mensal`, `preco_global`, `margem_pct`, `exequivel`, componentes de tributos e margem); o cenário do pedido (`origem: "pedido"`); o `Preço-alvo anterior` (`origem: "anterior"`, avaliado com o custo de agora); a margem mínima e o piso sobre o valor orçado (75% em engenharia, 50% nos demais; só quando há disputa de preço e o orçado é do mesmo escopo) como referências; os cenários de risco da rodada anterior (conservador, crítico) reavaliados no preço do pedido (`origem: "ia"`); a sensibilidade refeita; `piso_sugerido`; o eco em `pedido`; `avisos_pedido`; e um `resumo` novo. Inexequível não se esconde: preço abaixo de 75% do valor orçado ou margem negativa vira `exequivel: "nao"` com o aviso. O script aceita só o que consegue calcular e recusa o resto com mensagem.
 4. **Depois do script, você:** leia o `recado` (e a linha `Comentário de <nome> (pedido manual): <texto>` do prompt, se houver: vale como o recado, instrução humana da rodada, e a contradição com premissa da análise segue o comentário e vira aviso em `avisos_pedido`) e ajuste só o que ele pedir dentro do cálculo (por exemplo, incluir um cenário conservador com custo comprovado). Confira o `resumo` e a linha de vigência. Não toque nas outras saídas da análise.
 5. **Só o que foi marcado:**
    - `atualizar_planilha: true`: ajuste o `dados.json` da planilha com `--dados dados.json --dados-saida dados.json` no mesmo comando do passo 2 e rode `preencher_planilha.py`. Com `false`, não gere nem altere a planilha.
@@ -213,6 +213,12 @@ A conclusão diz em quais premissas a proposta é exequível e quais controles o
 **Margem mínima do grupo:** leia `margem_minima_pct` em [assets/parametros-grupo.json](assets/parametros-grupo.json) antes de formar o preço. É o único lugar com esse número; é hipótese do grupo, até a empresa confirmar, e vale para todas as empresas. Não use outro valor, nem o `margem_minima_pct` gravado numa precificação anterior.
 
 Em `analise/precificacao.json`, grave a margem operacional do cenário-base em `margem_pct`, a alíquota efetiva usada em `tributos_pct` e a margem mínima do grupo em `margem_minima_pct`. Use pontos percentuais (ex.: `19.29`, e não `0.1929`). Cite a fonte dos tributos; a da margem mínima é "hipótese do grupo". Na planilha, `premissas.margem_minima` recebe o mesmo valor como fração. Exemplo: se a base da empresa informa 19,29% e o preço calculado deixa 4,82%, grave `tributos_pct: 19.29` e `margem_pct: 4.82`.
+
+Grave também o que o piso de exequibilidade sobre o valor orçado precisa para comparar a mesma coisa:
+
+- `valor_estimado_disputado`: o orçado dos itens ou lotes que a empresa disputa, no mesmo período do `preco_global`. Na disputa do objeto inteiro, é o próprio `valor_estimado`. Se o preço cobre só parte e o edital não traz o orçado dela, não grave o campo e grave `escopo_parcial: true`.
+- `julgamento_por_preco: false` quando não há disputa de preço (credenciamento, preço fixado pelo órgão).
+- `servico_engenharia`: `true` para obra ou serviço de engenharia (inexequível abaixo de 75% do orçado, Lei 14.133/2021, art. 59, §4º); `false` para bens e serviços em geral (abaixo de 50% é indício, a demonstrar em diligência, IN Seges/ME 73/2022, art. 34).
 
 ## Passo 3: planilha
 

@@ -13,7 +13,7 @@ Falta de dado vale pontos parciais, nunca zera. Grava só `relatorio/topo.json`.
 
 A margem mínima é a do grupo, lida de `assets/parametros-grupo.json` da skill do plugin
 `precificar-proposta-exequibilidade`; o `margem_minima_pct` gravado na precificação não a substitui.
-A exequibilidade é recalculada: primeiro o piso legal sobre o valor orçado (a função de `aplicar_pedido.py`,
+A exequibilidade é recalculada: primeiro o piso legal sobre o valor orçado (`avaliar_piso` de `aplicar_pedido.py`,
 da mesma skill), depois `margem_pct` contra essa mínima; o `exequivel` gravado não é lido.
 
 O parser do AGENTS.md lê apenas os mapas score/precificacao e os escalares de
@@ -277,17 +277,18 @@ def resumo_precificacao(prec, params):
     return ", ".join(partes)
 
 
-def abaixo_do_piso(prec):
-    return REGRA_PRECO["abaixo_do_piso"]((prec or {}).get("preco_global"), (prec or {}).get("valor_estimado"))
+def piso_do_preco(prec, edital=None):
+    """(situação, texto) do piso legal sobre o `preco_global`; ver `avaliar_piso`."""
+    return REGRA_PRECO["avaliar_piso"](prec or {}, (prec or {}).get("preco_global"), edital)
 
 
-def classificar_preco(prec, params):
+def classificar_preco(prec, params, edital=None):
     """`nao` abaixo do piso legal; senão `sim`, `no_limite` ou `nao` pela `margem_pct` e pela mínima vigente.
-    None quando está acima do piso (ou sem como comparar) e não há margem.
+    None quando o piso não reprova e não há margem.
 
     O `exequivel` gravado não é lido: análises antigas o calcularam com outra mínima.
     """
-    if abaixo_do_piso(prec):
+    if piso_do_preco(prec, edital)[0] == "nao":
         return "nao"
     margem = (prec or {}).get("margem_pct")
     if not numero(margem):
@@ -297,23 +298,23 @@ def classificar_preco(prec, params):
     return "sim" if margem >= params["precificacao"]["margem_minima_pct"] else "no_limite"
 
 
-def termo_lucro(prec, params, maximo):
+def termo_lucro(prec, params, maximo, edital=None):
     if not prec:
         return round(maximo / 4), None, "Sem precificação"
     if prec.get("premissa_decisiva") is True:
         return round(maximo / 4), None, "Margem depende de premissa sem confirmação"
     margem = prec.get("margem_pct")
     minima = params["precificacao"]["margem_minima_pct"]
-    classe = classificar_preco(prec, params)
+    classe = classificar_preco(prec, params, edital)
     if classe is None:
         return round(maximo / 4), None, "Margem não calculada"
     if classe == "sim":
         return maximo, margem, f"Margem {pct(margem)} (mínima {pct(minima)})"
     if classe == "no_limite":
         return round(maximo / 2), margem, f"Margem {pct(margem)}, abaixo da mínima de {pct(minima)}"
-    if abaixo_do_piso(prec):
-        limite = pct(REGRA_PRECO["LIMITE_ORCADO_PCT"])
-        return 0, margem if numero(margem) else None, f"Preço abaixo de {limite} do valor orçado (inexequível)"
+    situacao, texto = piso_do_preco(prec, edital)
+    if situacao == "nao":
+        return 0, margem if numero(margem) else None, texto
     return 0, margem, f"Margem negativa ({pct(margem)})"
 
 
@@ -433,7 +434,7 @@ def motivos_nota(hab, tec, prec, params, travas=(), avisos=(), edital=None):
     prec = prec or {}
     margem = prec.get("margem_pct")
     minima = params["precificacao"]["margem_minima_pct"]
-    classe = classificar_preco(prec, params)
+    classe = classificar_preco(prec, params, edital)
     if not prec:
         motivos.append(("-", "Preço ainda não calculado"))
     elif prec.get("premissa_decisiva") is True:
@@ -620,7 +621,7 @@ def calcular(pasta, params, fallbacks=(), hoje=None, agora=None):
     maximos = config["pontos"]
     pt, mt = termo_participar(hab, maximos["triagem"], tec=tec, prec=prec)
     pl, ml = termo_executar(tec, maximos["lote"])
-    pm, margem, mm = termo_lucro(prec, params, maximos["margem"])
+    pm, margem, mm = termo_lucro(prec, params, maximos["margem"], edital)
     score = pt + pl + pm
 
     travas, avisos = [], []
@@ -647,8 +648,11 @@ def calcular(pasta, params, fallbacks=(), hoje=None, agora=None):
     preco_condicionado = (prec or {}).get("premissa_decisiva") is True
     if not tecnica_condicionada and ((tec or {}).get("conclusao") or {}).get("viavel") == "nao":
         travas.append({"motivo": "Análise técnica: não atende", "escopo": "global", "fonte": "tecnica.json"})
-    if not preco_condicionado and classificar_preco(prec, params) == "nao":
+    if not preco_condicionado and classificar_preco(prec, params, edital) == "nao":
         travas.append({"motivo": "Preço inexequível no valor estimado", "escopo": "global", "fonte": "precificacao.json"})
+    situacao_piso, texto_piso = piso_do_preco(prec, edital)
+    if situacao_piso == "aviso":
+        avisos.append(texto_piso)
     depende_premissa = tecnica_condicionada or preco_condicionado
     if depende_premissa:
         avisos.append("Equipe ou preço depende de premissa decisiva ainda sem confirmação")

@@ -85,10 +85,19 @@ def test_exequivel_gravado_nunca_decide(tmp_path, gravado, margem, classe, ponto
     assert bool(result["trava"]) is trava
 
 
-def test_preco_abaixo_do_piso_legal_e_nao_com_trava_mesmo_com_margem_boa(tmp_path):
-    prec = {"exequivel": "sim", "margem_pct": 7, "preco_global": 740_000, "valor_estimado": 1_000_000}
-    assert SCORE["classificar_preco"](prec, SCORE["PADRAO"]) == "nao"
-    result = calcular(tmp_path, tecnica={"conclusao": {"viavel": "sim"}}, precificacao=prec)
+def _edital(tipo="manutencao", criterio="Menor preço global (item único)", modalidade="Pregão Eletrônico 1/2026"):
+    return {"cabecalho": {"tipo_objeto": tipo, "criterio": criterio, "modalidade": modalidade}}
+
+
+def _preco(preco_global, valor_estimado=1_000_000, margem=7, **extra):
+    return {"exequivel": "sim", "margem_pct": margem, "preco_global": preco_global,
+            "valor_estimado": valor_estimado, **extra}
+
+
+def test_engenharia_abaixo_do_piso_no_mesmo_escopo_e_nao_com_trava(tmp_path):
+    prec, edital = _preco(740_000), _edital()
+    assert SCORE["classificar_preco"](prec, SCORE["PADRAO"], edital) == "nao"
+    result = calcular(tmp_path, edital=edital, tecnica={"conclusao": {"viavel": "sim"}}, precificacao=prec)
     assert result["termos"][-1]["pontos"] == 0
     assert result["termos"][-1]["motivo"] == "Preço abaixo de 75% do valor orçado (inexequível)"
     assert [t["fonte"] for t in result["trava"]] == ["precificacao.json"]
@@ -97,8 +106,83 @@ def test_preco_abaixo_do_piso_legal_e_nao_com_trava_mesmo_com_margem_boa(tmp_pat
     assert not any(m["sinal"] == "+" and "Margem" in m["texto"] for m in result["motivos_nota"])
 
 
+def test_credenciamento_nao_tem_piso_caso_19637579(tmp_path):
+    edital = _edital(
+        "outro_servico",
+        "Sem julgamento por preço: tabela de preços fixos por hora (Anexo I); credenciam-se todos os habilitados.",
+        "Chamamento Público nº 02/2026 – Credenciamento (procedimento auxiliar, art. 79, I, Lei 14.133/2021)")
+    prec = _preco(86_811.0, 347_244.0, 12.37)  # fatia de 1 entre 4 credenciados contra o teto total
+    assert SCORE["piso_do_preco"](prec, edital) == (None, None)
+    assert SCORE["classificar_preco"](prec, SCORE["PADRAO"], edital) == "sim"
+    result = calcular(tmp_path, edital=edital, tecnica={"conclusao": {"viavel": "sim"}}, precificacao=prec)
+    assert result["trava"] is None and result["termos"][-1]["pontos"] == 40
+
+
+def test_disputa_por_item_sem_orcado_proprio_so_avisa_caso_19644116(tmp_path):
+    edital = _edital("fornecimento", "menor preço por item (12 itens: 6 de ampla disputa e 6 de cota reservada ME/EPP)")
+    prec = _preco(1_494_652.86, 4_660_386.16, -15.57)  # itens 5, 7, 9 e 11 contra os 12 itens
+    situacao, texto = SCORE["piso_do_preco"](prec, edital)
+    assert situacao == "aviso" and "parte do objeto" in texto
+    result = calcular(tmp_path / "negativa", edital=edital, precificacao=prec)
+    assert SCORE["classificar_preco"](prec, SCORE["PADRAO"], edital) == "nao"  # pela margem
+    assert result["termos"][-1]["motivo"] == "Margem negativa (-15,57%)"
+    assert texto in result["avisos"]
+    com_margem = calcular(tmp_path / "positiva", edital=edital, precificacao={**prec, "margem_pct": 7})
+    assert com_margem["trava"] is None and com_margem["termos"][-1]["pontos"] == 40
+
+
+def test_disputa_por_lote_com_orcado_proprio_abaixo_do_piso_trava(tmp_path):
+    edital = _edital(criterio="Menor preço por lote (3 lotes)")
+    prec = _preco(200_000, 1_000_000, valor_estimado_disputado=300_000)  # 67% do lote disputado
+    result = calcular(tmp_path / "abaixo", edital=edital, precificacao=prec)
+    assert [t["fonte"] for t in result["trava"]] == ["precificacao.json"]
+    acima = {**prec, "preco_global": 280_000}  # 93% do lote, 28% do total
+    assert SCORE["piso_do_preco"](acima, edital) == (None, None)
+
+
+@pytest.mark.parametrize(("criterio", "parcial"), [
+    ("Menor preço por item (39 itens)", True),
+    ("Menor preço, adjudicação por item (30 itens: cota ampla e cota reservada)", True),
+    ("maior desconto por lote sobre os itens do orçamento de referência", True),
+    ("Menor preço, por grupo; só o item 1.1 entra na disputa", True),
+    ("Menor preço por lote único; lances sobre o valor global anual", False),
+    ("Menor preço por item (item único; regime de empreitada por preço global)", False),
+    ("menor preço por grupo de itens (grupo único: manutenção + PMOC)", False),
+    ("Menor preço do grupo único (17 itens), proposta para todos os itens", False),
+    ("Maior desconto (empreitada por preço unitário)", False),
+])
+def test_criterio_do_edital_diz_se_a_disputa_e_parcial(criterio, parcial):
+    assert SCORE["piso_do_preco"](_preco(740_000), _edital(criterio=criterio))[0] == ("aviso" if parcial else "nao")
+
+
+@pytest.mark.parametrize(("tipo", "preco", "situacao"), [
+    ("manutencao", 749_999, "nao"),
+    ("manutencao", 750_000, None),  # exatamente no piso não é abaixo
+    ("fornecimento", 600_000, None),  # bens e serviços em geral: o indício começa abaixo de 50%
+    ("fornecimento", 500_000, None),
+    ("fornecimento", 499_999, "nao"),
+    ("outro_servico", 600_000, "aviso"),  # sem saber se é engenharia, entre 50% e 75% não trava
+    ("outro_servico", 499_999, "nao"),  # abaixo de 50% vale para qualquer objeto
+])
+def test_percentual_do_piso_por_tipo_de_objeto(tipo, preco, situacao):
+    assert SCORE["piso_do_preco"](_preco(preco), _edital(tipo))[0] == situacao
+
+
+def test_campos_da_precificacao_prevalecem_sobre_o_texto_do_edital():
+    assert SCORE["piso_do_preco"](_preco(600_000, servico_engenharia=True), _edital("outro_servico"))[0] == "nao"
+    assert SCORE["piso_do_preco"](_preco(600_000, servico_engenharia=False), _edital("manutencao"))[0] is None
+    assert SCORE["piso_do_preco"](_preco(100_000, julgamento_por_preco=False), _edital())[0] is None
+    assert SCORE["piso_do_preco"](_preco(100_000, escopo_parcial=True), _edital())[0] == "aviso"
+
+
+def test_mao_de_obra_no_objeto_nao_conta_como_obra():
+    edital = {"cabecalho": {"tipo_objeto": "outro_servico", "objeto": "Serviços de mão de obra por hora"}}
+    assert SCORE["piso_do_preco"](_preco(600_000), edital)[0] == "aviso"
+    edital["cabecalho"]["objeto"] = "Obra de reforma do prédio sede"
+    assert SCORE["piso_do_preco"](_preco(600_000), edital)[0] == "nao"
+
+
 @pytest.mark.parametrize(("preco", "orcado", "margem", "classe"), [
-    (750_000, 1_000_000, 7, "sim"),  # exatamente no piso não é abaixo
     (749_999, 1_000_000, None, "nao"),  # o piso vale mesmo sem margem
     (900_000, 1_000_000, 3, "no_limite"),
     (100_000, None, 7, "sim"),  # sem valor orçado só a margem decide
@@ -107,7 +191,7 @@ def test_preco_abaixo_do_piso_legal_e_nao_com_trava_mesmo_com_margem_boa(tmp_pat
 ])
 def test_piso_legal_vem_antes_da_margem(preco, orcado, margem, classe):
     prec = {"preco_global": preco, "valor_estimado": orcado, "margem_pct": margem}
-    assert SCORE["classificar_preco"](prec, SCORE["PADRAO"]) == classe
+    assert SCORE["classificar_preco"](prec, SCORE["PADRAO"], _edital()) == classe
 
 
 @pytest.mark.parametrize("agente", [

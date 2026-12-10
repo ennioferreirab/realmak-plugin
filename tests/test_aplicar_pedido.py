@@ -100,12 +100,36 @@ def test_premissas_parciais_mantem_o_resto():
 
 def test_inexequivel_nao_e_escondido_pelo_limite_de_75_por_cento():
     # 8,4 milhões em 60 meses ainda fecha margem positiva, mas está abaixo de 75% de 10,14 milhões (7,605 mi)
-    res = ap.calcular(atual(), pedido(modo="preco", preco_mensal=120_000))
+    res = ap.calcular(atual(), pedido(modo="preco", preco_mensal=120_000), edital=MANUTENCAO)
     assert res["preco_global"] < 10_140_000 * 0.75
     assert res["exequivel"] == "nao"
     assert any("75%" in a for a in res["avisos_pedido"])
-    neg = ap.calcular(atual(), pedido(modo="preco", preco_mensal=100_000))
+    assert any(c["nome"] == "Limite de 75% do valor orçado" for c in res["cenarios"])
+    neg = ap.calcular(atual(), pedido(modo="preco", preco_mensal=100_000), edital=MANUTENCAO)
     assert neg["margem_pct"] < 0 and neg["exequivel"] == "nao"
+
+
+MANUTENCAO = {"cabecalho": {"tipo_objeto": "manutencao", "criterio": "Menor preço global"}}
+
+
+@pytest.mark.parametrize(("cabecalho", "aviso"), [
+    ({"tipo_objeto": "manutencao", "criterio": "Menor preço por item (7 itens)"}, True),
+    ({"tipo_objeto": "manutencao", "modalidade": "Credenciamento 04/2026"}, False),
+])
+def test_piso_nao_reprova_disputa_parcial_nem_credenciamento(cabecalho, aviso):
+    res = ap.calcular(atual(), pedido(modo="preco", preco_mensal=120_000), edital={"cabecalho": cabecalho})
+    assert res["exequivel"] == "no_limite"  # só a margem de 2%
+    assert any("parte do objeto" in a for a in res["avisos_pedido"]) is aviso
+    assert not any(c["nome"].startswith("Limite de") for c in res["cenarios"])
+
+
+def test_cli_le_o_edital_ao_lado_da_precificacao(tmp_path):
+    (tmp_path / "precificacao.json").write_text(json.dumps(atual()), encoding="utf-8")
+    (tmp_path / "edital.json").write_text(json.dumps(MANUTENCAO), encoding="utf-8")
+    (tmp_path / "pedido.json").write_text(json.dumps(pedido(modo="preco", preco_mensal=120_000)), encoding="utf-8")
+    saida = tmp_path / "saida.json"
+    assert ap.main([str(tmp_path / "precificacao.json"), str(tmp_path / "pedido.json"), str(saida)]) == 0
+    assert json.loads(saida.read_text(encoding="utf-8"))["exequivel"] == "nao"
 
 
 def test_cenarios_sensibilidade_e_resumo_sao_refeitos():
