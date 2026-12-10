@@ -99,6 +99,16 @@ def margem_do_preco(preco, custo, tributos):
     return (preco * (1 - tributos) - custo) / preco * 100
 
 
+def abaixo_do_piso(preco_global, valor_estimado):
+    """Piso legal: preço global abaixo de LIMITE_ORCADO_PCT do valor orçado é presumido inexequível.
+
+    Sem um dos dois valores não há o que comparar. O `score.py` do analisador usa esta mesma função.
+    """
+    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 for v in (preco_global, valor_estimado)):
+        return False
+    return preco_global < valor_estimado * LIMITE_ORCADO_PCT / 100
+
+
 def classificar(margem_pct, preco_global, valor_estimado, margem_minima):
     """Retorna (exequivel, avisos). Inexequível nunca é escondido."""
     avisos = []
@@ -109,7 +119,7 @@ def classificar(margem_pct, preco_global, valor_estimado, margem_minima):
     elif margem_pct < margem_minima:
         nivel = "no_limite"
         avisos.append(f"Margem {pct(margem_pct)} abaixo da mínima de {pct(margem_minima)}.")
-    if valor_estimado and preco_global < valor_estimado * LIMITE_ORCADO_PCT / 100:
+    if abaixo_do_piso(preco_global, valor_estimado):
         nivel = "nao"
         avisos.append(
             f"Preço global abaixo de {LIMITE_ORCADO_PCT:.0f}% do valor orçado ({reais(valor_estimado * LIMITE_ORCADO_PCT / 100)}): "

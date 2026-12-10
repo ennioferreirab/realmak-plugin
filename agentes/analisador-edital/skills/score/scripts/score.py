@@ -13,7 +13,8 @@ Falta de dado vale pontos parciais, nunca zera. Grava só `relatorio/topo.json`.
 
 A margem mínima é a do grupo, lida de `assets/parametros-grupo.json` da skill do plugin
 `precificar-proposta-exequibilidade`; o `margem_minima_pct` gravado na precificação não a substitui.
-A exequibilidade é recalculada de `margem_pct` contra essa mínima; o `exequivel` gravado não é lido.
+A exequibilidade é recalculada: primeiro o piso legal sobre o valor orçado (a função de `aplicar_pedido.py`,
+da mesma skill), depois `margem_pct` contra essa mínima; o `exequivel` gravado não é lido.
 
 O parser do AGENTS.md lê apenas os mapas score/precificacao e os escalares de
 caminho; não é um parser YAML geral. Campo ausente usa o padrão abaixo, e o
@@ -25,23 +26,33 @@ import json
 import math
 import os
 import re
+import runpy
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[3]  # pasta do agente: AGENTS.md e referencias/
 PARAMETROS_GRUPO = "precificar-proposta-exequibilidade/assets/parametros-grupo.json"
+APLICAR_PEDIDO = "precificar-proposta-exequibilidade/scripts/aplicar_pedido.py"
 
 
-def margem_minima_do_grupo():
-    """Lê o valor único do grupo nas skills do plugin que acompanham este agente."""
+def arquivo_do_plugin(relativo):
+    """Acha um arquivo nas skills do plugin que acompanham este agente."""
     base = Path(__file__).resolve().parents[5]
     pastas = [base / "skills",  # cópia fixada pela análise (daemon)
               base / "plugins" / "realmak" / "skills"]  # checkout do repositório
     if os.environ.get("SKILLS_DIR"):
         pastas.append(Path(os.environ["SKILLS_DIR"]))  # contêiner do daemon, fora da cópia fixada
     for pasta in pastas:
-        if (pasta / PARAMETROS_GRUPO).is_file():
-            return json.loads((pasta / PARAMETROS_GRUPO).read_text(encoding="utf-8"))["margem_minima_pct"]
-    raise FileNotFoundError(f"{PARAMETROS_GRUPO} não encontrado em: {', '.join(map(str, pastas))}")
+        if (pasta / relativo).is_file():
+            return pasta / relativo
+    raise FileNotFoundError(f"{relativo} não encontrado em: {', '.join(map(str, pastas))}")
+
+
+def margem_minima_do_grupo():
+    """Valor único do grupo."""
+    return json.loads(arquivo_do_plugin(PARAMETROS_GRUPO).read_text(encoding="utf-8"))["margem_minima_pct"]
+
+
+REGRA_PRECO = runpy.run_path(str(arquivo_do_plugin(APLICAR_PEDIDO)))
 
 
 BRT = _dt.timezone(_dt.timedelta(hours=-3))
@@ -266,11 +277,18 @@ def resumo_precificacao(prec, params):
     return ", ".join(partes)
 
 
+def abaixo_do_piso(prec):
+    return REGRA_PRECO["abaixo_do_piso"]((prec or {}).get("preco_global"), (prec or {}).get("valor_estimado"))
+
+
 def classificar_preco(prec, params):
-    """`sim`, `no_limite` ou `nao` pela `margem_pct` e pela mínima vigente; None sem margem.
+    """`nao` abaixo do piso legal; senão `sim`, `no_limite` ou `nao` pela `margem_pct` e pela mínima vigente.
+    None quando está acima do piso (ou sem como comparar) e não há margem.
 
     O `exequivel` gravado não é lido: análises antigas o calcularam com outra mínima.
     """
+    if abaixo_do_piso(prec):
+        return "nao"
     margem = (prec or {}).get("margem_pct")
     if not numero(margem):
         return None
@@ -293,6 +311,9 @@ def termo_lucro(prec, params, maximo):
         return maximo, margem, f"Margem {pct(margem)} (mínima {pct(minima)})"
     if classe == "no_limite":
         return round(maximo / 2), margem, f"Margem {pct(margem)}, abaixo da mínima de {pct(minima)}"
+    if abaixo_do_piso(prec):
+        limite = pct(REGRA_PRECO["LIMITE_ORCADO_PCT"])
+        return 0, margem if numero(margem) else None, f"Preço abaixo de {limite} do valor orçado (inexequível)"
     return 0, margem, f"Margem negativa ({pct(margem)})"
 
 
