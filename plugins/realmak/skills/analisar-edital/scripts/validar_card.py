@@ -410,9 +410,53 @@ def _validar_referencias(hab: dict) -> list[str]:
     return erros
 
 
+BASTIDOR_BUSCA_RE = re.compile(
+    r"\brodada\b|ferramenta|pagin[ae]|\bdevolveu\b|\bretornou\b|foram lidos|\bbusca por\b|\bd\d{2,}\b", re.IGNORECASE
+)
+CAMPOS_REFERENCIA = {"id", "ref", "ainda_pendentes_ref", "caminho", "arquivos", "tipo"}
+
+
+def textos_com_codigo(dados, caminho: str = "") -> list[str]:
+    """Textos (fora dos campos de referência) com `hab-NNN`, `H-18` ou `P-3`: o card não retira esses códigos."""
+    erros = []
+    if isinstance(dados, dict):
+        for k, v in dados.items():
+            if k not in CAMPOS_REFERENCIA:
+                erros += textos_com_codigo(v, f"{caminho}.{k}" if caminho else k)
+    elif isinstance(dados, list):
+        for i, v in enumerate(dados):
+            erros += textos_com_codigo(v, f"{caminho}[{i}]")
+    elif isinstance(dados, str) and CODIGO_PENDENCIA_RE.search(dados):
+        erros.append(
+            f"{caminho}: tire o código interno ({CODIGO_PENDENCIA_RE.search(dados).group(0)}) do texto; "
+            "cite a exigência pelo nome"
+        )
+    return erros
+
+
+def _validar_pesquisa_incompleta(hab: dict) -> list[str]:
+    """`pesquisa_incompleta[].motivo` diz o efeito para quem lê, sem código nem bastidor da busca."""
+    erros = []
+    for i, item in enumerate(hab.get("pesquisa_incompleta") or []):
+        motivo = item.get("motivo") if isinstance(item, dict) else None
+        if not isinstance(motivo, str):
+            continue
+        nome = f"pesquisa_incompleta[{i}].motivo"
+        if CODIGO_PENDENCIA_RE.search(motivo):
+            erros.append(f"{nome}: tire o código interno ({CODIGO_PENDENCIA_RE.search(motivo).group(0)}) do texto")
+        achado = BASTIDOR_BUSCA_RE.search(motivo)
+        if achado:
+            erros.append(
+                f"{nome}: tire o bastidor da busca (\"{achado.group(0)}\"); diga o que ficou sem conferir e o efeito, "
+                "ex.: \"Atestados de disjuntor conferidos só em parte no Cérebro; pode haver prova não lida\""
+            )
+    return erros
+
+
 def validar_habilitacao(hab: dict) -> list[str]:
     erros: list[str] = (
         _validar_rotulos_entre_empresas(hab) + _validar_textos_sem_codigo(hab) + _validar_referencias(hab)
+        + _validar_pesquisa_incompleta(hab)
     )
     for e, empresa in enumerate(hab.get("empresas") or []):
         exigencias = empresa.get("exigencias") or []
@@ -854,9 +898,7 @@ def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[s
     textos = [("resumo", prec.get("resumo"))] + [
         (f"condicoes[{i}].texto", c.get("texto")) for i, c in enumerate(prec.get("condicoes") or []) if isinstance(c, dict)
     ]
-    for nome, texto in textos:
-        if isinstance(texto, str) and CODIGO_PENDENCIA_RE.search(texto):
-            erros.append(f"{nome}: tire o código interno ({CODIGO_PENDENCIA_RE.search(texto).group(0)}) do texto")
+    erros += textos_com_codigo(prec)
     erros += _checar_pendencia_repetida(textos, pasta_agente, so_com_habilitacao=True)
     return erros
 
@@ -877,6 +919,9 @@ def validar_pasta(pasta: Path) -> dict[str, list[str]]:
     for nome, (caminho, funcao) in alvos.items():
         if caminho.exists():
             saida[nome] = funcao(json.loads(caminho.read_text(encoding="utf-8")))
+    topo = pasta.parent / "relatorio" / "topo.json"
+    if topo.exists():
+        saida["relatorio/topo.json"] = textos_com_codigo(json.loads(topo.read_text(encoding="utf-8")))
     if "habilitacao.json" in saida and "edital.json" in saida:
         saida["habilitacao.json"] += validar_risco_x_nivel(
             json.loads((pasta / "edital.json").read_text(encoding="utf-8")),
