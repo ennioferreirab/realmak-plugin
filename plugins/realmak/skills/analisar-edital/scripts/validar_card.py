@@ -15,7 +15,8 @@ Regras (CONTRATO.md):
 - habilitacao.json, níveis das pendências (empresa que já usa `nivel`): toda pendência a fazer tem `nivel`
   inabilita|atencao|rotina; `rotina` exige `grupo_aviso` certidoes_rotina|declaracoes e nunca cabe a atestado, CAT,
   registro no conselho, ato societário, balanço, capital, credenciamento ou documento de terceiro; `id` não se repete
-  na empresa e tem o mesmo `rotulo` em todas as empresas.
+  na empresa e tem o mesmo `rotulo` em todas as empresas; `pendencias[]` em `{ref}` (ou `{ref: null, texto, nivel}`)
+  e `ultima_conferencia.ainda_pendentes_ref` com ids existentes.
 - tecnica.json: `tipo` em manutencao|fornecimento; `empresa_avaliada` obrigatória em realmak|aforca|nortfort|una|sublime;
   `arquivos[]` obrigatório listando os HTMLs fixos da skill
   (manutenção: `analise/analise-manutencao.html` e `analise/analise-manutencao-relatorio.html`; fornecimento:
@@ -341,7 +342,8 @@ def _validar_textos_sem_codigo(hab: dict) -> list[str]:
     textos = [("resultado", hab.get("resultado"))]
     for e, emp in enumerate(empresas):
         textos.append((f"empresas[{e}].resumo", emp.get("resumo")))
-        textos += [(f"empresas[{e}].pendencias[{i}]", t) for i, t in enumerate(emp.get("pendencias") or [])]
+        textos += [(f"empresas[{e}].pendencias[{i}]", t.get("texto") if isinstance(t, dict) else t)
+                   for i, t in enumerate(emp.get("pendencias") or [])]
         for i, x in enumerate(emp.get("exigencias") or []):
             if isinstance(x, dict):
                 acao = x.get("acao") if isinstance(x.get("acao"), dict) else {}
@@ -354,8 +356,55 @@ def _validar_textos_sem_codigo(hab: dict) -> list[str]:
     return erros
 
 
+def _validar_referencias(hab: dict) -> list[str]:
+    """`pendencias[]` como `{ref}` ou `{ref: null, texto, nivel}` e `ultima_conferencia.ainda_pendentes_ref`."""
+    erros: list[str] = []
+    todos_ids: set[str] = set()
+    for e, emp in enumerate(hab.get("empresas") or []):
+        if not isinstance(emp, dict):
+            continue
+        exigencias = [x for x in emp.get("exigencias") or [] if isinstance(x, dict)]
+        ids = {x.get("id") for x in exigencias if _texto(x.get("id"))}
+        todos_ids |= ids
+        usa_nivel = any("nivel" in x for x in exigencias)
+        vistos: set[str] = set()
+        for i, p in enumerate(emp.get("pendencias") or []):
+            nome = f"empresas[{e}].pendencias[{i}]"
+            if isinstance(p, str):
+                if usa_nivel:
+                    erros.append(f"{nome}: em análise nova use {{\"ref\": \"hab-NNN\"}} ou {{\"ref\": null, \"texto\", \"nivel\"}}")
+                continue
+            if not isinstance(p, dict):
+                erros.append(f"{nome}: deve ser objeto {{ref}} ou texto (legado)")
+                continue
+            ref = p.get("ref")
+            if ref is None:
+                if not _texto(p.get("texto")):
+                    erros.append(f"{nome}: pendência sem ref precisa de texto")
+                if p.get("nivel") not in NIVEIS_PENDENCIA:
+                    erros.append(f"{nome}: pendência sem ref precisa de nivel ({', '.join(NIVEIS_PENDENCIA)})")
+            elif not isinstance(ref, str) or ref not in ids:
+                erros.append(f"{nome}: ref {ref!r} não é id de exigência desta empresa")
+            elif ref in vistos:
+                erros.append(f"{nome}: ref '{ref}' repetida; cada pendência aparece uma vez")
+            else:
+                vistos.add(ref)
+    conferencia = hab.get("ultima_conferencia")
+    refs = conferencia.get("ainda_pendentes_ref") if isinstance(conferencia, dict) else None
+    if refs is not None:
+        if not isinstance(refs, list):
+            erros.append("ultima_conferencia.ainda_pendentes_ref deve ser lista de ids")
+        else:
+            for ref in refs:
+                if not isinstance(ref, str) or ref not in todos_ids:
+                    erros.append(f"ultima_conferencia.ainda_pendentes_ref: {ref!r} não é id de exigência")
+    return erros
+
+
 def validar_habilitacao(hab: dict) -> list[str]:
-    erros: list[str] = _validar_rotulos_entre_empresas(hab) + _validar_textos_sem_codigo(hab)
+    erros: list[str] = (
+        _validar_rotulos_entre_empresas(hab) + _validar_textos_sem_codigo(hab) + _validar_referencias(hab)
+    )
     for e, empresa in enumerate(hab.get("empresas") or []):
         exigencias = empresa.get("exigencias") or []
         erros += _validar_itens(exigencias, f"empresas[{e}].exigencias")

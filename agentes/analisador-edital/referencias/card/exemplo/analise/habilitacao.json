@@ -10,6 +10,8 @@
       "resumo": "Atestado de 2025 cobre 25% da quantidade; técnico decide se soma com outro.",
       "exigencias": [
         {
+          "id": "hab-001",
+          "rotulo": "Atestado de insumos para impressão 3D",
           "exigencia": "Atestado de fornecimento de insumos para impressão 3D",
           "fonte": "TR 8.1",
           "situacao": "parcial",
@@ -26,7 +28,9 @@
         }
       ],
       "pendencias": [
-        "Técnico confirma se dois atestados somados atendem 30% (analista leva ao técnico)"
+        {
+          "ref": "hab-001"
+        }
       ]
     },
     {
@@ -35,6 +39,8 @@
       "resumo": "Sem atestado do objeto no cérebro.",
       "exigencias": [
         {
+          "id": "hab-001",
+          "rotulo": "Atestado de insumos para impressão 3D",
           "exigencia": "Atestado de fornecimento de insumos para impressão 3D",
           "fonte": "TR 8.1",
           "situacao": "verificar",
@@ -46,7 +52,9 @@
         }
       ],
       "pendencias": [
-        "Procurar atestado fora do cérebro"
+        {
+          "ref": "hab-001"
+        }
       ]
     },
     {
@@ -55,6 +63,8 @@
       "resumo": "Atestado do objeto ainda sem conferência.",
       "exigencias": [
         {
+          "id": "hab-001",
+          "rotulo": "Atestado de insumos para impressão 3D",
           "exigencia": "Atestado de fornecimento de insumos para impressão 3D",
           "fonte": "TR 8.1",
           "situacao": "verificar",
@@ -73,6 +83,8 @@
       "resumo": "Atestado do objeto ainda sem conferência.",
       "exigencias": [
         {
+          "id": "hab-001",
+          "rotulo": "Atestado de insumos para impressão 3D",
           "exigencia": "Atestado de fornecimento de insumos para impressão 3D",
           "fonte": "TR 8.1",
           "situacao": "verificar",
