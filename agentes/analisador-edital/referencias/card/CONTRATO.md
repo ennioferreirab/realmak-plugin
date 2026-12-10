@@ -43,7 +43,7 @@ Se houver diferença material na ordenação, indique em `mais_aderente` a prime
     "depende_lance": false, "nivel": "inabilita|atencao|rotina", "grupo_aviso": "certidoes_rotina|declaracoes", "grupo": "juridica|fiscal|trabalhista|economico_financeira|tecnica", "etapa_envio": "sessao|proposta|habilitacao", "ordem_edital": 1, "item_edital": "", "bloqueia": false, "momento": "ate_convocacao|diligencia|contrato|orientacao", "risco_inabilitacao": false, "motivo_bloqueio": "", "motivo": "",
     "assinaturas": [{"nome": "", "papel": "", "pagina": 1, "local": "", "como_assinar": "", "assinado": true, "forma": "modelo|retornado", "conferencia": ""}],
     "acao": {"tipo": "emitir|consultar|localizar_prova|decidir", "onde": "", "o_que": "", "quem": "", "ate": ""}}],
-   "pendencias": [""]}],
+   "pendencias": [{"ref": "hab-NNN"}, {"ref": null, "texto": "", "nivel": "inabilita|atencao|rotina"}]}],
  "emitiveis": [""], "perguntas_tecnico": [{"pergunta": "", "fonte": ""}],
  "pesquisa_incompleta": [{"empresa": "realmak", "motivo": "<tentativas e impacto>"}]}
 ```
@@ -59,7 +59,7 @@ O contrato segue na versão 1. Os campos são opcionais tanto no consolidado qua
 
 ### Níveis e agrupamento das pendências
 
-Combinado com o realmak-crm em 10/12/2026, pedido do Líder Realmak aprovado por Ennio. O registro está em `/data/OpenBot/Shared/realmak/2026-12-10-contrato-niveis-pendencias.md`. Os campos são opcionais: a análise antiga sem eles continua válida e o card a mostra como antes. Nenhuma exigência sai da análise; o nível só ordena e agrupa o "a fazer", que é a exigência com `situacao` diferente de `atende` ou com `acao`.
+Combinado com o realmak-crm em 10/12/2026, pedido do Líder Realmak aprovado por Ennio. O registro está em `/data/OpenBot/Shared/realmak/2026-12-10-pendencias-unicas/CONTRATO.md`. Os campos são opcionais: a análise antiga sem eles continua válida e o card a mostra como antes. Nenhuma exigência sai da análise; o nível só ordena e agrupa o "a fazer", que é a exigência com `situacao` diferente de `atende` ou com `acao`.
 
 - `empresas[].exigencias[].nivel`: grave em toda exigência a fazer, nos parciais e no consolidado. O valor diz o que acontece se a prova faltar na sessão.
   - `"inabilita"`: a falta tira a empresa e não se resolve com emissão pela internet. Exemplos: atestado, CAT ou CAO, contrato social vigente, registro válido no conselho, credenciamento ou autorização específica (CBMDF, fabricante), capital ou patrimônio mínimo.
@@ -70,13 +70,18 @@ Combinado com o realmak-crm em 10/12/2026, pedido do Líder Realmak aprovado por
   - `"declaracoes"`: o card mostra uma linha "Declarações a gerar (N)", com a lista dentro.
   - A certidão que não dá para emitir ou renovar a tempo sai do grupo, com `atencao` ou `inabilita`, e aparece destacada.
 - Ordem no card: `inabilita`, `atencao` e depois as linhas de rotina; dentro do nível, `ordem_edital`.
-- **Identificador estável:** a pendência é a exigência de `id` `hab-NNN` (ou `hab-NNN-NN` no desdobramento da pauta), igual em todas as empresas e rodadas. Cada documento exigido continua como exigência própria; o nível não junta documentos diferentes numa linha. O `rotulo` também é igual para o mesmo `id`, porque a chave do checklist do card (`checklist_fazer`) vem dele. Cada `id` aparece uma vez por empresa.
+- **Identificador estável:** a pendência é a exigência de `id` `hab-NNN` (ou `hab-NNN-NN` no desdobramento da pauta), igual em todas as empresas e em todas as rodadas do mesmo card. Ao refazer `edital.json`, a análise reaproveita o `id` e o `rotulo` da rodada anterior para a mesma exigência e dá número novo só à exigência nova. Cada documento exigido continua como exigência própria; o nível não junta documentos diferentes numa linha. O `rotulo` também é igual para o mesmo `id`, porque a chave do checklist do card (`checklist_fazer`) vem dele. Cada `id` aparece uma vez por empresa.
 - **Referência em vez de repetição:** quem cita a pendência fora da habilitação usa o `id`:
   - `edital.json` `atencao[].destino {tipo: "exigencia", ref}`;
   - `tecnica.json` `conclusao.atencao[].ref` (opcional);
   - `relatorio/topo.json` `motivos_nota[].ref` (opcional).
-  O texto da pendência fica só na exigência. `empresas[].pendencias[]` traz uma linha por pendência `inabilita` ou `atencao` e, no máximo, as duas linhas agrupadas. O resumo da empresa, `resultado`, ressalvas técnicas e o `porque` do gestor citam a pendência decisiva uma vez, curta.
-- O código fica só nos campos de referência (`id`, `destino.ref`, `ref`). `resumo`, `resultado`, `pendencias[]`, `motivo` e `acao.o_que` citam a exigência pelo rótulo, sem `hab-NNN`.
+  O texto da pendência fica só na exigência.
+- `empresas[].pendencias[]`: `{"ref": "hab-NNN"}` por pendência `inabilita` ou `atencao`, na ordem dos níveis. Pendência fora da pauta vai como `{"ref": null, "texto", "nivel"}`. A rotina não entra, porque o card a agrupa pelo `grupo_aviso`. Strings ficam só em análise antiga.
+- `ultima_conferencia.ainda_pendentes_ref`: lista dos `id` ainda a fazer, ao lado de `ainda_pendentes` (legado).
+- `empresas[].resumo`, `resultado` e `ultima_conferencia.resumo` não enumeram pendências. Trazem a contagem por nível ("2 inabilitam, 4 de atenção, 6 de rotina") e o que decide, pelo rótulo curto. O `porque` do gestor cita a pendência decisiva pelo rótulo curto, uma vez, sem repetir a ação.
+- `tecnica.json` `conclusao.ressalvas[]` continua em strings, porque o score e o topo leem assim. A `ref` vai no item correspondente de `conclusao.atencao[]`.
+- Item que depende do lance (`depende_lance: true`) leva `nivel: "atencao"`, sem grupo; `depende_lance` não muda.
+- O código fica só nos campos de referência (`id`, `destino.ref`, `ref`, `ainda_pendentes_ref`). `resumo`, `resultado`, `pendencias[].texto`, `motivo` e `acao.o_que` citam a exigência pelo rótulo, sem `hab-NNN`.
 - `validar_card.py` confere os valores, o código fora do texto, o grupo só com rotina, o que nunca é rotina, o `id` repetido e o rótulo divergente entre empresas. `--pendencias` mostra a contagem por nível e as linhas que o card vai exibir.
 
 ### Critério de `situacao` (fonte única)

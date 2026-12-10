@@ -51,7 +51,7 @@ def hab_nova() -> dict:
                     _exig("hab-015", "Atestados técnico-operacionais", acao=False, ordem_edital=15),
                     _exig("hab-019", "Credenciamento no CBMDF (NT 19)", situacao="verificar", nivel="inabilita", ordem_edital=19),
                 ],
-                "pendencias": [],
+                "pendencias": [{"ref": "hab-019"}, {"ref": "hab-014"}],
             }
         ],
     }
@@ -202,7 +202,7 @@ def test_score_sem_nivel_mantem_texto_antigo():
 
 def test_codigo_interno_fora_do_texto_em_analise_nova():
     hab = hab_nova()
-    hab["empresas"][0]["pendencias"] = ["Credenciamento no CBMDF não localizado (hab-019)"]
+    hab["empresas"][0]["pendencias"] = [{"ref": None, "texto": "Cadastro no CAUFESP (hab-099)", "nivel": "atencao"}]
     hab["empresas"][0]["resumo"] = "Decisivo em aberto: CBMDF (hab-019)."
     erros = vc.validar_habilitacao(hab)
     assert sum("código interno" in e for e in erros) == 2
@@ -210,3 +210,33 @@ def test_codigo_interno_fora_do_texto_em_analise_nova():
         x.pop("nivel", None)
         x.pop("grupo_aviso", None)
     assert vc.validar_habilitacao(hab) == []
+
+
+def test_pendencias_por_referencia():
+    hab = hab_nova()
+    assert vc.validar_habilitacao(hab) == []
+    hab["empresas"][0]["pendencias"] = ["Credenciamento no CBMDF não localizado"]
+    assert any("em análise nova use" in e for e in vc.validar_habilitacao(hab))
+    hab["empresas"][0]["pendencias"] = [{"ref": "hab-019"}, {"ref": "hab-019"}, {"ref": "hab-777"},
+                                       {"ref": None, "texto": ""}]
+    erros = vc.validar_habilitacao(hab)
+    assert any("repetida" in e for e in erros)
+    assert any("'hab-777'" in e for e in erros)
+    assert any("precisa de texto" in e for e in erros) and any("precisa de nivel" in e for e in erros)
+
+
+def test_pendencias_em_texto_continuam_validas_em_analise_antiga():
+    hab = hab_nova()
+    for x in hab["empresas"][0]["exigencias"]:
+        x.pop("nivel", None)
+        x.pop("grupo_aviso", None)
+    hab["empresas"][0]["pendencias"] = ["Credenciamento no CBMDF não localizado"]
+    assert vc.validar_habilitacao(hab) == []
+
+
+def test_ainda_pendentes_ref():
+    hab = hab_nova()
+    hab["ultima_conferencia"] = {"ainda_pendentes_ref": ["hab-019", "hab-014"], "resumo": "1 inabilita, 1 de atenção"}
+    assert vc.validar_habilitacao(hab) == []
+    hab["ultima_conferencia"]["ainda_pendentes_ref"] = ["CBMDF"]
+    assert any("ainda_pendentes_ref" in e for e in vc.validar_habilitacao(hab))
