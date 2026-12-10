@@ -30,6 +30,8 @@ def _exig(ident, rotulo, situacao="atende", acao=True, **extra):
     item = {"id": ident, "rotulo": rotulo, "exigencia": rotulo, "fonte": "TR 9.1", "situacao": situacao}
     if acao:
         item["acao"] = {"tipo": "emitir", "o_que": f"Providenciar {rotulo}", "quem": "Analista", "ate": ""}
+    if extra.get("nivel") in ("inabilita", "atencao"):
+        extra.setdefault("motivo", f"Falta {rotulo}")
     item.update(extra)
     return item
 
@@ -366,3 +368,19 @@ def test_prosa_sem_numero_e_ato_societario():
     assert not any("ato societário" in e for e in vc.validar_habilitacao(hab))
     hab["empresas"][0]["exigencias"][0].update(nivel="atencao", motivo="Falta a cópia do ato de transformação.")
     assert not any("ato societário" in e for e in vc.validar_habilitacao(hab))
+
+
+def test_cat_fora_do_quadro_e_motivo_com_nivel():
+    prova = "CAT CREA-MG 2995058/2023 de Ladislau, eng. eletricista; Moisés e Ladislau não constam como RT na certidão."
+    cat = _exig("hab-018", "CAT do engenheiro eletricista", "atende", nivel="atencao", motivo="")
+    cat.update(prova=prova, acao={"o_que": "Indicar o eletricista que participará", "quem": "RT", "ate": ""})
+    hab = {"resultado": "Mais aderente: AForça.", "empresas": [{"empresa": "aforca", "resumo": "", "exigencias": [cat]}]}
+    erros = vc.validar_habilitacao(hab)
+    assert any("exige motivo" in e for e in erros)
+    assert any("não é RT atual nem do quadro" in e for e in erros)
+    cat.update(situacao="parcial", motivo="Ladislau e Moisés não são RT atual; o TR 9.41.1 aceita membro da equipe: falta o compromisso")
+    erros = vc.validar_habilitacao(hab)
+    assert not any("exige motivo" in e or "nem do quadro" in e for e in erros)
+    cat.update(situacao="atende", prova="CAT de William Souza Rodrigues, RT atual no CREA-DF.", motivo="")
+    cat.pop("acao")
+    assert not any("nem do quadro" in e or "exige motivo" in e for e in vc.validar_habilitacao(hab))
