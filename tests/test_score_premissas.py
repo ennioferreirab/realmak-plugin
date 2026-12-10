@@ -85,6 +85,31 @@ def test_exequivel_gravado_nunca_decide(tmp_path, gravado, margem, classe, ponto
     assert bool(result["trava"]) is trava
 
 
+def test_preco_abaixo_do_piso_legal_e_nao_com_trava_mesmo_com_margem_boa(tmp_path):
+    prec = {"exequivel": "sim", "margem_pct": 7, "preco_global": 740_000, "valor_estimado": 1_000_000}
+    assert SCORE["classificar_preco"](prec, SCORE["PADRAO"]) == "nao"
+    result = calcular(tmp_path, tecnica={"conclusao": {"viavel": "sim"}}, precificacao=prec)
+    assert result["termos"][-1]["pontos"] == 0
+    assert result["termos"][-1]["motivo"] == "Preço abaixo de 75% do valor orçado (inexequível)"
+    assert [t["fonte"] for t in result["trava"]] == ["precificacao.json"]
+    assert result["nota"] == 1 and result["score"] <= 20
+    assert {"sinal": "-", "texto": "Preço inexequível no valor estimado"} in result["motivos_nota"]
+    assert not any(m["sinal"] == "+" and "Margem" in m["texto"] for m in result["motivos_nota"])
+
+
+@pytest.mark.parametrize(("preco", "orcado", "margem", "classe"), [
+    (750_000, 1_000_000, 7, "sim"),  # exatamente no piso não é abaixo
+    (749_999, 1_000_000, None, "nao"),  # o piso vale mesmo sem margem
+    (900_000, 1_000_000, 3, "no_limite"),
+    (100_000, None, 7, "sim"),  # sem valor orçado só a margem decide
+    (None, 1_000_000, 7, "sim"),
+    (0, 1_000_000, 7, "sim"),
+])
+def test_piso_legal_vem_antes_da_margem(preco, orcado, margem, classe):
+    prec = {"preco_global": preco, "valor_estimado": orcado, "margem_pct": margem}
+    assert SCORE["classificar_preco"](prec, SCORE["PADRAO"]) == classe
+
+
 @pytest.mark.parametrize("agente", [
     "repo/agentes/analisador-edital",  # checkout do repositório
     "var/lib/agentes/plugin/0.0.0-abc/agentes/analisador-edital",  # cópia fixada pelo daemon
@@ -126,6 +151,10 @@ def test_score_acha_o_arquivo_do_grupo_na_copia_fixada_e_no_checkout(tmp_path, m
     parametros = tmp_path / skills / SCORE["PARAMETROS_GRUPO"]
     parametros.parent.mkdir(parents=True)
     parametros.write_text('{"margem_minima_pct": 7}', encoding="utf-8")
+    regra = tmp_path / skills / SCORE["APLICAR_PEDIDO"]
+    regra.parent.mkdir(parents=True)
+    regra.write_text((RAIZ / "plugins/realmak/skills" / SCORE["APLICAR_PEDIDO"]).read_text(encoding="utf-8"),
+                     encoding="utf-8")
     assert runpy.run_path(str(script))["PADRAO"]["precificacao"]["margem_minima_pct"] == 7
 
 
