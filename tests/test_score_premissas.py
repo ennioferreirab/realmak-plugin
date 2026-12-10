@@ -5,9 +5,8 @@ from pathlib import Path
 
 import pytest
 
-SCORE = runpy.run_path(str(
-    Path(__file__).resolve().parents[1] / "agentes/analisador-edital/skills/score/scripts/score.py"
-))
+RAIZ = Path(__file__).resolve().parents[1]
+SCORE = runpy.run_path(str(RAIZ / "agentes/analisador-edital/skills/score/scripts/score.py"))
 BRT = timezone(timedelta(hours=-3))
 
 
@@ -49,12 +48,37 @@ def test_cenario_alternativo_nao_substitui_base(tmp_path):
     assert "3,6" in result["termos"][-1]["motivo"]
 
 
-def test_score_exibe_percentuais_usados_e_aplica_minima_da_precificacao(tmp_path):
-    result = calcular(tmp_path, precificacao={
-        "tributos_pct": 19.29, "margem_pct": 4.82, "margem_minima_pct": 4.0,
-    })
-    assert result["termos"][-1]["pontos"] == 40
-    assert result["hipotese_precificacao"] == "tributos 19,29%, margem mínima 4%, margem calculada 4,82%"
+@pytest.mark.parametrize(("margem", "pontos", "motivo"), [
+    (7.19, 40, "Margem 7,19% (mínima 5%)"),
+    (5, 40, "Margem 5% (mínima 5%)"),
+    (4.82, 20, "Margem 4,82%, abaixo da mínima de 5%"),
+    (-0.99, 0, "Margem negativa (-0,99%)"),
+])
+def test_score_usa_a_minima_do_grupo_e_ignora_a_gravada_na_precificacao(tmp_path, margem, pontos, motivo):
+    result = calcular(tmp_path, precificacao={"tributos_pct": 19.29, "margem_pct": margem, "margem_minima_pct": 10.0})
+    termo = result["termos"][-1]
+    assert (termo["pontos"], termo["motivo"]) == (pontos, motivo)
+    assert result["hipotese_precificacao"].startswith("tributos 19,29%, hipótese do grupo: margem mínima 5%")
+
+
+def test_margem_minima_vem_so_do_arquivo_do_grupo(tmp_path):
+    (tmp_path / "AGENTS.md").write_text("```yaml\nprecificacao:\n  margem_minima_pct: 10\n```\n", encoding="utf-8")
+    params, fallbacks = SCORE["parametros"](tmp_path)
+    assert params["precificacao"]["margem_minima_pct"] == 5
+    assert "precificacao.margem_minima_pct" not in fallbacks
+
+
+@pytest.mark.parametrize("skills", ["skills", "plugins/realmak/skills"])
+def test_score_acha_o_arquivo_do_grupo_na_copia_fixada_e_no_checkout(tmp_path, monkeypatch, skills):
+    monkeypatch.delenv("SKILLS_DIR", raising=False)
+    script = tmp_path / "agentes/analisador-edital/skills/score/scripts/score.py"
+    script.parent.mkdir(parents=True)
+    script.write_text((RAIZ / "agentes/analisador-edital/skills/score/scripts/score.py").read_text(encoding="utf-8"),
+                      encoding="utf-8")
+    parametros = tmp_path / skills / SCORE["PARAMETROS_GRUPO"]
+    parametros.parent.mkdir(parents=True)
+    parametros.write_text('{"margem_minima_pct": 7}', encoding="utf-8")
+    assert runpy.run_path(str(script))["PADRAO"]["precificacao"]["margem_minima_pct"] == 7
 
 
 def test_saida_antiga_deriva_tributos_do_componente_mensal(tmp_path):
@@ -62,12 +86,12 @@ def test_saida_antiga_deriva_tributos_do_componente_mensal(tmp_path):
         "preco_mensal": 38633.33, "margem_pct": 4.82,
         "componentes": [{"componente": "tributos", "valor_mensal": 7452.37}],
     })
-    assert result["hipotese_precificacao"] == "tributos 19,29%, hipótese: margem mínima 10%, margem calculada 4,82%"
+    assert result["hipotese_precificacao"] == "tributos 19,29%, hipótese do grupo: margem mínima 5%, margem calculada 4,82%"
 
 
 def test_score_preserva_aliquota_zero_e_coloca_fallback_como_hipotese(tmp_path):
-    result = calcular(tmp_path, precificacao={"tributos_pct": 0, "margem_minima_pct": True})
-    assert result["hipotese_precificacao"] == "tributos 0%, hipótese: margem mínima 10%"
+    result = calcular(tmp_path, precificacao={"tributos_pct": 0})
+    assert result["hipotese_precificacao"] == "tributos 0%, hipótese do grupo: margem mínima 5%"
 
 
 def test_score_sinaliza_tributos_pendente_com_motivo_e_padrao(tmp_path):

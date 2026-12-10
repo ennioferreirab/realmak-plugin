@@ -24,7 +24,8 @@ from datetime import datetime
 from pathlib import Path
 
 MODOS = ("preco", "desconto", "margem", "premissas")
-MARGEM_MINIMA_PADRAO = 10.0
+PARAMETROS_GRUPO = Path(__file__).resolve().parents[1] / "assets/parametros-grupo.json"
+MARGEM_MINIMA_GRUPO = float(json.loads(PARAMETROS_GRUPO.read_text(encoding="utf-8"))["margem_minima_pct"])
 LIMITE_ORCADO_PCT = 75.0
 
 
@@ -138,8 +139,7 @@ def calcular(atual, pedido, agora=None):
     if not meses:
         raise PedidoInvalido("precificacao.json atual sem vigência em meses (vigencia_precificacao.meses_iniciais)")
     meses = int(meses)
-    margem_minima = atual.get("margem_minima_pct")
-    margem_minima = float(margem_minima) if isinstance(margem_minima, (int, float)) and not isinstance(margem_minima, bool) else MARGEM_MINIMA_PADRAO
+    margem_minima = MARGEM_MINIMA_GRUPO  # vale a do grupo, não a gravada na precificação anterior
 
     novo = copy.deepcopy(atual)
     mo = componente(atual, "mao_de_obra")
@@ -272,6 +272,7 @@ def calcular(atual, pedido, agora=None):
         "preco_global": round(preco_global, 2),
         "margem_pct": round(margem, 2),
         "tributos_pct": round(tributos, 2),
+        "margem_minima_pct": margem_minima,
         "exequivel": exequivel,
         "piso_sugerido": round(piso, 2),
         "cenarios": cenarios,
@@ -301,6 +302,7 @@ def ajustar_dados_planilha(dados, pedido, resultado):
     prem = novo.setdefault("premissas", {})
     fonte = f"Pedido de precificação de {pedido.get('pedido_em') or 'data não informada'}"
     prem["preco_mensal"] = {"valor": resultado["preco_mensal"], "fonte": fonte}
+    prem["margem_minima"] = {"valor": round(resultado["margem_minima_pct"] / 100, 6), "fonte": "Hipótese do grupo (assets/parametros-grupo.json)"}
     if pedido.get("modo") == "premissas":
         p = pedido["premissas"]
         if p.get("tributos_pct") is not None:

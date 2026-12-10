@@ -11,6 +11,9 @@ do plano 2026-11-16-analise-edital-e-cotacao-sob-demanda.md):
   Dá lucro? (margem)             margem e exequibilidade de precificacao.json
 Falta de dado vale pontos parciais, nunca zera. Grava só `relatorio/topo.json`.
 
+A margem mínima é a do grupo, lida de `assets/parametros-grupo.json` da skill do plugin
+`precificar-proposta-exequibilidade`; o `margem_minima_pct` gravado na precificação não a substitui.
+
 O parser do AGENTS.md lê apenas os mapas score/precificacao e os escalares de
 caminho; não é um parser YAML geral. Campo ausente usa o padrão abaixo, e o
 fallback aparece no tooltip.
@@ -24,6 +27,22 @@ import re
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[4]
+PARAMETROS_GRUPO = "precificar-proposta-exequibilidade/assets/parametros-grupo.json"
+
+
+def margem_minima_do_grupo():
+    """Lê o valor único do grupo nas skills do plugin que acompanham este agente."""
+    base = Path(__file__).resolve().parents[5]
+    pastas = [base / "skills",  # cópia fixada pela análise (daemon)
+              base / "plugins" / "realmak" / "skills"]  # checkout do repositório
+    if os.environ.get("SKILLS_DIR"):
+        pastas.append(Path(os.environ["SKILLS_DIR"]))  # contêiner do daemon, fora da cópia fixada
+    for pasta in pastas:
+        if (pasta / PARAMETROS_GRUPO).is_file():
+            return json.loads((pasta / PARAMETROS_GRUPO).read_text(encoding="utf-8"))["margem_minima_pct"]
+    raise FileNotFoundError(f"{PARAMETROS_GRUPO} não encontrado em: {', '.join(map(str, pastas))}")
+
+
 BRT = _dt.timezone(_dt.timedelta(hours=-3))
 PADRAO = {
     "nome_agente": "analisador-edital",
@@ -32,7 +51,7 @@ PADRAO = {
         "pontos": {"triagem": 30, "lote": 30, "margem": 40},
         "faixas_nota": {"baixa": 0, "media": 30, "oportunidade": 55, "alta": 75},
     },
-    "precificacao": {"tributos_pct": 15, "margem_minima_pct": 10},
+    "precificacao": {"tributos_pct": 15, "margem_minima_pct": margem_minima_do_grupo()},
 }
 ROTULOS = {1: "Baixa", 2: "Média", 3: "Inconclusivo", 4: "Oportunidade", 5: "Alta"}
 
@@ -107,7 +126,10 @@ def parametros(raiz):
                 saida[chave] = valor
                 faltantes.append(caminho)
         return saida
-    return mesclar(PADRAO, mapas), faltantes
+    params = mesclar(PADRAO, mapas)
+    # A margem mínima vem só do arquivo do grupo: AGENTS.md não a define nem a sobrescreve.
+    params["precificacao"]["margem_minima_pct"] = PADRAO["precificacao"]["margem_minima_pct"]
+    return params, [c for c in faltantes if c != "precificacao.margem_minima_pct"]
 
 
 ADERENCIA = {"alta": 1.0, "media": 0.75, "baixa": 0.4, "nao_atende": 0.0}
@@ -225,20 +247,14 @@ def tributos_da_precificacao(prec):
     return None
 
 
-def margem_minima(prec, params):
-    minima = prec.get("margem_minima_pct")
-    return minima if percentual_valido(minima) else params["precificacao"]["margem_minima_pct"]
-
-
 def resumo_precificacao(prec, params):
     tributos = tributos_da_precificacao(prec)
-    minimo = margem_minima(prec, params)
+    minimo = params["precificacao"]["margem_minima_pct"]
     sufixo_tributos = " (alíquota pendente)" if prec.get("tributos_pendente") is True else ""
     partes = [
         (f"tributos {pct(tributos)}" if tributos is not None
          else f"hipótese: tributos {pct(params['precificacao']['tributos_pct'])}") + sufixo_tributos,
-        f"margem mínima {pct(minimo)}" if percentual_valido(prec.get("margem_minima_pct"))
-        else f"hipótese: margem mínima {pct(minimo)}",
+        f"hipótese do grupo: margem mínima {pct(minimo)}",
     ]
     margem = prec.get("margem_pct")
     if numero(margem):
@@ -255,7 +271,7 @@ def termo_lucro(prec, params, maximo):
     if prec.get("premissa_decisiva") is True:
         return round(maximo / 4), None, "Margem depende de premissa sem confirmação"
     margem = prec.get("margem_pct")
-    minima = margem_minima(prec, params)
+    minima = params["precificacao"]["margem_minima_pct"]
     if prec.get("exequivel") == "nao":
         return 0, margem if numero(margem) else None, "Inexequível no valor estimado"
     if not numero(margem):
@@ -382,7 +398,7 @@ def motivos_nota(hab, tec, prec, params, travas=(), avisos=(), edital=None):
 
     prec = prec or {}
     margem = prec.get("margem_pct")
-    minima = margem_minima(prec, params)
+    minima = params["precificacao"]["margem_minima_pct"]
     if not prec:
         motivos.append(("-", "Preço ainda não calculado"))
     elif prec.get("premissa_decisiva") is True:

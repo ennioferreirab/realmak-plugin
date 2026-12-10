@@ -200,7 +200,7 @@ Com `sim`, deixe os dois vazios.
  "arquivos": [{"rotulo": "", "caminho": ""}]}
 ```
 
-Em `precificacao.json`, `tributos_pct` e `margem_minima_pct` opcionais registram os pontos percentuais efetivamente usados no cenário-base, e `margem_pct` fica com a margem calculada. O score lê esses valores e só identifica como hipótese o padrão utilizado por falta de dado. Na ausência de alíquota explícita, o score pode calculá-la com o componente mensal de tributos e o preço mensal do mesmo cenário-base.
+Em `precificacao.json`, `tributos_pct` e `margem_minima_pct` opcionais registram os pontos percentuais efetivamente usados no cenário-base, e `margem_pct` fica com a margem calculada. O score lê `tributos_pct` e `margem_pct` e só identifica como hipótese a alíquota padrão utilizada por falta de dado; a margem mínima ele lê do arquivo do grupo (`assets/parametros-grupo.json` da skill `precificar-proposta-exequibilidade`), e `margem_minima_pct` deve repetir esse valor, que o card mostra. Na ausência de alíquota explícita, o score pode calculá-la com o componente mensal de tributos e o preço mensal do mesmo cenário-base.
 
 ### Pedido de precificação
 

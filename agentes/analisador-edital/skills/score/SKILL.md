@@ -15,7 +15,7 @@ Três perguntas, pontos em `score.pontos` (AGENTS §2). Não precisa ser exato; 
 |---|---|
 | **Podemos participar?** (`triagem`, 30) | Aderência da empresa-alvo em `habilitacao.json` (`precificacao.empresa_precificada` → `tecnica.empresa_avaliada` → `habilitacao.mais_aderente`): alta 100%, média 75%, baixa 40%, não atende 0. Sem habilitação: metade. |
 | **Dá para executar?** (`lote`, 30) | `tecnica.json.conclusao.viavel`: sim 100%, com ressalvas 2/3, não 0. Sem conclusão: 1/3. |
-| **Dá lucro?** (`margem`, 40) | `precificacao.json`: inexequível 0; `margem_pct` ≥ `precificacao.margem_minima_pct` 100%; entre 0 e a mínima, metade; negativa 0. Sem margem ou sem precificação: 1/4. |
+| **Dá lucro?** (`margem`, 40) | `precificacao.json`: inexequível 0; `margem_pct` ≥ margem mínima do grupo 100%; entre 0 e a mínima, metade; negativa 0. Sem margem ou sem precificação: 1/4. |
 
 ## Nota 1–5
 1. Trava (prazo de envio de propostas/sessão já encerrado; todas as empresas avaliadas `nao_atende`; análise técnica `nao`; preço inexequível): score até 20, nota 1. Prazo curto mas ainda aberto (hoje ou amanhã) não aciona trava.
@@ -24,7 +24,7 @@ Três perguntas, pontos em `score.pontos` (AGENTS §2). Não precisa ser exato; 
 
 Quando `tecnica.json` ou `precificacao.json` tiver `premissa_decisiva: true`, trate a respectiva dimensão como inconclusiva e registre o motivo. A premissa isolada não aciona trava nem nota 1; outras travas sustentadas pelos dados continuam valendo.
 
-Use `tributos_pct`, `margem_pct` e `margem_minima_pct` da precificação quando disponíveis. Exemplo: tributos de 19,29% e margem calculada de 4,82% entram na nota explicativa; use a margem mínima aplicada se vier da precificação. Assinale como hipótese apenas o valor padrão que precisou ser usado. Quando `precificacao.json` trouxer `tributos_pendente: true`, acrescente o aviso em `avisos` (usando `tributos_pendente_motivo` ou texto padrão de confirmação contábil) e sinalize `alíquota pendente` em `hipotese_precificacao`.
+Use `tributos_pct` e `margem_pct` da precificação quando disponíveis; sem alíquota, o padrão usado sai marcado como hipótese. A margem mínima é sempre a do grupo, lida de `assets/parametros-grupo.json` da skill do plugin `precificar-proposta-exequibilidade` (hipótese do grupo); o `margem_minima_pct` gravado na precificação é só registro e não muda a conta. O motivo da nota sai como "Margem X% (mínima Y%)". Quando `precificacao.json` trouxer `tributos_pendente: true`, acrescente o aviso em `avisos` (usando `tributos_pendente_motivo` ou texto padrão de confirmação contábil) e sinalize `alíquota pendente` em `hipotese_precificacao`.
 
 ## Saída
 `relatorio/topo.json`: `score` (número), `nota`, `rotulo`, `termos[]` {`rotulo`, `pontos`, `maximo`, `motivo`}, `motivos_nota`, `registro_precos` (cópia de `edital.json.registro_precos.resumo`, ou `null`), `trava`, `avisos`, `hipotese_precificacao`, `tip_score`. Não é chance de vencer.

@@ -9,7 +9,7 @@
  "bdi_pct": null,
  "margem_pct": 12.4,
  "exequivel": "sim",
- "resumo": "Realmak disputa; sem base de custos: hipótese de tributos 15%, margem 10%. Preço global R$ 52,9 mil, 23% abaixo do estimado.",
+ "resumo": "Realmak disputa; sem base de custos: hipótese de tributos 15%, margem mínima 5%. Preço global R$ 52,9 mil, 23% abaixo do estimado.",
  "vigencia_precificacao": {
   "meses_iniciais": 12,
   "prorrogavel_ate_meses": 60,
