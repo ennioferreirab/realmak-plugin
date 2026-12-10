@@ -85,6 +85,9 @@ NUNCA_ROTINA_RE = re.compile(
 )
 SICAF_RE = re.compile(r"\bSICAF\b", re.IGNORECASE)
 REF_PENDENCIA_RE = re.compile(r"hab-\d{3}(?:-\d{2})?\Z")
+INABILITA_RE = re.compile(r"\binabilit", re.IGNORECASE)
+SIGLA_RE = re.compile(r"\b[A-Z][A-Z0-9]{2,}\b")
+SIGLAS_COMUNS = {"LTDA", "EPP", "CNPJ", "PNCP", "SICAF", "ATA", "ARP", "DOU", "TR", "ETP", "NBR", "ABNT", "MEI"}
 CODIGO_PENDENCIA_RE = re.compile(r"\bhab-\d+(?:-\d+)?\b|\b[HP]-\d+\b", re.IGNORECASE)
 
 
@@ -161,6 +164,11 @@ def validar_edital(edital: dict) -> list[str]:
             erros.append(f"{nome}.destino.ref de etapa deve ser um de {', '.join(ETAPAS_DESTINO)}")
         elif tipo == "exigencia" and ids_hab and ref not in ids_hab:
             erros.append(f"{nome}.destino.ref '{ref}' não existe em habilitacao[].id do edital")
+        if tipo == "exigencia" and isinstance(titulo, str) and INABILITA_RE.search(titulo):
+            erros.append(
+                f"{nome}.titulo: tire \"inabilita\" do título do risco ligado a uma exigência; o card mostra o nível "
+                "dela (Inabilita, Atenção ou Rotina) ao lado"
+            )
     for i, perg in enumerate(edital.get("perguntas_tecnico") or []):
         if isinstance(perg, dict):
             texto_p = str(perg.get("pergunta") or "")
@@ -714,6 +722,68 @@ def _validar_refs_tecnica(tec: dict, pasta_agente: Path | None) -> list[str]:
     return erros
 
 
+def _ler_habilitacao(pasta_agente: Path | None) -> dict:
+    caminho = pasta_agente / "analise" / "habilitacao.json" if pasta_agente else None
+    if not caminho or not caminho.exists():
+        return {}
+    try:
+        hab = json.loads(caminho.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return hab if isinstance(hab, dict) else {}
+
+
+EMPRESAS_NOMES = {"AFORÇA", "AFORCA", "REALMAK", "NORTFORT", "UNA", "SUBLIME", "FORÇA"}
+
+
+def termos_da_pendencia(rotulo: str) -> set[str]:
+    """Siglas e nomes próprios do rótulo (CBMDF, CAT, Socomec), fora dos parênteses (nome só depois da 1ª palavra)."""
+    texto = re.sub(r"\([^)]*\)", " ", str(rotulo or ""))
+    palavras = re.findall(r"[A-Za-zÀ-ÿ0-9]+", texto)
+    return {
+        w for n, w in enumerate(palavras)
+        if (SIGLA_RE.fullmatch(w) or (n and w[0].isupper() and len(w) >= 4))
+        and w.upper() not in SIGLAS_COMUNS | EMPRESAS_NOMES
+    }
+
+
+def termos_das_pendencias(hab: dict, refs: set | None = None) -> dict[str, str]:
+    """Termo -> rótulo das pendências `inabilita`/`atencao` a fazer (só as de `refs`, quando informado)."""
+    saida: dict[str, str] = {}
+    for emp in hab.get("empresas") or []:
+        if not isinstance(emp, dict):
+            continue
+        for x in emp.get("exigencias") or []:
+            if (isinstance(x, dict) and x.get("nivel") in ("inabilita", "atencao") and a_fazer(x)
+                    and (refs is None or x.get("id") in refs)):
+                for termo in termos_da_pendencia(x.get("rotulo")):
+                    saida.setdefault(termo, str(x.get("rotulo")))
+    return saida
+
+
+def _checar_pendencia_repetida(textos, pasta_agente: Path | None, refs: set | None = None,
+                               so_com_habilitacao: bool = False) -> list[str]:
+    """Texto corrido de técnica e precificação não repete a pendência da habilitação: diz a contagem e aponta o Plano."""
+    termos = termos_das_pendencias(_ler_habilitacao(pasta_agente), refs)
+    if not termos:
+        return []
+    erros = []
+    for nome, texto in textos:
+        if not isinstance(texto, str):
+            continue
+        for frase in re.split(r"(?<=[.;!?])\s+", texto):
+            if so_com_habilitacao and not re.search(r"habilita", frase, re.IGNORECASE):
+                continue
+            achados = [t for t in re.findall(r"[A-Za-zÀ-ÿ0-9]+", frase) if t in termos]
+            if achados:
+                erros.append(
+                    f"{nome}: repete a pendência da habilitação ({termos[achados[0]]}) em \"{frase[:80]}\"; diga só a "
+                    "contagem (ex.: \"3 pendências que inabilitam, ver Plano\"), sem nomear a pendência"
+                )
+                break
+    return erros
+
+
 def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
     erros: list[str] = []
     if not isinstance(tec, dict):
@@ -729,6 +799,15 @@ def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
 
     erros += _validar_conclusao_tecnica(tec)
     erros += _validar_refs_tecnica(tec, pasta_agente)
+    conclusao_tec = tec.get("conclusao") if isinstance(tec.get("conclusao"), dict) else {}
+    refs_tec = {
+        item.get("ref")
+        for campo in ("atencao", "ressalvas")
+        for item in conclusao_tec.get(campo) or []
+        if isinstance(item, dict) and item.get("ref")
+    }
+    if refs_tec:
+        erros += _checar_pendencia_repetida([("conclusao.resumo", conclusao_tec.get("resumo"))], pasta_agente, refs_tec)
     erros += _validar_entrega_tecnica(tec)
     erros += _validar_porques(tec)
 
@@ -772,6 +851,13 @@ def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[s
     if arquivos is not None:
         erros_arq, _ = _validar_arquivos_lista(arquivos, pasta_agente)
         erros += erros_arq
+    textos = [("resumo", prec.get("resumo"))] + [
+        (f"condicoes[{i}].texto", c.get("texto")) for i, c in enumerate(prec.get("condicoes") or []) if isinstance(c, dict)
+    ]
+    for nome, texto in textos:
+        if isinstance(texto, str) and CODIGO_PENDENCIA_RE.search(texto):
+            erros.append(f"{nome}: tire o código interno ({CODIGO_PENDENCIA_RE.search(texto).group(0)}) do texto")
+    erros += _checar_pendencia_repetida(textos, pasta_agente, so_com_habilitacao=True)
     return erros
 
 
@@ -791,7 +877,35 @@ def validar_pasta(pasta: Path) -> dict[str, list[str]]:
     for nome, (caminho, funcao) in alvos.items():
         if caminho.exists():
             saida[nome] = funcao(json.loads(caminho.read_text(encoding="utf-8")))
+    if "habilitacao.json" in saida and "edital.json" in saida:
+        saida["habilitacao.json"] += validar_risco_x_nivel(
+            json.loads((pasta / "edital.json").read_text(encoding="utf-8")),
+            json.loads((pasta / "habilitacao.json").read_text(encoding="utf-8")),
+        )
     return saida
+
+
+def validar_risco_x_nivel(edital: dict, hab: dict) -> list[str]:
+    """Exigência com risco no edital (`atencao[].destino.ref`) não é rotina: o edital viu algo além de juntar."""
+    if not isinstance(edital, dict) or not isinstance(hab, dict):
+        return []
+    refs = {
+        (a.get("destino") or {}).get("ref")
+        for a in edital.get("atencao") or []
+        if isinstance(a, dict) and isinstance(a.get("destino"), dict) and a["destino"].get("tipo") == "exigencia"
+    }
+    erros = []
+    for emp in hab.get("empresas") or []:
+        if not isinstance(emp, dict):
+            continue
+        for x in emp.get("exigencias") or []:
+            if isinstance(x, dict) and x.get("id") in refs and x.get("nivel") == "rotina" and a_fazer(x):
+                erros.append(
+                    f"{emp.get('empresa')} {x.get('id')} ({x.get('rotulo')}): o edital aponta risco nesta exigência, "
+                    "então ela não é rotina; use nivel \"atencao\" (ou \"inabilita\") e diga no motivo o que vai além "
+                    "de juntar o documento"
+                )
+    return erros
 
 
 def main(argv: list[str]) -> int:

@@ -250,7 +250,7 @@ Em cada `atencao[]`, preencha também `situacao`: `"aberto"` quando pede ação 
 - cláusula contraditória;
 - efeito no lote.
 
-Nesse caso, use um único ponto por exigência, com `destino {"tipo": "exigencia", "ref": "<id>"}`, e descreva o risco do edital, sem repetir a lista do que juntar. Certidões emitidas na internet (FGTS, falência, CNDT, federal, estadual, distrital ou municipal, CNPJ, sanções, SICAF) e declarações redigidas pela empresa não viram ponto de atenção. A exceção é o edital exigir algo fora do comum, como certidão de outra jurisdição, prazo de emissão menor que o usual ou modelo com conteúdo atípico.
+Nesse caso, use um único ponto por exigência, com `destino {"tipo": "exigencia", "ref": "<id>"}`, e descreva o risco do edital, sem repetir a lista do que juntar. O título não diz a consequência ("sem isso, inabilita"): o card mostra ao lado o nível da exigência (Inabilita, Atenção ou Rotina), e o validador recusa "inabilita" no título de risco ligado a exigência. Diga o que o edital pede de diferente (ex.: "Vistoria com visto do servidor ou declaração do RT"). Certidões emitidas na internet (FGTS, falência, CNDT, federal, estadual, distrital ou municipal, CNPJ, sanções, SICAF) e declarações redigidas pela empresa não viram ponto de atenção. A exceção é o edital exigir algo fora do comum, como certidão de outra jurisdição, prazo de emissão menor que o usual ou modelo com conteúdo atípico.
 
 Depois de gravar `edital.json`, rode `python3 /plugin-realmak/skills/analisar-edital/scripts/validar_card.py <pasta analise/>` e corrija o que listar (convocação, atenção, micro-prazos).
 
