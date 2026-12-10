@@ -1,6 +1,6 @@
 {
  "versao": 1,
- "gerado_em": "2026-11-16T10:45",
+ "gerado_em": "2026-12-10T10:45",
  "empresa_precificada": "realmak",
  "valor_estimado": 68400.0,
  "custo_mensal": null,
@@ -20,20 +20,37 @@
   "defasagem_reais": 635.0,
   "defasagem_pp": 1.2,
   "base_fechamento": "vigência inicial de 12 meses, valor global",
-  "recomendacao": "Preço sustenta a vigência inicial de 12 meses; defasagem total estimada na vigência inicial de R$ 635,00 (perda de 1,20 pp de margem); reajuste anual pelo IPCA a partir da data-base do orçamento estimado."
+  "recomendacao": "Preço sustenta a vigência inicial de 12 meses; defasagem total estimada na vigência inicial de R$ 635,00 (perda de 1,20 pp de margem); reajuste anual pelo IPCA a partir da data-base do orçamento estimado.",
+  "linhas": [
+   {
+    "rotulo": "Vigência",
+    "texto": "12 meses, prorrogável até 60."
+   },
+   {
+    "rotulo": "Reajuste",
+    "texto": "Anual pelo IPCA, contado da data do orçamento estimado."
+   },
+   {
+    "rotulo": "Efeito na margem",
+    "destaque": "Perda de 1,2 ponto em 12 meses.",
+    "texto": "Defasagem estimada de R$ 635 na vigência inicial."
+   }
+  ]
  },
  "cenarios": [
   {
    "nome": "Base",
    "preco_global": 52900.0,
    "margem_pct": 12.4,
-   "exequivel": "sim"
+   "exequivel": "sim",
+   "destaque": true
   },
   {
    "nome": "Conservador (frete 10%)",
    "preco_global": 55800.0,
    "margem_pct": 10.1,
-   "exequivel": "no_limite"
+   "exequivel": "no_limite",
+   "destaque": true
   }
  ],
  "componentes": [

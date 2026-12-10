@@ -613,7 +613,7 @@ def _validar_vigencia_precificacao(vp):
         "base_fechamento",
         "recomendacao",
     }
-    assert set(vp) == chaves
+    assert set(vp) - {"linhas"} == chaves
     for campo_int in ("meses_iniciais", "prorrogavel_ate_meses"):
         valor = vp[campo_int]
         assert valor is None or (type(valor) is int and valor > 0)
@@ -639,7 +639,7 @@ def test_contrato_vigencia_precificacao():
         "Decreto 11.462/2023",
         "premissas.vigencia_meses",
         "proposta.reajuste",
-        "campo `resumo`",
+        "vigencia_precificacao.linhas",
         "mecanismo_correcao",
         "base_fechamento",
         "não garante volume",

@@ -13,11 +13,11 @@ DIRETRIZES = ANALISADOR / "referencias/DIRETRIZES-DIRECAO.md"
 GERAR_ANALISE = RAIZ / "plugins/realmak/skills/analisar-edital-manutencao/scripts/gerar_analise.py"
 EXEMPLO_MANUT = RAIZ / "plugins/realmak/skills/analisar-edital-manutencao/assets/exemplo-dados.json"
 
-TEXTO_APROVADO = """# Diretrizes da direção
+TEXTO_APROVADO = """# Visão estratégica
 
-Fonte: conversa de Ennio com o dono e o engenheiro responsável da Realmak. Texto aprovado por Ennio em 09/12/2026 (seções 1 a 6) e em 10/12/2026 (seção 7).
+Fonte: conversa de Ennio com o dono e o engenheiro responsável da Realmak. Texto aprovado por Ennio em 09/12/2026 (seções 1 a 6) e em 10/12/2026 (seções 7 e 8).
 
-Seções 1 a 6: objeto com ar-condicionado, climatização ou gerador. Seção 7: toda licitação.
+Seções 1 a 6: objeto com ar-condicionado, climatização ou gerador. Seções 7 e 8: toda licitação. No card e nos relatórios o bloco se chama "Visão estratégica".
 
 ## 1. Pontos de atenção no edital
 - Analisar os locais de execução (alta prioridade). Quando a operação for distribuída por várias cidades, considerar a distância de cada local até a capital.
@@ -55,6 +55,26 @@ Seções 1 a 6: objeto com ar-condicionado, climatização ou gerador. Seção 7
 
 ## 7. Registro de preços
 - Interesse alto quando a contratação for por sistema de registro de preços e o edital permitir adesão à ata por outros órgãos.
+
+## 8. Perguntas da Visão estratégica
+O item `edital` responde em `analise/edital.json.visao_estrategica`, na ordem e com o texto fixo abaixo, sem abreviar. A IA só responde: fato em uma frase, com início curto em destaque, sem tarefa, sem sigla e sem número de cláusula no texto (a cláusula vai em `fonte`). Formato e regras: `referencias/card/CONTRATO.md`, seção "Visão estratégica e texto objetivo".
+
+| id | Pergunta | Quando entra |
+|---|---|---|
+| registro_precos | É registro de preços? | sempre; diz se permite adesão de outros órgãos e o limite |
+| local_execucao | Onde o serviço é executado? | sempre; cidade/UF e quantos locais; fora da capital, a distância |
+| preventiva_pecas | A preventiva inclui peças? | ar-condicionado, VRF, chiller ou gerador; "inclui", "não inclui" ou "o edital não diz", por equipamento se mudar |
+| pecas_caras | Quem paga a troca de peças caras (compressor, bateria)? | ar-condicionado, VRF, chiller ou gerador |
+| preco_<servico> | Quanto o edital paga por <serviço>? | quando a seção 4 tem preço de referência para o serviço |
+| garantia_seguro | A garantia exige seguro? | ar-condicionado, VRF, chiller ou gerador; exibida só quando o seguro for obrigatório |
+| combustivel_gerador | Quem paga o combustível do gerador? | gerador; insumos do gerador e gás do chiller na mesma lógica |
+| chiller | Tem chiller no contrato? | quando houver |
+| equipamento_sigiloso | Tem equipamento sigiloso? | quando houver |
+| instalacao_desinstalacao | Tem instalação ou desinstalação? | quando houver |
+
+- Situação de cada pergunta aplicável: sem alerta, atenção, não verificado ou não se aplica (não exibe).
+- Comparação de preço só entre o mesmo serviço e a mesma unidade, sempre com o valor do edital e o de referência, cada um com a unidade. Quando o edital paga um pacote maior que a referência, diga o valor, o que inclui e a referência, sem multiplicador e sem veredito.
+- Preços e preferências da direção são só comparação: não são regra de corte e não mudam score nem nota.
 """
 
 TRECHOS_PROIBIDOS_GERAIS = tuple(
@@ -93,6 +113,7 @@ def test_arquivo_diretrizes_direcao_e_fiel_ao_texto_literal_aprovado():
         "## 5. Gerador",
         "## 6. Tipos de serviço",
         "## 7. Registro de preços",
+        "## 8. Perguntas da Visão estratégica",
     ):
         assert secao in texto
 
@@ -127,7 +148,7 @@ def test_nenhum_trecho_antigo_nos_arquivos_do_analisador_edital():
             assert proibido.lower() not in texto, f"{arq.name} contém trecho antigo proibido: {proibido!r}"
 
     agents = (ANALISADOR / "AGENTS.md").read_text(encoding="utf-8")
-    linha_diretrizes = next(ln for ln in agents.splitlines() if "**Diretrizes da direção" in ln)
+    linha_diretrizes = next(ln for ln in agents.splitlines() if "**Visão estratégica (ar-condicionado" in ln)
     for proibido in TRECHOS_PROIBIDOS_DIRETRIZES:
         assert proibido.lower() not in linha_diretrizes.lower(), f"AGENTS.md (diretrizes) contém {proibido!r}"
 
@@ -147,10 +168,10 @@ def test_referencias_e_instrucoes_no_analisador_edital():
     for trecho in (
         "referencias/DIRETRIZES-DIRECAO.md",
         "ar-condicionado, climatização ou gerador",
-        'bloco `"Diretrizes da direção"`',
+        'bloco `"Visão estratégica"`',
         "comparar com o valor do edital",
         "base-custos.json",
-        "não são regra de corte",
+        "não é regra de corte",
         "relatorio/topo.json",
     ):
         assert trecho in agents, f"AGENTS.md sem {trecho!r}"
@@ -159,11 +180,11 @@ def test_referencias_e_instrucoes_no_analisador_edital():
     for trecho in (
         "referencias/DIRETRIZES-DIRECAO.md",
         "ar-condicionado, climatização ou gerador",
-        'bloco **"Diretrizes da direção"**',
+        'bloco **"Visão estratégica"**',
         "dados_servico",
         "leitura_rapida",
         "comparar com o valor do edital",
-        "não são regra de corte",
+        "não é regra de corte",
         'viavel = "nao"',
     ):
         assert trecho in tec_skill, f"analise-tecnica/SKILL.md sem {trecho!r}"

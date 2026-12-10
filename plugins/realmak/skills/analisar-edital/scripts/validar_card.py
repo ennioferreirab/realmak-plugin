@@ -160,6 +160,8 @@ def validar_registro_precos(reg: object) -> list[str]:
             erros.append(f"registro_precos.resumo com mais de {REGISTRO_RESUMO_MAX} caracteres")
         if "registro de preço" not in resumo.lower():
             erros.append("registro_precos.resumo deve dizer 'registro de preços' por extenso")
+        if PAGINA_RE.search(resumo) or CLAUSULA_LEITURA_RE.search(resumo):
+            erros.append("registro_precos.resumo: sem cláusula nem página no texto; a fonte fica nos campos *_fonte")
     for campo, valor in reg.items():
         if isinstance(valor, str) and SIGLA_REGISTRO_RE.search(valor):
             erros.append(f"registro_precos.{campo}: escreva 'registro de preços' por extenso, sem a sigla")
@@ -202,6 +204,358 @@ def validar_registro_no_relatorio(edital: object, pasta: Path) -> list[str]:
     return erros
 
 
+# --- Visão estratégica e texto objetivo (CONTRATO.md, especificação v1 de 10/12/2026) ---
+
+CLAUSULA_LEITURA_RE = re.compile(
+    r"\b(?:ite(?:m|ns)|subite(?:m|ns)|cl[aá]usulas?|se[cç][aã]o|anexos?|edital|TR|ETP|NT)\s+(?:[IVXL]+\b|\d+(?:\.\d+)*)"
+    r"|(?<![\d.,])\d{1,2}\.\d{1,2}(?:\.\d{1,2})*(?![\d.,])",
+    re.IGNORECASE,
+)
+SIGLA_LEITURA_RE = re.compile(r"\b(?:CCT|UPS|CBMDF|SRP|BDI|PMOC|ETP)\b|\bbus-?way\b|\b(?:o|do|no|pelo|ao)\s+TR\b")
+NOME_COMUM = (
+    "convenção coletiva (não CCT), nobreak (não UPS), barramento blindado (não bus-way), Corpo de Bombeiros do DF "
+    "(não CBMDF), registro de preços (não SRP), termo de referência (não TR)"
+)
+NOMES_COMUNS = {
+    "CCT": "convenção coletiva", "UPS": "nobreak", "BUSWAY": "barramento blindado",
+    "CBMDF": "Corpo de Bombeiros do DF", "SRP": "registro de preços", "TR": "termo de referência",
+    "ETP": "estudo técnico preliminar", "BDI": "sem BDI: diga o valor", "PMOC": "plano de manutenção do ar-condicionado",
+}
+TAREFA_RE = re.compile(
+    r"\b(?:pedir|solicitar|confirmar|conferir|verificar|consultar|esclarecer|esclarecimento|levantar|providenciar"
+    r"|cotar|negociar|recomenda-se|deve-se)\b",
+    re.IGNORECASE,
+)
+DATA_TEXTO_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b")
+CNPJ_RE = re.compile(r"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b|\bCNPJ\b")
+INDICE_EXTENSO_RE = re.compile(r"\b(?:LG|LC|SG|ILG|ILC|ISG)\s*[:=]?\s*\d", re.IGNORECASE)
+NUMERO_DOCUMENTO_RE = re.compile(r"\bn[º°o]\.?\s*\d|\b\w+\.(?:pdf|xlsx?|docx?|html)\b", re.IGNORECASE)
+VEZES_RE = re.compile(r"\bvezes\b|\b\d+(?:,\d+)?\s*x\b", re.IGNORECASE)
+
+PERGUNTAS_VISAO = {
+    "registro_precos": "É registro de preços?",
+    "local_execucao": "Onde o serviço é executado?",
+    "preventiva_pecas": "A preventiva inclui peças?",
+    "pecas_caras": "Quem paga a troca de peças caras (compressor, bateria)?",
+    "preco_": "Quanto o edital paga p",
+    "garantia_seguro": "A garantia exige seguro?",
+    "combustivel_gerador": "Quem paga o combustível do gerador?",
+    "chiller": "Tem chiller no contrato?",
+    "equipamento_sigiloso": "Tem equipamento sigiloso?",
+    "instalacao_desinstalacao": "Tem instalação ou desinstalação?",
+}
+VISAO_SEMPRE = ("registro_precos", "local_execucao")
+SITUACOES_VISAO = ("sem_alerta", "atencao", "nao_verificado", "nao_se_aplica")
+VISAO_DESTAQUE_MAX = 40
+VISAO_RESPOSTA_MAX = 160
+OBJETO_BLOCO_MAX = 90
+OBJETO_BLOCOS_MAX = 4
+LINHAS_TECNICA = {
+    "manutencao": ("Equipe", "Fora da equipe fixa", "Depende de terceiros"),
+    "fornecimento": ("Produto", "Entrega", "Depende de terceiros"),
+}
+LINHA_TECNICA_MAX = 140
+RESUMO_TECNICA_MAX = 600
+LINHAS_VIGENCIA = ("Vigência", "Reajuste", "Efeito na margem")
+LINHA_VIGENCIA_MAX = 160
+LINHA_DESTAQUE_MAX = 50
+RESUMO_PRECIFICACAO_MAX = 400
+PARECER_ROTULOS = ("Fecha", "Atenção", "Decidem")
+PARECER_MAX = 160
+PARECER_BARRA_MAX = 120
+PROVA_CURTA_MAX = 110
+ENTREGA_MAX = 60
+TAREFA_MAX = 120
+
+
+TEXTO_OBJETIVO_DESDE = "2026-12-10"
+
+
+def analise_nova(dados: object) -> bool:
+    """Análise gerada a partir da especificação v1 (10/12/2026): presença e texto de leitura são exigidos.
+
+    Análise antiga (sem `gerado_em` ou anterior) continua válida; os campos novos, quando vêm, são conferidos sempre.
+    """
+    gerado = dados.get("gerado_em") if isinstance(dados, dict) else None
+    return isinstance(gerado, str) and gerado[:10] >= TEXTO_OBJETIVO_DESDE
+
+
+def texto_leitura(texto: object, nome: str, limite: int | None = None, tarefa: bool = False) -> list[str]:
+    """Campo de leitura rápida: tamanho, sem cláusula no texto, sem sigla com nome comum e, se pedido, sem tarefa."""
+    if not isinstance(texto, str) or not texto.strip():
+        return []
+    erros: list[str] = []
+    if limite and len(texto.strip()) > limite:
+        erros.append(f"{nome} com {len(texto.strip())} caracteres (máximo {limite}); o detalhe fica no campo de detalhe")
+    if CLAUSULA_LEITURA_RE.search(texto):
+        erros.append(f"{nome}: tire o número de cláusula, item ou anexo do texto ({CLAUSULA_LEITURA_RE.search(texto).group(0).strip()!r}); ele vai só em fonte")
+    sigla = SIGLA_LEITURA_RE.search(texto)
+    if sigla:
+        achado = sigla.group(0).strip()
+        chave = achado.split()[-1].upper().replace("-", "")
+        comum = NOMES_COMUNS.get(chave, NOME_COMUM)
+        erros.append(f"{nome}: troque {achado!r} pelo nome comum ({comum})")
+    if tarefa and TAREFA_RE.search(texto):
+        erros.append(f"{nome}: escreva o fato, sem tarefa ({TAREFA_RE.search(texto).group(0)!r}); a tarefa fica no Plano")
+    return erros
+
+
+def _id_visao(ident: object) -> str | None:
+    if not isinstance(ident, str):
+        return None
+    if ident.startswith("preco_") and len(ident) > len("preco_"):
+        return "preco_"
+    return ident if ident in PERGUNTAS_VISAO and ident != "preco_" else None
+
+
+def _validar_comparacao(item: dict, nome: str) -> list[str]:
+    erros: list[str] = []
+    comp = item.get("comparacao")
+    if not isinstance(comp, dict):
+        return [f"{nome}.comparacao obrigatória: valor do edital e valor de referência, cada um com a unidade"]
+    for lado in ("edital", "referencia"):
+        bloco = comp.get(lado)
+        valor = bloco.get("valor") if isinstance(bloco, dict) else None
+        if not isinstance(valor, (int, float)) or isinstance(valor, bool) or valor <= 0:
+            erros.append(f"{nome}.comparacao.{lado}.valor obrigatório (reais, número)")
+        if not (isinstance(bloco, dict) and _texto(bloco.get("unidade"))):
+            erros.append(f"{nome}.comparacao.{lado}.unidade obrigatória (ex.: 'por mês, 2 geradores', 'por gerador por mês')")
+    mesma = comp.get("mesma_base")
+    if not isinstance(mesma, bool):
+        erros.append(f"{nome}.comparacao.mesma_base deve ser true ou false (mesmo serviço e mesma unidade?)")
+    texto = f"{item.get('destaque') or ''} {item.get('resposta') or ''}"
+    if mesma is not True:
+        if comp.get("vezes") is not None:
+            erros.append(f"{nome}.comparacao.vezes só com mesma_base true: pacote maior que a referência não leva multiplicador")
+        if VEZES_RE.search(texto):
+            erros.append(f"{nome}: sem 'vezes' quando o edital paga um pacote diferente da referência; diga o valor, o que inclui e a referência")
+    if texto.count("R$") < 2:
+        erros.append(f"{nome}: o texto traz os dois valores com a unidade (o do edital e o de referência)")
+    return erros
+
+
+def validar_visao_estrategica(lista: object, obrigatoria: bool) -> list[str]:
+    """`edital.json.visao_estrategica` (e as complementações da técnica e da precificação)."""
+    if lista is None:
+        if obrigatoria:
+            return [
+                "visao_estrategica obrigatória: responda as perguntas fixas da Visão estratégica "
+                "(sempre 'É registro de preços?' e 'Onde o serviço é executado?')"
+            ]
+        return []
+    if not isinstance(lista, list):
+        return ["visao_estrategica deve ser uma lista"]
+    erros: list[str] = []
+    ordem = list(PERGUNTAS_VISAO)
+    vistos: list[str] = []
+    posicoes: list[int] = []
+    for i, item in enumerate(lista):
+        nome = f"visao_estrategica[{i}]"
+        if not isinstance(item, dict):
+            erros.append(f"{nome} deve ser um objeto")
+            continue
+        chave = _id_visao(item.get("id"))
+        if chave is None:
+            erros.append(f"{nome}.id {item.get('id')!r} desconhecido; use um de {', '.join(k for k in ordem if k != 'preco_')} ou preco_<servico>")
+            continue
+        if item["id"] in vistos:
+            erros.append(f"{nome}.id {item['id']!r} repetido")
+        vistos.append(item["id"])
+        posicoes.append(ordem.index(chave))
+        pergunta = item.get("pergunta")
+        if chave == "preco_":
+            if not (isinstance(pergunta, str) and pergunta.startswith(PERGUNTAS_VISAO["preco_"]) and pergunta.endswith("?")):
+                erros.append(f"{nome}.pergunta: 'Quanto o edital paga por <serviço>?' com o nome do serviço")
+        elif pergunta != PERGUNTAS_VISAO[chave]:
+            erros.append(f"{nome}.pergunta deve ser o texto fixo {PERGUNTAS_VISAO[chave]!r}, sem abreviar")
+        situacao = item.get("situacao")
+        if situacao not in SITUACOES_VISAO:
+            erros.append(f"{nome}.situacao deve ser um de {', '.join(SITUACOES_VISAO)}")
+            continue
+        exibir = item.get("exibir")
+        if not isinstance(exibir, bool):
+            erros.append(f"{nome}.exibir deve ser true ou false")
+        if situacao == "nao_se_aplica":
+            if chave in VISAO_SEMPRE:
+                erros.append(f"{nome}: '{PERGUNTAS_VISAO[chave]}' vale para toda licitação; responda")
+            if exibir is True:
+                erros.append(f"{nome}.exibir deve ser false em nao_se_aplica")
+            continue
+        if exibir is False and chave != "garantia_seguro":
+            erros.append(f"{nome}.exibir só fica false em nao_se_aplica ou na garantia sem seguro obrigatório")
+        for campo in ("destaque", "resposta", "fonte"):
+            if not _texto(item.get(campo)):
+                erros.append(f"{nome}.{campo} obrigatório em pergunta aplicável")
+        erros += texto_leitura(item.get("destaque"), f"{nome}.destaque", VISAO_DESTAQUE_MAX, tarefa=True)
+        erros += texto_leitura(item.get("resposta"), f"{nome}.resposta", VISAO_RESPOSTA_MAX, tarefa=True)
+        if chave == "preco_" and situacao != "nao_verificado":
+            erros += _validar_comparacao(item, nome)
+    if posicoes != sorted(posicoes):
+        erros.append("visao_estrategica fora da ordem fixa das perguntas (CONTRATO.md)")
+    if obrigatoria:
+        for chave in VISAO_SEMPRE:
+            if chave not in vistos:
+                erros.append(f"visao_estrategica sem '{PERGUNTAS_VISAO[chave]}' (id {chave}), que vale para toda licitação")
+    return erros
+
+
+def validar_objeto_blocos(blocos: object) -> list[str]:
+    if blocos is None:
+        return []
+    if not isinstance(blocos, list):
+        return ["objeto_blocos deve ser uma lista"]
+    erros: list[str] = []
+    if len(blocos) > OBJETO_BLOCOS_MAX:
+        erros.append(f"objeto_blocos com {len(blocos)} blocos (máximo {OBJETO_BLOCOS_MAX}); a lista item a item fica na técnica")
+    for i, bloco in enumerate(blocos):
+        nome = f"objeto_blocos[{i}]"
+        if not isinstance(bloco, dict) or not _texto(bloco.get("texto")):
+            erros.append(f"{nome}.texto obrigatório (o que é o bloco)")
+            continue
+        erros += texto_leitura(bloco["texto"], f"{nome}.texto", OBJETO_BLOCO_MAX)
+        if "bdi" in bloco["texto"].lower():
+            erros.append(f"{nome}.texto: sem 'sem BDI'")
+        valor = bloco.get("valor_anual")
+        if not isinstance(valor, (int, float)) or isinstance(valor, bool) or valor < 0:
+            erros.append(f"{nome}.valor_anual obrigatório (reais por ano, número)")
+        if bloco.get("ate") is not None and not isinstance(bloco.get("ate"), bool):
+            erros.append(f"{nome}.ate deve ser booleano")
+    return erros
+
+
+def validar_linhas_tecnica(tec: dict) -> list[str]:
+    conclusao = tec.get("conclusao")
+    if not isinstance(conclusao, dict):
+        return []
+    erros: list[str] = []
+    rotulos = LINHAS_TECNICA.get(tec.get("tipo"), LINHAS_TECNICA["manutencao"])
+    novo = analise_nova(tec)
+    linhas = conclusao.get("linhas")
+    if novo:
+        resumo = conclusao.get("resumo")
+        if isinstance(resumo, str) and len(resumo) > RESUMO_TECNICA_MAX:
+            erros.append(f"conclusao.resumo com mais de {RESUMO_TECNICA_MAX} caracteres")
+        for i, ponto in enumerate(conclusao.get("atencao") or []):
+            if isinstance(ponto, dict):
+                erros += texto_leitura(ponto.get("titulo"), f"conclusao.atencao[{i}].titulo")
+    if linhas is None:
+        if novo:
+            erros.append(f"conclusao.linhas obrigatória: até 3 linhas com os rótulos {', '.join(rotulos)}")
+        return erros
+    if not isinstance(linhas, list) or not linhas or len(linhas) > 3:
+        return erros + [f"conclusao.linhas deve ter de 1 a 3 linhas com os rótulos {', '.join(rotulos)}"]
+    vistos = []
+    for i, linha in enumerate(linhas):
+        nome = f"conclusao.linhas[{i}]"
+        rotulo = linha.get("rotulo") if isinstance(linha, dict) else None
+        if rotulo not in rotulos:
+            erros.append(f"{nome}.rotulo deve ser um de {', '.join(rotulos)}")
+        elif rotulo in vistos:
+            erros.append(f"{nome}.rotulo {rotulo!r} repetido")
+        vistos.append(rotulo)
+        if not (isinstance(linha, dict) and _texto(linha.get("texto"))):
+            erros.append(f"{nome}.texto obrigatório (uma frase)")
+            continue
+        erros += texto_leitura(linha["texto"], f"{nome}.texto", LINHA_TECNICA_MAX)
+    return erros
+
+
+def validar_texto_precificacao(prec: dict) -> list[str]:
+    erros: list[str] = []
+    novo = analise_nova(prec)
+    if novo:
+        erros += texto_leitura(prec.get("resumo"), "resumo", RESUMO_PRECIFICACAO_MAX)
+    vig = prec.get("vigencia_precificacao")
+    if isinstance(vig, dict) and (novo or vig.get("linhas") is not None):
+        linhas = vig.get("linhas")
+        if not isinstance(linhas, list) or [
+            linha.get("rotulo") if isinstance(linha, dict) else None for linha in linhas
+        ] != list(LINHAS_VIGENCIA):
+            erros.append(
+                "vigencia_precificacao.linhas obrigatória: 3 linhas, nesta ordem, com os rótulos "
+                + ", ".join(LINHAS_VIGENCIA)
+            )
+        for i, linha in enumerate(linhas if isinstance(linhas, list) else []):
+            if not isinstance(linha, dict):
+                continue
+            nome = f"vigencia_precificacao.linhas[{i}]"
+            if not _texto(linha.get("texto")) and not _texto(linha.get("destaque")):
+                erros.append(f"{nome}.texto obrigatório")
+            erros += texto_leitura(linha.get("texto"), f"{nome}.texto", LINHA_VIGENCIA_MAX)
+            erros += texto_leitura(linha.get("destaque"), f"{nome}.destaque", LINHA_DESTAQUE_MAX)
+    cenarios = [c for c in prec.get("cenarios") or [] if isinstance(c, dict)]
+    if cenarios and (novo or any("destaque" in c for c in cenarios)):
+        destacados = sum(1 for c in cenarios if c.get("destaque") is True)
+        if destacados != min(3, len(cenarios)):
+            erros.append(
+                f"cenarios: marque destaque true em exatamente {min(3, len(cenarios))} (teto, piso sugerido e crítico); "
+                f"hoje {destacados}"
+            )
+        for i, cen in enumerate(cenarios if novo else []):
+            erros += texto_leitura(cen.get("nome"), f"cenarios[{i}].nome")
+    return erros
+
+
+def validar_texto_habilitacao(hab: dict) -> list[str]:
+    erros: list[str] = []
+    novo = analise_nova(hab)
+    for e, empresa in enumerate(hab.get("empresas") or []):
+        if not isinstance(empresa, dict):
+            continue
+        parecer = empresa.get("parecer")
+        nome_emp = f"empresas[{e}]"
+        exigencias = [x for x in empresa.get("exigencias") or [] if isinstance(x, dict)]
+        if parecer is None:
+            if exigencias and novo:
+                erros.append(
+                    f"{nome_emp}.parecer obrigatório: até 3 linhas Fecha, Atenção, Decidem "
+                    "(empresa não aprofundada: uma linha Barra)"
+                )
+        elif not isinstance(parecer, list) or not parecer:
+            erros.append(f"{nome_emp}.parecer deve ser uma lista de linhas {{rotulo, texto}}")
+        else:
+            rotulos = [p.get("rotulo") if isinstance(p, dict) else None for p in parecer]
+            if "Barra" in rotulos:
+                if rotulos != ["Barra"]:
+                    erros.append(f"{nome_emp}.parecer: empresa não aprofundada leva só a linha Barra")
+            elif len(rotulos) > 3 or any(r not in PARECER_ROTULOS for r in rotulos) or len(set(rotulos)) != len(rotulos):
+                erros.append(f"{nome_emp}.parecer: até 3 linhas, rótulos {', '.join(PARECER_ROTULOS)}, sem repetir")
+            for i, linha in enumerate(parecer):
+                if not isinstance(linha, dict) or not _texto(linha.get("texto")):
+                    erros.append(f"{nome_emp}.parecer[{i}].texto obrigatório")
+                    continue
+                nome = f"{nome_emp}.parecer[{i}].texto"
+                limite = PARECER_BARRA_MAX if linha.get("rotulo") == "Barra" else PARECER_MAX
+                erros += texto_leitura(linha["texto"], nome, limite)
+                if CNPJ_RE.search(linha["texto"]):
+                    erros.append(f"{nome}: sem CNPJ no parecer")
+                if INDICE_EXTENSO_RE.search(linha["texto"]):
+                    erros.append(f"{nome}: sem índice contábil por extenso (diga 'índices contábeis acima do mínimo')")
+                if NUMERO_DOCUMENTO_RE.search(linha["texto"]):
+                    erros.append(f"{nome}: sem número de atestado, certidão ou nome de arquivo")
+        for i, item in enumerate(exigencias):
+            nome = f"{nome_emp}.exigencias[{i}]"
+            if novo:
+                erros += texto_leitura(item.get("rotulo"), f"{nome}.rotulo")
+            if novo and _texto(item.get("prova")) and not _texto(item.get("prova_curta")):
+                erros.append(f"{nome}.prova_curta obrigatória com prova: documento, data e validade (até {PROVA_CURTA_MAX})")
+            curta = item.get("prova_curta")
+            erros += texto_leitura(curta, f"{nome}.prova_curta", PROVA_CURTA_MAX)
+            if isinstance(curta, str) and NUMERO_DOCUMENTO_RE.search(curta):
+                erros.append(f"{nome}.prova_curta: sem número do documento nem nome de arquivo (a citação fica em prova)")
+            if novo and a_fazer(item) and not _texto(item.get("entrega")):
+                erros.append(f"{nome}.entrega obrigatória no item a fazer (quando entregar, sem cláusula)")
+            erros += texto_leitura(item.get("entrega"), f"{nome}.entrega", ENTREGA_MAX)
+            acao = item.get("acao")
+            o_que = acao.get("o_que") if isinstance(acao, dict) else None
+            if not novo:
+                continue
+            erros += texto_leitura(o_que, f"{nome}.acao.o_que", TAREFA_MAX)
+            if isinstance(o_que, str) and DATA_TEXTO_RE.search(o_que):
+                erros.append(f"{nome}.acao.o_que: sem data na tarefa (prazo de esclarecimento fica só em Prazos; data em acao.ate)")
+    return erros
+
+
 def validar_edital(edital: dict) -> list[str]:
     erros: list[str] = []
     conv = edital.get("convocacao")
@@ -223,6 +577,11 @@ def validar_edital(edital: dict) -> list[str]:
                 erros.append(f"{nome}.o_que_fazer obrigatório em alerta de proposta e lance (o que conferir ao preencher)")
             if ponto.get("gravidade") not in GRAVIDADES_ATENCAO:
                 erros.append(f"{nome}.gravidade deve ser um de {', '.join(GRAVIDADES_ATENCAO)}")
+        if analise_nova(edital):
+            if (isinstance(titulo, str) and not titulo.strip().lower().startswith(PREFIXO_PROPOSTA_LANCE)
+                    and len(titulo.strip()) > ATENCAO_TITULO_MAX):
+                erros.append(f"{nome}.titulo com mais de {ATENCAO_TITULO_MAX} caracteres")
+            erros += texto_leitura(titulo, f"{nome}.titulo")
         contexto_at = " ".join(str(ponto.get(c) or "") for c in ("titulo", "ponto", "o_que_fazer"))
         erros += _checar_marca_nao_procurada(ponto.get("o_que_fazer"), contexto_at, f"{nome}.o_que_fazer")
         situacao = ponto.get("situacao")
@@ -264,6 +623,12 @@ def validar_edital(edital: dict) -> list[str]:
                     "use só a data da sessão ou o momento ('quando o pregoeiro pedir')"
                 )
     erros += validar_registro_precos(edital.get("registro_precos"))
+    erros += validar_visao_estrategica(edital.get("visao_estrategica"), obrigatoria=analise_nova(edital))
+    erros += validar_objeto_blocos(edital.get("objeto_blocos"))
+    if analise_nova(edital):
+        for i, req in enumerate(edital.get("habilitacao") or []):
+            if isinstance(req, dict):
+                erros += texto_leitura(req.get("rotulo"), f"habilitacao[{i}].rotulo")
     return erros
 
 
@@ -623,6 +988,7 @@ def validar_habilitacao(hab: dict) -> list[str]:
         _validar_rotulos_entre_empresas(hab) + _validar_textos_sem_codigo(hab) + _validar_referencias(hab)
         + _validar_pesquisa_incompleta(hab) + _validar_ato_societario(hab)
         + contagem_na_prosa(_textos_prosa_habilitacao(hab))
+        + validar_texto_habilitacao(hab)
     )
     for e, empresa in enumerate(hab.get("empresas") or []):
         exigencias = empresa.get("exigencias") or []
@@ -1022,6 +1388,8 @@ def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
     erros += contagem_na_prosa([("conclusao.resumo", conclusao_tec.get("resumo"))])
     erros += _validar_entrega_tecnica(tec)
     erros += _validar_porques(tec)
+    erros += validar_linhas_tecnica(tec)
+    erros += validar_visao_estrategica(tec.get("visao_estrategica"), obrigatoria=False)
 
     arquivos = tec.get("arquivos")
     if not isinstance(arquivos, list) or not arquivos:
@@ -1069,6 +1437,8 @@ def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[s
     erros += textos_com_codigo(prec)
     erros += contagem_na_prosa(textos)
     erros += _checar_pendencia_repetida(textos, pasta_agente, so_com_habilitacao=True)
+    erros += validar_texto_precificacao(prec)
+    erros += validar_visao_estrategica(prec.get("visao_estrategica"), obrigatoria=False)
     return erros
 
 

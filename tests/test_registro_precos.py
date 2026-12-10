@@ -38,13 +38,13 @@ COM_ADESAO = {
     "limite_adesao_fonte": "Edital 21.3 (p. 30)",
     "vigencia_ata": "12 meses",
     "vigencia_ata_fonte": "Minuta da ata, cláusula 3 (p. 45)",
-    "resumo": "Registro de preços com adesão de outros órgãos permitida, até 50% por órgão (Edital 21.1, p. 30).",
+    "resumo": "Registro de preços com adesão de outros órgãos permitida, até 50% por órgão.",
 }
 SEM_REGISTRO = {
     "e_registro_precos": False,
     "fonte": "Edital 1.1 (p. 1)",
     "adesao": None,
-    "resumo": "Não é registro de preços: contratação por contrato de 12 meses (Edital 1.1, p. 1).",
+    "resumo": "Não é registro de preços: licitação comum, contrato de 12 meses.",
 }
 
 
@@ -69,6 +69,9 @@ def test_formato_invalido():
     erros = vc.validar_registro_precos({**COM_ADESAO, "limite_adesao_fonte": None})
     assert any("limite_adesao_fonte" in e for e in erros)
     assert vc.validar_registro_precos({**SEM_REGISTRO, "resumo": "x" * 161 + " registro de preços"})
+    # Texto objetivo (especificação v1): a cláusula e a página ficam nos campos de fonte, não no resumo.
+    erros = vc.validar_registro_precos({**SEM_REGISTRO, "resumo": "Não é registro de preços (Edital 1.1, p. 1)."})
+    assert any("sem cláusula nem página" in e for e in erros)
 
 
 def test_validar_edital_confere_registro_precos():
@@ -139,15 +142,15 @@ def test_validar_cobra_o_motivo_a_favor_depois_do_g3(tmp_path):
 
 def test_secao_7_vale_para_toda_licitacao_nas_instrucoes():
     agents = (ANALISADOR / "AGENTS.md").read_text(encoding="utf-8")
-    assert "seção 7: registro de preços (toda licitação, qualquer objeto)" in agents
+    assert "Visão estratégica, seção 7: registro de preços (toda licitação, qualquer objeto)" in agents
     assert "edital.json.registro_precos" in agents
     fluxo = json.loads((ANALISADOR / "fluxo.json").read_text(encoding="utf-8"))
     edital = next(i for e in fluxo["etapas"] for i in e.get("itens", []) if i["id"] == "edital")
-    assert "registro_precos" in edital["passos"] and "seção 7" in edital["passos"]
+    assert "registro_precos" in edital["passos"] and "seções 7 e 8" in edital["passos"]
     assert "registro_precos" in (ANALISADOR / "GESTOR.md").read_text(encoding="utf-8")
     assert "registro_precos" in (ANALISADOR / "skills/analise-tecnica/SKILL.md").read_text(encoding="utf-8")
     contrato = (ANALISADOR / "referencias/card/CONTRATO.md").read_text(encoding="utf-8")
-    assert "### Registro de preços e adesão à ata" in contrato
+    assert "#### `edital.json.registro_precos`" in contrato
     skill = (RAIZ / "plugins/realmak/skills/analisar-edital/SKILL.md").read_text(encoding="utf-8")
     assert "## Registro de preços e adesão à ata" in skill and "nunca a sigla" in skill
     decisoes = (ANALISADOR / "DECISOES.md").read_text(encoding="utf-8")

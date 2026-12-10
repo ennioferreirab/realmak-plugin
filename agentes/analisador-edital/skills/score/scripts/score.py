@@ -318,6 +318,26 @@ def resumo_registro_precos(edital):
     return " ".join(resumo.split()) if isinstance(resumo, str) and resumo.strip() else None
 
 
+def visao_estrategica(edital, tec, prec):
+    """Lista final da Visão estratégica: a do edital, com as perguntas que técnica ou precificação completaram (pelo id).
+
+    É só leitura para a tela; não entra no score nem na nota.
+    """
+    base = (edital or {}).get("visao_estrategica")
+    if not isinstance(base, list):
+        return None
+    complementos = {}
+    for fonte in (tec, prec):
+        for item in (fonte or {}).get("visao_estrategica") or []:
+            if isinstance(item, dict) and isinstance(item.get("id"), str):
+                complementos[item["id"]] = item
+    final = []
+    for item in base:
+        ident = item.get("id") if isinstance(item, dict) else None
+        final.append(complementos.pop(ident, item) if ident else item)
+    return final + list(complementos.values())
+
+
 def motivos_nota(hab, tec, prec, params, travas=(), avisos=(), edital=None):
     """3 a 5 motivos curtos da nota (`sinal` + ou -, `texto` até 90 caracteres), do estado atual."""
     motivos = []
@@ -617,6 +637,7 @@ def calcular(pasta, params, fallbacks=(), hoje=None, agora=None):
     return {"score": score, "nota": nota, "rotulo": ROTULOS[nota], "termos": termos, "sintese": sintese,
             "motivos_nota": motivos_nota(hab, tec, prec, params, travas, avisos, edital=edital),
             "registro_precos": resumo_registro_precos(edital),
+            "visao_estrategica": visao_estrategica(edital, tec, prec),
             "trava": travas or None, "avisos": avisos, "hipotese_precificacao": hipotese,
             "tip_score": "\n".join(tip)}
 

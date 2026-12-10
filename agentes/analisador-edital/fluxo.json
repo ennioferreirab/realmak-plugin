@@ -48,7 +48,7 @@
           "modo": "skill",
           "tier": "T2",
           "skill": "analisar-edital",
-          "passos": "toda licitação: responder registro de preços e adesão à ata (DIRETRIZES-DIRECAO.md, seção 7) em registro_precos, com item e página",
+          "passos": "toda licitação: responder a Visão estratégica (DIRETRIZES-DIRECAO.md, seções 7 e 8) em visao_estrategica e registro_precos, e os blocos do objeto em objeto_blocos",
           "depende_de": [
             "resumo",
             "mapa"
@@ -289,7 +289,7 @@
           "tier": "T2",
           "skill": "precificar-proposta-exequibilidade",
           "saida": "analise/precificacao.json",
-          "passos": "formar preço p/ empresa_escolhida (empresa_precificada) c/ fontes/pecas.json; bloquear obra/reforma; AC/gerador: comparar valor c/ DIRETRIZES-DIRECAO.md; pedido no prompt: aplicar_pedido.py"
+          "passos": "formar preço p/ empresa_escolhida (empresa_precificada) c/ fontes/pecas.json; bloquear obra/reforma; AC/gerador: comparação c/ DIRETRIZES-DIRECAO.md só em visao_estrategica; pedido: aplicar_pedido.py"
         },
         {
           "id": "score",

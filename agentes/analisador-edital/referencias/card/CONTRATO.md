@@ -308,7 +308,7 @@ Uma linha por bloco de valor do objeto, até 4 blocos: `texto` (leitura, até 90
 
 #### `edital.json.atencao[]` (Riscos do edital)
 
-- `titulo` (leitura, até 80 caracteres): o risco como fato em uma frase. `o_que_fazer` (até 160 caracteres) fica como detalhe; a tarefa vai para o Plano.
+- `titulo` (leitura, até 80 caracteres): o risco como fato em uma frase, sem cláusula e sem sigla. `ponto` e `o_que_fazer` ficam como detalhe, com a cláusula e o que o edital permite (a tela de leitura mostra só o título); a tarefa vai para o Plano.
 - Exigência de documento é sempre marcada como tal: `destino: {"tipo": "exigencia", "ref": "hab-NNN"}`. A tela tira esses pontos da lista e mostra "N exigências de documento não se repetem aqui: estão no Plano por etapa".
 
 #### `tecnica.json.conclusao.linhas`
@@ -327,7 +327,7 @@ Até 3 linhas `{rotulo, texto}` com rótulo fixo, uma frase por linha (leitura, 
 - `exigencias[].prova_curta` (leitura, até 110 caracteres): documento, data e validade, com o que decide ("certidão do FGTS válida só até 10/12/2026, antes da sessão de 22/12"). Sem cláusula, sem número do documento e sem nome de arquivo. A citação literal continua inteira em `prova`.
 - `exigencias[].entrega` (leitura, até 60 caracteres): quando entregar, sem cláusula ("junto com a proposta", "quando o pregoeiro pedir a proposta", "na assinatura do contrato"). `motivo_bloqueio` continua como detalhe, com a cláusula.
 - `exigencias[].acao.o_que` (leitura, até 120 caracteres): a tarefa do Plano, verbo + o quê, uma tarefa por item ("Pedir a carta à Socomec ou subcontratar o fabricante."). Sem data de esclarecimento (prazo de esclarecimento aparece só em Prazos) e sem cláusula.
-- `exigencias[].rotulo` (título no Plano): nome comum, sem cláusula nem número de item ("Carta de credenciamento Socomec (3 nobreaks de 160 kVA)"). Numa nova rodada do mesmo card, o rótulo anterior que traz cláusula ou sigla é reescrito uma vez, mantendo o `id`.
+- `exigencias[].rotulo` (título no Plano, vindo de `edital.json.habilitacao[].rotulo`): nome comum, sem cláusula nem número de item ("Carta de credenciamento Socomec (3 nobreaks de 160 kVA)"). Numa nova rodada do mesmo card, o rótulo anterior que traz cláusula ou sigla é reescrito uma vez, mantendo o `id`.
 
 ### Campos aditivos do card enxuto
 

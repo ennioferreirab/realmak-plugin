@@ -1,11 +1,21 @@
 {
  "versao": 1,
- "gerado_em": "2026-11-16T10:30",
+ "gerado_em": "2026-12-10T10:30",
  "tipo": "fornecimento",
  "empresa_avaliada": "realmak",
  "conclusao": {
   "viavel": "com_ressalvas",
   "resumo": "Itens comuns de mercado; depende de catálogo no prazo e validade de 12 meses.",
+  "linhas": [
+   {
+    "rotulo": "Produto",
+    "texto": "Itens comuns de mercado, com validade mínima de 12 meses."
+   },
+   {
+    "rotulo": "Entrega",
+    "texto": "Catálogo de cada item exigido logo após a convocação."
+   }
+  ],
   "ressalvas": [
    "Catálogo técnico exigido em 2 horas após a convocação (Edital 7.4)"
   ],
