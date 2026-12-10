@@ -236,6 +236,7 @@ Toda exigência continua listada, com prova, motivo e ação. O nível só orden
   - acrescente no máximo as duas linhas agrupadas: "Certidões de rotina: N a emitir/renovar (FGTS, falência…)" e "Declarações a gerar (N)";
   - não repita certidão ou declaração uma a uma.
 - **`empresas[].resumo` e `resultado`**: cite só a pendência decisiva, uma vez. Não liste certidões nem declarações de rotina.
+- **Código só em campo de referência.** O `id` (`hab-NNN`) vai em `id`, `destino.ref` e `ref`. Texto que o card mostra a pessoas nunca leva o código: `resumo`, `resultado`, `pendencias[]`, `motivo` e `acao.o_que`. Nesses campos, cite a exigência pelo rótulo ou por um nome curto, como "credenciamento no CBMDF".
 - **Conferência:** depois de gravar, rode `python3 /plugin-realmak/skills/analisar-edital/scripts/validar_card.py <pasta analise/>` e corrija o que listar. `--pendencias <pasta analise/>` mostra a contagem por nível e as linhas que o card vai exibir.
 
 Na consolidação, preserve `grupo`, `nivel`, `grupo_aviso`, `motivo`, `acao` e a prova de cada parcial válido. Reúna as falhas por alias, sem duplicar o mesmo motivo. Se o daemon indicar que uma parcial esperada falhou por erro operacional (não por ter sido pulada em G1), registre o motivo operacional em `pesquisa_incompleta` e recrie as linhas com os grupos do edital, `situacao: "verificar"` e a lacuna documental. Não invente provas, responsáveis ou prazos.
