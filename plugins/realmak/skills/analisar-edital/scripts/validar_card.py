@@ -413,6 +413,16 @@ def _validar_referencias(hab: dict) -> list[str]:
 BASTIDOR_BUSCA_RE = re.compile(
     r"\brodada\b|ferramenta|pagin[ae]|\bdevolveu\b|\bretornou\b|foram lidos|\bbusca por\b|\bd\d{2,}\b", re.IGNORECASE
 )
+CONTAGEM_PENDENCIAS_RE = re.compile(
+    r"\b\d+\s+(?:pend[êe]ncias?|exig[êe]ncias?\s+(?:a fazer|pendentes?|em aberto)|inabilit\w*|de aten[çc][ãa]o|de rotina|a fazer)\b",
+    re.IGNORECASE,
+)
+ATO_SOCIETARIO_RE = re.compile(
+    r"ato constitutivo|contrato social|estatuto|altera[çc][ãa]o contratual|consolida[çc][ãa]o contratual|ato societ", re.IGNORECASE
+)
+PROVA_INEXISTENCIA_RE = re.compile(
+    r"n[ãa]o (?:existe|est[áa] registrad|foi registrad|consta (?:da|na) junta)|inexistente|sem registro", re.IGNORECASE
+)
 CAMPOS_REFERENCIA = {"id", "ref", "ainda_pendentes_ref", "caminho", "arquivos", "tipo"}
 
 
@@ -431,6 +441,55 @@ def textos_com_codigo(dados, caminho: str = "") -> list[str]:
             f"{caminho}: tire o código interno ({CODIGO_PENDENCIA_RE.search(dados).group(0)}) do texto; "
             "cite a exigência pelo nome"
         )
+    return erros
+
+
+def _empresa_usa_nivel(emp: dict) -> bool:
+    return any(isinstance(x, dict) and "nivel" in x for x in emp.get("exigencias") or [])
+
+
+def contagem_na_prosa(textos) -> list[str]:
+    """Prosa sem número de pendências: só a tela conta (checklist, depois do lance)."""
+    erros = []
+    for nome, texto in textos:
+        achado = CONTAGEM_PENDENCIAS_RE.search(texto) if isinstance(texto, str) else None
+        if achado:
+            erros.append(
+                f"{nome}: tire o número de pendências (\"{achado.group(0)}\"); a tela conta com a regra dela. "
+                "Diga o que decide pelo rótulo curto"
+            )
+    return erros
+
+
+def _textos_prosa_habilitacao(hab: dict) -> list:
+    textos = [("resultado", hab.get("resultado"))]
+    for e, emp in enumerate(hab.get("empresas") or []):
+        if not isinstance(emp, dict) or not _empresa_usa_nivel(emp):
+            continue
+        textos += [(f"empresas[{e}].resumo", emp.get("resumo")), (f"empresas[{e}].resultado", emp.get("resultado"))]
+        conf = emp.get("ultima_conferencia")
+        if isinstance(conf, dict):
+            textos.append((f"empresas[{e}].ultima_conferencia.resumo", conf.get("resumo")))
+    if not any(_empresa_usa_nivel(e) for e in hab.get("empresas") or [] if isinstance(e, dict)):
+        return []
+    return textos
+
+
+def _validar_ato_societario(hab: dict) -> list[str]:
+    """Ato societário só é `inabilita` com prova, no motivo, de que o ato exigido não existe ou não está registrado."""
+    erros = []
+    for e, emp in enumerate(hab.get("empresas") or []):
+        if not isinstance(emp, dict):
+            continue
+        for i, x in enumerate(emp.get("exigencias") or []):
+            if not isinstance(x, dict) or x.get("nivel") != "inabilita" or not a_fazer(x):
+                continue
+            if ATO_SOCIETARIO_RE.search(str(x.get("rotulo") or "")) and not PROVA_INEXISTENCIA_RE.search(str(x.get("motivo") or "")):
+                erros.append(
+                    f"empresas[{e}].exigencias[{i}] ({x.get('rotulo')}): ato societário está em registro público; use "
+                    "nivel \"atencao\" com a ação de pedir a certidão na Junta, ou prove no motivo que o ato não existe "
+                    "ou não está registrado"
+                )
     return erros
 
 
@@ -456,7 +515,8 @@ def _validar_pesquisa_incompleta(hab: dict) -> list[str]:
 def validar_habilitacao(hab: dict) -> list[str]:
     erros: list[str] = (
         _validar_rotulos_entre_empresas(hab) + _validar_textos_sem_codigo(hab) + _validar_referencias(hab)
-        + _validar_pesquisa_incompleta(hab)
+        + _validar_pesquisa_incompleta(hab) + _validar_ato_societario(hab)
+        + contagem_na_prosa(_textos_prosa_habilitacao(hab))
     )
     for e, empresa in enumerate(hab.get("empresas") or []):
         exigencias = empresa.get("exigencias") or []
@@ -821,8 +881,9 @@ def _checar_pendencia_repetida(textos, pasta_agente: Path | None, refs: set | No
             achados = [t for t in re.findall(r"[A-Za-zÀ-ÿ0-9]+", frase) if t in termos]
             if achados:
                 erros.append(
-                    f"{nome}: repete a pendência da habilitação ({termos[achados[0]]}) em \"{frase[:80]}\"; diga só a "
-                    "contagem (ex.: \"3 pendências que inabilitam, ver Plano\"), sem nomear a pendência"
+                    f"{nome}: repete a pendência da habilitação ({termos[achados[0]]}) em \"{frase[:80]}\"; aponte o Plano "
+                    "sem nomear a pendência e sem número (ex.: \"o preço só vale com as pendências que inabilitam "
+                    "resolvidas; ver Plano\")"
                 )
                 break
     return erros
@@ -852,6 +913,7 @@ def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
     }
     if refs_tec:
         erros += _checar_pendencia_repetida([("conclusao.resumo", conclusao_tec.get("resumo"))], pasta_agente, refs_tec)
+    erros += contagem_na_prosa([("conclusao.resumo", conclusao_tec.get("resumo"))])
     erros += _validar_entrega_tecnica(tec)
     erros += _validar_porques(tec)
 
@@ -899,6 +961,7 @@ def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[s
         (f"condicoes[{i}].texto", c.get("texto")) for i, c in enumerate(prec.get("condicoes") or []) if isinstance(c, dict)
     ]
     erros += textos_com_codigo(prec)
+    erros += contagem_na_prosa(textos)
     erros += _checar_pendencia_repetida(textos, pasta_agente, so_com_habilitacao=True)
     return erros
 
@@ -921,7 +984,12 @@ def validar_pasta(pasta: Path) -> dict[str, list[str]]:
             saida[nome] = funcao(json.loads(caminho.read_text(encoding="utf-8")))
     topo = pasta.parent / "relatorio" / "topo.json"
     if topo.exists():
-        saida["relatorio/topo.json"] = textos_com_codigo(json.loads(topo.read_text(encoding="utf-8")))
+        dados_topo = json.loads(topo.read_text(encoding="utf-8"))
+        saida["relatorio/topo.json"] = textos_com_codigo(dados_topo) + contagem_na_prosa(
+            [("sintese", dados_topo.get("sintese"))]
+            + [(f"motivos_nota[{i}].texto", m.get("texto")) for i, m in enumerate(dados_topo.get("motivos_nota") or [])
+               if isinstance(m, dict)]
+        )
     if "habilitacao.json" in saida and "edital.json" in saida:
         saida["habilitacao.json"] += validar_risco_x_nivel(
             json.loads((pasta / "edital.json").read_text(encoding="utf-8")),

@@ -279,6 +279,10 @@ ATENCAO_TEC_TITULO_MAX, ATENCAO_TEC_ACAO_MAX = 120, 200
 # Códigos internos e nomes de arquivo não aparecem em texto visível ao usuário.
 PADROES_INTERNOS = re.compile(
     r"\b(?:hab-\d+|[HP]-\d+|G[123])\b|\b[\w./-]+\.(?:json|html|xlsx|md|pdf|docx?)\b", re.IGNORECASE)
+CONTAGEM_PENDENCIAS = re.compile(
+    r"\b\d+\s+(?:pend[êe]ncias?|exig[êe]ncias?\s+(?:a fazer|pendentes?|em aberto)|inabilit\w*|de aten[çc][ãa]o|de rotina|a fazer)\b",
+    re.IGNORECASE,
+)
 PADROES_BASTIDOR = re.compile(r"empresa_avaliada|rodada|herança|heranca", re.IGNORECASE)
 
 
@@ -311,8 +315,11 @@ def motivos_nota(hab, tec, prec, params, travas=(), avisos=()):
         motivos.append(("+", f"{nome} atende bem à habilitação"))
     elif aderencia in ("media", "baixa") and _inabilitam(escolhida):
         ids = _inabilitam(escolhida)
-        texto = f"{nome}: {len(ids)} pendência{'s' if len(ids) > 1 else ''} que pode{'m' if len(ids) > 1 else ''} inabilitar"
-        motivos.append(("-", texto, ids[0]) if len(ids) == 1 else ("-", texto))
+        # Sem número: a tela conta as pendências com a regra dela (checklist, depois do lance).
+        if len(ids) == 1:
+            motivos.append(("-", f"{nome}: há pendência que pode inabilitar", ids[0]))
+        else:
+            motivos.append(("-", f"{nome}: há pendências que podem inabilitar"))
     elif aderencia == "media":
         motivos.append(("-", f"{nome} atende parte da habilitação; há documentos a conferir"))
     elif aderencia == "baixa":
@@ -426,6 +433,8 @@ def validar_motivos_nota(motivos, tec=None):
             problemas.append(f"motivo {i}: texto com {len(texto)} caracteres (máximo {MOTIVO_TEXTO_MAX})")
         elif PADROES_INTERNOS.search(texto):
             problemas.append(f"motivo {i}: código interno ou nome de arquivo no texto")
+        elif CONTAGEM_PENDENCIAS.search(texto):
+            problemas.append(f"motivo {i}: tire o número de pendências do texto (a tela conta)")
         ref = m.get("ref")
         if ref is not None and not (isinstance(ref, str) and re.fullmatch(r"hab-\d{3}(?:-\d{2})?", ref)):
             problemas.append(f"motivo {i}: ref deve ser o id da pendência (ex.: hab-019)")
@@ -614,6 +623,8 @@ def main():
         problemas = validar_motivos_nota(topo.get("motivos_nota"), tec) + validar_ressalva_tecnica(tec)
         if isinstance(topo.get("sintese"), str) and PADROES_INTERNOS.search(topo["sintese"]):
             problemas.append("sintese: código interno ou nome de arquivo no texto")
+        if isinstance(topo.get("sintese"), str) and CONTAGEM_PENDENCIAS.search(topo["sintese"]):
+            problemas.append("sintese: tire o número de pendências do texto (a tela conta)")
         print(json.dumps({"ok": not problemas, "problemas": problemas}, ensure_ascii=False))
         raise SystemExit(1 if problemas else 0)
     topo = calcular(pasta, params, fallbacks)

@@ -188,7 +188,8 @@ def test_ref_em_atencao_tecnica():
 
 def test_score_conta_so_o_que_inabilita_e_liga_pela_ref():
     motivos = score.motivos_nota(hab_nova(), {}, {}, PARAMS)
-    assert motivos[0] == {"sinal": "-", "texto": "Aforça: 1 pendência que pode inabilitar", "ref": "hab-019"}
+    assert motivos[0] == {"sinal": "-", "texto": "Aforça: há pendência que pode inabilitar", "ref": "hab-019"}
+    assert score.validar_motivos_nota([{"sinal": "-", "texto": "Aforça: 6 pendências que podem inabilitar"}] * 3)
     assert score.validar_motivos_nota(motivos + [{"sinal": "+", "texto": "Margem boa"}]) == []
     assert score.validar_motivos_nota([{"sinal": "-", "texto": "x", "ref": "CBMDF"}] * 3)
 
@@ -306,7 +307,7 @@ def test_texto_corrido_nao_repete_pendencia(tmp_path):
     prec = {"empresa_precificada": "aforca", "resumo": "Margem de 1%. Ressalva de habilitação: falta o CBMDF.",
             "condicoes": [{"id": "c1", "texto": "Cotar baterias de UPS e serviços da Socomec."},
                           {"id": "c2", "texto": "Conferir a CCT dos cargos."},
-                          {"id": "c3", "texto": "O preço só vale com as 2 pendências que inabilitam resolvidas; ver Plano."},
+                          {"id": "c3", "texto": "O preço só vale com as pendências que inabilitam resolvidas; ver Plano."},
                           {"id": "c4", "texto": "Habilitação depende de hab-015."}]}
     erros = vc.validar_precificacao(prec, pasta)
     assert any(e.startswith("resumo: repete") for e in erros)
@@ -349,3 +350,19 @@ def test_codigo_fora_do_texto_em_precificacao_topo_e_nota_do_cerebro(tmp_path):
     (tmp_path / "relatorio").mkdir()
     (tmp_path / "relatorio" / "topo.json").write_text(json.dumps({"sintese": "Falta hab-001"}), encoding="utf-8")
     assert vc.validar_pasta(tmp_path / "analise")["relatorio/topo.json"]
+
+
+def test_prosa_sem_numero_e_ato_societario():
+    hab = {"resultado": "Mais aderente: AForça, com 6 pendências.", "empresas": [{"empresa": "aforca",
+           "resumo": "Pendências a fazer: 6 inabilitam, 5 de atenção, 9 de rotina.", "resultado": "Condicionada ao CBMDF.",
+           "exigencias": [_exig("hab-002", "Ato constitutivo e administradores", "nao_atende", nivel="inabilita",
+                                motivo="Ato mais recente achado é de EIRELI; falta o ato da transformação.")]}]}
+    erros = vc.validar_habilitacao(hab)
+    assert any(e.startswith("resultado: tire o número") for e in erros)
+    assert any(e.startswith("empresas[0].resumo: tire o número") for e in erros)
+    assert not any(e.startswith("empresas[0].resultado:") for e in erros)
+    assert any("ato societário" in e for e in erros)
+    hab["empresas"][0]["exigencias"][0]["motivo"] = "A transformação em LTDA não está registrada na Junta."
+    assert not any("ato societário" in e for e in vc.validar_habilitacao(hab))
+    hab["empresas"][0]["exigencias"][0].update(nivel="atencao", motivo="Falta a cópia do ato de transformação.")
+    assert not any("ato societário" in e for e in vc.validar_habilitacao(hab))
