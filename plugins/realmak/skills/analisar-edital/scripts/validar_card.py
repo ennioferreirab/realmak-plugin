@@ -1494,6 +1494,58 @@ def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[s
     return erros
 
 
+UNIDADE_PLANILHA_RE = re.compile(r"^\s*(?:m[eê]s|unid\.?|un\.?|und\.?|serviço|sv)\s*$", re.IGNORECASE)
+VALOR_PLANILHA_RE = re.compile(r"R\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})")
+PAGINA_TEXTO_RE = re.compile(r"^--- Página (\d+) ---")
+
+
+def linhas_de_preco(extraidos: Path, termo: re.Pattern) -> list[str]:
+    """Linhas de planilha (descrição com o termo, unidade e valor em reais) no texto extraído dos documentos."""
+    achados: list[str] = []
+    for arquivo in sorted(extraidos.rglob("*.txt")):
+        linhas = arquivo.read_text(encoding="utf-8", errors="ignore").splitlines()
+        pagina = None
+        for i, linha in enumerate(linhas):
+            marca = PAGINA_TEXTO_RE.match(linha)
+            if marca:
+                pagina = marca.group(1)
+            if not termo.search(linha):
+                continue
+            unidade = next((j for j in range(i + 1, min(i + 4, len(linhas))) if UNIDADE_PLANILHA_RE.match(linhas[j])), None)
+            if unidade is None:
+                continue
+            valor = VALOR_PLANILHA_RE.search(" ".join(linhas[unidade + 1 : unidade + 5]))
+            if not valor:
+                continue
+            descricao = " ".join(x.strip() for x in linhas[max(i - 1, 0) : unidade] if not x.strip().isdigit())
+            if not re.search(r"manuten|servi[cç]o|preventiva", descricao, re.IGNORECASE):
+                continue  # linha de compra de peça ou equipamento, não o preço do serviço
+            onde = f"{arquivo.name}, p. {pagina}" if pagina else arquivo.name
+            achados.append(f"{descricao} ({linhas[unidade].strip()}): R$ {valor.group(1)} [{onde}]")
+    return achados
+
+
+def validar_preco_na_planilha(edital: object, extraidos: Path) -> list[str]:
+    """`preco_<servico>` sem valor enquanto a planilha do edital tem a linha do serviço: a leitura não procurou."""
+    if not isinstance(edital, dict) or not extraidos.is_dir():
+        return []
+    erros = []
+    for item in edital.get("visao_estrategica") or []:
+        if not isinstance(item, dict) or _id_visao(item.get("id")) != "preco_" or item.get("situacao") != "nao_verificado":
+            continue
+        if _texto(item.get("preco_descartado")):
+            continue
+        servico = item["id"].removeprefix("preco_")
+        achados = linhas_de_preco(extraidos, re.compile(r"\b" + ".".join(map(re.escape, servico.split("_"))), re.IGNORECASE))
+        if achados:
+            erros.append(
+                f"{item['id']}: a planilha do edital tem linha de preço para o serviço: {'; '.join(achados[:3])}. "
+                "Responda com o valor, a unidade e a comparacao; se nenhuma dessas linhas é do serviço, diga o motivo "
+                "em preco_descartado"
+            )
+    return erros
+
+
 def validar_pasta(pasta: Path) -> dict[str, list[str]]:
     pasta_agente = pasta.parent
     alvos = {
@@ -1517,6 +1569,10 @@ def validar_pasta(pasta: Path) -> dict[str, list[str]]:
             [("sintese", dados_topo.get("sintese"))]
             + [(f"motivos_nota[{i}].texto", m.get("texto")) for i, m in enumerate(dados_topo.get("motivos_nota") or [])
                if isinstance(m, dict)]
+        )
+    if "edital.json" in saida:
+        saida["edital.json"] += validar_preco_na_planilha(
+            json.loads((pasta / "edital.json").read_text(encoding="utf-8")), pasta.resolve().parents[2] / "extraidos"
         )
     if "tecnica.json" in saida and "edital.json" in saida:
         saida["tecnica.json"] += validar_registro_no_relatorio(

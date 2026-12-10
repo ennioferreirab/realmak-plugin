@@ -344,3 +344,21 @@ def test_redacao_reprovada_por_ennio():
                          ("barramento blindado só em CAT de terceiro (2009).", "atestado em nome de terceiro")):
         erros = vc.texto_leitura(texto, "empresas[1].parecer[0].texto", 120)
         assert any(troca in e for e in erros), erros
+
+
+def test_preco_sem_valor_e_recusado_quando_a_planilha_tem_a_linha(tmp_path):
+    # Formato real do texto extraído do edital do 6811: descrição, unidade e valor em linhas separadas.
+    extraidos = tmp_path / "extraidos"
+    extraidos.mkdir()
+    (extraidos / "edital.pdf.txt").write_text(
+        "--- Página 65 ---\nMecânico de ar condicionado central\nOperador de ar condicionado central\n"
+        "--- Página 66 ---\n1\nManutenção especializada em grupo motor \ngerador - GMG \nmês\n12\nMercado\n"
+        " R$         21.930,45  R$              263.165,40 \n",
+        encoding="utf-8",
+    )
+    sem_valor = {"id": "preco_gerador", "situacao": "nao_verificado", "destaque": "Sem valor próprio."}
+    ar = {"id": "preco_ar_condicionado", "situacao": "nao_verificado", "destaque": "Sem valor por aparelho."}
+    erros = vc.validar_preco_na_planilha({"visao_estrategica": [sem_valor, ar]}, extraidos)
+    assert len(erros) == 1 and "R$ 21.930,45" in erros[0] and "p. 66" in erros[0]
+    justificado = {**sem_valor, "preco_descartado": "A linha é de locação, não de manutenção."}
+    assert vc.validar_preco_na_planilha({"visao_estrategica": [justificado]}, extraidos) == []
