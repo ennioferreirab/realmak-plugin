@@ -76,7 +76,8 @@ Combinado com o realmak-crm em 10/12/2026, pedido do Líder Realmak aprovado por
   - `tecnica.json` `conclusao.atencao[].ref` (opcional);
   - `relatorio/topo.json` `motivos_nota[].ref` (opcional).
   O texto da pendência fica só na exigência. `empresas[].pendencias[]` traz uma linha por pendência `inabilita` ou `atencao` e, no máximo, as duas linhas agrupadas. O resumo da empresa, `resultado`, ressalvas técnicas e o `porque` do gestor citam a pendência decisiva uma vez, curta.
-- `validar_card.py` confere os valores, o grupo só com rotina, o que nunca é rotina, o `id` repetido e o rótulo divergente entre empresas. `--pendencias` mostra a contagem por nível e as linhas que o card vai exibir.
+- O código fica só nos campos de referência (`id`, `destino.ref`, `ref`). `resumo`, `resultado`, `pendencias[]`, `motivo` e `acao.o_que` citam a exigência pelo rótulo, sem `hab-NNN`.
+- `validar_card.py` confere os valores, o código fora do texto, o grupo só com rotina, o que nunca é rotina, o `id` repetido e o rótulo divergente entre empresas. `--pendencias` mostra a contagem por nível e as linhas que o card vai exibir.
 
 ### Critério de `situacao` (fonte única)
 

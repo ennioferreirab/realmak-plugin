@@ -198,3 +198,15 @@ def test_score_sem_nivel_mantem_texto_antigo():
     for x in hab["empresas"][0]["exigencias"]:
         x.pop("nivel", None)
     assert score.motivos_nota(hab, {}, {}, PARAMS)[0]["texto"].endswith("há documentos a conferir")
+
+
+def test_codigo_interno_fora_do_texto_em_analise_nova():
+    hab = hab_nova()
+    hab["empresas"][0]["pendencias"] = ["Credenciamento no CBMDF não localizado (hab-019)"]
+    hab["empresas"][0]["resumo"] = "Decisivo em aberto: CBMDF (hab-019)."
+    erros = vc.validar_habilitacao(hab)
+    assert sum("código interno" in e for e in erros) == 2
+    for x in hab["empresas"][0]["exigencias"]:
+        x.pop("nivel", None)
+        x.pop("grupo_aviso", None)
+    assert vc.validar_habilitacao(hab) == []

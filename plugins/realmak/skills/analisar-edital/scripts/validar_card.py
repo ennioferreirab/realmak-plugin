@@ -83,6 +83,7 @@ NUNCA_ROTINA_RE = re.compile(
 )
 SICAF_RE = re.compile(r"\bSICAF\b", re.IGNORECASE)
 REF_PENDENCIA_RE = re.compile(r"hab-\d{3}(?:-\d{2})?\Z")
+CODIGO_PENDENCIA_RE = re.compile(r"\bhab-\d+(?:-\d+)?\b|\b[HP]-\d+\b", re.IGNORECASE)
 
 
 def depende_do_lance(item: dict) -> bool:
@@ -331,8 +332,30 @@ def resumo_pendencias(hab: dict) -> list[dict]:
     return saida
 
 
+def _validar_textos_sem_codigo(hab: dict) -> list[str]:
+    """O `id` vai só em campo de referência; texto que o card mostra a pessoas não leva `hab-NNN` (análise nova)."""
+    empresas = [e for e in hab.get("empresas") or [] if isinstance(e, dict)]
+    if not any(isinstance(x, dict) and "nivel" in x for e in empresas for x in e.get("exigencias") or []):
+        return []
+    erros: list[str] = []
+    textos = [("resultado", hab.get("resultado"))]
+    for e, emp in enumerate(empresas):
+        textos.append((f"empresas[{e}].resumo", emp.get("resumo")))
+        textos += [(f"empresas[{e}].pendencias[{i}]", t) for i, t in enumerate(emp.get("pendencias") or [])]
+        for i, x in enumerate(emp.get("exigencias") or []):
+            if isinstance(x, dict):
+                acao = x.get("acao") if isinstance(x.get("acao"), dict) else {}
+                textos += [(f"empresas[{e}].exigencias[{i}].motivo", x.get("motivo")),
+                           (f"empresas[{e}].exigencias[{i}].acao.o_que", acao.get("o_que"))]
+    for nome, texto in textos:
+        if isinstance(texto, str) and CODIGO_PENDENCIA_RE.search(texto):
+            erros.append(f"{nome}: tire o código interno ({CODIGO_PENDENCIA_RE.search(texto).group(0)}) do texto; "
+                         "cite a exigência pelo rótulo")
+    return erros
+
+
 def validar_habilitacao(hab: dict) -> list[str]:
-    erros: list[str] = _validar_rotulos_entre_empresas(hab)
+    erros: list[str] = _validar_rotulos_entre_empresas(hab) + _validar_textos_sem_codigo(hab)
     for e, empresa in enumerate(hab.get("empresas") or []):
         exigencias = empresa.get("exigencias") or []
         erros += _validar_itens(exigencias, f"empresas[{e}].exigencias")
