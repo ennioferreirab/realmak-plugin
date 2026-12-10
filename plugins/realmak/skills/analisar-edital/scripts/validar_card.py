@@ -508,6 +508,14 @@ def _validar_conclusao_tecnica(tec: dict) -> list[str]:
                     erros.append(f"{nome} vazio")
                 elif len(texto) > RESSALVA_TEXTO_MAX:
                     erros.append(f"{nome} com mais de {RESSALVA_TEXTO_MAX} caracteres")
+            if ressalvas:
+                for i, a in enumerate(conclusao.get("atencao") or []):
+                    ref = a.get("ref") if isinstance(a, dict) else None
+                    if isinstance(ref, str) and REF_PENDENCIA_RE.match(ref) and ref not in refs_ressalvas:
+                        erros.append(
+                            f"conclusao.atencao[{i}] aponta {ref}, mas nenhuma ressalva traz essa ref: grave a ressalva "
+                            f"dessa pendência como {{\"texto\", \"ref\": \"{ref}\"}} (troque a string que fala dela)"
+                        )
     atencao = conclusao.get("atencao")
     if atencao is not None:
         if not isinstance(atencao, list):
