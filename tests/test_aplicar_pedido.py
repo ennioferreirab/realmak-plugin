@@ -62,7 +62,7 @@ def test_preco_informado_e_preco_anterior_vira_cenario():
     assert ant["nome"] == "Preço-alvo anterior" and ant["preco_mensal"] == 130_000
     assert res["preco_anterior"]["preco_global"] == 7_800_000
     assert res["pedido"]["modo"] == "preco"
-    assert res["exequivel"] == "no_limite"  # margem 2% < mínima 10%
+    assert res["exequivel"] == "no_limite"  # margem 2% < mínima 5%
     assert any("abaixo da mínima" in a for a in res["avisos_pedido"])
 
 
@@ -115,9 +115,17 @@ def test_cenarios_sensibilidade_e_resumo_sao_refeitos():
     rot = {s["rotulo"]: s["margem_pct"] for s in res["sensibilidade"]}
     assert rot["Mão de obra +10%"] == pytest.approx(margem(155_480, 106_000, 0.15), abs=0.01)
     assert rot["Tributos +1 p.p."] == pytest.approx(margem(155_480, 100_000, 0.16), abs=0.01)
-    assert res["piso_sugerido"] == pytest.approx(100_000 / (1 - 0.15 - 0.10), abs=0.01)
+    assert res["piso_sugerido"] == pytest.approx(100_000 / (1 - 0.15 - 0.05), abs=0.01)
     assert "priorizar margem" in res["resumo"] and "60 meses" in res["resumo"]
     assert res["bdi_pct"] == pytest.approx((155_480 / 100_000 - 1) * 100, abs=0.01)
+
+
+def test_minima_do_grupo_substitui_a_gravada_na_precificacao_anterior():
+    assert atual()["margem_minima_pct"] == 10.0  # precificação publicada antes da mudança
+    res = ap.calcular(atual(), pedido(modo="margem", margem_pct=7))
+    assert res["margem_minima_pct"] == 5 and res["exequivel"] == "sim"
+    assert any(c["nome"] == "Margem mínima (5,00%)" for c in res["cenarios"])
+    assert ap.ajustar_dados_planilha({}, pedido(modo="margem"), res)["premissas"]["margem_minima"]["valor"] == 0.05
 
 
 def test_entrada_original_nao_e_alterada():

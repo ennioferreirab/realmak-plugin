@@ -93,7 +93,7 @@ cotacao:
       acao: ampliar com mais 2 fornecedores
 precificacao:
   tributos_pct: 15                 # hipótese até confirmação da empresa (Luciene); % sobre a receita
-  margem_minima_pct: 10            # hipótese até confirmação da empresa (Luciene); % sobre a receita
+  # margem_minima_pct (hipótese do grupo): só em assets/parametros-grupo.json da skill precificar-proposta-exequibilidade
   cobertura_regua: 80              # preço online para os itens que somam esta % do valor; orientação
 ```
 

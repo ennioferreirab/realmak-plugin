@@ -10,7 +10,7 @@ description: >-
 - Preparar pedidos (passos 1–6): roda só a pedido do analista, nunca no fluxo automático da análise (plano `2026-11-16-analise-edital-e-cotacao-sob-demanda.md`). Itens: os que o analista indicar; sem indicação, os itens e peças de `analise/tecnica.json` de maior valor, sem oferta online comparável. Custo pequeno com cotação online confiável dispensa pedido.
 - Ler resposta (passo 7): toda resposta recebida é lida, qualquer que seja o custo.
 - Entradas: `analise/tecnica.json` (itens, exigências, quantidade, entrega, `cotacoes_online`); `analise/edital.json` (pagamento, garantia, prazos); `analise/precificacao.json` (custo e margem, para a contraproposta); sem análise publicada, o edital e o TR da pasta. Respostas em `cotacao-fornecedor/respostas/<pedido>/`; na atualização, `fontes/antes-cotacao-<tarefa>.json`, quando existir.
-- Parâmetros (AGENTS §2): `cotacao.*`, `precificacao.tributos_pct`, `precificacao.margem_minima_pct`.
+- Parâmetros (AGENTS §2): `cotacao.*`, `precificacao.tributos_pct`. A margem mínima (`margem_minima_pct`, hipótese do grupo) está em `assets/parametros-grupo.json` da skill do plugin `precificar-proposta-exequibilidade`; use esse valor mesmo que `precificacao.json` antigo grave outro.
 - Sem lista cadastrada de fornecedores: a pesquisa parte do zero a cada pedido. Referências: [MODELO-PEDIDO](referencias/MODELO-PEDIDO.md), [MODELO-CONTRAPROPOSTA](referencias/MODELO-CONTRAPROPOSTA.md).
 
 ## Passos

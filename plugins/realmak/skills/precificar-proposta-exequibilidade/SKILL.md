@@ -210,7 +210,9 @@ Indicadores mínimos:
 
 A conclusão diz em quais premissas a proposta é exequível e quais controles operacionais são indispensáveis para que continue sendo.
 
-Em `analise/precificacao.json`, grave a margem operacional do cenário-base em `margem_pct`, a alíquota efetiva usada em `tributos_pct` e a margem mínima aplicada, quando definida, em `margem_minima_pct`. Use pontos percentuais (ex.: `19.29`, e não `0.1929`). Cite a fonte dos tributos e da margem mínima. Exemplo: se a base da empresa informa 19,29% e o preço calculado deixa 4,82%, grave `tributos_pct: 19.29` e `margem_pct: 4.82`.
+**Margem mínima do grupo:** leia `margem_minima_pct` em [assets/parametros-grupo.json](assets/parametros-grupo.json) antes de formar o preço. É o único lugar com esse número; é hipótese do grupo, até a empresa confirmar, e vale para todas as empresas. Não use outro valor, nem o `margem_minima_pct` gravado numa precificação anterior.
+
+Em `analise/precificacao.json`, grave a margem operacional do cenário-base em `margem_pct`, a alíquota efetiva usada em `tributos_pct` e a margem mínima do grupo em `margem_minima_pct`. Use pontos percentuais (ex.: `19.29`, e não `0.1929`). Cite a fonte dos tributos; a da margem mínima é "hipótese do grupo". Na planilha, `premissas.margem_minima` recebe o mesmo valor como fração. Exemplo: se a base da empresa informa 19,29% e o preço calculado deixa 4,82%, grave `tributos_pct: 19.29` e `margem_pct: 4.82`.
 
 ## Passo 3: planilha
 

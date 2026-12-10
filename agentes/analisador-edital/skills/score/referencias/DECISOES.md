@@ -31,6 +31,6 @@ Registro das regras decididas com o usuário. A mais recente vale; decisões sub
 
 - [x] Pesos iniciais e faixas de margem: substituídos pelos pontos da #12.
 - [x] Confiança mínima de 60% para sair do "Inconclusivo": substituída por `cobertura_minima` e `largura_maxima` (#10).
-- [ ] Confirmar com a empresa (Luciene) `tributos_pct` 15% e `margem_minima_pct` 10%.
+- [ ] Confirmar com a empresa (Luciene) `tributos_pct` 15% e a margem mínima do grupo (5% desde 10/12/2026, decisão #21 do agente).
 - [x] Calibrar nas licitações 19478221 e 19482164 (tabela acima).
 - [x] Limitar a triagem a 50 com ❌ de caminho pendente: aprovado (decisão #9), depois substituído por #10.
