@@ -61,23 +61,28 @@ def cliente(transport: httpx.AsyncBaseTransport | None = None) -> OdooClient:
     try:
         return OdooClient(_settings(), pessoa(), transport)
     except OdooApiError as exc:
-        raise ToolError(f"Licitações indisponíveis: {exc}.") from None
+        raise ToolError(f"Licitações indisponíveis: {_frase(exc)}.") from None
+
+
+def _frase(exc: Exception) -> str:
+    """Mensagem do erro sem ponto final, para não sair "catálogo.." quando o Odoo já termina a frase."""
+    return str(exc).rstrip().rstrip(".")
 
 
 def explicar_erro(exc: OdooApiError) -> str:
     match exc.status:
         case 400:
-            return f"Licitações: pedido recusado (400): {exc}. Ajuste os argumentos e tente de novo."
+            return f"Licitações: pedido recusado (400): {_frase(exc)}. Ajuste os argumentos e tente de novo."
         case 401:
             return "Licitações: o Odoo recusou o servidor MCP (401). Avise quem administra o servidor."
         case 403:
-            return f"Licitações: sem permissão (403): {exc}."
+            return f"Licitações: sem permissão (403): {_frase(exc)}."
         case 404:
-            return f"Licitações: não encontrado (404): {exc}."
+            return f"Licitações: não encontrado (404): {_frase(exc)}."
         case 0:
-            return f"Licitações: {exc}. Tente de novo em instantes."
+            return f"Licitações: {_frase(exc)}. Tente de novo em instantes."
         case _:
-            return f"Licitações: erro do Odoo (HTTP {exc.status}): {exc}."
+            return f"Licitações: erro do Odoo (HTTP {exc.status}): {_frase(exc)}."
 
 
 async def _chamar(ferramenta: str, params: dict[str, Any]) -> str:

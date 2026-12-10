@@ -384,9 +384,12 @@ async def test_filtros_le_simula_e_altera_como_a_pessoa(ambiente):
 
 
 @pytest.mark.parametrize(("status", "erro", "esperado"), [
-    (400, "Campo/operador não permitido no catálogo.", "pedido recusado (400): Campo/operador não permitido no catálogo."),
-    (400, "A revisão publicada mudou. Leia de novo.", "pedido recusado (400): A revisão publicada mudou. Leia de novo."),
-    (403, "Pessoa sem as licitações liberadas no Odoo.", "sem permissão (403): Pessoa sem as licitações liberadas no Odoo."),
+    (400, "Campo/operador não permitido no catálogo.",
+     "pedido recusado (400): Campo/operador não permitido no catálogo. Ajuste os argumentos"),
+    (400, "A revisão publicada mudou. Leia de novo.",
+     "pedido recusado (400): A revisão publicada mudou. Leia de novo. Ajuste os argumentos"),
+    (403, "Pessoa sem as licitações liberadas no Odoo.",
+     "sem permissão (403): Pessoa sem as licitações liberadas no Odoo."),
     (404, "Ferramenta desconhecida.", "não encontrado (404): Ferramenta desconhecida."),
 ])
 async def test_filtros_repassam_o_erro_do_odoo(ambiente, status, erro, esperado):
@@ -401,6 +404,7 @@ async def test_filtros_repassam_o_erro_do_odoo(ambiente, status, erro, esperado)
         ):
             r = await chamar(c, nome, args, token)
             assert r["isError"] and esperado in r["content"][0]["text"], r
+            assert ".." not in r["content"][0]["text"]
             assert SEGREDO_ODOO not in r["content"][0]["text"]
 
 
