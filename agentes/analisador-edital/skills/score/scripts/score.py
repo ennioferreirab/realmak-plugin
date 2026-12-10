@@ -326,21 +326,13 @@ def motivos_nota(hab, tec, prec, params, travas=(), avisos=()):
         motivos.append(("-", "Habilitação ainda não analisada"))
 
     conclusao = (tec or {}).get("conclusao") or {}
-    ressalvas = [
-        t for t in (_texto_ressalva(r) for r in conclusao.get("ressalvas") or [])
-        if _limpo(t) and not PADROES_BASTIDOR.search(t)
-    ]
-    if not ressalvas:
-        ressalvas = [
-            a["titulo"] for a in conclusao.get("atencao") or []
-            if isinstance(a, dict) and _limpo(a.get("titulo")) and not PADROES_BASTIDOR.search(a["titulo"])
-        ]
+    ressalvas = ressalvas_tecnicas(tec)
     if (tec or {}).get("premissa_decisiva") is True:
         motivos.append(("-", "Execução depende de premissa ainda sem confirmação"))
     elif conclusao.get("viavel") == "sim":
         motivos.append(("+", "Análise técnica indica que dá para executar"))
     elif conclusao.get("viavel") == "com_ressalvas":
-        motivos.append(("-", ressalvas[0] if ressalvas else "Execução possível, com ressalvas técnicas"))
+        motivos.append(("-", *ressalvas[0]) if ressalvas else ("-", "Execução possível, com ressalvas técnicas"))
     elif conclusao.get("viavel") == "nao":
         motivos.append(("-", "Análise técnica indica que não dá para executar"))
     else:
@@ -371,12 +363,37 @@ def motivos_nota(hab, tec, prec, params, travas=(), avisos=()):
         extras.append(("-", "Alíquota tributária pendente de confirmação contábil"))
     if (tec or {}).get("premissa_decisiva") is not True and len(ressalvas) > (
             1 if conclusao.get("viavel") == "com_ressalvas" else 0):
-        extras.append(("-", ressalvas[1 if conclusao.get("viavel") == "com_ressalvas" else 0]))
+        extras.append(("-", *ressalvas[1 if conclusao.get("viavel") == "com_ressalvas" else 0]))
     motivos = motivos + [m for m in extras if m[1] not in {x[1] for x in motivos}]
     return [
-        {"sinal": m[0], "texto": _curto(m[1]), **({"ref": m[2]} if len(m) > 2 else {})}
+        {"sinal": m[0], "texto": _curto(m[1]), **({"ref": m[2]} if len(m) > 2 and m[2] else {})}
         for m in motivos[:MOTIVOS_MAX]
     ]
+
+
+def _chave_titulo(texto):
+    return " ".join(str(texto or "").lower().split()).rstrip(".…")
+
+
+def ressalvas_tecnicas(tec):
+    """Ressalvas úteis da técnica como (texto, ref|None). A `ref` vem da ressalva `{texto, ref}` ou do ponto de
+    `conclusao.atencao[]` com o mesmo título; sem ressalvas, usa os títulos de `atencao[]` (com a `ref` deles)."""
+    conclusao = (tec or {}).get("conclusao") or {}
+    atencao = [a for a in conclusao.get("atencao") or [] if isinstance(a, dict)]
+    ref_por_titulo = {_chave_titulo(a.get("titulo")): a.get("ref") for a in atencao if a.get("ref")}
+    saida = []
+    for r in conclusao.get("ressalvas") or []:
+        texto = _texto_ressalva(r)
+        if not _limpo(texto) or PADROES_BASTIDOR.search(texto):
+            continue
+        ref = r.get("ref") if isinstance(r, dict) else None
+        saida.append((texto, ref or ref_por_titulo.get(_chave_titulo(texto))))
+    if not saida:
+        saida = [
+            (a["titulo"], a.get("ref")) for a in atencao
+            if _limpo(a.get("titulo")) and not PADROES_BASTIDOR.search(a["titulo"])
+        ]
+    return saida
 
 
 def _inabilitam(empresa):
@@ -391,8 +408,10 @@ def _inabilitam(empresa):
     return saida
 
 
-def validar_motivos_nota(motivos):
-    """Problemas de `topo.json.motivos_nota` (lista vazia = ok)."""
+def validar_motivos_nota(motivos, tec=None):
+    """Problemas de `topo.json.motivos_nota` (lista vazia = ok). Com `tec`, o motivo que repete uma ressalva ligada
+    a uma pendência da habilitação precisa trazer a `ref` dela."""
+    refs_tec = {_chave_titulo(t): ref for t, ref in ressalvas_tecnicas(tec) if ref} if tec else {}
     if not isinstance(motivos, list) or not MOTIVOS_MIN <= len(motivos) <= MOTIVOS_MAX:
         return [f"motivos_nota deve ser lista de {MOTIVOS_MIN} a {MOTIVOS_MAX} itens"]
     problemas = []
@@ -410,6 +429,11 @@ def validar_motivos_nota(motivos):
         ref = m.get("ref")
         if ref is not None and not (isinstance(ref, str) and re.fullmatch(r"hab-\d{3}(?:-\d{2})?", ref)):
             problemas.append(f"motivo {i}: ref deve ser o id da pendência (ex.: hab-019)")
+        elif ref is None and isinstance(texto, str):
+            chave = _chave_titulo(texto)
+            faltando = [r for t, r in refs_tec.items() if chave and (t == chave or t.startswith(chave))]
+            if faltando:
+                problemas.append(f"motivo {i}: repete a ressalva da pendência {faltando[0]}; grave \"ref\": \"{faltando[0]}\"")
     return problemas
 
 
@@ -434,6 +458,9 @@ def validar_ressalva_tecnica(tec):
         if isinstance(item, str):
             _checar_texto_tecnico(problemas, rotulo, item, RESSALVA_MAX)
         elif isinstance(item, dict):
+            ref = item.get("ref")
+            if ref is not None and not (isinstance(ref, str) and re.fullmatch(r"hab-\d{3}(?:-\d{2})?", ref)):
+                problemas.append(f"conclusão técnica ({rotulo}.ref): deve ser o id da pendência (ex.: hab-019)")
             texto = item.get("texto")
             if not isinstance(texto, str) or not texto.strip():
                 problemas.append(f"conclusão técnica ({rotulo}): texto obrigatório")
@@ -582,7 +609,8 @@ def main():
             topo = json.loads((pasta / "relatorio" / "topo.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             topo = None
-        problemas = validar_motivos_nota((topo if isinstance(topo, dict) else {}).get("motivos_nota")) + validar_ressalva_tecnica(ler(pasta, "tecnica"))
+        tec = ler(pasta, "tecnica")
+        problemas = validar_motivos_nota((topo if isinstance(topo, dict) else {}).get("motivos_nota"), tec) + validar_ressalva_tecnica(tec)
         print(json.dumps({"ok": not problemas, "problemas": problemas}, ensure_ascii=False))
         raise SystemExit(1 if problemas else 0)
     topo = calcular(pasta, params, fallbacks)

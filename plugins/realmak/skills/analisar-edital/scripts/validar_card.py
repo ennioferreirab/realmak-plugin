@@ -21,7 +21,8 @@ Regras (CONTRATO.md):
   `arquivos[]` obrigatório listando os HTMLs fixos da skill
   (manutenção: `analise/analise-manutencao.html` e `analise/analise-manutencao-relatorio.html`; fornecimento:
   `analise/analise-fornecimento.html`), com caminho relativo seguro e arquivo existente não vazio no disco;
-  `conclusao.ressalvas[]` (lista de strings curtas <= 200) e `conclusao.atencao[]` opcional
+  `conclusao.ressalvas[]` (strings curtas <= 200; a que vem de uma exigência vai como `{texto, ref}`, uma por
+  pendência) e `conclusao.atencao[]` opcional
   com objetos `{titulo (<= 120), o_que_fazer (opcional <= 200), fonte (opcional), ref (opcional, id hab-NNN)}`; `entrega.vigencia`
   (opcional <= 120) e `entrega.vigencia_fonte` (opcional).
   Em `itens[]` (`atende`) e `sla[]` (`viavel`), resposta "nao" ou "verificar" exige `motivo` (<= 160) e
@@ -456,6 +457,10 @@ def _caminho_relativo_seguro(caminho: object) -> bool:
     return not any(p in ("", ".", "..") for p in partes)
 
 
+def _chave_titulo(texto) -> str:
+    return " ".join(str(texto or "").lower().split()).rstrip(".")
+
+
 def _validar_conclusao_tecnica(tec: dict) -> list[str]:
     erros: list[str] = []
     conclusao = tec.get("conclusao")
@@ -463,6 +468,12 @@ def _validar_conclusao_tecnica(tec: dict) -> list[str]:
         return erros
     if not isinstance(conclusao, dict):
         return ["conclusao deve ser objeto JSON"]
+    refs_ressalvas: set = set()
+    refs_por_titulo = {
+        _chave_titulo(a.get("titulo")): a.get("ref")
+        for a in conclusao.get("atencao") or []
+        if isinstance(a, dict) and isinstance(a.get("titulo"), str) and isinstance(a.get("ref"), str)
+    }
     ressalvas = conclusao.get("ressalvas")
     if ressalvas is not None:
         if not isinstance(ressalvas, list):
@@ -470,15 +481,33 @@ def _validar_conclusao_tecnica(tec: dict) -> list[str]:
         else:
             for i, item in enumerate(ressalvas):
                 nome = f"conclusao.ressalvas[{i}]"
-                if isinstance(item, str):
-                    if not item.strip():
-                        erros.append(f"{nome} vazio")
-                    elif len(item) > RESSALVA_TEXTO_MAX:
-                        erros.append(f"{nome} com mais de {RESSALVA_TEXTO_MAX} caracteres")
+                if isinstance(item, dict):
+                    texto, ref = item.get("texto"), item.get("ref")
+                    if not (isinstance(ref, str) and REF_PENDENCIA_RE.match(ref)):
+                        erros.append(f"{nome}.ref deve ser o id da pendência na habilitação (ex.: hab-019)")
+                    elif ref in refs_ressalvas:
+                        erros.append(f"{nome}.ref '{ref}' repetida; uma ressalva por pendência")
+                    refs_ressalvas.add(ref)
+                    sobra = set(item) - {"texto", "ref"}
+                    if sobra:
+                        erros.append(
+                            f"{nome}: objeto só com texto e ref (sobrou {', '.join(sorted(sobra))}); "
+                            "o_que_fazer e fonte vão em conclusao.atencao[]"
+                        )
+                elif isinstance(item, str):
+                    texto = item
+                    ref_atencao = refs_por_titulo.get(_chave_titulo(item))
+                    if ref_atencao:
+                        erros.append(
+                            f"{nome} é a pendência {ref_atencao} de conclusao.atencao[]; grave {{\"texto\", \"ref\": \"{ref_atencao}\"}}"
+                        )
                 else:
-                    erros.append(
-                        f"{nome} deve ser texto (string); use conclusao.atencao[] para objetos {{titulo, o_que_fazer, fonte}}"
-                    )
+                    erros.append(f"{nome} deve ser texto ou {{texto, ref}} quando vier de uma exigência")
+                    continue
+                if not isinstance(texto, str) or not texto.strip():
+                    erros.append(f"{nome} vazio")
+                elif len(texto) > RESSALVA_TEXTO_MAX:
+                    erros.append(f"{nome} com mais de {RESSALVA_TEXTO_MAX} caracteres")
     atencao = conclusao.get("atencao")
     if atencao is not None:
         if not isinstance(atencao, list):
@@ -649,6 +678,34 @@ def _validar_arquivos_lista(
     return erros, caminhos
 
 
+def _validar_refs_tecnica(tec: dict, pasta_agente: Path | None) -> list[str]:
+    """`ref` de `conclusao.atencao[]` e `conclusao.ressalvas[]` existe em `analise/habilitacao.json` (quando há)."""
+    caminho = pasta_agente / "analise" / "habilitacao.json" if pasta_agente else None
+    conclusao = tec.get("conclusao")
+    if not caminho or not caminho.exists() or not isinstance(conclusao, dict):
+        return []
+    try:
+        hab = json.loads(caminho.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    ids = {
+        x.get("id")
+        for e in (hab.get("empresas") or [] if isinstance(hab, dict) else [])
+        if isinstance(e, dict)
+        for x in e.get("exigencias") or []
+        if isinstance(x, dict) and x.get("id")
+    }
+    if not ids:
+        return []
+    erros = []
+    for campo in ("atencao", "ressalvas"):
+        for i, item in enumerate(conclusao.get(campo) or []):
+            ref = item.get("ref") if isinstance(item, dict) else None
+            if isinstance(ref, str) and REF_PENDENCIA_RE.match(ref) and ref not in ids:
+                erros.append(f"conclusao.{campo}[{i}].ref '{ref}' não existe em habilitacao.json")
+    return erros
+
+
 def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
     erros: list[str] = []
     if not isinstance(tec, dict):
@@ -663,6 +720,7 @@ def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
         )
 
     erros += _validar_conclusao_tecnica(tec)
+    erros += _validar_refs_tecnica(tec, pasta_agente)
     erros += _validar_entrega_tecnica(tec)
     erros += _validar_porques(tec)
 

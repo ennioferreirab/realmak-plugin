@@ -240,3 +240,39 @@ def test_ainda_pendentes_ref():
     assert vc.validar_habilitacao(hab) == []
     hab["ultima_conferencia"]["ainda_pendentes_ref"] = ["CBMDF"]
     assert any("ainda_pendentes_ref" in e for e in vc.validar_habilitacao(hab))
+
+
+def test_ressalva_com_ref_vai_para_o_motivo():
+    tec = {"conclusao": {"viavel": "com_ressalvas", "ressalvas": [
+        {"texto": "Sem credenciamento no Corpo de Bombeiros do DF", "ref": "hab-015"},
+        "Plataforma de gestão em 90 dias"],
+        "atencao": [{"titulo": "Plataforma de gestão em 90 dias"}]}}
+    motivos = score.motivos_nota({}, tec, {}, PARAMS)
+    assert {"sinal": "-", "texto": "Sem credenciamento no Corpo de Bombeiros do DF", "ref": "hab-015"} in motivos
+    assert score.validar_ressalva_tecnica(tec) == []
+    assert score.validar_motivos_nota(motivos, tec) == []
+    sem_ref = [{k: v for k, v in m.items() if k != "ref"} for m in motivos]
+    assert any("hab-015" in p for p in score.validar_motivos_nota(sem_ref, tec))
+
+
+def test_ressalva_em_string_herda_ref_do_ponto_de_atencao():
+    tec = {"conclusao": {"viavel": "com_ressalvas", "ressalvas": ["CAT do engenheiro sem vínculo"],
+                         "atencao": [{"titulo": "CAT do engenheiro sem vínculo", "ref": "hab-014"}]}}
+    assert score.motivos_nota({}, tec, {}, PARAMS)[1].get("ref") == "hab-014"
+    erros = vc._validar_conclusao_tecnica(tec)
+    assert any("hab-014" in e for e in erros)
+
+
+def test_ressalva_objeto_no_validador_do_card(tmp_path):
+    tec = {"conclusao": {"ressalvas": [{"texto": "Sem credenciamento no CBMDF", "ref": "hab-015"},
+                                       {"texto": "x", "ref": "hab-015"}, {"texto": "y", "ref": "CBMDF"},
+                                       {"texto": "z", "ref": "hab-016", "fonte": "TR"}]}}
+    erros = vc._validar_conclusao_tecnica(tec)
+    assert any("repetida" in e for e in erros)
+    assert any("ressalvas[2].ref" in e for e in erros)
+    assert any("sobrou fonte" in e for e in erros)
+    (tmp_path / "analise").mkdir()
+    (tmp_path / "analise" / "habilitacao.json").write_text(json.dumps(
+        {"empresas": [{"exigencias": [{"id": "hab-015"}]}]}), encoding="utf-8")
+    erros = vc._validar_refs_tecnica(tec, tmp_path)
+    assert erros == ["conclusao.ressalvas[3].ref 'hab-016' não existe em habilitacao.json"]
