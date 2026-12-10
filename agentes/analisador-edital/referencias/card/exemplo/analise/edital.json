@@ -87,6 +87,14 @@
    "momento": "quando o pregoeiro pedir"
   }
  ],
+ "registro_precos": {
+  "e_registro_precos": false,
+  "fonte": "TR 5.1 (p. 14)",
+  "adesao": null,
+  "limite_adesao": null,
+  "vigencia_ata": null,
+  "resumo": "Não é registro de preços: contratação por contrato de 12 meses (TR 5.1, p. 14)."
+ },
  "vigencia": {
   "tipo": "contrato",
   "meses": 12,
