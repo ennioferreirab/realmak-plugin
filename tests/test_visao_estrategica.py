@@ -291,3 +291,56 @@ def test_nome_antigo_fora_do_que_o_usuario_le():
     for nome in ("edital", "habilitacao", "tecnica", "precificacao"):
         exemplo = (ANALISADOR / f"referencias/card/exemplo/analise/{nome}.json").read_text(encoding="utf-8")
         assert "Diretrizes da direção" not in exemplo
+
+
+# Rodada refeita do 6811 (tarefa 207, 0.26.1): o item `edital` gravou só a parte da Visão estratégica.
+EDITAL_SO_VISAO_6811 = {
+    "registro_precos": {"e_registro_precos": False, "fonte": "Edital, capa e 1.1 (p. 1)", "adesao": None,
+                        "adesao_fonte": None, "limite_adesao": None, "limite_adesao_fonte": None,
+                        "vigencia_ata": None, "vigencia_ata_fonte": None,
+                        "resumo": "Não é registro de preços: licitação comum, contrato de 12 meses prorrogável."},
+    "visao_estrategica": VISAO_6811,
+    "objeto_blocos": [{"texto": "24 postos fixos", "valor_anual": 2980000, "ate": False, "fonte": "TR 1.1"}],
+}
+
+
+def test_edital_so_com_a_visao_e_recusado_porque_apaga_riscos_e_prazos(tmp_path):
+    analise = tmp_path / "analise"
+    analise.mkdir()
+    (analise / "edital.json").write_text(json.dumps(EDITAL_SO_VISAO_6811, ensure_ascii=False), encoding="utf-8")
+    erros = vc.validar_pasta(analise)["edital.json"]
+    assert any("edital.json sem versao, gerado_em, cabecalho, atencao, prazos, habilitacao" in e for e in erros)
+    assert vc.main([str(analise / "edital.json")]) != 0
+    completo = {"versao": 1, "gerado_em": NOVO, "cabecalho": {"objeto": "manutenção predial"}, "atencao": [],
+                "prazos": [], "habilitacao": [], **EDITAL_SO_VISAO_6811}
+    assert vc.validar_edital_completo(completo) == []
+
+
+def test_item_edital_sem_passos_que_limitem_a_rodada():
+    # O daemon transforma `passos` em "Faça só esta parte da skill"; o item `edital` grava a análise inteira.
+    fluxo = json.loads((ANALISADOR / "fluxo.json").read_text(encoding="utf-8"))
+    edital = next(i for e in fluxo["etapas"] for i in e.get("itens", []) if i["id"] == "edital")
+    assert "passos" not in edital
+
+
+def test_pecas_pela_mesma_regra_em_toda_rodada():
+    assert vc.validar_visao_estrategica(VISAO_6811, obrigatoria=True) == []
+    orgao = _visao(pecas_caras={"destaque": "O órgão,", "resposta": "até o teto da verba sob demanda."})
+    assert any("Indefinido." in e for e in vc.validar_visao_estrategica(orgao, obrigatoria=True))
+    sem_lados = _visao(pecas_caras={"resposta": "As cláusulas divergem."})
+    assert any("os dois trechos" in e for e in vc.validar_visao_estrategica(sem_lados, obrigatoria=True))
+    so_parte = _visao(preventiva_pecas={"destaque": "Não.", "resposta": "Peças saem da verba sob demanda."},
+                      pecas_caras={"destaque": "O órgão,", "resposta": "pela verba sob demanda, até R$ 1,5 mi por ano."})
+    assert vc.validar_visao_estrategica(so_parte, obrigatoria=True) == []
+
+
+def test_redacao_reprovada_por_ennio():
+    chiller = _visao(chiller={"resposta": "Trane; manutenção só do fabricante ou de credenciada, com carta junto da proposta."})
+    assert any("autorização da fabricante" in e for e in vc.validar_visao_estrategica(chiller, obrigatoria=True))
+    tec = {"tipo": "manutencao", "gerado_em": NOVO, "conclusao": {"resumo": "x", "atencao": [
+        {"titulo": "Chillers só podem ser mantidos pelo fabricante ou credenciada"}]}}
+    assert any("autorização da fabricante" in e for e in vc.validar_linhas_tecnica(tec))
+    for texto, troca in (("sem atestado de barramento blindado no Cérebro.", "no acervo da empresa"),
+                         ("barramento blindado só em CAT de terceiro (2009).", "atestado em nome de terceiro")):
+        erros = vc.texto_leitura(texto, "empresas[1].parecer[0].texto", 120)
+        assert any(troca in e for e in erros), erros

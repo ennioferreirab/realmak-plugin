@@ -146,7 +146,9 @@ def test_secao_7_vale_para_toda_licitacao_nas_instrucoes():
     assert "edital.json.registro_precos" in agents
     fluxo = json.loads((ANALISADOR / "fluxo.json").read_text(encoding="utf-8"))
     edital = next(i for e in fluxo["etapas"] for i in e.get("itens", []) if i["id"] == "edital")
-    assert "registro_precos" in edital["passos"] and "seções 7 e 8" in edital["passos"]
+    # Sem `passos`: o daemon os transforma em "Faça só esta parte" e o item gravaria só a Visão estratégica.
+    assert "passos" not in edital
+    assert "seções 7 e 8" in agents or "seção 8" in agents
     assert "registro_precos" in (ANALISADOR / "GESTOR.md").read_text(encoding="utf-8")
     assert "registro_precos" in (ANALISADOR / "skills/analise-tecnica/SKILL.md").read_text(encoding="utf-8")
     contrato = (ANALISADOR / "referencias/card/CONTRATO.md").read_text(encoding="utf-8")

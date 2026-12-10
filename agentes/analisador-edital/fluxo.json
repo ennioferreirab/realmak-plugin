@@ -48,7 +48,6 @@
           "modo": "skill",
           "tier": "T2",
           "skill": "analisar-edital",
-          "passos": "toda licitação: responder a Visão estratégica (DIRETRIZES-DIRECAO.md, seções 7 e 8) em visao_estrategica e registro_precos, e os blocos do objeto em objeto_blocos",
           "depende_de": [
             "resumo",
             "mapa"

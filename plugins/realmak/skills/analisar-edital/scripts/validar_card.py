@@ -230,6 +230,13 @@ DATA_TEXTO_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}/\d{1,2}(?:/\d{2,4})
 CNPJ_RE = re.compile(r"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b|\bCNPJ\b")
 INDICE_EXTENSO_RE = re.compile(r"\b(?:LG|LC|SG|ILG|ILC|ISG)\s*[:=]?\s*\d", re.IGNORECASE)
 NUMERO_DOCUMENTO_RE = re.compile(r"\bn[º°o]\.?\s*\d|\b\w+\.(?:pdf|xlsx?|docx?|html)\b", re.IGNORECASE)
+REDACAO_REPROVADA = (
+    # Frases que Ennio reprovou no card (especificação v1, 10/12/2026): diga a consequência em palavras comuns.
+    (re.compile(r"fabricante ou (?:de |pela |por )?(?:empresa )?credenciad", re.IGNORECASE),
+     "escreva a consequência em palavras comuns: 'O edital exige autorização da fabricante (<marca>) para dar manutenção.'"),
+    (re.compile(r"\bCAT de terceiros?\b", re.IGNORECASE), "escreva 'atestado em nome de terceiro'"),
+    (re.compile(r"\bno Cérebro\b", re.IGNORECASE), "escreva 'no acervo da empresa'"),
+)
 VEZES_RE = re.compile(r"\bvezes\b|\b\d+(?:,\d+)?\s*x\b", re.IGNORECASE)
 
 PERGUNTAS_VISAO = {
@@ -295,6 +302,10 @@ def texto_leitura(texto: object, nome: str, limite: int | None = None, tarefa: b
         chave = achado.split()[-1].upper().replace("-", "")
         comum = NOMES_COMUNS.get(chave, NOME_COMUM)
         erros.append(f"{nome}: troque {achado!r} pelo nome comum ({comum})")
+    for padrao, troca in REDACAO_REPROVADA:
+        achado = padrao.search(texto)
+        if achado:
+            erros.append(f"{nome}: {achado.group(0)!r} é redação reprovada; {troca}")
     if tarefa and TAREFA_RE.search(texto):
         erros.append(f"{nome}: escreva o fato, sem tarefa ({TAREFA_RE.search(texto).group(0)!r}); a tarefa fica no Plano")
     return erros
@@ -395,6 +406,7 @@ def validar_visao_estrategica(lista: object, obrigatoria: bool) -> list[str]:
             )
         if chave == "preco_" and situacao != "nao_verificado":
             erros += _validar_comparacao(item, nome)
+    erros += _pecas_coerentes(lista)
     if posicoes != sorted(posicoes):
         erros.append("visao_estrategica fora da ordem fixa das perguntas (CONTRATO.md)")
     if obrigatoria:
@@ -402,6 +414,41 @@ def validar_visao_estrategica(lista: object, obrigatoria: bool) -> list[str]:
             if chave not in vistos:
                 erros.append(f"visao_estrategica sem '{PERGUNTAS_VISAO[chave]}' (id {chave}), que vale para toda licitação")
     return erros
+
+
+def _pecas_coerentes(lista: list) -> list[str]:
+    """Mesma regra de decisão em toda rodada: preço global com peças + pagamento à parte = peças caras 'Indefinido.'."""
+    por_id = {i.get("id"): i for i in lista if isinstance(i, dict)}
+    prev, caras = por_id.get("preventiva_pecas"), por_id.get("pecas_caras")
+    if not (prev and caras):
+        return []
+    d_prev = str(prev.get("destaque") or "").strip().lower()
+    d_caras = str(caras.get("destaque") or "").strip().lower()
+    texto_caras = f"{d_caras} {str(caras.get('resposta') or '').lower()}"
+    if d_prev.startswith(("sim", "inclui")) and d_caras.startswith(("o órgão", "a administração", "a contratante")):
+        return [
+            "pecas_caras: a preventiva inclui peças pela cláusula geral do preço; se outra cláusula paga peças caras à "
+            "parte, responda 'Indefinido.' com os dois trechos (CONTRATO.md, regra de decisão das peças)"
+        ]
+    if d_caras.startswith("indefinido") and not any(p in texto_caras for p in ("à parte", "a parte", "verba", "ressarc", "sob demanda")):
+        return ["pecas_caras: 'Indefinido.' diz os dois trechos: o que põe no preço e o que paga à parte"]
+    return []
+
+
+EDITAL_BASE = ("versao", "gerado_em", "cabecalho", "atencao", "prazos", "habilitacao")
+
+
+def validar_edital_completo(edital: object) -> list[str]:
+    """O arquivo publicado substitui o anterior inteiro: sem os campos de base, o card perde riscos, prazos e vigência."""
+    if not isinstance(edital, dict):
+        return ["edital.json deve ser um objeto"]
+    faltam = [k for k in EDITAL_BASE if k not in edital]
+    if not faltam:
+        return []
+    return [
+        f"edital.json sem {', '.join(faltam)}: o arquivo é a análise inteira e substitui a anterior no card. "
+        "Grave todas as seções (cabecalho, atencao, prazos, vigencia, habilitacao e as demais), nunca só uma parte"
+    ]
 
 
 def validar_objeto_blocos(blocos: object) -> list[str]:
@@ -1450,7 +1497,7 @@ def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[s
 def validar_pasta(pasta: Path) -> dict[str, list[str]]:
     pasta_agente = pasta.parent
     alvos = {
-        "edital.json": (pasta / "edital.json", validar_edital),
+        "edital.json": (pasta / "edital.json", lambda dados: validar_edital_completo(dados) + validar_edital(dados)),
         "habilitacao.json": (pasta / "habilitacao.json", validar_habilitacao),
         "tecnica.json": (pasta / "tecnica.json", lambda dados: validar_tecnica(dados, pasta_agente=pasta_agente)),
         "precificacao.json": (
@@ -1531,7 +1578,7 @@ def main(argv: list[str]) -> int:
             elif stem == "precificacao":
                 resultado = {caminho.name: validar_precificacao(dados, pasta_agente=pasta_agente)}
             else:
-                funcao = {"edital": validar_edital, "habilitacao": validar_habilitacao}.get(
+                funcao = {"edital": lambda d: validar_edital_completo(d) + validar_edital(d), "habilitacao": validar_habilitacao}.get(
                     stem, validar_indice if caminho.stem.startswith("indice") else validar_edital
                 )
                 resultado = {caminho.name: funcao(dados)}

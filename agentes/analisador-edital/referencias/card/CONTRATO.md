@@ -4,7 +4,7 @@ O card da licitação lê estes quatro arquivos, gravados pelos itens do fluxo e
 
 O agente grava em `licitacoes/<id>/agents/analisador-edital/analise/`. Toda lista pode vir vazia. `fonte` é o rótulo curto (`Edital 8.3`, `TR 9.15`). Datas `AAAA-MM-DD` ou `AAAA-MM-DDTHH:MM` (Brasília). Valores em reais, número.
 
-`edital.json` (skill `analisar-edital`):
+`edital.json` (skill `analisar-edital`). O arquivo é a análise inteira e substitui o anterior no card: toda rodada, inclusive a refeita, grava todas as seções. `validar_card.py` recusa o arquivo sem `versao`, `gerado_em`, `cabecalho`, `atencao`, `prazos` ou `habilitacao`.
 
 ```json
 {"versao": 1, "gerado_em": "AAAA-MM-DDTHH:MM",
@@ -286,6 +286,9 @@ Lista na ordem fixa abaixo. A pergunta é o texto fixo da tabela (a IA não rees
 - `situacao`: `"sem_alerta"` (✓), `"atencao"` (▲), `"nao_verificado"` (o documento não foi lido ou o valor depende de outra etapa) ou `"nao_se_aplica"` (não exibe). Toda pergunta aplicável tem situação.
 - `destaque` (leitura, até 40 caracteres): início curto em negrito ("Não.", "Sim, 2 chillers.", "R$ 21,9 mil por mês", "Indefinido.", "O edital não diz."). Em `preventiva_pecas`, `pecas_caras` e `combustivel_gerador` o fato é sempre "inclui", "não inclui" ou "o edital não diz" (ou "Indefinido." quando o edital se contradiz); se mudar por equipamento, a mesma resposta diz por equipamento.
 - `resposta` (leitura, até 160 caracteres): o resto da frase, sem repetir o destaque. A tela mostra `destaque` + `resposta`.
+- Regra de decisão das peças, igual em toda rodada (G = a cláusula geral põe peças no preço; P = outra cláusula paga peças, ou as caras, à parte): G e P → `preventiva_pecas` "Sim." e `pecas_caras` "Indefinido." com os dois trechos; só G → "Sim." e "A contratada,"; só P → "Não." e "O órgão,"; nenhum → "O edital não diz." nas duas. `validar_card.py` recusa `preventiva_pecas` "Indefinido." e a combinação "Sim." + "O órgão".
+- `preco_<servico>` sai do item `edital` já na primeira leitura, pela linha da planilha de preços do edital (inclusive subitem de um grupo); o total de um grupo de serviços não responde a pergunta de um serviço. `nao_verificado` só quando o valor depende mesmo da técnica ou da precificação.
+- Redação reprovada em todo texto de leitura (`validar_card.py` recusa): "fabricante ou credenciada" (escreva "O edital exige autorização da fabricante (Trane) para dar manutenção."), "no Cérebro" ("no acervo da empresa") e "CAT de terceiro" ("atestado em nome de terceiro").
 - `fonte`: cláusulas e páginas (`"Edital 1.1; TR 3.1 (p. 4)"`). Obrigatória quando a pergunta é aplicável (`situacao` diferente de `nao_se_aplica`).
 - `exibir`: `false` em `nao_se_aplica` e na garantia sem seguro obrigatório; `true` no resto. A tela só mostra `exibir: true`.
 - `comparacao` (só em `preco_<servico>`): `edital` e `referencia`, cada um com `valor` (reais, número) e `unidade` ("por mês, 2 geradores", "por gerador por mês"); `inclui` diz o que o valor cobre. `mesma_base: true` só quando o serviço e a unidade são os mesmos; só então `vezes` (número) pode vir preenchido. Com `mesma_base: false` (o edital paga um pacote maior que a referência), `vezes` é `null` e o texto diz o valor, o que inclui e a referência, sem multiplicador e sem veredito. O texto (`destaque` + `resposta`) traz sempre os dois valores, cada um com a unidade.
