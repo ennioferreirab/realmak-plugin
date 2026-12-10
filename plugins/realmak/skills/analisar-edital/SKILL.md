@@ -255,6 +255,12 @@ No JSON do card, grave em `edital.json.visao_estrategica` as respostas às pergu
 | `equipamento_sigiloso` | Tem equipamento sigiloso? | quando houver |
 | `instalacao_desinstalacao` | Tem instalação ou desinstalação? | quando houver |
 
+Onde procurar cada resposta (leia os documentos inteiros antes de responder; nada de presumir):
+
+- **Peças (`preventiva_pecas` e `pecas_caras`):** a cláusula geral do preço (ex.: "todos os insumos, peças, materiais [...] incluídos no valor global proposto") e as cláusulas de pagamento à parte (verba sob demanda, ressarcimento, tabela com desconto, autorização prévia), no termo de referência, nos anexos de rotinas e na minuta. A preventiva "inclui" peças quando a cláusula geral as põe no preço. Se outra cláusula prevê pagamento à parte para peças ou para as caras, `pecas_caras` é "Indefinido." e a resposta diz os dois lados, sem número de cláusula.
+- **Preço do serviço (`preco_<servico>`):** a planilha de custos e formação de preços e o orçamento estimado (linha do serviço, unidade, valor unitário e anual) antes de concluir que o edital não separa o valor; o que a linha inclui vem do anexo de rotinas do serviço (rotina mensal, revisão anual, reparos).
+- **Combustível e insumos (`combustivel_gerador`):** as rotinas do equipamento, as obrigações das partes e a matriz de riscos (quem responde pelo abastecimento). Se o edital não diz quem paga, mas a matriz de riscos atribui o abastecimento a uma das partes, diga as duas coisas.
+
 Grave na ordem da tabela só as aplicáveis (a pergunta que não cabe no objeto pode ir com `situacao: "nao_se_aplica"` e `exibir: false`). Para cada uma:
 
 - `situacao`: `"sem_alerta"`, `"atencao"` (pesa contra ou deixa dúvida de custo), `"nao_verificado"` (documento não lido ou valor que depende de outra etapa) ou `"nao_se_aplica"`.
