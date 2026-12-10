@@ -61,6 +61,54 @@ def test_score_usa_a_minima_do_grupo_e_ignora_a_gravada_na_precificacao(tmp_path
     assert result["hipotese_precificacao"].startswith("tributos 19,29%, hipótese do grupo: margem mínima 5%")
 
 
+def test_analise_antiga_no_limite_com_margem_acima_da_minima_vira_sim(tmp_path):
+    antiga = {"exequivel": "no_limite", "margem_pct": 5.1, "margem_minima_pct": 10.0, "premissa_decisiva": False}
+    assert SCORE["classificar_preco"](antiga, SCORE["PADRAO"]) == "sim"
+    result = calcular(tmp_path, precificacao=antiga)
+    assert result["termos"][-1] == {"rotulo": "Dá lucro?", "pontos": 40, "maximo": 40, "motivo": "Margem 5,1% (mínima 5%)"}
+    assert {"sinal": "+", "texto": "Margem de 5,1%, acima da mínima de 5%"} in result["motivos_nota"]
+    assert not any("no limite" in m["texto"] for m in result["motivos_nota"])
+
+
+@pytest.mark.parametrize(("gravado", "margem", "classe", "pontos", "trava"), [
+    ("nao", 5, "sim", 40, False),
+    ("sim", 4.99, "no_limite", 20, False),
+    ("nao", 0, "no_limite", 20, False),
+    ("sim", -0.01, "nao", 0, True),
+    ("nao", None, None, 10, False),
+])
+def test_exequivel_gravado_nunca_decide(tmp_path, gravado, margem, classe, pontos, trava):
+    prec = {"exequivel": gravado, "margem_pct": margem}
+    assert SCORE["classificar_preco"](prec, SCORE["PADRAO"]) == classe
+    result = calcular(tmp_path, precificacao=prec)
+    assert result["termos"][-1]["pontos"] == pontos
+    assert bool(result["trava"]) is trava
+
+
+@pytest.mark.parametrize("agente", [
+    "repo/agentes/analisador-edital",  # checkout do repositório
+    "var/lib/agentes/plugin/0.0.0-abc/agentes/analisador-edital",  # cópia fixada pelo daemon
+])
+def test_score_le_o_agents_md_do_agente(tmp_path, monkeypatch, agente):
+    monkeypatch.setenv("SKILLS_DIR", str(RAIZ / "plugins/realmak/skills"))
+    pasta = tmp_path / agente
+    script = pasta / "skills/score/scripts/score.py"
+    script.parent.mkdir(parents=True)
+    script.write_text((RAIZ / "agentes/analisador-edital/skills/score/scripts/score.py").read_text(encoding="utf-8"),
+                      encoding="utf-8")
+    (pasta / "AGENTS.md").write_text("```yaml\nprecificacao:\n  tributos_pct: 17\n```\n", encoding="utf-8")
+    copia = runpy.run_path(str(script))
+    assert copia["RAIZ"] == pasta.resolve()
+    assert copia["parametros"](copia["RAIZ"])[0]["precificacao"]["tributos_pct"] == 17
+
+
+def test_agents_md_do_repositorio_define_todos_os_parametros_sem_mudar_a_conta():
+    params, fallbacks = SCORE["parametros"](SCORE["RAIZ"])
+    assert fallbacks == []
+    assert params["score"] == SCORE["PADRAO"]["score"]
+    assert params["precificacao"] == SCORE["PADRAO"]["precificacao"]
+
+
 def test_margem_minima_vem_so_do_arquivo_do_grupo(tmp_path):
     (tmp_path / "AGENTS.md").write_text("```yaml\nprecificacao:\n  margem_minima_pct: 10\n```\n", encoding="utf-8")
     params, fallbacks = SCORE["parametros"](tmp_path)
@@ -205,7 +253,7 @@ def test_motivos_nota_forma_e_estado_atual(tmp_path):
     assert 3 <= len(motivos) <= 5
     assert motivos[0] == {"sinal": "+", "texto": "Realmak atende bem à habilitação"}
     assert any(m["sinal"] == "-" and "Dimensionamento" in m["texto"] for m in motivos)
-    assert any("margem de 15%" in m["texto"] for m in motivos)
+    assert any(m["sinal"] == "+" and "Margem de 15%" in m["texto"] for m in motivos)
     assert any("tributária" in m["texto"] for m in motivos)
 
 
