@@ -159,7 +159,8 @@
       "objetivo": "Extrair prazos, exigências de habilitação, declarações, impugnações e pontos de atenção do edital.",
       "criterios": [
         "Cada exigência traz cláusula, grupo, fonte e observações verificáveis.",
-        "Regras eliminatórias de preenchimento da proposta e do lance no portal entram em atencao[] com prefixo 'Proposta e lance:' e cláusula citada, nunca como exigência ou tarefa."
+        "Regras eliminatórias de preenchimento da proposta e do lance no portal entram em atencao[] com prefixo 'Proposta e lance:' e cláusula citada, nunca como exigência ou tarefa.",
+        "Em toda licitação responde se é registro de preços e se o edital permite adesão à ata por outros órgãos (com limite e vigência da ata quando constarem), com item e página, em registro_precos; seção 7 de referencias/DIRETRIZES-DIRECAO.md, sem ser regra de corte."
       ],
       "resumo": [
         "Lê o edital, TR, ETP, anexos e minutas e registra prazos, exigências, avisos e pontos de atenção."
@@ -408,7 +409,8 @@
     "score": {
       "objetivo": "Calcular score 0–100 e nota 1–5 determinísticos a partir das saídas consolidadas.",
       "criterios": [
-        "Combina participação (30), execução (30) e margem (40) após precificacao."
+        "Combina participação (30), execução (30) e margem (40) após precificacao.",
+        "Registro de preços com adesão à ata permitida entra como motivo a favor em motivos_nota, sem mudar score nem nota."
       ],
       "resumo": [
         "Calcula a régua de participação, execução e lucro e publica nota, trava e avisos."

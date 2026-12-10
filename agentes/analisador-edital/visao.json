@@ -3,8 +3,8 @@
   "agente": "analisador-edital",
   "titulo": "Analisador de Edital",
   "gerado_de": {
-    "plugin_versao": "0.24.1",
-    "fluxo_sha256": "acce11e95434f9c692e7be587f211b92ea6ab70a196d5e934a43dfdd4fa4fa81"
+    "plugin_versao": "0.25.0",
+    "fluxo_sha256": "9d88f0e702007398704a22cab4e51ea77ca64fa208ad32541ec0f132e41a5d81"
   },
   "resumo": "Analisa o edital, tria as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
   "etapas": [
@@ -159,7 +159,8 @@
               "objetivo": "Extrair prazos, exigências de habilitação, declarações, impugnações e pontos de atenção do edital.",
               "criterios": [
                 "Cada exigência traz cláusula, grupo, fonte e observações verificáveis.",
-                "Regras eliminatórias de preenchimento da proposta e do lance no portal entram em atencao[] com prefixo 'Proposta e lance:' e cláusula citada, nunca como exigência ou tarefa."
+                "Regras eliminatórias de preenchimento da proposta e do lance no portal entram em atencao[] com prefixo 'Proposta e lance:' e cláusula citada, nunca como exigência ou tarefa.",
+                "Em toda licitação responde se é registro de preços e se o edital permite adesão à ata por outros órgãos (com limite e vigência da ata quando constarem), com item e página, em registro_precos; seção 7 de referencias/DIRETRIZES-DIRECAO.md, sem ser regra de corte."
               ],
               "resumo": [
                 "Lê o edital, TR, ETP, anexos e minutas e registra prazos, exigências, avisos e pontos de atenção."
@@ -923,7 +924,8 @@
               "saida": "relatorio/topo.json",
               "objetivo": "Calcular score 0–100 e nota 1–5 determinísticos a partir das saídas consolidadas.",
               "criterios": [
-                "Combina participação (30), execução (30) e margem (40) após precificacao."
+                "Combina participação (30), execução (30) e margem (40) após precificacao.",
+                "Registro de preços com adesão à ata permitida entra como motivo a favor em motivos_nota, sem mudar score nem nota."
               ],
               "resumo": [
                 "Calcula a régua de participação, execução e lucro e publica nota, trava e avisos."

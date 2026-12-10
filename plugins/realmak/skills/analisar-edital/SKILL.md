@@ -64,6 +64,7 @@ Entregue a análise na própria conversa, sem gravar arquivos. Use esta estrutur
 Objeto: <uma frase>. Tipo de objeto: <serviço de manutenção | fornecimento de bens | obras | outro serviço | misto>.
 Valor estimado: R$ <valor>. Critério: <menor preço global/por item/lote>. Modo de disputa: <aberto, aberto e fechado>.
 Portal: <Compras.gov.br / outro>. Link: <link da licitação, se houver>
+Registro de preços: <sim | não>. Adesão à ata por órgão não participante: <sim | não | edital não diz>. <Limite de adesão e vigência da ata, quando constarem.> (<documento, item e página>)
 
 ## Recomendação
 
@@ -212,6 +213,31 @@ Identifique o portal onde ocorre a sessão pública (disputa eletrônica) e o n�
 - **Fonte (`fonte`):** item ou página do edital/aviso (ex.: `Edital 2.3`, `Edital 1.1`), ou `"PNCP"` quando vier dos metadados da contratação.
 - **Portal não identificado:** se nem o edital nem os metadados do PNCP identificarem o portal, grave `portal_sessao: null` e registre aviso em `avisos` informando a ausência — nunca invente portal nem URL.
 
+## Registro de preços e adesão à ata
+
+Em toda licitação, qualquer que seja o objeto, responda com a fonte (documento, item e página):
+
+1. **É registro de preços?** Procure no preâmbulo e no objeto do edital, no termo de referência e na minuta da ata ("sistema de registro de preços", "ata de registro de preços"). Contratação por contrato, sem ata, é "não".
+2. **Se for, o edital permite adesão à ata por órgão não participante?** Procure "adesão", "órgão não participante" e a cláusula da ata. Responda sim, não ou "edital não diz". Não presuma pela lei: só vale o que o edital, o termo de referência ou a minuta da ata dizem.
+3. **Quando constar:** o limite de adesão (por órgão e no total) e a vigência da ata.
+
+Escreva sempre "registro de preços" por extenso, nunca a sigla. A resposta informa o interesse comercial; não é regra de corte e não muda sozinha a recomendação.
+
+No JSON do card (`edital.json`), grave na raiz o objeto `registro_precos`:
+
+```json
+{"e_registro_precos": true, "fonte": "Edital, preâmbulo e item 1.1 (p. 1)",
+ "adesao": "sim", "adesao_fonte": "Edital 21.1 (p. 30)",
+ "limite_adesao": "Até 50% dos itens por órgão; no total, o dobro do registrado", "limite_adesao_fonte": "Edital 21.3 (p. 30)",
+ "vigencia_ata": "12 meses, prorrogável por igual período", "vigencia_ata_fonte": "Minuta da ata, cláusula 3 (p. 45)",
+ "resumo": "Registro de preços com adesão de outros órgãos permitida, até 50% por órgão; ata de 12 meses (Edital 21.1, p. 30)."}
+```
+
+- `e_registro_precos`: `true` ou `false`. `fonte` cita documento, item e página (`p. N`) de onde vem a resposta; quando não for registro de preços, cite o trecho do objeto ou da forma de contratação.
+- `adesao`: `"sim"`, `"nao"` ou `"edital_nao_diz"` quando for registro de preços; `null` quando não for. `adesao_fonte` com item e página quando a resposta for sim ou não.
+- `limite_adesao`, `vigencia_ata` e as fontes deles: texto curto quando o edital trouxer; senão `null`. Nunca invente.
+- `resumo`: uma frase de até 160 caracteres para o leitor, com a fonte entre parênteses. Quando não for registro de preços, diga isso em uma linha curta (ex.: `"Não é registro de preços: contratação por contrato de 12 meses (Edital 1.1, p. 1)."`), para quem lê saber que foi verificado.
+
 ## Regras
 
 - Escreva em português, com frases curtas. Separe o que o edital diz do que você conclui ("o TR exige…" × "isso pode inabilitar porque…").
@@ -252,7 +278,7 @@ Em cada `atencao[]`, preencha também `situacao`: `"aberto"` quando pede ação 
 
 Nesse caso, use um único ponto por exigência, com `destino {"tipo": "exigencia", "ref": "<id>"}`, e descreva o risco do edital, sem repetir a lista do que juntar. O título não diz a consequência ("sem isso, inabilita"): o card mostra ao lado o nível da exigência (Inabilita, Atenção ou Rotina), e o validador recusa "inabilita" no título de risco ligado a exigência. Diga o que o edital pede de diferente (ex.: "Vistoria com visto do servidor ou declaração do RT"). Certidões emitidas na internet (FGTS, falência, CNDT, federal, estadual, distrital ou municipal, CNPJ, sanções, SICAF) e declarações redigidas pela empresa não viram ponto de atenção. A exceção é o edital exigir algo fora do comum, como certidão de outra jurisdição, prazo de emissão menor que o usual ou modelo com conteúdo atípico.
 
-Depois de gravar `edital.json`, rode `python3 /plugin-realmak/skills/analisar-edital/scripts/validar_card.py <pasta analise/>` e corrija o que listar (convocação, atenção, micro-prazos).
+Depois de gravar `edital.json`, rode `python3 /plugin-realmak/skills/analisar-edital/scripts/validar_card.py <pasta analise/>` e corrija o que listar (convocação, atenção, micro-prazos, registro de preços).
 
 No cabeçalho (`cabecalho`), mantenha o campo texto livre `portal` e preencha também:
 - `portal_sessao` (`{nome, url, id_no_portal, fonte}` ou `null` com aviso em `avisos` quando não identificado), seguindo as regras de [Portal da sessão pública](#portal-da-sessão-pública).

@@ -1,4 +1,4 @@
-"""Testes das diretrizes da direção (ar-condicionado e gerador) no analisador-edital."""
+"""Testes das diretrizes da direção (ar-condicionado e gerador; registro de preços) no analisador-edital."""
 
 from __future__ import annotations
 
@@ -13,9 +13,11 @@ DIRETRIZES = ANALISADOR / "referencias/DIRETRIZES-DIRECAO.md"
 GERAR_ANALISE = RAIZ / "plugins/realmak/skills/analisar-edital-manutencao/scripts/gerar_analise.py"
 EXEMPLO_MANUT = RAIZ / "plugins/realmak/skills/analisar-edital-manutencao/assets/exemplo-dados.json"
 
-TEXTO_APROVADO = """# Diretrizes da direção: ar-condicionado e gerador
+TEXTO_APROVADO = """# Diretrizes da direção
 
-Fonte: conversa de Ennio com o dono e o engenheiro responsável da Realmak. Texto aprovado por Ennio em 09/12/2026.
+Fonte: conversa de Ennio com o dono e o engenheiro responsável da Realmak. Texto aprovado por Ennio em 09/12/2026 (seções 1 a 6) e em 10/12/2026 (seção 7).
+
+Seções 1 a 6: objeto com ar-condicionado, climatização ou gerador. Seção 7: toda licitação.
 
 ## 1. Pontos de atenção no edital
 - Analisar os locais de execução (alta prioridade). Quando a operação for distribuída por várias cidades, considerar a distância de cada local até a capital.
@@ -50,6 +52,9 @@ Fonte: conversa de Ennio com o dono e o engenheiro responsável da Realmak. Text
 - Equipamento sigiloso: tende a dar margem melhor, e há muito.
 - Chiller: não é tão interessante, só se o valor estiver bom.
 - Instalação e desinstalação de ar-condicionado: pouco interessante (muitas horas, valor baixo).
+
+## 7. Registro de preços
+- Interesse alto quando a contratação for por sistema de registro de preços e o edital permitir adesão à ata por outros órgãos.
 """
 
 TRECHOS_PROIBIDOS_GERAIS = tuple(
@@ -87,6 +92,7 @@ def test_arquivo_diretrizes_direcao_e_fiel_ao_texto_literal_aprovado():
         "## 4. Preços de referência",
         "## 5. Gerador",
         "## 6. Tipos de serviço",
+        "## 7. Registro de preços",
     ):
         assert secao in texto
 

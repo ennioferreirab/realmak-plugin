@@ -16,6 +16,8 @@ O agente grava em `licitacoes/<id>/agents/analisador-edital/analise/`. Toda list
  "atencao": [{"titulo": "", "ponto": "", "gravidade": "alta|media|baixa", "fonte": "", "o_que_fazer": "",
    "situacao": "aberto|resolvido", "resolucao": "", "destino": {"tipo": "exigencia|precificacao|tecnica|edital|etapa", "ref": ""}}],
  "prazos": [{"prazo": "", "data": "", "fonte": "", "observacao": "", "grupo": "sessao|validade|contrato|outros", "momento": ""}],
+ "registro_precos": {"e_registro_precos": true, "fonte": "", "adesao": "sim|nao|edital_nao_diz|null", "adesao_fonte": "",
+   "limite_adesao": "", "limite_adesao_fonte": "", "vigencia_ata": "", "vigencia_ata_fonte": "", "resumo": ""},
  "vigencia": {"tipo": "contrato|ata", "meses": 12, "prorrogavel_ate_meses": 60, "conta_a_partir_de": "assinatura", "texto": "", "fonte": "",
    "mecanismo_correcao": "reajuste_indice|repactuacao|ambos|omisso|vedado|null", "indice": "", "data_base_orcamento": ""},
  "habilitacao": [{"id": "", "rotulo": "", "grupo": "juridica|fiscal|trabalhista|economico_financeira|tecnica", "exigencia": "", "fonte": "", "observacao": ""}],
@@ -238,6 +240,20 @@ Disparo manual pela seção IA do card pode levar comentário de quem pediu, e o
 - na retomada, `retomar = {tarefa_id, de}` (`de` é o id do portão ou da etapa: `G1`, `G2`, `G3`, `E2`…) e a linha `Retomada da tarefa <tarefa_id> a partir de <de>`. O daemon mantém os itens já concluídos e roda o gestor/etapa `de`; o plugin não refaz o que veio antes.
 
 O gestor e as skills tratam o comentário como decisão humana ([GESTOR.md](../../GESTOR.md#comentário-do-analista-e-retomada)). Quando ele mudou ou sustentou o portão, o `porque` da decisão (gravado pelo daemon em `relatorio/gestor.json`) começa com `Decidido com o comentário de <nome>: <texto curto>`. Divergência entre comentário e edital vira risco em `atencao[]` do `edital.json` (ou no `porque`, se o portão já passou), sem travar. Prazo novo dado pelo comentário corrige só o campo do `edital.json` (`prazos`) com `fonte: "Comentário de <nome>"`.
+
+### Registro de preços e adesão à ata
+
+Seção 7 das [diretrizes da direção](../DIRETRIZES-DIRECAO.md) (Ennio, 10/12/2026): interesse alto quando a contratação for por registro de preços e o edital permitir adesão à ata por outros órgãos. Vale para toda licitação, qualquer objeto. Campo opcional para leitura: análise antiga sem ele continua válida; toda análise nova o grava. O CRM pode mostrar um selo a partir dele.
+
+- `edital.json.registro_precos` (item `edital`, skill `analisar-edital`):
+  - `e_registro_precos`: `true` ou `false`. `fonte`: documento, item e página (`"Edital, preâmbulo e item 1.1 (p. 1)"`); quando não for registro de preços, o trecho do objeto ou da forma de contratação.
+  - `adesao`: `"sim"`, `"nao"` ou `"edital_nao_diz"` em registro de preços; `null` quando não for. `adesao_fonte`: item e página, obrigatória quando sim ou não.
+  - `limite_adesao` e `vigencia_ata` (texto curto) com `limite_adesao_fonte` e `vigencia_ata_fonte`: só quando o edital, o termo de referência ou a minuta da ata trouxerem; senão `null`.
+  - `resumo`: frase de até 160 caracteres para o leitor, com a fonte entre parênteses. Diz "registro de preços" por extenso, nunca a sigla. Quando não for registro de preços, uma linha curta que diz isso (`"Não é registro de preços: contratação por contrato de 12 meses (Edital 1.1, p. 1)."`).
+- Relatório publicado da técnica: o `resumo` vai, com a fonte, para o item "Registro de preços" de `leitura_rapida` (manutenção) ou para `ident.registro_precos` (fornecimento).
+- `relatorio/topo.json.registro_precos`: cópia do `resumo` gravada pelo `score.py` (`null` sem o campo no edital). Com `e_registro_precos: true` e `adesao: "sim"`, `motivos_nota` traz o motivo a favor `{"sinal": "+", "texto": "Registro de preços com adesão à ata permitida a outros órgãos"}`, também depois do G3.
+- Não é regra de corte: não descarta o edital, não muda o score, a nota nem a recomendação.
+- `validar_card.py` confere o formato e a presença da resposta no relatório da técnica; `score.py --validar` confere o motivo a favor.
 
 ### Campos aditivos do card enxuto
 

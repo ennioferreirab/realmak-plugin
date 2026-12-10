@@ -48,6 +48,7 @@
           "modo": "skill",
           "tier": "T2",
           "skill": "analisar-edital",
+          "passos": "toda licitação: responder registro de preços e adesão à ata (DIRETRIZES-DIRECAO.md, seção 7) em registro_precos, com item e página",
           "depende_de": [
             "resumo",
             "mapa"

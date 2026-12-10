@@ -299,7 +299,22 @@ def _texto_ressalva(item):
     return ""
 
 
-def motivos_nota(hab, tec, prec, params, travas=(), avisos=()):
+MOTIVO_REGISTRO_PRECOS = "Registro de preços com adesão à ata permitida a outros órgãos"
+
+
+def registro_com_adesao(edital):
+    """Registro de preços com adesão permitida (`edital.json.registro_precos`): motivo a favor, sem mudar o score."""
+    reg = (edital or {}).get("registro_precos")
+    return isinstance(reg, dict) and reg.get("e_registro_precos") is True and reg.get("adesao") == "sim"
+
+
+def resumo_registro_precos(edital):
+    reg = (edital or {}).get("registro_precos")
+    resumo = reg.get("resumo") if isinstance(reg, dict) else None
+    return " ".join(resumo.split()) if isinstance(resumo, str) and resumo.strip() else None
+
+
+def motivos_nota(hab, tec, prec, params, travas=(), avisos=(), edital=None):
     """3 a 5 motivos curtos da nota (`sinal` + ou -, `texto` até 90 caracteres), do estado atual."""
     motivos = []
     empresas = [e for e in (hab or {}).get("empresas") or [] if isinstance(e, dict)]
@@ -359,6 +374,8 @@ def motivos_nota(hab, tec, prec, params, travas=(), avisos=()):
     extras = []
     for trava in travas:
         extras.append(("-", trava["motivo"]))
+    if registro_com_adesao(edital):
+        extras.append(("+", MOTIVO_REGISTRO_PRECOS))
     if prec.get("tributos_pendente") is True:
         extras.append(("-", "Alíquota tributária pendente de confirmação contábil"))
     if (tec or {}).get("premissa_decisiva") is not True and len(ressalvas) > (
@@ -435,6 +452,16 @@ def validar_motivos_nota(motivos, tec=None):
             if faltando:
                 problemas.append(f"motivo {i}: repete a ressalva da pendência {faltando[0]}; grave \"ref\": \"{faltando[0]}\"")
     return problemas
+
+
+def validar_motivo_registro(motivos, edital):
+    """Registro de preços com adesão permitida fica como motivo a favor em `motivos_nota` (também depois do G3)."""
+    if not registro_com_adesao(edital) or not isinstance(motivos, list):
+        return []
+    if any(isinstance(m, dict) and m.get("sinal") == "+" and "registro de preço" in str(m.get("texto")).lower()
+           for m in motivos):
+        return []
+    return [f'motivos_nota: inclua o motivo a favor {{"sinal": "+", "texto": "{MOTIVO_REGISTRO_PRECOS}"}}']
 
 
 def _checar_texto_tecnico(problemas, rotulo, texto, limite=None):
@@ -579,7 +606,8 @@ def calcular(pasta, params, fallbacks=(), hoje=None, agora=None):
     else:
         sintese = "Vale avaliar a disputa, considerando as condições de habilitação e preço."
     return {"score": score, "nota": nota, "rotulo": ROTULOS[nota], "termos": termos, "sintese": sintese,
-            "motivos_nota": motivos_nota(hab, tec, prec, params, travas, avisos),
+            "motivos_nota": motivos_nota(hab, tec, prec, params, travas, avisos, edital=edital),
+            "registro_precos": resumo_registro_precos(edital),
             "trava": travas or None, "avisos": avisos, "hipotese_precificacao": hipotese,
             "tip_score": "\n".join(tip)}
 
@@ -612,6 +640,7 @@ def main():
         tec = ler(pasta, "tecnica")
         topo = topo if isinstance(topo, dict) else {}
         problemas = validar_motivos_nota(topo.get("motivos_nota"), tec) + validar_ressalva_tecnica(tec)
+        problemas += validar_motivo_registro(topo.get("motivos_nota"), ler(pasta, "edital"))
         if isinstance(topo.get("sintese"), str) and PADROES_INTERNOS.search(topo["sintese"]):
             problemas.append("sintese: código interno ou nome de arquivo no texto")
         print(json.dumps({"ok": not problemas, "problemas": problemas}, ensure_ascii=False))

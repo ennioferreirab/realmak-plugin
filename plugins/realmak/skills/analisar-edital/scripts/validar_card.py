@@ -9,7 +9,11 @@ Uso: python3 validar_card.py <pasta analise/ ou arquivo.json> [...]
 
 Regras (CONTRATO.md):
 - edital.json: `convocacao` {modo: separada|conjunta, fonte}; `atencao[]` com `situacao` aberto|resolvido,
-  `resolucao` (obrigatória quando resolvido) e `destino` {tipo, ref}; sem micro-prazo em `prazos[]`.
+  `resolucao` (obrigatória quando resolvido) e `destino` {tipo, ref}; sem micro-prazo em `prazos[]`;
+  `registro_precos` (quando presente) com `e_registro_precos` booleano, `fonte` com página, `adesao`
+  sim|nao|edital_nao_diz (null quando não é registro de preços) e `resumo` curto, por extenso, sem a sigla.
+  Com `registro_precos`, o relatório da técnica traz a resposta (manutenção: item "Registro de preços" em
+  `leitura_rapida` de `dados-analise.json`; fornecimento: `ident.registro_precos` de `dados-fornecimento.json`).
 - habilitacao.json (empresas[].exigencias[]) e indice-envio.json (itens[]): `depende_lance` booleano; item da
   etapa proposta que carrega preço (proposta ajustada, planilha, anexo com preço) precisa de `depende_lance: true`.
 - habilitacao.json, níveis das pendências (empresa que já usa `nivel`): toda pendência a fazer tem `nivel`
@@ -119,6 +123,85 @@ def _texto(valor: object) -> bool:
     return isinstance(valor, str) and bool(valor.strip())
 
 
+ADESAO_VALORES = ("sim", "nao", "edital_nao_diz")
+REGISTRO_RESUMO_MAX = 160
+PAGINA_RE = re.compile(r"\b(?:p|pp|p[aá]g|p[aá]gina|fl|fls)\.?\s*\d", re.IGNORECASE)
+SIGLA_REGISTRO_RE = re.compile(r"\bSRP\b")
+
+
+def validar_registro_precos(reg: object) -> list[str]:
+    """`edital.json.registro_precos`: é registro de preços, adesão à ata e a fonte com página (CONTRATO.md)."""
+    if reg is None:
+        return []
+    if not isinstance(reg, dict):
+        return ["registro_precos deve ser um objeto"]
+    erros: list[str] = []
+    e_registro = reg.get("e_registro_precos")
+    if not isinstance(e_registro, bool):
+        erros.append("registro_precos.e_registro_precos deve ser true ou false")
+    if not _texto(reg.get("fonte")) or not PAGINA_RE.search(reg["fonte"]):
+        erros.append("registro_precos.fonte obrigatória com documento, item e página (ex.: 'Edital 1.1 (p. 1)')")
+    adesao = reg.get("adesao")
+    if e_registro is True:
+        if adesao not in ADESAO_VALORES:
+            erros.append("registro_precos.adesao deve ser 'sim', 'nao' ou 'edital_nao_diz' em registro de preços")
+        elif adesao in ("sim", "nao") and not (_texto(reg.get("adesao_fonte")) and PAGINA_RE.search(reg["adesao_fonte"])):
+            erros.append("registro_precos.adesao_fonte obrigatória com item e página quando a adesão é sim ou não")
+    elif e_registro is False and adesao is not None:
+        erros.append("registro_precos.adesao deve ser null quando não é registro de preços")
+    for campo in ("limite_adesao", "vigencia_ata"):
+        if _texto(reg.get(campo)) and not _texto(reg.get(f"{campo}_fonte")):
+            erros.append(f"registro_precos.{campo}_fonte obrigatória quando {campo} vem preenchido")
+    resumo = reg.get("resumo")
+    if not _texto(resumo):
+        erros.append("registro_precos.resumo obrigatório (uma frase curta para o leitor)")
+    else:
+        if len(resumo) > REGISTRO_RESUMO_MAX:
+            erros.append(f"registro_precos.resumo com mais de {REGISTRO_RESUMO_MAX} caracteres")
+        if "registro de preço" not in resumo.lower():
+            erros.append("registro_precos.resumo deve dizer 'registro de preços' por extenso")
+    for campo, valor in reg.items():
+        if isinstance(valor, str) and SIGLA_REGISTRO_RE.search(valor):
+            erros.append(f"registro_precos.{campo}: escreva 'registro de preços' por extenso, sem a sigla")
+    return erros
+
+
+def validar_registro_no_relatorio(edital: object, pasta: Path) -> list[str]:
+    """Com `registro_precos` no edital, o relatório publicado da técnica traz a resposta."""
+    reg = edital.get("registro_precos") if isinstance(edital, dict) else None
+    if not isinstance(reg, dict) or not _texto(reg.get("resumo")):
+        return []
+    erros: list[str] = []
+    manut = pasta / "dados-analise.json"
+    if manut.exists():
+        try:
+            dados = json.loads(manut.read_text(encoding="utf-8"))
+        except ValueError:
+            dados = {}
+        linhas = dados.get("leitura_rapida") if isinstance(dados, dict) else None
+        if not any(
+            isinstance(linha, list) and linha and "registro de preço" in str(linha[0]).lower()
+            for linha in linhas or []
+        ):
+            erros.append(
+                "dados-analise.json: inclua em leitura_rapida o item [\"Registro de preços\", <registro_precos.resumo "
+                "do edital>] e gere de novo os HTMLs"
+            )
+    forn = pasta / "dados-fornecimento.json"
+    if forn.exists():
+        try:
+            dados = json.loads(forn.read_text(encoding="utf-8"))
+        except ValueError:
+            dados = {}
+        ident = dados.get("ident") if isinstance(dados, dict) else None
+        if not (isinstance(ident, dict) and _texto(ident.get("registro_precos"))):
+            erros.append(
+                "dados-fornecimento.json: preencha ident.registro_precos com registro_precos.resumo do edital "
+                "e gere de novo o HTML"
+            )
+    return erros
+
+
 def validar_edital(edital: dict) -> list[str]:
     erros: list[str] = []
     conv = edital.get("convocacao")
@@ -180,6 +263,7 @@ def validar_edital(edital: dict) -> list[str]:
                     f"prazos[{i}].{campo} traz micro-prazo (horas/minutos); "
                     "use só a data da sessão ou o momento ('quando o pregoeiro pedir')"
                 )
+    erros += validar_registro_precos(edital.get("registro_precos"))
     return erros
 
 
@@ -922,6 +1006,10 @@ def validar_pasta(pasta: Path) -> dict[str, list[str]]:
     topo = pasta.parent / "relatorio" / "topo.json"
     if topo.exists():
         saida["relatorio/topo.json"] = textos_com_codigo(json.loads(topo.read_text(encoding="utf-8")))
+    if "tecnica.json" in saida and "edital.json" in saida:
+        saida["tecnica.json"] += validar_registro_no_relatorio(
+            json.loads((pasta / "edital.json").read_text(encoding="utf-8")), pasta
+        )
     if "habilitacao.json" in saida and "edital.json" in saida:
         saida["habilitacao.json"] += validar_risco_x_nivel(
             json.loads((pasta / "edital.json").read_text(encoding="utf-8")),
