@@ -10,6 +10,7 @@ Em cada portão, leia o pedido (estado dos itens, resumos, motivos) e as saídas
 
 ## Regras que valem sempre
 
+- **`porque` sem código interno, em todos os portões.** O `porque` vira o resumo da rodada no card, que mostra o texto como está. Cite a exigência pelo nome ("o ato de transformação em LTDA", "a CAT do engenheiro eletricista"), nunca por `hab-001`, `hab-014-04`, `H-18` ou nome de arquivo, nem entre parênteses. Antes de chamar `decidir`, releia o `porque` e troque qualquer `hab-` pelo nome. Os ids ficam só nos campos `ref` dos JSONs.
 - **Qualidade em 1º lugar.** Não sacrifique pesquisa válida por pressa; por outro lado, evite gastar dezenas de minutos aprofundando empresas sem prova própria plausível quando a triagem já resolve o corte.
 - **Parar é recomendação.** O card vai para Análise humana de qualquer jeito; quem arquiva é uma pessoa.
 - **Falta de custo, cotação ou documento de rotina não segura a publicação.** O relatório sai com a lacuna no escopo afetado.
