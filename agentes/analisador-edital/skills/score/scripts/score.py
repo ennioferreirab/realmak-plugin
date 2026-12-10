@@ -610,7 +610,10 @@ def main():
         except (OSError, ValueError):
             topo = None
         tec = ler(pasta, "tecnica")
-        problemas = validar_motivos_nota((topo if isinstance(topo, dict) else {}).get("motivos_nota"), tec) + validar_ressalva_tecnica(tec)
+        topo = topo if isinstance(topo, dict) else {}
+        problemas = validar_motivos_nota(topo.get("motivos_nota"), tec) + validar_ressalva_tecnica(tec)
+        if isinstance(topo.get("sintese"), str) and PADROES_INTERNOS.search(topo["sintese"]):
+            problemas.append("sintese: código interno ou nome de arquivo no texto")
         print(json.dumps({"ok": not problemas, "problemas": problemas}, ensure_ascii=False))
         raise SystemExit(1 if problemas else 0)
     topo = calcular(pasta, params, fallbacks)

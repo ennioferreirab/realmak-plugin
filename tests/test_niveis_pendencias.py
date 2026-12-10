@@ -288,3 +288,44 @@ def test_ponto_de_atencao_com_ref_exige_ressalva_com_ref():
     assert vc._validar_conclusao_tecnica(tec) == []
     motivos = score.motivos_nota({}, {**tec, "conclusao": {**tec["conclusao"], "viavel": "com_ressalvas"}}, {}, PARAMS)
     assert {"sinal": "-", "texto": "Técnicos sem certificados DEIF", "ref": "hab-016"} in motivos
+
+
+def _pasta_com_hab(tmp_path, exigencias):
+    (tmp_path / "analise").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "analise" / "habilitacao.json").write_text(json.dumps(
+        {"empresas": [{"empresa": "aforca", "exigencias": exigencias}]}), encoding="utf-8")
+    return tmp_path
+
+
+def test_texto_corrido_nao_repete_pendencia(tmp_path):
+    pasta = _pasta_com_hab(tmp_path, [
+        _exig("hab-015", "Credenciamento da empresa no CBMDF (NT 19)", "nao_atende", nivel="inabilita"),
+        _exig("hab-019", "Carta do fabricante: Socomec (3 nobreaks UPS)", "nao_atende", nivel="inabilita"),
+        _exig("hab-020", "Carta sindical e CCT usada na proposta", "nao_atende", nivel="atencao"),
+    ])
+    prec = {"empresa_precificada": "aforca", "resumo": "Margem de 1%. Ressalva de habilitação: falta o CBMDF.",
+            "condicoes": [{"id": "c1", "texto": "Cotar baterias de UPS e serviços da Socomec."},
+                          {"id": "c2", "texto": "Conferir a CCT dos cargos."},
+                          {"id": "c3", "texto": "O preço só vale com as 2 pendências que inabilitam resolvidas; ver Plano."},
+                          {"id": "c4", "texto": "Habilitação depende de hab-015."}]}
+    erros = vc.validar_precificacao(prec, pasta)
+    assert any(e.startswith("resumo: repete") for e in erros)
+    assert any("condicoes[3].texto: tire o código" in e for e in erros)
+    assert not any("condicoes[0]" in e or "condicoes[1]" in e or "condicoes[2]" in e for e in erros)
+    tec = {"conclusao": {"resumo": "Equipe cobre a carga. Faltam o CBMDF e a carta da Socomec. Baterias de UPS sem dono.",
+                         "atencao": [{"titulo": "Credenciamento no CBMDF", "ref": "hab-015"}],
+                         "ressalvas": [{"texto": "Sem credenciamento no CBMDF", "ref": "hab-015"}]}}
+    erros = vc._checar_pendencia_repetida([("conclusao.resumo", tec["conclusao"]["resumo"])], pasta, {"hab-015"})
+    assert len(erros) == 1 and "Faltam o CBMDF" in erros[0]
+
+
+def test_risco_do_edital_x_nivel():
+    edital = {"atencao": [{"titulo": "Vistoria ou declaração do RT: sem isso, inabilita",
+                           "destino": {"tipo": "exigencia", "ref": "hab-016"}}]}
+    assert any("tire \"inabilita\"" in e for e in vc.validar_edital(edital))
+    hab = {"empresas": [{"empresa": "aforca", "exigencias": [
+        _exig("hab-016", "Declaração de vistoria ou do RT", "nao_atende", nivel="rotina", grupo_aviso="declaracoes")]}]}
+    assert any("não é rotina" in e for e in vc.validar_risco_x_nivel(edital, hab))
+    hab["empresas"][0]["exigencias"][0].update(nivel="atencao")
+    hab["empresas"][0]["exigencias"][0].pop("grupo_aviso")
+    assert vc.validar_risco_x_nivel(edital, hab) == []
