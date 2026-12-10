@@ -1,6 +1,6 @@
 ---
 name: licitacao
-description: "Use quando o analista pedir para trabalhar numa licitação da plataforma do grupo (Odoo): abrir a pasta, ler o edital e os anexos já extraídos, ver as análises dos agentes, registrar achados, pendências e decisões, anexar arquivos à licitação ou deixar o status do trabalho no card. Ferramentas licitacao_* do servidor MCP de licitações do grupo."
+description: "Use quando o analista pedir para trabalhar numa licitação da plataforma do grupo (Odoo): abrir a pasta, ler o edital e os anexos já extraídos, ver as análises dos agentes, registrar achados, pendências e decisões, anexar arquivos à licitação, deixar o status do trabalho no card ou ler, simular e alterar os filtros de entrada e de pré-análise do fluxo. Ferramentas licitacao_* do servidor MCP de licitações do grupo."
 ---
 
 # Trabalhar numa licitação da plataforma
@@ -75,6 +75,31 @@ Quando a tarefa autorizar atualização de status, marque `trabalhando` ao come�
 - Para os scripts da precificação, grave o objeto `base` como `base-custos.json` numa pasta de trabalho fora do plugin e de qualquer repositório.
 - Enviar: `precificacao_enviar_base_custos` devolve um link de 15 minutos, que vale uma vez. Depois da ingestão da folha, rode `comando_json` na pasta do `base-custos.json` (competência nova cria a base; a mesma substitui). Para trocar valores, rode `comando_planilha` com a planilha modelo editada (a baixada na aba Custos da plataforma). Troque `<motivo>` por uma frase do porquê; fica no histórico da base.
 - A base traz salários, encargos e tributos do grupo. Só abre para quem tem a base de custos liberada no Odoo; sem ela, a ferramenta devolve 403. Não copie a base para documento entregue a terceiros.
+
+## 7. Filtros de entrada e pré-análise
+
+- `entrada_acervo` (filtro de entrada): decide quais licitações do boletim viram card no Acervo. Só aceita campos do boletim (sem `resumo.*`).
+- `entrada_analise_ia` (filtro de pré-análise): decide quais cards do Acervo seguem para a Análise IA.
+- Filtro = `{habilitado, combinacao, condicoes, indeterminado}`, sempre completo. `combinacao`: `todas` (E) ou `qualquer` (OU). Condição = `{campo, operador, valor}`; campos e operadores permitidos vêm de `fases.<fase>.campos` em `licitacao_filtros`. Operadores: `eq`, `gt`, `gte`, `lt`, `lte`, `in`, `contains`, `contains_any`, `present`, `absent`. `present`/`absent` levam `valor: null`; `in`/`contains_any`, lista de textos não vazia. Decimal vai como texto (`"250000"`), data em ISO.
+- `contains`/`contains_any` ignoram caixa, acento, pontuação e plural, e "de", "para", "e" entre palavras são opcionais.
+- `indeterminado`: o que fazer quando falta o dado para decidir (valor estimado 0,00 conta como faltando): `admitir` deixa passar, `reter` segura. Desligado ou sem condições, todas passam.
+- Fluxo obrigatório: `licitacao_filtros` (ler) → montar o filtro completo a partir do atual → `licitacao_filtros_simular` → mostrar à pessoa atual x proposto, quem passa a entrar e quem deixa de entrar (com exemplos) → `licitacao_filtros_alterar` com o `revisao.id` lido, só depois do ok dela.
+- Alterar publica na hora uma revisão nova com o nome da pessoa; a outra fase e as etapas ficam iguais. Não mexe no rascunho da tela do Odoo: se `rascunho_pendente` for `true`, avise que publicar aquele rascunho depois desfaz a mudança. Erro 400 traz a mensagem do Odoo (filtro inválido ou revisão publicada mudou: leia de novo); 403 = sem as licitações liberadas.
+
+Exemplos (ilustrativos):
+
+```json
+{"habilitado": true, "combinacao": "todas", "indeterminado": "admitir", "condicoes": [
+  {"campo": "orgao.uf", "operador": "in", "valor": ["DF", "GO"]},
+  {"campo": "valor_estimado", "operador": "gte", "valor": "250000"},
+  {"campo": "objeto", "operador": "contains_any", "valor": ["manutenção predial", "ar condicionado"]}]}
+```
+
+```json
+{"habilitado": true, "combinacao": "qualquer", "indeterminado": "reter", "condicoes": [
+  {"campo": "valor_estimado", "operador": "gte", "valor": "1000000"},
+  {"campo": "objeto", "operador": "contains", "valor": "engenharia de manutenção"}]}
+```
 
 ## Erros
 

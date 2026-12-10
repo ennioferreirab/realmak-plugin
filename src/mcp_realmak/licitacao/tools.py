@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import uuid
 from datetime import date
 from typing import Annotated, Any, Literal
 
@@ -17,7 +18,7 @@ import httpx
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.server.dependencies import get_access_token
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..capping import dumps
 from ..compras.exceptions import HttpClientError
@@ -354,6 +355,90 @@ async def visao_geral_licitacao(
     })
 
 
+# --- Filtros do fluxo (entrada no Acervo e pré-análise) ---
+
+Fase = Literal["entrada_acervo", "entrada_analise_ia"]
+Operador = Literal["eq", "gt", "gte", "lt", "lte", "in", "contains", "contains_any", "present", "absent"]
+Valor = str | bool | int | float | list[str] | dict[str, Any] | None
+
+FASE = Field(description=(
+    "entrada_acervo = filtro de entrada (quais licitações do boletim viram card no Acervo; só campos do boletim, "
+    "sem resumo.*). entrada_analise_ia = filtro de pré-análise (quais cards do Acervo seguem para a Análise IA)."
+))
+EMPRESA_ID = Field(gt=0, description="Id da empresa no Odoo (empresa.id de licitacao_filtros). Sem ele, a empresa principal da pessoa.")
+
+
+class Condicao(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    campo: str = Field(min_length=1, description="Campo do catálogo da fase (fases.<fase>.campos[].campo de licitacao_filtros).")
+    operador: Operador = Field(description="Um dos operadores do campo no catálogo.")
+    valor: Valor = Field(description=(
+        "null em present/absent; lista de textos não vazia em in/contains_any; texto nos demais. "
+        "Decimal como texto ('250000'); data/instante em ISO."
+    ))
+
+    @model_validator(mode="after")
+    def _valor_combina(self) -> Condicao:
+        if self.operador in ("present", "absent"):
+            if self.valor is not None:
+                raise ValueError(f"{self.campo}: {self.operador} exige valor null")
+        elif self.operador in ("in", "contains_any"):
+            if not isinstance(self.valor, list) or not self.valor:
+                raise ValueError(f"{self.campo}: {self.operador} exige lista de textos não vazia")
+        elif self.valor is None or isinstance(self.valor, list):
+            raise ValueError(f"{self.campo}: {self.operador} exige um único valor (não null nem lista)")
+        return self
+
+
+class Filtro(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    habilitado: bool = Field(description="Desligado (ou sem condições) = todas passam.")
+    combinacao: Literal["todas", "qualquer"] = Field(description="todas = E entre as condições; qualquer = OU.")
+    condicoes: list[Condicao] = Field(description="Lista de {campo, operador, valor}.")
+    indeterminado: Literal["admitir", "reter"] = Field(description=(
+        "Quando falta o dado para decidir (campo vazio; valor estimado 0,00 conta como vazio): admitir deixa passar, "
+        "reter segura."
+    ))
+
+
+FILTRO = Field(description="O filtro completo da fase (os quatro campos), não só o trecho que muda.")
+
+
+async def licitacao_filtros(
+    empresa_id: Annotated[int | None, EMPRESA_ID] = None,
+) -> str:
+    """Lê os filtros publicados do fluxo do CRM: entrada (entrada_acervo: quais licitações do boletim viram card no Acervo) e pré-análise (entrada_analise_ia: quais cards do Acervo seguem para a Análise IA). Traz a revisão publicada (revisao.id é o revisao_id de licitacao_filtros_alterar), cada filtro e o catálogo de campos da fase (campo, rótulo, tipo, operadores), pode_alterar e rascunho_pendente. Primeiro passo para explicar ou mudar um filtro."""
+    return await _chamar("filtros", {"empresa_id": empresa_id})
+
+
+async def licitacao_filtros_simular(
+    fase: Annotated[Fase, FASE],
+    filtro: Annotated[Filtro, FILTRO],
+    empresa_id: Annotated[int | None, EMPRESA_ID] = None,
+    exemplos: Annotated[int | None, Field(ge=0, le=50, description="Exemplos por lista (padrão 10, de 0 a 50; 0 = só os totais).")] = None,
+) -> str:
+    """Simula um filtro sem gravar nada: compara o publicado com o proposto sobre a mesma base (entrada: licitações dos boletins salvos; pré-análise: cards ativos no Acervo). Devolve quantas entram hoje e com o proposto, quem passa a entrar e quem deixa de entrar (com exemplos) e quantas cada condição barra. Condição: {campo, operador, valor}; campos e operadores vêm de licitacao_filtros. "contains"/"contains_any" ignoram caixa, acento, pontuação e plural, e "de/para/e" entre palavras são opcionais. Mostre a diferença à pessoa antes de alterar. Filtro inválido volta com a mensagem do Odoo."""
+    return await _chamar("filtros_simular", {
+        "fase": fase, "filtro": filtro.model_dump(mode="json"), "empresa_id": empresa_id, "exemplos": exemplos,
+    })
+
+
+async def licitacao_filtros_alterar(
+    fase: Annotated[Fase, FASE],
+    filtro: Annotated[Filtro, FILTRO],
+    revisao_id: Annotated[int, Field(gt=0, description="revisao.id lido em licitacao_filtros; se a publicada mudou, o Odoo recusa.")],
+    motivo: Annotated[str | None, Field(max_length=500, description="Por que muda, em uma frase; fica no histórico da operação.")] = None,
+    empresa_id: Annotated[int | None, EMPRESA_ID] = None,
+) -> str:
+    """Troca o filtro de uma fase e PUBLICA NA HORA uma revisão nova do fluxo com o seu nome; a outra fase, as etapas e a passagem automática ficam iguais. Use só depois de: ler (licitacao_filtros) → montar o filtro completo → simular (licitacao_filtros_simular) → mostrar à pessoa atual x proposto, quem passa a entrar e quem deixa de entrar → receber o ok dela. Não mexe no rascunho da tela do Odoo: se rascunho_pendente for true, avise que publicar aquele rascunho depois desfaz esta mudança. Devolve a revisão nova, anterior e novo."""
+    return await _chamar("filtros_alterar", {
+        "fase": fase, "filtro": filtro.model_dump(mode="json"), "revisao_id": revisao_id,
+        "request_id": str(uuid.uuid4()), "empresa_id": empresa_id, "motivo": motivo,
+    })
+
+
 INSTRUCOES = (
     "Licitações do grupo no Odoo (licitacao_*), como a pessoa que entrou:\n"
     "- Comece por licitacao_pasta (ou licitacao_buscar para achar a licitação). O JSON traz ids de documentos.\n"
@@ -375,7 +460,10 @@ INSTRUCOES = (
     "- conlicitacao_* é o site externo do ConLicitação; licitacao_* é a licitação dentro da plataforma do grupo (Odoo).\n"
     "- precificacao_base_custos traz a base de custos do grupo (salários, tributos, encargos) para precificar; "
     "é sigilosa e só abre para quem tem a base liberada. precificacao_enviar_base_custos dá o link para enviar "
-    "uma nova competência."
+    "uma nova competência.\n"
+    "- Filtros do fluxo (entrada no Acervo e pré-análise): licitacao_filtros lê, licitacao_filtros_simular compara "
+    "atual x proposto sem gravar e licitacao_filtros_alterar publica uma revisão nova. Sempre ler → montar → simular → "
+    "mostrar a diferença à pessoa → alterar só com o ok dela."
 )
 
 
@@ -397,4 +485,7 @@ def build_licitacao_server() -> FastMCP:
     mcp.tool(precificacao_enviar_base_custos, tags={LICITACAO_TAG}, annotations=escrita)
     mcp.tool(visao_geral_pendencias, tags={LICITACAO_TAG}, annotations={**ro, "idempotentHint": True})
     mcp.tool(visao_geral_licitacao, tags={LICITACAO_TAG}, annotations={**ro, "idempotentHint": True})
+    mcp.tool(licitacao_filtros, tags={LICITACAO_TAG}, annotations={**ro, "idempotentHint": True})
+    mcp.tool(licitacao_filtros_simular, tags={LICITACAO_TAG}, annotations={**ro, "idempotentHint": True})
+    mcp.tool(licitacao_filtros_alterar, tags={LICITACAO_TAG}, annotations=escrita)
     return mcp

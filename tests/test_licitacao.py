@@ -332,3 +332,97 @@ async def test_visao_geral_pendencias_e_licitacao_respeitam_acesso_e_contrato(am
         assert SEGREDO_ODOO not in ana_negada["content"][0]["text"]
         det_negado = await chamar(c, "visao_geral_licitacao", {"licitacao_id": 6563}, token_de(BIA))
         assert det_negado["isError"] and "sem permissão (403)" in det_negado["content"][0]["text"]
+
+
+FILTRO_PRE = {
+    "habilitado": True, "combinacao": "todas", "indeterminado": "admitir",
+    "condicoes": [
+        {"campo": "valor_estimado", "operador": "gte", "valor": "250000"},
+        {"campo": "objeto", "operador": "contains_any", "valor": ["manutenção predial", "ar condicionado"]},
+        {"campo": "orgao.uf", "operador": "present", "valor": None},
+    ],
+}
+
+
+async def test_filtros_le_simula_e_altera_como_a_pessoa(ambiente):
+    async with servidor() as c:
+        token = token_de(BIA)
+        leitura = c.mock.post(f"{API}/filtros").mock(return_value=httpx.Response(200, json={"resultado": {
+            "revisao": {"id": 123, "numero": 18}, "rascunho_pendente": True, "fases": {}}}))
+        simular = c.mock.post(f"{API}/filtros_simular").mock(return_value=httpx.Response(200, json={"resultado": {
+            "fase": "entrada_analise_ia", "passam_a_entrar": {"total": 3, "exemplos": []}}}))
+        alterar = c.mock.post(f"{API}/filtros_alterar").mock(return_value=httpx.Response(200, json={"resultado": {
+            "aplicado": True, "revisao": {"id": 124, "numero": 19}}}))
+
+        assert {"licitacao_filtros", "licitacao_filtros_simular", "licitacao_filtros_alterar"} <= await nomes(c, token)
+        assert not any(n.startswith("licitacao_filtros") for n in await nomes(c, token_de(ANA)))
+
+        assert corpo(await chamar(c, "licitacao_filtros", {}, token))["revisao"]["id"] == 123
+        assert json.loads(leitura.calls.last.request.content) == {}
+        await chamar(c, "licitacao_filtros", {"empresa_id": 2}, token)
+        assert json.loads(leitura.calls.last.request.content) == {"empresa_id": 2}
+
+        sim = await chamar(c, "licitacao_filtros_simular",
+                           {"fase": "entrada_analise_ia", "filtro": FILTRO_PRE, "exemplos": 5}, token)
+        assert corpo(sim)["passam_a_entrar"]["total"] == 3
+        assert json.loads(simular.calls.last.request.content) == {
+            "fase": "entrada_analise_ia", "filtro": FILTRO_PRE, "exemplos": 5}
+
+        args = {"fase": "entrada_analise_ia", "filtro": FILTRO_PRE, "revisao_id": 123, "motivo": "Ligar a pré-análise"}
+        assert corpo(await chamar(c, "licitacao_filtros_alterar", args, token))["revisao"]["numero"] == 19
+        await chamar(c, "licitacao_filtros_alterar", args, token)
+        pedidos = [json.loads(chamada.request.content) for chamada in alterar.calls]
+        for pedido in pedidos:
+            request_id = pedido.pop("request_id")
+            assert len(request_id) == 36 and request_id.count("-") == 4
+            assert pedido == {"fase": "entrada_analise_ia", "filtro": FILTRO_PRE, "revisao_id": 123,
+                              "motivo": "Ligar a pré-análise"}
+        assert len({json.loads(chamada.request.content)["request_id"] for chamada in alterar.calls}) == 2
+        for rota in (leitura, simular, alterar):
+            assert rota.calls.last.request.headers["x-realmak-act-as"] == BIA
+            assert rota.calls.last.request.headers["authorization"] == f"Bearer {SEGREDO_ODOO}"
+
+
+@pytest.mark.parametrize(("status", "erro", "esperado"), [
+    (400, "Campo/operador não permitido no catálogo.", "pedido recusado (400): Campo/operador não permitido no catálogo."),
+    (400, "A revisão publicada mudou. Leia de novo.", "pedido recusado (400): A revisão publicada mudou. Leia de novo."),
+    (403, "Pessoa sem as licitações liberadas no Odoo.", "sem permissão (403): Pessoa sem as licitações liberadas no Odoo."),
+    (404, "Ferramenta desconhecida.", "não encontrado (404): Ferramenta desconhecida."),
+])
+async def test_filtros_repassam_o_erro_do_odoo(ambiente, status, erro, esperado):
+    async with servidor() as c:
+        for rota in ("filtros", "filtros_simular", "filtros_alterar"):
+            c.mock.post(f"{API}/{rota}").mock(return_value=httpx.Response(status, json={"erro": erro}))
+        token = token_de(BIA)
+        for nome, args in (
+            ("licitacao_filtros", {}),
+            ("licitacao_filtros_simular", {"fase": "entrada_acervo", "filtro": FILTRO_PRE}),
+            ("licitacao_filtros_alterar", {"fase": "entrada_acervo", "filtro": FILTRO_PRE, "revisao_id": 123}),
+        ):
+            r = await chamar(c, nome, args, token)
+            assert r["isError"] and esperado in r["content"][0]["text"], r
+            assert SEGREDO_ODOO not in r["content"][0]["text"]
+
+
+@pytest.mark.parametrize(("ajuste", "trecho"), [
+    ({"fase": "acervo"}, "fase"),
+    ({"filtro": {**FILTRO_PRE, "combinacao": "ou"}}, "combinacao"),
+    ({"filtro": {**FILTRO_PRE, "indeterminado": "barrar"}}, "indeterminado"),
+    ({"filtro": {k: v for k, v in FILTRO_PRE.items() if k != "indeterminado"}}, "indeterminado"),
+    ({"filtro": {**FILTRO_PRE, "extra": 1}}, "extra"),
+    ({"filtro": {**FILTRO_PRE, "condicoes": [{"campo": "orgao.uf", "operador": "igual", "valor": "DF"}]}}, "operador"),
+    ({"filtro": {**FILTRO_PRE, "condicoes": [{"campo": "orgao.uf", "operador": "present", "valor": "DF"}]}}, "valor null"),
+    ({"filtro": {**FILTRO_PRE, "condicoes": [{"campo": "orgao.uf", "operador": "in", "valor": []}]}}, "lista de textos"),
+    ({"filtro": {**FILTRO_PRE, "condicoes": [{"campo": "orgao.uf", "operador": "eq", "valor": None}]}}, "único valor"),
+    ({"filtro": {**FILTRO_PRE, "condicoes": [{"campo": "orgao.uf", "operador": "eq"}]}}, "valor"),
+    ({"revisao_id": 0}, "revisao_id"),
+])
+async def test_filtros_validam_os_tipos_antes_de_chamar_o_odoo(ambiente, ajuste, trecho):
+    async with servidor() as c:
+        rota = c.mock.post(f"{API}/filtros_alterar").mock(return_value=httpx.Response(200, json={"resultado": {}}))
+        args = {"fase": "entrada_acervo", "filtro": FILTRO_PRE, "revisao_id": 123, **ajuste}
+        r = await rpc(c, "tools/call", {"name": "licitacao_filtros_alterar", "arguments": args}, token_de(BIA))
+        texto = r.text
+        assert r.status_code == 200 and trecho in texto, texto
+        assert '"isError":true' in texto
+        assert not rota.called
