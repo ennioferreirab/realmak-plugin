@@ -417,7 +417,7 @@ async def licitacao_filtros_simular(
     fase: Annotated[Fase, FASE],
     filtro: Annotated[Filtro, FILTRO],
     empresa_id: Annotated[int | None, EMPRESA_ID] = None,
-    exemplos: Annotated[int | None, Field(ge=1, le=50, description="Exemplos por lista (padrão 10, máximo 50).")] = None,
+    exemplos: Annotated[int | None, Field(ge=0, le=50, description="Exemplos por lista (padrão 10, de 0 a 50; 0 = só os totais).")] = None,
 ) -> str:
     """Simula um filtro sem gravar nada: compara o publicado com o proposto sobre a mesma base (entrada: licitações dos boletins salvos; pré-análise: cards ativos no Acervo). Devolve quantas entram hoje e com o proposto, quem passa a entrar e quem deixa de entrar (com exemplos) e quantas cada condição barra. Condição: {campo, operador, valor}; campos e operadores vêm de licitacao_filtros. "contains"/"contains_any" ignoram caixa, acento, pontuação e plural, e "de/para/e" entre palavras são opcionais. Mostre a diferença à pessoa antes de alterar. Filtro inválido volta com a mensagem do Odoo."""
     return await _chamar("filtros_simular", {
