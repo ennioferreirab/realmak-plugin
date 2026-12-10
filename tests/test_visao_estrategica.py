@@ -107,6 +107,13 @@ def test_resposta_sem_tarefa_sem_sigla_e_sem_clausula():
     assert any("máximo 160" in e for e in vc.validar_visao_estrategica(longa, obrigatoria=True))
 
 
+def test_preventiva_segue_a_clausula_geral_do_preco_e_nao_fica_indefinida():
+    # Rodada real do 6811 com o 0.26.1: a divergência foi parar também na preventiva.
+    indefinida = _visao(preventiva_pecas={"destaque": "Indefinido."})
+    assert any("cláusula geral do preço" in e for e in vc.validar_visao_estrategica(indefinida, obrigatoria=True))
+    assert vc.validar_visao_estrategica(_visao(pecas_caras={"destaque": "Indefinido."}), obrigatoria=True) == []
+
+
 def test_comparacao_de_preco_mesma_unidade_e_sem_multiplicador_em_pacote():
     sem_unidade = _visao(preco_gerador={"comparacao": {"edital": {"valor": 21930.45},
                                                        "referencia": {"valor": 900, "unidade": "por gerador"},

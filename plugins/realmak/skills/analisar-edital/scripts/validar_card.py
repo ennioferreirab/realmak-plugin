@@ -388,6 +388,11 @@ def validar_visao_estrategica(lista: object, obrigatoria: bool) -> list[str]:
                 erros.append(f"{nome}.{campo} obrigatório em pergunta aplicável")
         erros += texto_leitura(item.get("destaque"), f"{nome}.destaque", VISAO_DESTAQUE_MAX, tarefa=True)
         erros += texto_leitura(item.get("resposta"), f"{nome}.resposta", VISAO_RESPOSTA_MAX, tarefa=True)
+        if chave == "preventiva_pecas" and _texto(item.get("destaque")) and item["destaque"].strip().lower().startswith("indefinido"):
+            erros.append(
+                f"{nome}.destaque: a preventiva responde pela cláusula geral do preço (inclui, não inclui ou o edital "
+                "não diz); a divergência com o pagamento à parte vai só em 'Quem paga a troca de peças caras?'"
+            )
         if chave == "preco_" and situacao != "nao_verificado":
             erros += _validar_comparacao(item, nome)
     if posicoes != sorted(posicoes):

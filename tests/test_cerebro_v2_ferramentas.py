@@ -485,11 +485,11 @@ RAIZ = Path(__file__).resolve().parents[1]
 def test_versao_plugin_0_18_0_consistente():
     claude = json.loads((RAIZ / "plugins/realmak/.claude-plugin/plugin.json").read_text(encoding="utf-8"))
     codex = json.loads((RAIZ / "plugins/realmak/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
-    assert claude["version"] == "0.26.1"
-    assert codex["version"] == "0.26.1"
+    assert claude["version"] == "0.26.2"
+    assert codex["version"] == "0.26.2"
     for visao_path in sorted((RAIZ / "agentes").glob("*/visao.json")):
         visao = json.loads(visao_path.read_text(encoding="utf-8"))
-        assert visao["gerado_de"]["plugin_versao"] == "0.26.1", visao_path
+        assert visao["gerado_de"]["plugin_versao"] == "0.26.2", visao_path
 
 
 def test_skills_usam_somente_v2_sem_ferramentas_v1():
