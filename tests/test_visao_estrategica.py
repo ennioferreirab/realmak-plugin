@@ -46,7 +46,7 @@ VISAO_6811 = [
      "fonte": "TR 5.6 e 3.17; Anexo V 9.3", "exibir": True},
     {"id": "preco_gerador", "pergunta": "Quanto o edital paga pelos geradores?", "situacao": "sem_alerta",
      "destaque": "R$ 21,9 mil/mês (2 geradores).",
-     "resposta": "Com revisão anual e reparos. Só a preventiva: R$ 900/gerador.",
+     "resposta": "Referência desejada: R$ 900/gerador (só a preventiva).",
      "fonte": "Anexo I(A), item 16.1 (p. 66)", "exibir": True,
      "comparacao": {"edital": {"valor": 21930.45, "unidade": "por mês, 2 geradores",
                                "inclui": "rotina mensal, revisão anual e reparos"},
@@ -91,6 +91,18 @@ def test_destaque_se_le_sozinho_e_resposta_e_uma_linha_propria():
     assert any("16 palavras" in e for e in vc.validar_visao_estrategica(longa, obrigatoria=True))
     for resposta in ("2 prédios: a sede e o Arquivo Central (Rádio Center).", "R$ 900 por gerador."):
         assert vc.validar_visao_estrategica(_visao(local_execucao={"resposta": resposta}), obrigatoria=True) == []
+
+
+def test_valor_de_referencia_sempre_rotulado_como_referencia_desejada():
+    # Adendo de Ennio (11/12/2026): sem o rótulo, parece que é o edital que paga o valor de referência.
+    for resposta in ("Inclui reparos. Só a preventiva: R$ 900/gerador.", "Referência: R$ 900/gerador."):
+        erros = vc.validar_visao_estrategica(_visao(preco_gerador={"resposta": resposta}), obrigatoria=True)
+        assert any("Referência desejada: R$" in e for e in erros), resposta
+    sem_valor = {"situacao": "nao_verificado", "destaque": "Sem valor divulgado.", "comparacao": None}
+    solta = _visao(preco_gerador={**sem_valor, "resposta": "A referência é de R$ 900/gerador."})
+    assert any("nunca só 'referência'" in e for e in vc.validar_visao_estrategica(solta, obrigatoria=True))
+    termo = _visao(preco_gerador={**sem_valor, "resposta": "O termo de referência não traz preço."})
+    assert vc.validar_visao_estrategica(termo, obrigatoria=True) == []
 
 
 def test_pergunta_fixa_resposta_situacao_e_fonte():
@@ -142,7 +154,7 @@ def test_comparacao_de_preco_mesma_unidade_e_sem_multiplicador_em_pacote():
     assert any("sem 'vezes'" in e for e in erros)
     um_valor = _visao(preco_gerador={"destaque": "R$ 21,9 mil/mês.", "resposta": "Com revisão anual e reparos."})
     assert any("os dois valores" in e for e in vc.validar_visao_estrategica(um_valor, obrigatoria=True))
-    mesma = _visao(preco_gerador={"resposta": "2 vezes a referência de R$ 900/gerador.",
+    mesma = _visao(preco_gerador={"resposta": "Referência desejada: R$ 900/gerador (o edital paga 2 vezes).",
                                   "comparacao": {**VISAO_6811[4]["comparacao"], "mesma_base": True, "vezes": 2}})
     assert vc.validar_visao_estrategica(mesma, obrigatoria=True) == []
 
