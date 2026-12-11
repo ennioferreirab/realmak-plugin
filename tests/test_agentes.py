@@ -109,7 +109,7 @@ def test_skills_unicas_e_frontmatter():
 
 def test_fluxo_e_referencias():
     fluxo = ler_json(ANALISADOR / "fluxo.json")
-    assert fluxo["versao"] == 6
+    assert fluxo["versao"] == 7
     ids = set()
     saidas = {}
     etapas = {}
@@ -199,7 +199,9 @@ def test_fluxo_e_referencias():
     assert pecas["tier"] == "T1" and pecas["skill"] == "cotar-pecas-materiais-licitacoes"
     assert not pecas.get("depende_de") and pecas["saida"] == "fontes/pecas.json"
     e3 = {i["id"]: i for i in etapas["E3"]["itens"]}
-    assert set(e3) == {"precificacao", "score"}
+    assert set(e3) == {"precificacao", "score", "selo-preco"}
+    # "Nova precificação" refaz só a precificação: a conferência do rótulo precisa rodar em toda rodada.
+    assert e3["selo-preco"]["sempre"] is True and "--so-exequivel" in e3["selo-preco"]["cmd"]
     assert pecas["saida"] in e3["precificacao"]["passos"]
     assert e3["score"]["depende_de"] == ["precificacao"]
 
@@ -207,7 +209,7 @@ def test_fluxo_e_referencias():
 def test_visao_fluxo_contrato_canvas():
     visao = ler_json(ANALISADOR / "visao.json")
     assert visao["versao"] == 1
-    assert visao["gerado_de"]["plugin_versao"] == "0.28.0"
+    assert visao["gerado_de"]["plugin_versao"] == "0.28.1"
     destinos_validos = {"proxima", "parar", "humano", "rerodar", "precos"}
     itens_por_id = {}
     for etapa in visao["etapas"]:
@@ -349,7 +351,7 @@ def test_contrato_do_card(arquivo, objetos, listas):
 def test_montagem_proposta_e_assinaturas():
     visao = ler_json(AGENTES / "montagem-proposta/visao.json")
     assert visao["agente"] == "montagem-proposta"
-    assert visao["gerado_de"]["plugin_versao"] == "0.28.0"
+    assert visao["gerado_de"]["plugin_versao"] == "0.28.1"
     for rel in (
         "plugins/realmak/skills/redigir-declaracoes/SKILL.md",
         "plugins/realmak/skills/montar-documentacao-disputa/SKILL.md",

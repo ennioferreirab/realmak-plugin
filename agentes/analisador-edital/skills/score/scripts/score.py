@@ -2,6 +2,7 @@
 
 Uso: python3 skills/score/scripts/score.py <licitacao_id>
      python3 .../score.py --dados <pasta do agente> [--saida <topo.json>]
+     python3 .../score.py --dados <pasta do agente> --so-exequivel
      python3 .../score.py --exemplo
 
 Três perguntas, em pontos, lidas das saídas da análise (`analise/*.json`, contrato
@@ -9,7 +10,8 @@ do plano 2026-11-16-analise-edital-e-cotacao-sob-demanda.md):
   Podemos participar? (triagem)  aderência da empresa mais aderente em habilitacao.json
   Dá para executar? (lote)       conclusão de tecnica.json
   Dá lucro? (margem)             margem e exequibilidade de precificacao.json
-Falta de dado vale pontos parciais, nunca zera. Grava só `relatorio/topo.json`.
+Falta de dado vale pontos parciais, nunca zera. Grava `relatorio/topo.json` e, sem `--saida`, regrava o
+`exequivel` (principal e cenários) de `analise/precificacao.json` pela regra de preço.
 
 A margem mínima é a do grupo, lida de `assets/parametros-grupo.json` da skill do plugin
 `precificar-proposta-exequibilidade`; o `margem_minima_pct` gravado na precificação não a substitui.
@@ -695,12 +697,29 @@ def calcular(pasta, params, fallbacks=(), hoje=None, agora=None):
             "tip_score": "\n".join(tip)}
 
 
+def corrigir_exequivel(pasta, params):
+    """Regrava em `analise/precificacao.json` o `exequivel` que diverge da regra. Devolve as trocas."""
+    prec = ler(pasta, "precificacao")
+    if prec is None:
+        return []
+    trocas = REGRA_PRECO["rotular_exequivel"](prec, params["precificacao"]["margem_minima_pct"], ler(pasta, "edital"))
+    if trocas:
+        arquivo = pasta / "analise" / "precificacao.json"
+        # Troca atômica: o score e a conferência podem rodar ao mesmo tempo.
+        temporario = arquivo.with_name(f".precificacao.{os.getpid()}.tmp")
+        temporario.write_text(json.dumps(prec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        os.replace(temporario, arquivo)
+    return trocas
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("licitacao_id", nargs="?")
     parser.add_argument("--dados", type=Path, help="pasta do agente na licitação (com analise/)")
     parser.add_argument("--saida", type=Path)
     parser.add_argument("--exemplo", action="store_true")
+    parser.add_argument("--so-exequivel", action="store_true",
+                        help="só regrava o `exequivel` de analise/precificacao.json pela regra de preço")
     parser.add_argument("--validar", action="store_true",
                         help="só valida topo.json (motivos_nota) e a conclusão de tecnica.json; sai 1 se houver problema")
     args = parser.parse_args()
@@ -715,6 +734,10 @@ def main():
         pasta = raiz / args.licitacao_id / "agents" / nome
     else:
         parser.error("informe licitacao_id, --dados ou --exemplo")
+    if args.so_exequivel:
+        trocas = corrigir_exequivel(pasta, params)
+        print(json.dumps({"exequivel_corrigido": trocas}, ensure_ascii=False))
+        return
     if args.validar:
         try:
             topo = json.loads((pasta / "relatorio" / "topo.json").read_text(encoding="utf-8"))
@@ -730,6 +753,8 @@ def main():
             problemas.append("sintese: tire o número de pendências do texto (a tela conta)")
         print(json.dumps({"ok": not problemas, "problemas": problemas}, ensure_ascii=False))
         raise SystemExit(1 if problemas else 0)
+    if not args.exemplo and not args.saida:  # com --saida é simulação: a análise não muda
+        corrigir_exequivel(pasta, params)
     topo = calcular(pasta, params, fallbacks)
     if args.exemplo and not args.saida:
         print(json.dumps(topo, ensure_ascii=False, indent=2))

@@ -1,5 +1,7 @@
 import json
 import runpy
+import subprocess
+import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -478,3 +480,62 @@ def test_cli_validar(tmp_path, capsys):
         json.dumps({"conclusao": {"ressalvas": ["rodada limitada"]}}), encoding="utf-8")
     ruim = subprocess.run([sys.executable, str(script), "--dados", str(tmp_path), "--validar"], capture_output=True, text=True)
     assert ruim.returncode == 1
+
+
+# Card 6604: o modelo gravou "no_limite" com margem negativa, e o card mostra o que está gravado.
+PRECO_6604 = {
+    "margem_pct": -5.87, "exequivel": "no_limite", "premissa_decisiva": True,
+    "cenarios": [
+        {"nome": "Teto", "margem_pct": -5.87, "exequivel": "no_limite"},
+        {"nome": "Equipe menor", "margem_pct": 6.41, "exequivel": "no_limite"},
+        {"nome": "Margem curta", "margem_pct": 3.0, "exequivel": "sim"},
+        {"nome": "Sem margem", "exequivel": "no_limite"},
+    ],
+}
+
+
+def rodar_score(pasta, *argumentos):
+    script = RAIZ / "agentes/analisador-edital/skills/score/scripts/score.py"
+    return subprocess.run([sys.executable, str(script), "--dados", str(pasta), *argumentos], capture_output=True, text=True)
+
+
+def gravar_precificacao(pasta, dados):
+    (pasta / "analise").mkdir(parents=True)
+    arquivo = pasta / "analise" / "precificacao.json"
+    arquivo.write_text(json.dumps(dados), encoding="utf-8")
+    return arquivo
+
+
+@pytest.mark.parametrize("argumentos", [("--so-exequivel",), ()], ids=["conferencia", "score"])
+def test_exequivel_gravado_e_corrigido_pela_regra(tmp_path, argumentos):
+    arquivo = gravar_precificacao(tmp_path, PRECO_6604)
+    processo = rodar_score(tmp_path, *argumentos)
+    assert processo.returncode == 0, processo.stderr
+    gravado = json.loads(arquivo.read_text(encoding="utf-8"))
+    assert gravado["exequivel"] == "nao"
+    assert [c.get("exequivel") for c in gravado["cenarios"]] == ["nao", "sim", "no_limite", None]
+    assert gravado["margem_pct"] == -5.87 and gravado["premissa_decisiva"] is True
+    assert sorted(p.name for p in arquivo.parent.iterdir()) == ["precificacao.json"]
+
+
+def test_exequivel_abaixo_do_piso_de_engenharia_e_nao_mesmo_com_margem_boa(tmp_path):
+    arquivo = gravar_precificacao(tmp_path, {
+        "valor_estimado": 1000000, "preco_global": 600000, "margem_pct": 12.0, "exequivel": "sim", "servico_engenharia": True,
+        "cenarios": [{"nome": "No orçado", "preco_global": 1000000, "margem_pct": 12.0, "exequivel": "nao"}],
+    })
+    assert rodar_score(tmp_path, "--so-exequivel").returncode == 0
+    gravado = json.loads(arquivo.read_text(encoding="utf-8"))
+    assert gravado["exequivel"] == "nao" and gravado["cenarios"][0]["exequivel"] == "sim"
+
+
+def test_simulacao_com_saida_nao_altera_a_precificacao(tmp_path):
+    arquivo = gravar_precificacao(tmp_path, PRECO_6604)
+    antes = arquivo.read_bytes()
+    assert rodar_score(tmp_path, "--saida", str(tmp_path / "topo.json")).returncode == 0
+    assert arquivo.read_bytes() == antes
+
+
+def test_conferencia_sem_precificacao_nao_falha(tmp_path):
+    processo = rodar_score(tmp_path, "--so-exequivel")
+    assert processo.returncode == 0, processo.stderr
+    assert not (tmp_path / "analise").exists()

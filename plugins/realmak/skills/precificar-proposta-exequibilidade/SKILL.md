@@ -214,6 +214,8 @@ A conclusão diz em quais premissas a proposta é exequível e quais controles o
 
 Em `analise/precificacao.json`, grave a margem operacional do cenário-base em `margem_pct`, a alíquota efetiva usada em `tributos_pct` e a margem mínima do grupo em `margem_minima_pct`. Use pontos percentuais (ex.: `19.29`, e não `0.1929`). Cite a fonte dos tributos; a da margem mínima é "hipótese do grupo". Na planilha, `premissas.margem_minima` recebe o mesmo valor como fração. Exemplo: se a base da empresa informa 19,29% e o preço calculado deixa 4,82%, grave `tributos_pct: 19.29` e `margem_pct: 4.82`.
 
+Não julgue o `exequivel` de cabeça: ele sai da margem e do piso (margem negativa: `nao`; abaixo da mínima: `no_limite`; senão `sim`), e no fluxo do agente é regravado por script, no cenário-base e nos alternativos. Grave `margem_pct` em todo cenário.
+
 Grave também o que o piso de exequibilidade sobre o valor orçado precisa para comparar a mesma coisa:
 
 - `valor_estimado_disputado`: o orçado dos itens ou lotes que a empresa disputa, no mesmo período do `preco_global`. Na disputa do objeto inteiro, é o próprio `valor_estimado`. Se o preço cobre só parte e o edital não traz o orçado dela, não grave o campo e grave `escopo_parcial: true`.

@@ -106,7 +106,8 @@
           "rotulo": "Preço e score",
           "itens": [
             "precificacao",
-            "score"
+            "score",
+            "selo-preco"
           ]
         }
       ]
@@ -418,6 +419,20 @@
       ],
       "restricoes": [
         "Usa tributos e margem da precificação quando disponíveis. Premissa decisiva isolada não aciona nota 1."
+      ],
+      "skill": "score"
+    },
+    "selo-preco": {
+      "objetivo": "Garantir que o selo de exequibilidade do card saia da regra de preço.",
+      "criterios": [
+        "Regrava exequivel no cenário-base e nos alternativos pela margem e pelo piso sobre o orçado.",
+        "Roda em toda rodada, inclusive quando só a precificação é refeita."
+      ],
+      "resumo": [
+        "Confere o selo Exequível da precificação e corrige o que divergir da regra."
+      ],
+      "restricoes": [
+        "Não muda preço, margem nem texto da análise."
       ],
       "skill": "score"
     }
