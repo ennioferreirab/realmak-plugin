@@ -539,3 +539,52 @@ def test_conferencia_sem_precificacao_nao_falha(tmp_path):
     processo = rodar_score(tmp_path, "--so-exequivel")
     assert processo.returncode == 0, processo.stderr
     assert not (tmp_path / "analise").exists()
+
+
+ORCADO = 1_000_000
+
+
+@pytest.mark.parametrize(("preco", "margem", "rotulo", "motivo"), [
+    (1_100_000, 10.0, "nao", "acima do valor orçado"),
+    (ORCADO, 10.0, "sim", None),
+    (ORCADO + 0.48, 3.0, "no_limite", None),  # arredondamento do preço mensal
+    (ORCADO + 2, 10.0, "nao", "acima do valor orçado"),
+])
+def test_cenario_acima_do_orcado_e_nao(tmp_path, preco, margem, rotulo, motivo):
+    arquivo = gravar_precificacao(tmp_path, {
+        "valor_estimado": ORCADO, "preco_global": 900_000, "margem_pct": 10.0,
+        "cenarios": [{"nome": "Cenário", "preco_global": preco, "margem_pct": margem, "exequivel": "sim"}],
+    })
+    assert rodar_score(tmp_path, "--so-exequivel").returncode == 0
+    gravado = json.loads(arquivo.read_text(encoding="utf-8"))
+    assert gravado["exequivel"] == "sim" and "exequivel_motivo" not in gravado
+    assert gravado["cenarios"][0]["exequivel"] == rotulo
+    assert gravado["cenarios"][0].get("exequivel_motivo") == motivo
+
+
+def test_preco_principal_acima_do_orcado_trava_com_o_motivo(tmp_path):
+    result = calcular(tmp_path, precificacao={"valor_estimado": ORCADO, "preco_global": 1_100_000, "margem_pct": 10.0})
+    assert [t["motivo"] for t in result["trava"]] == ["Preço acima do valor orçado"]
+    assert result["termos"][-1]["pontos"] == 0 and result["termos"][-1]["motivo"] == "Preço acima do valor orçado"
+    assert result["nota"] == 1
+
+
+@pytest.mark.parametrize(("preco", "cabecalho", "campos", "rotulo"), [
+    # Orçamento sigiloso: a regra não se aplica.
+    (1_100_000, {"valor_sigiloso": True}, {}, "sim"),
+    # Sem orçado nenhum.
+    (1_100_000, {}, {"valor_estimado": None}, "sim"),
+    # Disputa de parte sem o orçado dela nem o total do edital.
+    (1_100_000, {"criterio": "menor preço por item"}, {}, "sim"),
+    # `valor_estimado` é só dos itens disputados: um cenário com mais itens, dentro do total do edital, não passa.
+    (1_100_000, {"criterio": "menor preço por item", "valor_estimado": 3_000_000}, {}, "sim"),
+    # Acima do total do edital passa de qualquer parte (card 6604).
+    (1_100_000, {"criterio": "menor preço por item", "valor_estimado": ORCADO}, {}, "nao"),
+    # Com o orçado da parte disputada, é com ele que compara.
+    (1_100_000, {"criterio": "menor preço por item", "valor_estimado": 3_000_000}, {"valor_estimado_disputado": ORCADO}, "nao"),
+])
+def test_teto_so_vale_com_orcado_do_escopo(tmp_path, preco, cabecalho, campos, rotulo):
+    arquivo = gravar_precificacao(tmp_path, {"valor_estimado": ORCADO, "preco_global": preco, "margem_pct": 10.0, **campos})
+    (arquivo.parent / "edital.json").write_text(json.dumps({"cabecalho": cabecalho}), encoding="utf-8")
+    assert rodar_score(tmp_path, "--so-exequivel").returncode == 0
+    assert json.loads(arquivo.read_text(encoding="utf-8"))["exequivel"] == rotulo

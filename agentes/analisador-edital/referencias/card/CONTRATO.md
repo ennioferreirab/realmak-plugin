@@ -202,7 +202,9 @@ Com `sim`, deixe os dois vazios.
 
 Em `precificacao.json`, `tributos_pct` e `margem_minima_pct` opcionais registram os pontos percentuais efetivamente usados no cenário-base, e `margem_pct` fica com a margem calculada. O score lê `tributos_pct` e `margem_pct` e só identifica como hipótese a alíquota padrão utilizada por falta de dado; a margem mínima ele lê do arquivo do grupo (`assets/parametros-grupo.json` da skill `precificar-proposta-exequibilidade`), e `margem_minima_pct` deve repetir esse valor, que o card mostra. Na ausência de alíquota explícita, o score pode calculá-la com o componente mensal de tributos e o preço mensal do mesmo cenário-base.
 
-`exequivel`, no principal e em cada cenário, sai sempre da regra (`classificar`, de `aplicar_pedido.py`): piso sobre o orçado e `margem_pct` contra a margem mínima do grupo (negativa: `nao`; abaixo da mínima: `no_limite`; senão `sim`). O que foi escrito na precificação é regravado pelo item `selo-preco` do fluxo, que roda em toda rodada, e pelo score. Sem `margem_pct`, o item fica sem rótulo, salvo se o piso reprovar.
+`exequivel`, no principal e em cada cenário, sai sempre da regra (`classificar`, de `aplicar_pedido.py`): preço acima do orçado é `nao` (com `exequivel_motivo: "acima do valor orçado"`); depois o piso sobre o orçado e `margem_pct` contra a margem mínima do grupo (negativa: `nao`; abaixo da mínima: `no_limite`; senão `sim`). O que foi escrito na precificação é regravado pelo item `selo-preco` do fluxo, que roda em toda rodada, e pelo score. Sem `margem_pct`, o item fica sem rótulo, salvo se o teto ou o piso reprovar.
+
+**Teto:** compara o `preco_global` com `valor_estimado_disputado`, ou com `valor_estimado` quando a disputa é do objeto inteiro; na disputa de parte sem o orçado dela, com `edital.json.cabecalho.valor_estimado` (acima do total, passa de qualquer parte). Preço igual ao orçado não passa. Com `cabecalho.valor_sigiloso: true` ou sem orçado, não há teto.
 
 **Piso de exequibilidade sobre o valor orçado** (campos opcionais de `precificacao.json`; a regra é `avaliar_piso`, de `aplicar_pedido.py`, e o score usa a mesma):
 

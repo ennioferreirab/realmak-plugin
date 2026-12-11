@@ -30,6 +30,9 @@ MARGEM_MINIMA_GRUPO = float(json.loads(PARAMETROS_GRUPO.read_text(encoding="utf-
 # Piso de exequibilidade sobre o valor orçado, por tipo de objeto.
 LIMITE_ENGENHARIA_PCT = 75.0  # Lei 14.133/2021, art. 59, §4º: obra e serviço de engenharia abaixo disso é inexequível
 LIMITE_GERAL_PCT = 50.0  # IN Seges/ME 73/2022, art. 34: bens e serviços em geral, só indício (aviso, não reprova)
+ACIMA_DO_ORCADO = "Preço acima do valor orçado"
+MOTIVO_ACIMA_DO_ORCADO = "acima do valor orçado"
+FOLGA_TETO = 1.0  # reais: sobra de arredondamento do preço mensal vezes os meses não é preço acima do orçado
 
 # Leitura do texto do cabeçalho do edital, para precificação sem os campos próprios.
 SEM_JULGAMENTO = re.compile(r"sem julgamento (?:por|de) pre[çc]o|sem competi[çc][ãa]o", re.IGNORECASE)
@@ -187,6 +190,29 @@ def avaliar_piso(prec, preco_global, edital=None):
     return "aviso", f"{abaixo}: indício de inexequibilidade, a confirmar em diligência"
 
 
+def teto_do_preco(prec, edital=None):
+    """Valor que o preço não pode passar, ou None com orçamento sigiloso ou sem orçado do escopo.
+
+    É o orçado do escopo disputado (`valor_estimado_disputado`), ou o `valor_estimado` quando a disputa é do objeto
+    inteiro. Na disputa de parte sem o orçado dela, vale o total do edital: preço acima do total passa de qualquer parte.
+    """
+    cab = _cabecalho(edital)
+    if cab.get("valor_sigiloso") is True:
+        return None
+    teto = prec.get("valor_estimado_disputado")
+    if not _positivo(teto):
+        teto = cab.get("valor_estimado") if disputa_parcial(prec, edital) else prec.get("valor_estimado")
+    return teto if _positivo(teto) else None
+
+
+def avaliar_orcado(prec, preco_global, edital=None):
+    """(situação, texto) do preço contra o valor orçado: acima dele é "nao"; abaixo, vale o piso (`avaliar_piso`)."""
+    teto = teto_do_preco(prec, edital)
+    if teto is not None and _positivo(preco_global) and preco_global > teto + FOLGA_TETO:
+        return "nao", ACIMA_DO_ORCADO
+    return avaliar_piso(prec, preco_global, edital)
+
+
 def classificar(margem_pct, prec, preco_global, margem_minima, edital=None):
     """Retorna (exequivel, avisos). Inexequível nunca é escondido."""
     avisos = []
@@ -197,10 +223,11 @@ def classificar(margem_pct, prec, preco_global, margem_minima, edital=None):
     elif margem_pct < margem_minima:
         nivel = "no_limite"
         avisos.append(f"Margem {pct(margem_pct)} abaixo da mínima de {pct(margem_minima)}.")
-    situacao, texto = avaliar_piso(prec, preco_global, edital)
+    situacao, texto = avaliar_orcado(prec, preco_global, edital)
     if situacao == "nao":
         nivel = "nao"
-        avisos.append(f"{texto}: exige demonstração de custos.")
+        consequencia = "a proposta seria desclassificada" if texto == ACIMA_DO_ORCADO else "exige demonstração de custos"
+        avisos.append(f"{texto}: {consequencia}.")
     elif situacao == "aviso":
         avisos.append(f"{texto}.")
     return nivel, avisos
@@ -209,8 +236,9 @@ def classificar(margem_pct, prec, preco_global, margem_minima, edital=None):
 def rotular_exequivel(prec, margem_minima, edital=None):
     """Regrava o `exequivel` do principal e de cada cenário pela regra única (`classificar`). Altera `prec`.
 
-    O rótulo nunca vale como foi escrito: sai da margem e do piso do próprio item. Sem margem, só o piso reprova;
-    senão o item fica sem rótulo. Devolve as trocas como (nome, antes, depois).
+    O rótulo nunca vale como foi escrito: sai da margem do próprio item e do preço contra o orçado (teto e piso).
+    Sem margem, só o orçado reprova; senão o item fica sem rótulo. Preço acima do orçado também grava
+    `exequivel_motivo`. Devolve as trocas como (nome, antes, depois).
     """
     trocas = []
     cenarios = prec.get("cenarios")
@@ -218,17 +246,20 @@ def rotular_exequivel(prec, margem_minima, edital=None):
         if not isinstance(item, dict):
             continue
         margem, preco_global = item.get("margem_pct"), item.get("preco_global")
+        situacao, texto = avaliar_orcado(prec, preco_global, edital)
         if isinstance(margem, (int, float)) and not isinstance(margem, bool):
             certo = classificar(margem, prec, preco_global, margem_minima, edital)[0]
         else:
-            certo = "nao" if avaliar_piso(prec, preco_global, edital)[0] == "nao" else None
+            certo = "nao" if situacao == "nao" else None
+        motivo = MOTIVO_ACIMA_DO_ORCADO if texto == ACIMA_DO_ORCADO else None
         antes = item.get("exequivel")
-        if antes == certo:
+        if antes == certo and item.get("exequivel_motivo") == motivo:
             continue
-        if certo is None:
-            del item["exequivel"]
-        else:
-            item["exequivel"] = certo
+        for campo, valor in (("exequivel", certo), ("exequivel_motivo", motivo)):
+            if valor is None:
+                item.pop(campo, None)
+            else:
+                item[campo] = valor
         trocas.append(("principal" if item is prec else str(item.get("nome") or "cenário"), antes, certo))
     return trocas
 

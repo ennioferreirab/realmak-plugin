@@ -15,7 +15,7 @@ Falta de dado vale pontos parciais, nunca zera. Grava `relatorio/topo.json` e, s
 
 A margem mínima é a do grupo, lida de `assets/parametros-grupo.json` da skill do plugin
 `precificar-proposta-exequibilidade`; o `margem_minima_pct` gravado na precificação não a substitui.
-A exequibilidade é recalculada: primeiro o piso legal sobre o valor orçado (`avaliar_piso` de `aplicar_pedido.py`,
+A exequibilidade é recalculada: primeiro o preço contra o valor orçado, teto e piso (`avaliar_orcado` de `aplicar_pedido.py`,
 da mesma skill), depois `margem_pct` contra essa mínima; o `exequivel` gravado não é lido.
 
 O parser do AGENTS.md lê apenas os mapas score/precificacao e os escalares de
@@ -280,13 +280,20 @@ def resumo_precificacao(prec, params):
 
 
 def piso_do_preco(prec, edital=None):
-    """(situação, texto) do piso legal sobre o `preco_global`; ver `avaliar_piso`."""
-    return REGRA_PRECO["avaliar_piso"](prec or {}, (prec or {}).get("preco_global"), edital)
+    """(situação, texto) do `preco_global` contra o valor orçado, teto e piso; ver `avaliar_orcado`."""
+    return REGRA_PRECO["avaliar_orcado"](prec or {}, (prec or {}).get("preco_global"), edital)
+
+
+def motivo_da_reprovacao(prec, edital=None):
+    """Frase da trava de preço: diz quando o preço passa do orçado, que não é caso de inexequibilidade."""
+    if piso_do_preco(prec, edital)[1] == REGRA_PRECO["ACIMA_DO_ORCADO"]:
+        return REGRA_PRECO["ACIMA_DO_ORCADO"]
+    return "Preço inexequível no valor estimado"
 
 
 def classificar_preco(prec, params, edital=None):
-    """`nao` abaixo do piso legal; senão `sim`, `no_limite` ou `nao` pela `margem_pct` e pela mínima vigente.
-    None quando o piso não reprova e não há margem.
+    """`nao` acima do orçado ou abaixo do piso legal; senão `sim`, `no_limite` ou `nao` pela `margem_pct` e pela mínima vigente.
+    None quando o orçado não reprova e não há margem.
 
     O `exequivel` gravado não é lido: análises antigas o calcularam com outra mínima.
     """
@@ -444,7 +451,7 @@ def motivos_nota(hab, tec, prec, params, travas=(), avisos=(), edital=None):
     elif classe is None:
         motivos.append(("-", "Margem ainda não calculada"))
     elif classe == "nao":
-        motivos.append(("-", "Preço inexequível no valor estimado"))
+        motivos.append(("-", motivo_da_reprovacao(prec, edital)))
     elif classe == "sim":
         motivos.append(("+", f"Margem de {pct(margem)}, acima da mínima de {pct(minima)}"))
     else:
@@ -651,7 +658,7 @@ def calcular(pasta, params, fallbacks=(), hoje=None, agora=None):
     if not tecnica_condicionada and ((tec or {}).get("conclusao") or {}).get("viavel") == "nao":
         travas.append({"motivo": "Análise técnica: não atende", "escopo": "global", "fonte": "tecnica.json"})
     if not preco_condicionado and classificar_preco(prec, params, edital) == "nao":
-        travas.append({"motivo": "Preço inexequível no valor estimado", "escopo": "global", "fonte": "precificacao.json"})
+        travas.append({"motivo": motivo_da_reprovacao(prec, edital), "escopo": "global", "fonte": "precificacao.json"})
     situacao_piso, texto_piso = piso_do_preco(prec, edital)
     if situacao_piso == "aviso":
         avisos.append(texto_piso)
