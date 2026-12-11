@@ -206,6 +206,33 @@ def classificar(margem_pct, prec, preco_global, margem_minima, edital=None):
     return nivel, avisos
 
 
+def rotular_exequivel(prec, margem_minima, edital=None):
+    """Regrava o `exequivel` do principal e de cada cenário pela regra única (`classificar`). Altera `prec`.
+
+    O rótulo nunca vale como foi escrito: sai da margem e do piso do próprio item. Sem margem, só o piso reprova;
+    senão o item fica sem rótulo. Devolve as trocas como (nome, antes, depois).
+    """
+    trocas = []
+    cenarios = prec.get("cenarios")
+    for item in [prec, *(cenarios if isinstance(cenarios, list) else [])]:
+        if not isinstance(item, dict):
+            continue
+        margem, preco_global = item.get("margem_pct"), item.get("preco_global")
+        if isinstance(margem, (int, float)) and not isinstance(margem, bool):
+            certo = classificar(margem, prec, preco_global, margem_minima, edital)[0]
+        else:
+            certo = "nao" if avaliar_piso(prec, preco_global, edital)[0] == "nao" else None
+        antes = item.get("exequivel")
+        if antes == certo:
+            continue
+        if certo is None:
+            del item["exequivel"]
+        else:
+            item["exequivel"] = certo
+        trocas.append(("principal" if item is prec else str(item.get("nome") or "cenário"), antes, certo))
+    return trocas
+
+
 def calcular(atual, pedido, agora=None, edital=None):
     """Devolve a precificação nova a partir da atual e do pedido. Não altera `atual`.
 
@@ -317,7 +344,7 @@ def calcular(atual, pedido, agora=None, edital=None):
         m_lim = margem_do_preco(limite, custo, tributos / 100)
         cenarios.append({"nome": f"Limite de {limite_pct:.0f}% do valor orçado", "preco_mensal": round(limite, 2),
                          "preco_global": round(limite_global, 2), "margem_pct": round(m_lim, 2),
-                         "exequivel": "no_limite" if m_lim >= 0 else "nao"})
+                         "exequivel": classificar(m_lim, atual, limite_global, margem_minima, edital)[0]})
 
     # Cenários de risco da rodada anterior (conservador, crítico...): o custo deles sai da própria margem gravada
     # (custo = preço x (1 - tributos - margem)) e é avaliado de novo no preço do pedido. Os que têm o custo de hoje

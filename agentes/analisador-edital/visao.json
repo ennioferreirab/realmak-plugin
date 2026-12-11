@@ -3,8 +3,8 @@
   "agente": "analisador-edital",
   "titulo": "Analisador de Edital",
   "gerado_de": {
-    "plugin_versao": "0.28.0",
-    "fluxo_sha256": "27053d0cc0a7b2f7d4038167c6d66a84c098c5f66d692331e5ea02f8d8625e0b"
+    "plugin_versao": "0.28.1",
+    "fluxo_sha256": "a916f0da53c556b5c250465a3e4a2e723978123fd7b7d1be12e538257901b7d1"
   },
   "resumo": "Analisa o edital, tria as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
   "etapas": [
@@ -934,6 +934,38 @@
               ],
               "restricoes": [
                 "Usa tributos e margem da precificação quando disponíveis. Premissa decisiva isolada não aciona nota 1."
+              ],
+              "tolera_falha": false,
+              "cerebro_apoio": false
+            },
+            {
+              "id": "selo-preco",
+              "titulo": "Conferência da exequibilidade",
+              "skill": "score",
+              "skill_origem": "agente",
+              "skill_caminho": "analisador-edital/skills/score/SKILL.md",
+              "skill_arquivos": [
+                "SKILL.md",
+                "referencias/DECISOES.md",
+                "scripts/score.py"
+              ],
+              "tier": "T0",
+              "modelo": null,
+              "depende_de": [
+                "precificacao"
+              ],
+              "entrada": null,
+              "saida": null,
+              "objetivo": "Garantir que o selo de exequibilidade do card saia da regra de preço.",
+              "criterios": [
+                "Regrava exequivel no cenário-base e nos alternativos pela margem e pelo piso sobre o orçado.",
+                "Roda em toda rodada, inclusive quando só a precificação é refeita."
+              ],
+              "resumo": [
+                "Confere o selo Exequível da precificação e corrige o que divergir da regra."
+              ],
+              "restricoes": [
+                "Não muda preço, margem nem texto da análise."
               ],
               "tolera_falha": false,
               "cerebro_apoio": false

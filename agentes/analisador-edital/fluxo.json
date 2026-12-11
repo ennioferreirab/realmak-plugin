@@ -1,5 +1,5 @@
 {
-  "versao": 6,
+  "versao": 7,
   "etapas": [
     {
       "id": "E0",
@@ -306,6 +306,24 @@
             "{pasta_agente}"
           ],
           "saida": "relatorio/topo.json"
+        },
+        {
+          "id": "selo-preco",
+          "titulo": "Conferência da exequibilidade",
+          "modo": "script",
+          "tier": "T0",
+          "depende_de": [
+            "precificacao"
+          ],
+          "sempre": true,
+          "cmd": [
+            "python3",
+            "{pasta_agente_def}/skills/score/scripts/score.py",
+            "{licitacao_id}",
+            "--dados",
+            "{pasta_agente}",
+            "--so-exequivel"
+          ]
         }
       ]
     },
