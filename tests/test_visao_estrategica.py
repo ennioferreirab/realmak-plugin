@@ -34,20 +34,19 @@ NOVO = "2026-12-10T12:00"
 # Respostas esperadas no aceite do card 6811 (PE 32/2026, CAPES), conferidas no edital pelo Líder Realmak.
 VISAO_6811 = [
     {"id": "registro_precos", "pergunta": "É registro de preços?", "situacao": "sem_alerta",
-     "destaque": "Não.", "resposta": "É licitação comum.", "fonte": "Edital, preâmbulo e 1.1 (p. 1)", "exibir": True},
+     "destaque": "Não.", "resposta": "Licitação comum.", "fonte": "Edital, preâmbulo e 1.1 (p. 1)", "exibir": True},
     {"id": "local_execucao", "pergunta": "Onde o serviço é executado?", "situacao": "sem_alerta",
-     "destaque": "Brasília/DF,", "resposta": "em 2 prédios da CAPES.", "fonte": "TR 1.1 (p. 3)", "exibir": True},
+     "destaque": "Brasília/DF.", "resposta": "2 prédios da CAPES.", "fonte": "TR 1.1 (p. 3)", "exibir": True},
     {"id": "preventiva_pecas", "pergunta": "A preventiva inclui peças?", "situacao": "atencao",
      "destaque": "Sim.", "resposta": "Peças e insumos devem estar no preço proposto.", "fonte": "TR 5.6 (p. 20)",
      "exibir": True},
     {"id": "pecas_caras", "pergunta": "Quem paga a troca de peças caras (compressor, bateria)?",
      "situacao": "atencao", "destaque": "Indefinido.",
-     "resposta": "Um trecho do edital põe no preço; outro prevê pagamento à parte.",
+     "resposta": "O edital põe no preço, mas também prevê pagamento à parte.",
      "fonte": "TR 5.6 e 3.17; Anexo V 9.3", "exibir": True},
     {"id": "preco_gerador", "pergunta": "Quanto o edital paga pelos geradores?", "situacao": "sem_alerta",
-     "destaque": "R$ 21,9 mil por mês",
-     "resposta": "pelos 2 geradores, com revisão anual e reparos incluídos. Referência só da preventiva mensal: "
-                 "R$ 900 por gerador.",
+     "destaque": "R$ 21,9 mil/mês (2 geradores).",
+     "resposta": "Com revisão anual e reparos. Só a preventiva: R$ 900/gerador.",
      "fonte": "Anexo I(A), item 16.1 (p. 66)", "exibir": True,
      "comparacao": {"edital": {"valor": 21930.45, "unidade": "por mês, 2 geradores",
                                "inclui": "rotina mensal, revisão anual e reparos"},
@@ -59,8 +58,8 @@ VISAO_6811 = [
     {"id": "combustivel_gerador", "pergunta": "Quem paga o combustível do gerador?", "situacao": "atencao",
      "destaque": "O edital não diz.", "resposta": "A matriz de riscos atribui o abastecimento à CAPES.",
      "fonte": "Anexo da matriz de riscos", "exibir": True},
-    {"id": "chiller", "pergunta": "Tem chiller no contrato?", "situacao": "atencao", "destaque": "Sim, 2 chillers.",
-     "resposta": "O edital exige autorização da fabricante (Trane) para dar manutenção.",
+    {"id": "chiller", "pergunta": "Tem chiller no contrato?", "situacao": "atencao", "destaque": "Sim, 2 de 230 TR.",
+     "resposta": "Exige autorização da fabricante (Trane) para dar manutenção.",
      "fonte": "TR 5.13; Anexo I(A) item 16.4", "exibir": True},
 ]
 
@@ -76,6 +75,22 @@ def _visao(**trocas):
 def test_visao_estrategica_do_6811_passa():
     assert vc.validar_visao_estrategica(VISAO_6811, obrigatoria=True) == []
     assert vc.validar_edital({"gerado_em": NOVO, "visao_estrategica": VISAO_6811}) == []
+
+
+def test_destaque_se_le_sozinho_e_resposta_e_uma_linha_propria():
+    # Texto real do card 6664 reprovado por Ennio (11/12/2026): a frase partida entre o destaque e a resposta.
+    partida = _visao(local_execucao={"destaque": "Brasília/DF,", "resposta": "em 2 prédios da CAPES."})
+    erros = vc.validar_visao_estrategica(partida, obrigatoria=True)
+    assert any("terminada em ponto" in e for e in erros)
+    assert any("começa em minúscula" in e for e in erros)
+    solto = _visao(local_execucao={"destaque": "R$ 21,9 mil por mês"})
+    assert any("terminada em ponto" in e for e in vc.validar_visao_estrategica(solto, obrigatoria=True))
+    ponto_e_virgula = _visao(local_execucao={"resposta": "Sede; arquivo central."})
+    assert any("ponto e vírgula" in e for e in vc.validar_visao_estrategica(ponto_e_virgula, obrigatoria=True))
+    longa = _visao(local_execucao={"resposta": "A sede e o arquivo, que fica em um outro prédio na mesma cidade do órgão."})
+    assert any("16 palavras" in e for e in vc.validar_visao_estrategica(longa, obrigatoria=True))
+    for resposta in ("2 prédios: a sede e o Arquivo Central (Rádio Center).", "R$ 900 por gerador."):
+        assert vc.validar_visao_estrategica(_visao(local_execucao={"resposta": resposta}), obrigatoria=True) == []
 
 
 def test_pergunta_fixa_resposta_situacao_e_fonte():
@@ -101,10 +116,10 @@ def test_resposta_sem_tarefa_sem_sigla_e_sem_clausula():
     assert any("sem tarefa" in e for e in vc.validar_visao_estrategica(tarefa, obrigatoria=True))
     clausula = _visao(pecas_caras={"resposta": "O TR 5.6 põe no preço e o Anexo V 9.3 prevê pagamento à parte."})
     assert any("cláusula" in e for e in vc.validar_visao_estrategica(clausula, obrigatoria=True))
-    sigla = _visao(local_execucao={"resposta": "em 2 prédios; reajuste pela CCT."})
+    sigla = _visao(local_execucao={"resposta": "Reajuste pela CCT."})
     assert any("nome comum" in e for e in vc.validar_visao_estrategica(sigla, obrigatoria=True))
     longa = _visao(chiller={"resposta": "x " * 90})
-    assert any("máximo 160" in e for e in vc.validar_visao_estrategica(longa, obrigatoria=True))
+    assert any("máximo 90" in e for e in vc.validar_visao_estrategica(longa, obrigatoria=True))
 
 
 def test_preventiva_segue_a_clausula_geral_do_preco_e_nao_fica_indefinida():
@@ -120,14 +135,14 @@ def test_comparacao_de_preco_mesma_unidade_e_sem_multiplicador_em_pacote():
                                                        "mesma_base": False, "vezes": None}})
     assert any("edital.unidade" in e for e in vc.validar_visao_estrategica(sem_unidade, obrigatoria=True))
     # O erro real: "12 vezes a referência" comparando o pacote dos 2 geradores com a preventiva de 1 gerador.
-    vezes = _visao(preco_gerador={"resposta": "pelos 2 geradores, 12 vezes a referência de R$ 900.",
+    vezes = _visao(preco_gerador={"resposta": "São 12 vezes a referência de R$ 900.",
                                   "comparacao": {**VISAO_6811[4]["comparacao"], "vezes": 12.2}})
     erros = vc.validar_visao_estrategica(vezes, obrigatoria=True)
     assert any("comparacao.vezes só com mesma_base" in e for e in erros)
     assert any("sem 'vezes'" in e for e in erros)
-    um_valor = _visao(preco_gerador={"resposta": "pelos 2 geradores, com revisão anual e reparos incluídos."})
+    um_valor = _visao(preco_gerador={"destaque": "R$ 21,9 mil/mês.", "resposta": "Com revisão anual e reparos."})
     assert any("os dois valores" in e for e in vc.validar_visao_estrategica(um_valor, obrigatoria=True))
-    mesma = _visao(preco_gerador={"resposta": "por gerador, 2 vezes a referência de R$ 900 por gerador.",
+    mesma = _visao(preco_gerador={"resposta": "2 vezes a referência de R$ 900/gerador.",
                                   "comparacao": {**VISAO_6811[4]["comparacao"], "mesma_base": True, "vezes": 2}})
     assert vc.validar_visao_estrategica(mesma, obrigatoria=True) == []
 
@@ -325,12 +340,12 @@ def test_item_edital_sem_passos_que_limitem_a_rodada():
 
 def test_pecas_pela_mesma_regra_em_toda_rodada():
     assert vc.validar_visao_estrategica(VISAO_6811, obrigatoria=True) == []
-    orgao = _visao(pecas_caras={"destaque": "O órgão,", "resposta": "até o teto da verba sob demanda."})
+    orgao = _visao(pecas_caras={"destaque": "O órgão.", "resposta": "Até o teto da verba sob demanda."})
     assert any("Indefinido." in e for e in vc.validar_visao_estrategica(orgao, obrigatoria=True))
     sem_lados = _visao(pecas_caras={"resposta": "As cláusulas divergem."})
     assert any("os dois trechos" in e for e in vc.validar_visao_estrategica(sem_lados, obrigatoria=True))
     so_parte = _visao(preventiva_pecas={"destaque": "Não.", "resposta": "Peças saem da verba sob demanda."},
-                      pecas_caras={"destaque": "O órgão,", "resposta": "pela verba sob demanda, até R$ 1,5 mi por ano."})
+                      pecas_caras={"destaque": "O órgão.", "resposta": "Pela verba sob demanda, até R$ 1,5 mi/ano."})
     assert vc.validar_visao_estrategica(so_parte, obrigatoria=True) == []
 
 

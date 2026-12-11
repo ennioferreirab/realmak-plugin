@@ -101,7 +101,7 @@
    "pergunta": "É registro de preços?",
    "situacao": "sem_alerta",
    "destaque": "Não.",
-   "resposta": "É licitação comum, contrato de 12 meses.",
+   "resposta": "Licitação comum, contrato de 12 meses.",
    "fonte": "TR 5.1 (p. 14)",
    "exibir": true
   },
@@ -109,8 +109,8 @@
    "id": "local_execucao",
    "pergunta": "Onde o serviço é executado?",
    "situacao": "sem_alerta",
-   "destaque": "Entrega em 1 local,",
-   "resposta": "na sede do órgão.",
+   "destaque": "1 local de entrega.",
+   "resposta": "Sede do órgão.",
    "fonte": "TR 6.1 (p. 15)",
    "exibir": true
   }

@@ -162,7 +162,7 @@
         "Cada exigência traz cláusula, grupo, fonte e observações verificáveis.",
         "Regras eliminatórias de preenchimento da proposta e do lance no portal entram em atencao[] com prefixo 'Proposta e lance:' e cláusula citada, nunca como exigência ou tarefa.",
         "Em toda licitação responde se é registro de preços e se o edital permite adesão à ata por outros órgãos (com limite e vigência da ata quando constarem), com item e página, em registro_precos; seção 7 de referencias/DIRETRIZES-DIRECAO.md, sem ser regra de corte.",
-        "Responde as perguntas fixas da Visão estratégica (seção 8 de referencias/DIRETRIZES-DIRECAO.md) em visao_estrategica: fato em uma frase, sem tarefa, sigla ou cláusula, fonte em campo próprio; comparação de preço só no mesmo serviço e unidade."
+        "Responde as perguntas fixas da Visão estratégica (seção 8 de referencias/DIRETRIZES-DIRECAO.md) em visao_estrategica: resposta curta em destaque mais um complemento de uma linha, sem tarefa, sigla ou cláusula, fonte em campo próprio; comparação de preço só no mesmo serviço e unidade."
       ],
       "resumo": [
         "Lê o edital, TR, ETP, anexos e minutas e registra prazos, exigências, avisos e pontos de atenção."

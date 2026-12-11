@@ -261,9 +261,9 @@ Onde procurar cada resposta (leia os documentos inteiros antes de responder; nad
 
   | Achado | `preventiva_pecas` | `pecas_caras` |
   | --- | --- | --- |
-  | G e P | "Sim." Peças e insumos devem estar no preço proposto. | "Indefinido." Um trecho põe no preço; outro prevê pagamento à parte. |
-  | só G | "Sim." Peças e insumos devem estar no preço proposto. | "A contratada," no preço proposto. |
-  | só P | "Não." Peças saem à parte (diga como). | "O órgão," à parte (diga como e o teto). |
+  | G e P | "Sim." Peças e insumos entram no preço proposto. | "Indefinido." O edital põe no preço, mas também paga à parte. |
+  | só G | "Sim." Peças e insumos entram no preço proposto. | "A contratada." Entram no preço proposto. |
+  | só P | "Não." Peças são pagas à parte (diga como). | "O órgão." Paga à parte (diga o teto). |
   | nenhum | "O edital não diz." | "O edital não diz." |
 
   `preventiva_pecas` nunca é "Indefinido."; a divergência fica só em `pecas_caras`, com os dois trechos, sem número de cláusula.
@@ -273,9 +273,15 @@ Onde procurar cada resposta (leia os documentos inteiros antes de responder; nad
 Grave na ordem da tabela só as aplicáveis (a pergunta que não cabe no objeto pode ir com `situacao: "nao_se_aplica"` e `exibir: false`). Para cada uma:
 
 - `situacao`: `"sem_alerta"`, `"atencao"` (pesa contra ou deixa dúvida de custo), `"nao_verificado"` (documento não lido ou valor que depende de outra etapa) ou `"nao_se_aplica"`.
-- `destaque`: início curto, até 40 caracteres ("Não.", "Sim, 2 chillers.", "R$ 21,9 mil por mês", "O edital não diz.", "Indefinido."). Peças e combustível respondem sempre "inclui", "não inclui" ou "o edital não diz"; se mudar por equipamento, diga por equipamento na mesma resposta. Quando dois trechos se contradizem, "Indefinido." e a resposta diz os dois lados (exceto `preventiva_pecas`, que segue a cláusula geral do preço).
-- `resposta`: o resto da frase, até 160 caracteres, sem repetir o destaque. É fato: sem tarefa ("pedir esclarecimento", "confirmar", "verificar"), sem sigla e sem número de cláusula ou de item.
-- Autorização de fabricante (chiller, nobreak, elevador): escreva a consequência em palavras comuns, com a marca: "O edital exige autorização da fabricante (Trane) para dar manutenção." Nunca "só do fabricante ou de credenciada", "carta junto da proposta" ou parecido; o detalhe (carta, momento da entrega) fica na habilitação. Vale também para os títulos de `atencao[]`.
+- `destaque`: a resposta completa e curta, que se lê sozinha, até 40 caracteres e terminada em ponto ("Não.", "Brasília/DF.", "R$ 21,9 mil/mês (2 geradores).", "Sim, 2 de 230 TR.", "O edital não diz.", "Indefinido."). Nunca um começo de frase que a `resposta` continua. Peças e combustível respondem sempre "inclui", "não inclui" ou "o edital não diz". Quando dois trechos se contradizem, "Indefinido." e a resposta diz os dois lados (exceto `preventiva_pecas`, que segue a cláusula geral do preço).
+- `resposta`: complemento de **uma linha** (mire em 12 palavras; máximo 14 palavras e 90 caracteres). Frase própria, com maiúscula no começo, sem repetir o destaque e sem ponto e vírgula. Só o dado que muda a decisão: o resto fica na análise e na `fonte`. É fato: sem tarefa ("pedir esclarecimento", "confirmar", "verificar"), sem sigla e sem número de cláusula ou de item.
+
+  | Escreva assim | Não escreva assim |
+  | --- | --- |
+  | **Brasília/DF.** 2 prédios: a sede e o Arquivo Central (Rádio Center). | **Brasília/DF,** em 2 prédios do órgão: a sede (no setor bancário) e o edifício do arquivo, sem deslocamento entre cidades. |
+  | **R$ 21,9 mil/mês (2 geradores).** Com revisão anual e reparos. Só a preventiva: R$ 900/gerador. | **R$ 21,9 mil por mês** pelos 2 geradores, com rotina mensal, revisão anual e reparos sob demanda. Referência só da preventiva mensal: R$ 900 por gerador. |
+  | **O edital não diz.** Falta de combustível e vazamento de diesel são risco da CAPES. | **O edital não diz.** A matriz de riscos põe a falta de combustível e o vazamento de diesel com a CAPES; a rotina só prevê a leitura do nível do tanque. |
+- Autorização de fabricante (chiller, nobreak, elevador): escreva a consequência em palavras comuns, com a marca: "Exige autorização da fabricante (Trane) para dar manutenção." Nunca "só do fabricante ou de credenciada" ou parecido; o detalhe da carta fica na habilitação. Vale também para os títulos de `atencao[]`.
 - `fonte`: cláusulas e páginas que sustentam a resposta. `exibir`: `true`, exceto em `nao_se_aplica` e na garantia sem seguro obrigatório.
 - Preço (`preco_<servico>`): compare só o mesmo serviço na mesma unidade e grave `comparacao` com `edital` e `referencia` (`valor` em reais e `unidade`, mais `inclui`), `mesma_base` e `vezes`. O texto traz sempre os dois valores, cada um com a unidade. Pode dizer quantas vezes só com `mesma_base: true`. Quando o edital paga um pacote maior que a referência (por exemplo, R$ 21.930,45 por mês por 2 geradores com rotina mensal, revisão anual e reparos, contra a referência de R$ 900 por gerador só da preventiva mensal), diga o valor, o que inclui e a referência, sem multiplicador e sem veredito. Quando o valor depender da técnica ou da precificação, grave `nao_verificado`: elas completam a pergunta com o mesmo `id`.
 - Os preços e preferências da direção são só comparação: não são regra de corte e não mudam a recomendação, o score nem a nota.
@@ -283,12 +289,12 @@ Grave na ordem da tabela só as aplicáveis (a pergunta que não cabe no objeto 
 Exemplo (dados ilustrativos):
 
 ```json
-[{"id": "registro_precos", "pergunta": "É registro de preços?", "situacao": "sem_alerta", "destaque": "Não.", "resposta": "É licitação comum.", "fonte": "Edital 1.1 (p. 1)", "exibir": true},
- {"id": "local_execucao", "pergunta": "Onde o serviço é executado?", "situacao": "sem_alerta", "destaque": "Brasília/DF,", "resposta": "em 2 prédios do órgão.", "fonte": "TR 1.1 (p. 3)", "exibir": true},
- {"id": "preco_gerador", "pergunta": "Quanto o edital paga pelos geradores?", "situacao": "sem_alerta", "destaque": "R$ 21,9 mil por mês", "resposta": "pelos 2 geradores, com revisão anual e reparos incluídos. Referência só da preventiva mensal: R$ 900 por gerador.", "fonte": "Anexo I(A), serviços especializados (p. 66)", "exibir": true,
+[{"id": "registro_precos", "pergunta": "É registro de preços?", "situacao": "sem_alerta", "destaque": "Não.", "resposta": "Licitação comum, contrato de 12 meses.", "fonte": "Edital 1.1 (p. 1)", "exibir": true},
+ {"id": "local_execucao", "pergunta": "Onde o serviço é executado?", "situacao": "sem_alerta", "destaque": "Brasília/DF.", "resposta": "2 prédios do órgão.", "fonte": "TR 1.1 (p. 3)", "exibir": true},
+ {"id": "preco_gerador", "pergunta": "Quanto o edital paga pelos geradores?", "situacao": "sem_alerta", "destaque": "R$ 21,9 mil/mês (2 geradores).", "resposta": "Com revisão anual e reparos. Só a preventiva: R$ 900/gerador.", "fonte": "Anexo I(A), serviços especializados (p. 66)", "exibir": true,
   "comparacao": {"edital": {"valor": 21930.45, "unidade": "por mês, 2 geradores", "inclui": "rotina mensal, revisão anual e reparos"}, "referencia": {"valor": 900, "unidade": "por gerador por mês", "inclui": "preventiva mensal"}, "mesma_base": false, "vezes": null}},
  {"id": "garantia_seguro", "pergunta": "A garantia exige seguro?", "situacao": "sem_alerta", "destaque": "Não.", "resposta": "A garantia de 5% aceita qualquer modalidade.", "fonte": "Edital 12.1 (p. 20)", "exibir": false},
- {"id": "chiller", "pergunta": "Tem chiller no contrato?", "situacao": "atencao", "destaque": "Sim, 2 chillers.", "resposta": "O edital exige autorização da fabricante (Trane) para dar manutenção.", "fonte": "TR 5.13 (p. 15)", "exibir": true}]
+ {"id": "chiller", "pergunta": "Tem chiller no contrato?", "situacao": "atencao", "destaque": "Sim, 2 de 230 TR.", "resposta": "Exige autorização da fabricante (Trane) para dar manutenção.", "fonte": "TR 5.13 (p. 15)", "exibir": true}]
 ```
 
 Os pontos da Visão estratégica (peças caras, combustível, chiller, preço) não se repetem em `atencao[]`.
