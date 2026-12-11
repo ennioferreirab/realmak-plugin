@@ -202,6 +202,13 @@ Com `sim`, deixe os dois vazios.
 
 Em `precificacao.json`, `tributos_pct` e `margem_minima_pct` opcionais registram os pontos percentuais efetivamente usados no cenário-base, e `margem_pct` fica com a margem calculada. O score lê `tributos_pct` e `margem_pct` e só identifica como hipótese a alíquota padrão utilizada por falta de dado; a margem mínima ele lê do arquivo do grupo (`assets/parametros-grupo.json` da skill `precificar-proposta-exequibilidade`), e `margem_minima_pct` deve repetir esse valor, que o card mostra. Na ausência de alíquota explícita, o score pode calculá-la com o componente mensal de tributos e o preço mensal do mesmo cenário-base.
 
+**Piso de exequibilidade sobre o valor orçado** (campos opcionais de `precificacao.json`; a regra é `avaliar_piso`, de `aplicar_pedido.py`, e o score usa a mesma):
+
+- `valor_estimado_disputado`: orçado só dos itens ou lotes que a empresa disputa, no mesmo período do `preco_global`. É com ele que o piso compara; sem ele, compara com `valor_estimado` apenas quando a disputa é do objeto inteiro.
+- `escopo_parcial: true`: o `preco_global` cobre só parte do objeto. Sem o orçado da parte (e também quando `edital.json.cabecalho.criterio` julga por item, lote ou grupo que não seja único), o piso não reprova: vira aviso.
+- `julgamento_por_preco: false`: não há disputa de preço (credenciamento, preço fixado pelo órgão). O piso não se aplica.
+- `servico_engenharia`: `true` para obra ou serviço de engenharia, inexequível abaixo de 75% do orçado (Lei 14.133/2021, art. 59, §4º); `false` para bens e serviços em geral, com indício abaixo de 50% (IN Seges/ME 73/2022, art. 34). Sem o campo, vale `cabecalho.tipo_objeto` (`manutencao` é engenharia, `fornecimento` não); quando não dá para saber, entre 50% e 75% vira aviso.
+
 ### Pedido de precificação
 
 Quando o analista pede uma nova precificação no card, o daemon passa o pedido no prompt do item `precificacao` ("Pedido de precificação do usuário (JSON): {...}") e/ou grava `fontes/pedido_precificacao.json` na pasta do agente antes da rodada parcial (`precificacao` e `score`), removendo o arquivo nas rodadas sem pedido; a skill grava o JSON do prompt nesse arquivo para o script. Percentuais em pontos percentuais, valores em reais:

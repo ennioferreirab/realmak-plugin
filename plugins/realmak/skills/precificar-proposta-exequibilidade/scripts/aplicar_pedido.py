@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -26,7 +27,15 @@ from pathlib import Path
 MODOS = ("preco", "desconto", "margem", "premissas")
 PARAMETROS_GRUPO = Path(__file__).resolve().parents[1] / "assets/parametros-grupo.json"
 MARGEM_MINIMA_GRUPO = float(json.loads(PARAMETROS_GRUPO.read_text(encoding="utf-8"))["margem_minima_pct"])
-LIMITE_ORCADO_PCT = 75.0
+# Piso de exequibilidade sobre o valor orçado, por tipo de objeto.
+LIMITE_ENGENHARIA_PCT = 75.0  # Lei 14.133/2021, art. 59, §4º: obra e serviço de engenharia abaixo disso é inexequível
+LIMITE_GERAL_PCT = 50.0  # IN Seges/ME 73/2022, art. 34: bens e serviços em geral, indício de inexequibilidade
+
+# Leitura do texto do cabeçalho do edital, para precificação sem os campos próprios.
+SEM_JULGAMENTO = re.compile(r"sem julgamento (?:por|de) pre[çc]o|sem competi[çc][ãa]o", re.IGNORECASE)
+ESCOPO_UNICO = re.compile(r"\b(?:item|lote|grupo)\s+[úu]nico\b", re.IGNORECASE)
+ESCOPO_PARCIAL = re.compile(r"\b(?:por|cada)\s+(?:item|itens|lotes?|grupos?)\b", re.IGNORECASE)
+ENGENHARIA = re.compile(r"\bengenharia\b|\breforma\b|(?<!mão de )(?<!mao de )\bobras?\b", re.IGNORECASE)
 
 
 class PedidoInvalido(ValueError):
@@ -99,17 +108,85 @@ def margem_do_preco(preco, custo, tributos):
     return (preco * (1 - tributos) - custo) / preco * 100
 
 
-def abaixo_do_piso(preco_global, valor_estimado):
-    """Piso legal: preço global abaixo de LIMITE_ORCADO_PCT do valor orçado é presumido inexequível.
+def _positivo(valor):
+    return isinstance(valor, (int, float)) and not isinstance(valor, bool) and valor > 0
 
-    Sem um dos dois valores não há o que comparar. O `score.py` do analisador usa esta mesma função.
-    """
-    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 for v in (preco_global, valor_estimado)):
+
+def _cabecalho(edital):
+    cab = edital.get("cabecalho") if isinstance(edital, dict) else None
+    return cab if isinstance(cab, dict) else {}
+
+
+def julga_preco(prec, edital=None):
+    """Há disputa por preço? Em credenciamento ou preço fixado pelo órgão não há piso."""
+    if isinstance(prec.get("julgamento_por_preco"), bool):
+        return prec["julgamento_por_preco"]
+    cab = _cabecalho(edital)
+    return not ("credenciamento" in str(cab.get("modalidade") or "").lower()
+                or SEM_JULGAMENTO.search(str(cab.get("criterio") or "")))
+
+
+def servico_de_engenharia(prec, edital=None):
+    """True (obra ou serviço de engenharia), False (bens e serviços em geral) ou None quando não dá para saber."""
+    if isinstance(prec.get("servico_engenharia"), bool):
+        return prec["servico_engenharia"]
+    cab = _cabecalho(edital)
+    if cab.get("tipo_objeto") == "fornecimento":
         return False
-    return preco_global < valor_estimado * LIMITE_ORCADO_PCT / 100
+    # Manutenção de bens móveis e imóveis é serviço comum de engenharia (Lei 14.133, art. 6º, XXI, a).
+    if cab.get("tipo_objeto") == "manutencao" or ENGENHARIA.search(str(cab.get("objeto") or "")):
+        return True
+    return None
 
 
-def classificar(margem_pct, preco_global, valor_estimado, margem_minima):
+def disputa_parcial(prec, edital=None):
+    """A empresa pode disputar só parte do objeto (por item, lote ou grupo, ou preço que cobre só parte)?"""
+    if prec.get("escopo_parcial") is True:
+        return True
+    criterio = str(_cabecalho(edital).get("criterio") or "")
+    return not ESCOPO_UNICO.search(criterio) and bool(ESCOPO_PARCIAL.search(criterio))
+
+
+def base_do_piso(prec, edital=None):
+    """(orçado, percentual, engenharia, mesmo_escopo), ou None sem julgamento por preço ou sem valor orçado.
+
+    O orçado é o do escopo disputado (`valor_estimado_disputado`); sem ele, o total, que só é comparável
+    quando a disputa não é de parte do objeto.
+    """
+    if not julga_preco(prec, edital):
+        return None
+    disputado = prec.get("valor_estimado_disputado")
+    orcado = disputado if _positivo(disputado) else prec.get("valor_estimado")
+    if not _positivo(orcado):
+        return None
+    engenharia = servico_de_engenharia(prec, edital)
+    limite = LIMITE_GERAL_PCT if engenharia is False else LIMITE_ENGENHARIA_PCT
+    return orcado, limite, engenharia, _positivo(disputado) or not disputa_parcial(prec, edital)
+
+
+def avaliar_piso(prec, preco_global, edital=None):
+    """Piso de exequibilidade: a regra única deste script e do `score.py` do analisador.
+
+    Devolve (situação, texto). "nao": abaixo do piso no mesmo escopo. "aviso": abaixo de um piso que não dá
+    para afirmar (falta o orçado da parte disputada, ou o tipo do objeto). (None, None): nada a apontar.
+    """
+    base = base_do_piso(prec, edital)
+    if base is None or not _positivo(preco_global):
+        return None, None
+    orcado, limite, engenharia, mesmo_escopo = base
+    if preco_global >= orcado * limite / 100:
+        return None, None
+    abaixo = f"Preço abaixo de {limite:.0f}% do valor orçado"
+    if not mesmo_escopo:
+        return "aviso", f"{abaixo} total, mas a disputa é de parte do objeto: falta o orçado só da parte disputada"
+    if engenharia:
+        return "nao", f"{abaixo} (inexequível)"
+    if engenharia is None and preco_global >= orcado * LIMITE_GERAL_PCT / 100:
+        return "aviso", f"{abaixo}: se for obra ou serviço de engenharia, é inexequível"
+    return "nao", f"Preço abaixo de {LIMITE_GERAL_PCT:.0f}% do valor orçado (indício de inexequibilidade)"
+
+
+def classificar(margem_pct, prec, preco_global, margem_minima, edital=None):
     """Retorna (exequivel, avisos). Inexequível nunca é escondido."""
     avisos = []
     nivel = "sim"
@@ -119,17 +196,20 @@ def classificar(margem_pct, preco_global, valor_estimado, margem_minima):
     elif margem_pct < margem_minima:
         nivel = "no_limite"
         avisos.append(f"Margem {pct(margem_pct)} abaixo da mínima de {pct(margem_minima)}.")
-    if abaixo_do_piso(preco_global, valor_estimado):
+    situacao, texto = avaliar_piso(prec, preco_global, edital)
+    if situacao == "nao":
         nivel = "nao"
-        avisos.append(
-            f"Preço global abaixo de {LIMITE_ORCADO_PCT:.0f}% do valor orçado ({reais(valor_estimado * LIMITE_ORCADO_PCT / 100)}): "
-            "presunção de inexequibilidade, exige demonstração de custos."
-        )
+        avisos.append(f"{texto}: exige demonstração de custos.")
+    elif situacao == "aviso":
+        avisos.append(f"{texto}.")
     return nivel, avisos
 
 
-def calcular(atual, pedido, agora=None):
-    """Devolve a precificação nova a partir da atual e do pedido. Não altera `atual`."""
+def calcular(atual, pedido, agora=None, edital=None):
+    """Devolve a precificação nova a partir da atual e do pedido. Não altera `atual`.
+
+    `edital` é o `edital.json` da análise: dele saem o tipo do objeto e o critério de julgamento para o piso.
+    """
     modo = validar_pedido(pedido)
     custo_atual = atual.get("custo_mensal")
     if isinstance(custo_atual, bool) or not isinstance(custo_atual, (int, float)) or custo_atual <= 0:
@@ -211,14 +291,14 @@ def calcular(atual, pedido, agora=None):
 
     margem = margem_do_preco(preco, custo, tributos / 100)
     preco_global = preco * meses
-    exequivel, avisos = classificar(margem, preco_global, valor_estimado, margem_minima)
+    exequivel, avisos = classificar(margem, atual, preco_global, margem_minima, edital)
 
     # Preço-alvo anterior: mesmo preço de antes, avaliado com o custo e os tributos de agora.
     anterior = float(preco_atual)
     margem_anterior = margem_do_preco(anterior, custo, tributos / 100)
-    exeq_anterior, _ = classificar(margem_anterior, anterior * meses, valor_estimado, margem_minima)
+    exeq_anterior, _ = classificar(margem_anterior, atual, anterior * meses, margem_minima, edital)
 
-    # Preço na margem mínima (piso) e no limite de 75% do orçado, como referências fixas.
+    # Preço na margem mínima e no piso sobre o orçado (quando comparável), como referências fixas.
     piso = preco_pela_margem(custo, tributos / 100, margem_minima / 100)
     cenarios = [
         {"nome": f"Pedido: {rotulo}", "preco_mensal": round(preco, 2), "preco_global": round(preco_global, 2),
@@ -226,13 +306,15 @@ def calcular(atual, pedido, agora=None):
         {"nome": "Preço-alvo anterior", "preco_mensal": round(anterior, 2), "preco_global": round(anterior * meses, 2),
          "margem_pct": round(margem_anterior, 2), "exequivel": exeq_anterior, "origem": "anterior"},
         {"nome": f"Margem mínima ({pct(margem_minima)})", "preco_mensal": round(piso, 2), "preco_global": round(piso * meses, 2),
-         "margem_pct": round(margem_minima, 2), "exequivel": classificar(margem_minima, piso * meses, valor_estimado, margem_minima)[0]},
+         "margem_pct": round(margem_minima, 2), "exequivel": classificar(margem_minima, atual, piso * meses, margem_minima, edital)[0]},
     ]
-    if valor_estimado:
-        limite_global = valor_estimado * LIMITE_ORCADO_PCT / 100
+    base_piso = base_do_piso(atual, edital)
+    if base_piso and base_piso[3]:
+        orcado, limite_pct = base_piso[:2]
+        limite_global = orcado * limite_pct / 100
         limite = limite_global / meses
         m_lim = margem_do_preco(limite, custo, tributos / 100)
-        cenarios.append({"nome": f"Limite de {LIMITE_ORCADO_PCT:.0f}% do valor orçado", "preco_mensal": round(limite, 2),
+        cenarios.append({"nome": f"Limite de {limite_pct:.0f}% do valor orçado", "preco_mensal": round(limite, 2),
                          "preco_global": round(limite_global, 2), "margem_pct": round(m_lim, 2),
                          "exequivel": "no_limite" if m_lim >= 0 else "nao"})
 
@@ -257,7 +339,7 @@ def calcular(atual, pedido, agora=None):
         m_risco = margem_do_preco(preco, custo_risco, tributos / 100)
         cenarios.append({"nome": f"{base}, no preço do pedido", "preco_mensal": round(preco, 2),
                          "preco_global": round(preco_global, 2), "margem_pct": round(m_risco, 2),
-                         "exequivel": classificar(m_risco, preco_global, valor_estimado, margem_minima)[0], "origem": "ia"})
+                         "exequivel": classificar(m_risco, atual, preco_global, margem_minima, edital)[0], "origem": "ia"})
 
     sens = []
     if mo is not None:
@@ -346,7 +428,9 @@ def main(argv=None):
     try:
         atual = json.loads(Path(args.precificacao).read_text(encoding="utf-8"))
         pedido = json.loads(Path(args.pedido).read_text(encoding="utf-8"))
-        resultado = calcular(atual, pedido)
+        vizinho = Path(args.precificacao).with_name("edital.json")
+        edital = json.loads(vizinho.read_text(encoding="utf-8")) if vizinho.is_file() else None
+        resultado = calcular(atual, pedido, edital=edital)
         if args.dados:
             if not args.dados_saida:
                 raise PedidoInvalido("--dados exige --dados-saida")
