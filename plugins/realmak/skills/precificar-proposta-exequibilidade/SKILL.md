@@ -218,7 +218,7 @@ Grave também o que o piso de exequibilidade sobre o valor orçado precisa para 
 
 - `valor_estimado_disputado`: o orçado dos itens ou lotes que a empresa disputa, no mesmo período do `preco_global`. Na disputa do objeto inteiro, é o próprio `valor_estimado`. Se o preço cobre só parte e o edital não traz o orçado dela, não grave o campo e grave `escopo_parcial: true`.
 - `julgamento_por_preco: false` quando não há disputa de preço (credenciamento, preço fixado pelo órgão).
-- `servico_engenharia`: `true` para obra ou serviço de engenharia (inexequível abaixo de 75% do orçado, Lei 14.133/2021, art. 59, §4º); `false` para bens e serviços em geral (abaixo de 50% é indício, a demonstrar em diligência, IN Seges/ME 73/2022, art. 34).
+- `servico_engenharia`: `true` para obra ou serviço de engenharia (inexequível abaixo de 75% do orçado, Lei 14.133/2021, art. 59, §4º); `false` para bens e serviços em geral (abaixo de 50% é só indício, a confirmar em diligência: vira aviso e não torna o preço inexequível, IN Seges/ME 73/2022, art. 34).
 
 ## Passo 3: planilha
 

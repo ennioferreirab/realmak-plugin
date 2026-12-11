@@ -29,7 +29,7 @@ PARAMETROS_GRUPO = Path(__file__).resolve().parents[1] / "assets/parametros-grup
 MARGEM_MINIMA_GRUPO = float(json.loads(PARAMETROS_GRUPO.read_text(encoding="utf-8"))["margem_minima_pct"])
 # Piso de exequibilidade sobre o valor orçado, por tipo de objeto.
 LIMITE_ENGENHARIA_PCT = 75.0  # Lei 14.133/2021, art. 59, §4º: obra e serviço de engenharia abaixo disso é inexequível
-LIMITE_GERAL_PCT = 50.0  # IN Seges/ME 73/2022, art. 34: bens e serviços em geral, indício de inexequibilidade
+LIMITE_GERAL_PCT = 50.0  # IN Seges/ME 73/2022, art. 34: bens e serviços em geral, só indício (aviso, não reprova)
 
 # Leitura do texto do cabeçalho do edital, para precificação sem os campos próprios.
 SEM_JULGAMENTO = re.compile(r"sem julgamento (?:por|de) pre[çc]o|sem competi[çc][ãa]o", re.IGNORECASE)
@@ -167,8 +167,9 @@ def base_do_piso(prec, edital=None):
 def avaliar_piso(prec, preco_global, edital=None):
     """Piso de exequibilidade: a regra única deste script e do `score.py` do analisador.
 
-    Devolve (situação, texto). "nao": abaixo do piso no mesmo escopo. "aviso": abaixo de um piso que não dá
-    para afirmar (falta o orçado da parte disputada, ou o tipo do objeto). (None, None): nada a apontar.
+    Devolve (situação, texto). "nao": obra ou serviço de engenharia abaixo de 75% no mesmo escopo. "aviso":
+    indício em bens e serviços em geral (abaixo de 50%, só confirmado em diligência), ou piso que não dá para
+    afirmar (falta o orçado da parte disputada, ou o tipo do objeto). (None, None): nada a apontar.
     """
     base = base_do_piso(prec, edital)
     if base is None or not _positivo(preco_global):
@@ -181,9 +182,9 @@ def avaliar_piso(prec, preco_global, edital=None):
         return "aviso", f"{abaixo} total, mas a disputa é de parte do objeto: falta o orçado só da parte disputada"
     if engenharia:
         return "nao", f"{abaixo} (inexequível)"
-    if engenharia is None and preco_global >= orcado * LIMITE_GERAL_PCT / 100:
+    if engenharia is None:
         return "aviso", f"{abaixo}: se for obra ou serviço de engenharia, é inexequível"
-    return "nao", f"Preço abaixo de {LIMITE_GERAL_PCT:.0f}% do valor orçado (indício de inexequibilidade)"
+    return "aviso", f"{abaixo}: indício de inexequibilidade, a confirmar em diligência"
 
 
 def classificar(margem_pct, prec, preco_global, margem_minima, edital=None):
