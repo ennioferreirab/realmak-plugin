@@ -303,7 +303,7 @@ Lista na ordem fixa abaixo. A pergunta é o texto fixo da tabela (a IA não rees
   |---|---|---|
   | Onde o serviço é executado? | Brasília/DF. | 2 prédios: a sede e o Arquivo Central (Rádio Center). |
   | Quem paga a troca de peças caras? | Indefinido. | O edital põe no preço, mas também paga à parte até R$ 1,5 mi/ano. |
-  | Quanto o edital paga pelos geradores? | R$ 21,9 mil/mês (2 geradores). | Com revisão anual e reparos. Só a preventiva: R$ 900/gerador. |
+  | Quanto o edital paga pelos geradores? | R$ 21,9 mil/mês (2 geradores). | Referência desejada: R$ 900/gerador (só a preventiva). |
   | Quem paga o combustível do gerador? | O edital não diz. | Falta de combustível e vazamento de diesel são risco da CAPES. |
   | Tem chiller no contrato? | Sim, 2 de 230 TR. | Exige carta de autorização da fabricante (Trane) junto com a proposta. |
 
@@ -312,7 +312,7 @@ Lista na ordem fixa abaixo. A pergunta é o texto fixo da tabela (a IA não rees
 - Redação reprovada em todo texto de leitura (`validar_card.py` recusa): "fabricante ou credenciada" (escreva "Exige autorização da fabricante (Trane) para dar manutenção."), "no Cérebro" ("no acervo da empresa") e "CAT de terceiro" ("atestado em nome de terceiro").
 - `fonte`: cláusulas e páginas (`"Edital 1.1; TR 3.1 (p. 4)"`). Obrigatória quando a pergunta é aplicável (`situacao` diferente de `nao_se_aplica`).
 - `exibir`: `false` em `nao_se_aplica` e na garantia sem seguro obrigatório; `true` no resto. A tela só mostra `exibir: true`.
-- `comparacao` (só em `preco_<servico>`): `edital` e `referencia`, cada um com `valor` (reais, número) e `unidade` ("por mês, 2 geradores", "por gerador por mês"); `inclui` diz o que o valor cobre. `mesma_base: true` só quando o serviço e a unidade são os mesmos; só então `vezes` (número) pode vir preenchido. Com `mesma_base: false` (o edital paga um pacote maior que a referência), `vezes` é `null` e o texto diz o valor, o que inclui e a referência, sem multiplicador e sem veredito. O texto (`destaque` + `resposta`) traz sempre os dois valores, cada um com a unidade.
+- `comparacao` (só em `preco_<servico>`): `edital` e `referencia`, cada um com `valor` (reais, número) e `unidade` ("por mês, 2 geradores", "por gerador por mês"); `inclui` diz o que o valor cobre. `mesma_base: true` só quando o serviço e a unidade são os mesmos; só então `vezes` (número) pode vir preenchido. Com `mesma_base: false` (o edital paga um pacote maior que a referência), `vezes` é `null` e o texto diz o valor, o que inclui e a referência, sem multiplicador e sem veredito. O texto (`destaque` + `resposta`) traz sempre os dois valores, cada um com a unidade. O valor de referência vem sempre na `resposta` com o rótulo "Referência desejada: R$ …", nunca sem ele, para não parecer que é o edital que paga.
 - Preços e preferências da direção são só comparação: não são regra de corte e não mudam score nem nota. Registro de preços com adesão permitida vira motivo a favor em `motivos_nota`, sem mudar número.
 - Técnica e precificação só completam a comparação de preço quando o valor depende delas: gravam `visao_estrategica` em `tecnica.json` ou `precificacao.json` com o mesmo `id`, e o `score.py` copia a lista final para `relatorio/topo.json.visao_estrategica` (a do edital, com as completadas trocadas pelo `id`). A tela lê `topo.json.visao_estrategica` quando existir; senão, `edital.json.visao_estrategica`.
 

@@ -58,5 +58,5 @@ O item `edital` responde em `analise/edital.json.visao_estrategica`, na ordem e 
 | instalacao_desinstalacao | Tem instalação ou desinstalação? | quando houver |
 
 - Situação de cada pergunta aplicável: sem alerta, atenção, não verificado ou não se aplica (não exibe).
-- Comparação de preço só entre o mesmo serviço e a mesma unidade, sempre com o valor do edital e o de referência, cada um com a unidade. Quando o edital paga um pacote maior que a referência, diga o valor, o que inclui e a referência, sem multiplicador e sem veredito.
+- Comparação de preço só entre o mesmo serviço e a mesma unidade, sempre com o valor do edital e o de referência, cada um com a unidade. O de referência vem sempre rotulado "Referência desejada: R$ …". Quando o edital paga um pacote maior que a referência, diga o valor, o que inclui e a referência, sem multiplicador e sem veredito.
 - Preços e preferências da direção são só comparação: não são regra de corte e não mudam score nem nota.

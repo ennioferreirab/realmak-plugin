@@ -237,6 +237,8 @@ REDACAO_REPROVADA = (
     (re.compile(r"\bCAT de terceiros?\b", re.IGNORECASE), "escreva 'atestado em nome de terceiro'"),
     (re.compile(r"\bno Cérebro\b", re.IGNORECASE), "escreva 'no acervo da empresa'"),
 )
+ROTULO_REFERENCIA = "Referência desejada: R$"
+REFERENCIA_SEM_ROTULO_RE = re.compile(r"(?<!termo de )\brefer[êe]ncia\b(?!\s+desejada)", re.IGNORECASE)
 VEZES_RE = re.compile(r"\bvezes\b|\b\d+(?:,\d+)?\s*x\b", re.IGNORECASE)
 
 PERGUNTAS_VISAO = {
@@ -370,6 +372,11 @@ def _validar_comparacao(item: dict, nome: str) -> list[str]:
             erros.append(f"{nome}: sem 'vezes' quando o edital paga um pacote diferente da referência; diga o valor, o que inclui e a referência")
     if texto.count("R$") < 2:
         erros.append(f"{nome}: o texto traz os dois valores com a unidade (o do edital e o de referência)")
+    if ROTULO_REFERENCIA not in str(item.get("resposta") or ""):
+        erros.append(
+            f"{nome}.resposta: o valor de referência vem sempre como '{ROTULO_REFERENCIA} …' "
+            "(ex.: 'Referência desejada: R$ 900/gerador (só a preventiva).'), para não parecer que é o edital que paga"
+        )
     return erros
 
 
@@ -433,6 +440,8 @@ def validar_visao_estrategica(lista: object, obrigatoria: bool) -> list[str]:
                 f"{nome}.destaque: a preventiva responde pela cláusula geral do preço (inclui, não inclui ou o edital "
                 "não diz); a divergência com o pagamento à parte vai só em 'Quem paga a troca de peças caras?'"
             )
+        if chave == "preco_" and REFERENCIA_SEM_ROTULO_RE.search(f"{item.get('destaque')} {item.get('resposta')}"):
+            erros.append(f"{nome}: escreva 'Referência desejada', nunca só 'referência'")
         if chave == "preco_" and situacao != "nao_verificado":
             erros += _validar_comparacao(item, nome)
     erros += _pecas_coerentes(lista)
