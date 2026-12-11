@@ -1,0 +1,11 @@
+{
+  "nota": "Empresas do grupo, identificadas pelo CNPJ da matriz (os 8 primeiros dígitos marcam também as filiais). Origem: Cérebro do grupo, conferido nos dados abertos da Receita em 09/12/2026. Atualize aqui quando entrar ou sair empresa.",
+  "empresas": [
+    {"nome": "Realmak", "cnpj": "03496338000174"},
+    {"nome": "AForça", "cnpj": "03325530000106"},
+    {"nome": "Nortfort", "cnpj": "02479932000194"},
+    {"nome": "UNA", "cnpj": "38084736000168"},
+    {"nome": "Sublime", "cnpj": "31412428000175"},
+    {"nome": "Alfa", "cnpj": "04743010000178"}
+  ]
+}
