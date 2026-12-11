@@ -207,7 +207,7 @@ Em `precificacao.json`, `tributos_pct` e `margem_minima_pct` opcionais registram
 - `valor_estimado_disputado`: orçado só dos itens ou lotes que a empresa disputa, no mesmo período do `preco_global`. É com ele que o piso compara; sem ele, compara com `valor_estimado` apenas quando a disputa é do objeto inteiro.
 - `escopo_parcial: true`: o `preco_global` cobre só parte do objeto. Sem o orçado da parte (e também quando `edital.json.cabecalho.criterio` julga por item, lote ou grupo que não seja único), o piso não reprova: vira aviso.
 - `julgamento_por_preco: false`: não há disputa de preço (credenciamento, preço fixado pelo órgão). O piso não se aplica.
-- `servico_engenharia`: `true` para obra ou serviço de engenharia, inexequível abaixo de 75% do orçado (Lei 14.133/2021, art. 59, §4º); `false` para bens e serviços em geral, com indício abaixo de 50% (IN Seges/ME 73/2022, art. 34). Sem o campo, vale `cabecalho.tipo_objeto` (`manutencao` é engenharia, `fornecimento` não); quando não dá para saber, entre 50% e 75% vira aviso.
+- `servico_engenharia`: `true` para obra ou serviço de engenharia, inexequível abaixo de 75% do orçado (Lei 14.133/2021, art. 59, §4º); `false` para bens e serviços em geral, em que abaixo de 50% é só indício e vira aviso, sem reprovar (IN Seges/ME 73/2022, art. 34). Só obra ou serviço de engenharia abaixo de 75%, no mesmo escopo, torna o preço `nao`. Sem o campo, vale `cabecalho.tipo_objeto` (`manutencao` é engenharia, `fornecimento` não); quando não dá para saber, abaixo de 75% vira aviso.
 
 ### Pedido de precificação
 

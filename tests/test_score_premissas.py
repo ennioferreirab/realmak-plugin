@@ -160,12 +160,23 @@ def test_criterio_do_edital_diz_se_a_disputa_e_parcial(criterio, parcial):
     ("manutencao", 750_000, None),  # exatamente no piso não é abaixo
     ("fornecimento", 600_000, None),  # bens e serviços em geral: o indício começa abaixo de 50%
     ("fornecimento", 500_000, None),
-    ("fornecimento", 499_999, "nao"),
-    ("outro_servico", 600_000, "aviso"),  # sem saber se é engenharia, entre 50% e 75% não trava
-    ("outro_servico", 499_999, "nao"),  # abaixo de 50% vale para qualquer objeto
+    ("fornecimento", 499_999, "aviso"),  # indício só se confirma em diligência: não trava
+    ("fornecimento", 1, "aviso"),
+    ("outro_servico", 600_000, "aviso"),  # sem saber se é engenharia, não trava
+    ("outro_servico", 499_999, "aviso"),
 ])
 def test_percentual_do_piso_por_tipo_de_objeto(tipo, preco, situacao):
     assert SCORE["piso_do_preco"](_preco(preco), _edital(tipo))[0] == situacao
+
+
+def test_bens_e_servicos_abaixo_de_50_por_cento_so_avisam(tmp_path):
+    edital, prec = _edital("fornecimento"), _preco(400_000)
+    texto = "Preço abaixo de 50% do valor orçado: indício de inexequibilidade, a confirmar em diligência"
+    assert SCORE["piso_do_preco"](prec, edital) == ("aviso", texto)
+    result = calcular(tmp_path, edital=edital, tecnica={"conclusao": {"viavel": "sim"}}, precificacao=prec)
+    assert result["trava"] is None and result["nota"] != 1
+    assert result["termos"][-1]["pontos"] == 40
+    assert texto in result["avisos"]
 
 
 def test_campos_da_precificacao_prevalecem_sobre_o_texto_do_edital():
