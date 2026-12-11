@@ -254,7 +254,8 @@ PERGUNTAS_VISAO = {
 VISAO_SEMPRE = ("registro_precos", "local_execucao")
 SITUACOES_VISAO = ("sem_alerta", "atencao", "nao_verificado", "nao_se_aplica")
 VISAO_DESTAQUE_MAX = 40
-VISAO_RESPOSTA_MAX = 160
+VISAO_RESPOSTA_MAX = 90
+VISAO_RESPOSTA_PALAVRAS = 14
 OBJETO_BLOCO_MAX = 90
 OBJETO_BLOCOS_MAX = 4
 LINHAS_TECNICA = {
@@ -308,6 +309,33 @@ def texto_leitura(texto: object, nome: str, limite: int | None = None, tarefa: b
             erros.append(f"{nome}: {achado.group(0)!r} é redação reprovada; {troca}")
     if tarefa and TAREFA_RE.search(texto):
         erros.append(f"{nome}: escreva o fato, sem tarefa ({TAREFA_RE.search(texto).group(0)!r}); a tarefa fica no Plano")
+    return erros
+
+
+def _estilo_visao(destaque: object, resposta: object, nome: str) -> list[str]:
+    """Destaque é a resposta completa, que se lê sozinha; a resposta é um complemento de uma linha.
+
+    A tela mostra os dois na mesma linha: destaque em negrito, depois a resposta (Ennio reprovou a frase partida).
+    """
+    erros: list[str] = []
+    if _texto(destaque) and not destaque.strip().endswith("."):
+        erros.append(
+            f"{nome}.destaque {destaque.strip()!r}: é a resposta completa e curta, terminada em ponto "
+            "(ex.: 'Brasília/DF.'), nunca um começo de frase que a resposta continua"
+        )
+    if not _texto(resposta):
+        return erros
+    texto = resposta.strip()
+    if texto[0].islower():
+        erros.append(f"{nome}.resposta começa em minúscula: é uma frase própria, não a continuação do destaque")
+    if ";" in texto:
+        erros.append(f"{nome}.resposta sem ponto e vírgula: deixe só o dado que muda a decisão")
+    palavras = len([p for p in texto.split() if p != "R$"])
+    if palavras > VISAO_RESPOSTA_PALAVRAS:
+        erros.append(
+            f"{nome}.resposta com {palavras} palavras (mire em 12, máximo {VISAO_RESPOSTA_PALAVRAS}): "
+            "uma linha, só o dado que muda a decisão"
+        )
     return erros
 
 
@@ -399,6 +427,7 @@ def validar_visao_estrategica(lista: object, obrigatoria: bool) -> list[str]:
                 erros.append(f"{nome}.{campo} obrigatório em pergunta aplicável")
         erros += texto_leitura(item.get("destaque"), f"{nome}.destaque", VISAO_DESTAQUE_MAX, tarefa=True)
         erros += texto_leitura(item.get("resposta"), f"{nome}.resposta", VISAO_RESPOSTA_MAX, tarefa=True)
+        erros += _estilo_visao(item.get("destaque"), item.get("resposta"), nome)
         if chave == "preventiva_pecas" and _texto(item.get("destaque")) and item["destaque"].strip().lower().startswith("indefinido"):
             erros.append(
                 f"{nome}.destaque: a preventiva responde pela cláusula geral do preço (inclui, não inclui ou o edital "

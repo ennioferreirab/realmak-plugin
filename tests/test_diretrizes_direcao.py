@@ -57,7 +57,7 @@ Seções 1 a 6: objeto com ar-condicionado, climatização ou gerador. Seções 
 - Interesse alto quando a contratação for por sistema de registro de preços e o edital permitir adesão à ata por outros órgãos.
 
 ## 8. Perguntas da Visão estratégica
-O item `edital` responde em `analise/edital.json.visao_estrategica`, na ordem e com o texto fixo abaixo, sem abreviar. A IA só responde: fato em uma frase, com início curto em destaque, sem tarefa, sem sigla e sem número de cláusula no texto (a cláusula vai em `fonte`). Formato e regras: `referencias/card/CONTRATO.md`, seção "Visão estratégica e texto objetivo".
+O item `edital` responde em `analise/edital.json.visao_estrategica`, na ordem e com o texto fixo abaixo, sem abreviar. A IA só responde: um destaque que é a resposta completa e curta ("Brasília/DF.") e um complemento de uma linha, com cerca de 12 palavras, sem tarefa, sem sigla e sem número de cláusula no texto (a cláusula vai em `fonte`). Formato e regras: `referencias/card/CONTRATO.md`, seção "Visão estratégica e texto objetivo".
 
 | id | Pergunta | Quando entra |
 |---|---|---|
