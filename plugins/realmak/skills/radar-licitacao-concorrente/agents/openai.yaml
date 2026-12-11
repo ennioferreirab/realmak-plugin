@@ -1,0 +1,5 @@
+interface:
+  display_name: "Radar de Concorrentes em Licitações"
+  short_description: "Quem ganha, por quanto e como compete, por ramo ou CNPJ"
+policy:
+  allow_implicit_invocation: true

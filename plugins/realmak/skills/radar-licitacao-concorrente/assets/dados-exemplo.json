@@ -1,0 +1,4393 @@
+{
+  "meta": {
+    "titulo": "Radar de competidores",
+    "ramo": "Manutenção de ar-condicionado",
+    "modo": "ramo",
+    "uso": "interno",
+    "regiao": "Distrito Federal",
+    "periodo_inicio": "2025-12-09",
+    "periodo_fim": "2026-12-09",
+    "gerado_em": "2026-12-09",
+    "filtros": [
+      "Serviços de manutenção de ar-condicionado (3 códigos do catálogo federal de serviços)",
+      "Compras federais com unidade compradora no Distrito Federal",
+      "Somente compras com vencedor definido"
+    ],
+    "recorte_nota": "EXEMPLO COM DADOS FICTÍCIOS: empresas, órgãos, valores e endereços foram inventados para mostrar o formato do relatório. Entram os itens classificados como manutenção de ar-condicionado; ficam fora compras estaduais e municipais."
+  },
+  "resumo": {
+    "indicadores": [
+      {
+        "rotulo": "Valor homologado",
+        "valor": "R$ 62,0 mi",
+        "detalhe": "55 compras com vencedor",
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "rotulo": "Empresas vencedoras",
+        "valor": "40",
+        "detalhe": "venceram ao menos um item",
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "rotulo": "Concentração",
+        "valor": "74%",
+        "detalhe": "do valor ficou com as 5 maiores",
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "rotulo": "Desconto do meio (mediana)",
+        "valor": "25%",
+        "detalhe": "sobre o valor estimado, só pregões",
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "rotulo": "Margem típica do ramo",
+        "valor": "6% a 10%",
+        "detalhe": "média das faixas estimadas nas fichas",
+        "status": "estimativa",
+        "fonte": [
+          9,
+          17
+        ]
+      },
+      {
+        "rotulo": "Contratos que terminam em 12 meses",
+        "valor": null,
+        "status": "lacuna",
+        "nota": "A busca de contratos de uma das 5 maiores falhou; o total ficaria incompleto.",
+        "lacuna": "L7",
+        "fonte": []
+      }
+    ],
+    "achados": [
+      {
+        "titulo": "Mercado concentrado em poucas empresas",
+        "texto": "As 5 maiores ficaram com 74% do valor. Só a primeira levou 41%, a maior parte em um único contrato.",
+        "tom": "alerta",
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "titulo": "Preço muito baixo foi aceito",
+        "texto": "Uma compra de R$ 13,3 milhões foi vencida por 58,8% do estimado, e o órgão aceitou a comprovação. Abaixo de 60%, a disputa é com empresas de porte nacional.",
+        "tom": "alerta",
+        "fonte": [
+          16
+        ]
+      },
+      {
+        "titulo": "Quatro contratos grandes terminam até maio de 2027",
+        "texto": "Somam R$ 46 milhões e estão hoje com as duas primeiras do ranking. Podem voltar a ser licitados no primeiro semestre, se não forem prorrogados.",
+        "tom": "oportunidade",
+        "fonte": [
+          11
+        ]
+      },
+      {
+        "titulo": "Aparelhos pequenos têm disputa apertada",
+        "texto": "Nas compras de split, a diferença entre o primeiro e o segundo ficou abaixo de 2%. O grupo perdeu uma delas por 1,5%.",
+        "tom": "oportunidade",
+        "fonte": [
+          19
+        ]
+      },
+      {
+        "titulo": "Pregão eletrônico domina",
+        "texto": "38 das 55 compras e 93% do valor passaram por pregão eletrônico.",
+        "tom": "neutro",
+        "fonte": [
+          1
+        ]
+      }
+    ]
+  },
+  "ranking": {
+    "total": 61958835.64,
+    "linhas": [
+      {
+        "pos": 1,
+        "nome": "Exemplo Um Engenharia Ltda",
+        "cnpj": "00.000.001/0001-01",
+        "valor": 25693081.48,
+        "participacao_pct": 41.5,
+        "compras": 2,
+        "desconto_pct": 13.9,
+        "ultima_vitoria": "2026-01-12",
+        "porte": "Médio ou grande",
+        "grupo": false,
+        "fonte": [
+          1
+        ],
+        "ufs": [
+          "DF",
+          "GO",
+          "MG"
+        ]
+      },
+      {
+        "pos": 2,
+        "nome": "Exemplo Dois Engenharia, Empreendimentos, Manutenção e Instalações de Sistemas de Climatização Ltda",
+        "cnpj": "00.000.002/0001-02",
+        "valor": 7838572.1,
+        "participacao_pct": 12.7,
+        "compras": 1,
+        "desconto_pct": 41.2,
+        "ultima_vitoria": "2026-01-19",
+        "porte": "Médio ou grande",
+        "grupo": false,
+        "fonte": [
+          1
+        ],
+        "nota": "Uma compra só, com contrato de 60 meses.",
+        "ufs": [
+          "DF",
+          "GO",
+          "TO",
+          "MT",
+          "BA"
+        ]
+      },
+      {
+        "pos": 3,
+        "nome": "Exemplo Três Climatização Ltda",
+        "cnpj": "00.000.003/0001-03",
+        "valor": 4336335.0,
+        "participacao_pct": 7.0,
+        "compras": 3,
+        "desconto_pct": 9.5,
+        "ultima_vitoria": "2026-09-01",
+        "porte": "Médio ou grande",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 4,
+        "nome": "Exemplo Quatro Refrigeração Ltda",
+        "cnpj": "00.000.004/0001-04",
+        "valor": 4093245.6,
+        "participacao_pct": 6.6,
+        "compras": 1,
+        "desconto_pct": 23.0,
+        "ultima_vitoria": "2026-09-25",
+        "porte": "Médio ou grande",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 5,
+        "nome": "Exemplo Cinco Manutenção Predial Ltda",
+        "cnpj": "00.000.005/0001-05",
+        "valor": 4049572.25,
+        "participacao_pct": 6.5,
+        "compras": 1,
+        "desconto_pct": 9.0,
+        "ultima_vitoria": "2026-03-12",
+        "porte": "Médio ou grande",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 6,
+        "nome": "Exemplo Seis Ar Condicionado Ltda",
+        "cnpj": "00.000.006/0001-06",
+        "valor": 3180002.0,
+        "participacao_pct": 5.1,
+        "compras": 1,
+        "desconto_pct": 58.0,
+        "ultima_vitoria": "2026-05-21",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 7,
+        "nome": "Exemplo Grupo Alfa Comércio e Serviços Ltda",
+        "cnpj": "00.000.007/0001-07",
+        "valor": 3114628.4,
+        "participacao_pct": 5.0,
+        "compras": 2,
+        "desconto_pct": 46.0,
+        "ultima_vitoria": "2026-11-25",
+        "porte": "Pequena empresa",
+        "grupo": true,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 8,
+        "nome": "Exemplo Oito Manutenção Predial Ltda",
+        "cnpj": "00.000.008/0001-08",
+        "valor": 1299000.0,
+        "participacao_pct": 2.1,
+        "compras": 1,
+        "desconto_pct": 33.3,
+        "ultima_vitoria": "2026-03-17",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 9,
+        "nome": "Exemplo Nove Instalações Técnicas Ltda",
+        "cnpj": "00.000.009/0001-09",
+        "valor": 1117140.0,
+        "participacao_pct": 1.8,
+        "compras": 2,
+        "desconto_pct": 18.0,
+        "ultima_vitoria": "2026-11-09",
+        "porte": "Pequena empresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 10,
+        "nome": "Exemplo Dez Refrigeração Ltda",
+        "cnpj": "00.000.010/0001-10",
+        "valor": 960740.4,
+        "participacao_pct": 1.6,
+        "compras": 1,
+        "desconto_pct": 62.0,
+        "ultima_vitoria": "2026-09-09",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 11,
+        "nome": "Exemplo Onze Comércio e Serviços Ltda",
+        "cnpj": "00.000.011/0001-11",
+        "valor": 826236.74,
+        "participacao_pct": 1.3,
+        "compras": 1,
+        "desconto_pct": 27.5,
+        "ultima_vitoria": "2026-07-20",
+        "porte": "Médio ou grande",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 12,
+        "nome": "Exemplo Doze Climatização e Serviços Ltda",
+        "cnpj": "00.000.012/0001-12",
+        "valor": 710563.6,
+        "participacao_pct": 1.1,
+        "compras": 2,
+        "desconto_pct": null,
+        "ultima_vitoria": "2026-11-03",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 13,
+        "nome": "Exemplo Treze Ar Condicionado Ltda",
+        "cnpj": "00.000.013/0001-13",
+        "valor": 611084.7,
+        "participacao_pct": 1.0,
+        "compras": 1,
+        "desconto_pct": 45.0,
+        "ultima_vitoria": "2026-11-19",
+        "porte": "Pequena empresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 14,
+        "nome": "Exemplo Catorze Engenharia Ltda",
+        "cnpj": "00.000.014/0001-14",
+        "valor": 525532.84,
+        "participacao_pct": 0.8,
+        "compras": 1,
+        "desconto_pct": 25.0,
+        "ultima_vitoria": "2026-03-30",
+        "porte": "Médio ou grande",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 15,
+        "nome": "Exemplo Quinze Manutenção Predial Ltda",
+        "cnpj": "00.000.015/0001-15",
+        "valor": 451958.24,
+        "participacao_pct": 0.7,
+        "compras": 2,
+        "desconto_pct": 44.5,
+        "ultima_vitoria": "2026-03-23",
+        "porte": "Pequena empresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 16,
+        "nome": "Exemplo Grupo Beta Manutenção Ltda",
+        "cnpj": "00.000.016/0001-16",
+        "valor": 388684.09,
+        "participacao_pct": 0.6,
+        "compras": 1,
+        "desconto_pct": 21.0,
+        "ultima_vitoria": "2026-06-02",
+        "porte": "Microempresa",
+        "grupo": true,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 17,
+        "nome": "Exemplo Dezessete Refrigeração Ltda",
+        "cnpj": "00.000.017/0001-17",
+        "valor": 334268.32,
+        "participacao_pct": 0.5,
+        "compras": 1,
+        "desconto_pct": 0.0,
+        "ultima_vitoria": "2026-02-11",
+        "porte": "Pequena empresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 18,
+        "nome": "Exemplo Dezoito Comércio e Serviços Ltda",
+        "cnpj": "00.000.018/0001-18",
+        "valor": 287470.75,
+        "participacao_pct": 0.5,
+        "compras": 2,
+        "desconto_pct": 42.0,
+        "ultima_vitoria": "2026-08-14",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 19,
+        "nome": "Exemplo Dezenove Climatização e Serviços Ltda",
+        "cnpj": "00.000.019/0001-19",
+        "valor": 247224.85,
+        "participacao_pct": 0.4,
+        "compras": 1,
+        "desconto_pct": 57.0,
+        "ultima_vitoria": "2026-10-06",
+        "porte": "Pequena empresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 20,
+        "nome": "Exemplo Vinte Ar Condicionado Ltda",
+        "cnpj": "00.000.020/0001-20",
+        "valor": 212613.37,
+        "participacao_pct": 0.3,
+        "compras": 1,
+        "desconto_pct": 33.3,
+        "ultima_vitoria": "2026-04-28",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 21,
+        "nome": "Exemplo Vinte e Um Engenharia Ltda",
+        "cnpj": "00.000.021/0001-21",
+        "valor": 191352.03,
+        "participacao_pct": 0.3,
+        "compras": 2,
+        "desconto_pct": 18.0,
+        "ultima_vitoria": "2026-01-12",
+        "porte": "Pequena empresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 22,
+        "nome": "Exemplo Vinte e Dois Manutenção Predial Ltda",
+        "cnpj": "00.000.022/0001-22",
+        "valor": 172216.83,
+        "participacao_pct": 0.3,
+        "compras": 1,
+        "desconto_pct": 62.0,
+        "ultima_vitoria": "2026-01-19",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 23,
+        "nome": "Exemplo Vinte e Três Instalações Técnicas Ltda",
+        "cnpj": "00.000.023/0001-23",
+        "valor": 154995.14,
+        "participacao_pct": 0.3,
+        "compras": 1,
+        "desconto_pct": null,
+        "ultima_vitoria": "2026-09-01",
+        "porte": "Pequena empresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 24,
+        "nome": "Exemplo Vinte e Quatro Refrigeração Ltda",
+        "cnpj": "00.000.024/0001-24",
+        "valor": 139495.63,
+        "participacao_pct": 0.2,
+        "compras": 2,
+        "desconto_pct": 44.0,
+        "ultima_vitoria": "2026-09-25",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 25,
+        "nome": "Exemplo Vinte e Cinco Comércio e Serviços Ltda",
+        "cnpj": "00.000.025/0001-25",
+        "valor": 125546.07,
+        "participacao_pct": 0.2,
+        "compras": 1,
+        "desconto_pct": 45.0,
+        "ultima_vitoria": "2026-03-12",
+        "porte": "Pequena empresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 26,
+        "nome": "Exemplo Vinte e Seis Climatização e Serviços Ltda",
+        "cnpj": "00.000.026/0001-26",
+        "valor": 112991.46,
+        "participacao_pct": 0.2,
+        "compras": 1,
+        "desconto_pct": 25.0,
+        "ultima_vitoria": "2026-05-21",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 27,
+        "nome": "Exemplo Vinte e Sete Ar Condicionado Ltda",
+        "cnpj": "00.000.027/0001-27",
+        "valor": 101692.31,
+        "participacao_pct": 0.2,
+        "compras": 2,
+        "desconto_pct": 44.5,
+        "ultima_vitoria": "2026-11-25",
+        "porte": "Pequena empresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 28,
+        "nome": "Exemplo Vinte e Oito Engenharia Ltda",
+        "cnpj": "00.000.028/0001-28",
+        "valor": 91523.08,
+        "participacao_pct": 0.1,
+        "compras": 1,
+        "desconto_pct": 21.0,
+        "ultima_vitoria": "2026-03-17",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 29,
+        "nome": "Exemplo Vinte e Nove Manutenção Predial Ltda",
+        "cnpj": "00.000.029/0001-29",
+        "valor": 82370.77,
+        "participacao_pct": 0.1,
+        "compras": 1,
+        "desconto_pct": 0.0,
+        "ultima_vitoria": "2026-11-09",
+        "porte": "Pequena empresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 30,
+        "nome": "Exemplo Trinta Instalações Técnicas Ltda",
+        "cnpj": "00.000.030/0001-30",
+        "valor": 74133.7,
+        "participacao_pct": 0.1,
+        "compras": 2,
+        "desconto_pct": 42.0,
+        "ultima_vitoria": "2026-09-09",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 31,
+        "nome": "Exemplo Trinta e Um Refrigeração Ltda",
+        "cnpj": "00.000.031/0001-31",
+        "valor": 66720.33,
+        "participacao_pct": 0.1,
+        "compras": 1,
+        "desconto_pct": null,
+        "ultima_vitoria": "2026-07-20",
+        "porte": "Pequena empresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 32,
+        "nome": "Exemplo Trinta e Dois Comércio e Serviços Ltda",
+        "cnpj": "00.000.032/0001-32",
+        "valor": 60048.29,
+        "participacao_pct": 0.1,
+        "compras": 1,
+        "desconto_pct": 33.3,
+        "ultima_vitoria": "2026-11-03",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 33,
+        "nome": "Exemplo Trinta e Três Climatização e Serviços Ltda",
+        "cnpj": "00.000.033/0001-33",
+        "valor": 54043.47,
+        "participacao_pct": 0.1,
+        "compras": 2,
+        "desconto_pct": 18.0,
+        "ultima_vitoria": "2026-11-19",
+        "porte": "Pequena empresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 34,
+        "nome": "Exemplo Trinta e Quatro Ar Condicionado Ltda",
+        "cnpj": "00.000.034/0001-34",
+        "valor": 48639.12,
+        "participacao_pct": 0.1,
+        "compras": 1,
+        "desconto_pct": 62.0,
+        "ultima_vitoria": "2026-03-30",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 35,
+        "nome": "Exemplo Trinta e Cinco Engenharia Ltda",
+        "cnpj": "00.000.035/0001-35",
+        "valor": 43775.21,
+        "participacao_pct": 0.1,
+        "compras": 1,
+        "desconto_pct": 27.5,
+        "ultima_vitoria": "2026-03-23",
+        "porte": "Pequena empresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 36,
+        "nome": "Exemplo Trinta e Seis Manutenção Predial Ltda",
+        "cnpj": "00.000.036/0001-36",
+        "valor": 39397.69,
+        "participacao_pct": 0.1,
+        "compras": 2,
+        "desconto_pct": 44.0,
+        "ultima_vitoria": "2026-06-02",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 37,
+        "nome": "Exemplo Trinta e Sete Instalações Técnicas Ltda",
+        "cnpj": "00.000.037/0001-37",
+        "valor": 35457.92,
+        "participacao_pct": 0.1,
+        "compras": 1,
+        "desconto_pct": 45.0,
+        "ultima_vitoria": "2026-02-11",
+        "porte": "Pequena empresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 38,
+        "nome": "Exemplo Trinta e Oito Refrigeração Ltda",
+        "cnpj": "00.000.038/0001-38",
+        "valor": 31912.13,
+        "participacao_pct": 0.1,
+        "compras": 1,
+        "desconto_pct": 25.0,
+        "ultima_vitoria": "2026-08-14",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 39,
+        "nome": "Exemplo Trinta e Nove Comércio e Serviços Ltda",
+        "cnpj": "00.000.039/0001-39",
+        "valor": 28720.91,
+        "participacao_pct": 0.0,
+        "compras": 2,
+        "desconto_pct": 44.5,
+        "ultima_vitoria": "2026-10-06",
+        "porte": "Pequena empresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "pos": 40,
+        "nome": "Exemplo Quarenta Climatização e Serviços Ltda",
+        "cnpj": "00.000.040/0001-40",
+        "valor": 25848.82,
+        "participacao_pct": 0.0,
+        "compras": 1,
+        "desconto_pct": 21.0,
+        "ultima_vitoria": "2026-04-28",
+        "porte": "Microempresa",
+        "grupo": false,
+        "fonte": [
+          1
+        ]
+      }
+    ],
+    "nota": "Valor homologado dos itens classificados como manutenção de ar-condicionado."
+  },
+  "mercado": {
+    "compradores": [
+      {
+        "nome": "Casa Legislativa Exemplo A",
+        "valor": 19753081.48,
+        "compras": 1,
+        "principal_fornecedor": "Exemplo Um Engenharia Ltda",
+        "participacao_principal_pct": 100.0,
+        "unidade": "Diretoria Exemplo de Infraestrutura Predial",
+        "uf": "DF"
+      },
+      {
+        "nome": "Ministério Exemplo B",
+        "valor": 10953245.6,
+        "compras": 4,
+        "principal_fornecedor": "Exemplo Um Engenharia Ltda",
+        "participacao_principal_pct": 54.2,
+        "uf": "DF"
+      },
+      {
+        "nome": "Secretaria Exemplo J de Administração, Logística e Patrimônio do Distrito Federal",
+        "valor": 8504485.1,
+        "compras": 3,
+        "principal_fornecedor": "Exemplo Dois Engenharia, Empreendimentos, Manutenção e Instalações de Sistemas de Climatização Ltda",
+        "participacao_principal_pct": 92.2,
+        "uf": "DF"
+      },
+      {
+        "nome": "Agência Exemplo H",
+        "valor": 4715485.25,
+        "compras": 3,
+        "principal_fornecedor": "Exemplo Cinco Manutenção Predial Ltda",
+        "participacao_principal_pct": 85.9,
+        "uf": "DF"
+      },
+      {
+        "nome": "Tribunal Exemplo C",
+        "valor": 4255146.0,
+        "compras": 4,
+        "principal_fornecedor": "Exemplo Três Climatização Ltda",
+        "participacao_principal_pct": 89.1,
+        "uf": "DF"
+      },
+      {
+        "nome": "Hospital Exemplo F",
+        "valor": 3592002.0,
+        "compras": 5,
+        "principal_fornecedor": "Exemplo Seis Ar Condicionado Ltda",
+        "participacao_principal_pct": 88.5,
+        "uf": "DF"
+      },
+      {
+        "nome": "Comando Exemplo I",
+        "valor": 3530628.4,
+        "compras": 6,
+        "principal_fornecedor": "Exemplo Grupo Alfa Comércio e Serviços Ltda",
+        "participacao_principal_pct": 88.2,
+        "uf": "DF"
+      },
+      {
+        "nome": "Universidade Exemplo G",
+        "valor": 1702300.0,
+        "compras": 7,
+        "principal_fornecedor": "Exemplo Oito Manutenção Predial Ltda",
+        "participacao_principal_pct": 76.3,
+        "uf": "DF"
+      },
+      {
+        "nome": "Autarquia Exemplo D de Transportes",
+        "valor": 1320400.0,
+        "compras": 6,
+        "principal_fornecedor": "Exemplo Nove Instalações Técnicas Ltda",
+        "participacao_principal_pct": 61.0,
+        "uf": "DF"
+      },
+      {
+        "nome": "Fundação Exemplo E",
+        "valor": 980150.0,
+        "compras": 5,
+        "principal_fornecedor": "Exemplo Dez Refrigeração Ltda",
+        "participacao_principal_pct": 44.9,
+        "uf": "DF"
+      },
+      {
+        "nome": "Instituto Exemplo K",
+        "valor": 541800.0,
+        "compras": 7,
+        "principal_fornecedor": null,
+        "participacao_principal_pct": null,
+        "uf": "DF"
+      }
+    ],
+    "modalidades": [
+      {
+        "nome": "Pregão eletrônico",
+        "compras": 38,
+        "valor": 57621717.15
+      },
+      {
+        "nome": "Dispensa de licitação",
+        "compras": 13,
+        "valor": 2788147.6
+      },
+      {
+        "nome": "Adesão a ata de outro órgão",
+        "compras": 3,
+        "valor": 1239176.71
+      },
+      {
+        "nome": "Contratação direta sem disputa (inexigibilidade)",
+        "compras": 1,
+        "valor": 309794.18
+      }
+    ],
+    "descontos": {
+      "mediana_pct": 25.0,
+      "maximo_pct": 62.0,
+      "faixas": [
+        {
+          "faixa": "0 a 10%",
+          "compras": 8
+        },
+        {
+          "faixa": "10 a 20%",
+          "compras": 5
+        },
+        {
+          "faixa": "20 a 30%",
+          "compras": 9
+        },
+        {
+          "faixa": "30 a 40%",
+          "compras": 3
+        },
+        {
+          "faixa": "40 a 50%",
+          "compras": 6
+        },
+        {
+          "faixa": "Acima de 50%",
+          "compras": 3
+        }
+      ],
+      "nota": "Sobre o valor estimado pelo órgão. Só os 34 pregões em que o valor estimado é público."
+    },
+    "mensal": [
+      {
+        "mes": "2025-12",
+        "valor": 612000.0,
+        "compras": 2
+      },
+      {
+        "mes": "2026-01",
+        "valor": 27750000.0,
+        "compras": 4
+      },
+      {
+        "mes": "2026-02",
+        "valor": 1180000.0,
+        "compras": 3
+      },
+      {
+        "mes": "2026-03",
+        "valor": 5900000.0,
+        "compras": 9
+      },
+      {
+        "mes": "2026-04",
+        "valor": 905000.0,
+        "compras": 3
+      },
+      {
+        "mes": "2026-05",
+        "valor": 3460000.0,
+        "compras": 4
+      },
+      {
+        "mes": "2026-06",
+        "valor": 6310000.0,
+        "compras": 5
+      },
+      {
+        "mes": "2026-07",
+        "valor": 1020000.0,
+        "compras": 4
+      },
+      {
+        "mes": "2026-09",
+        "valor": 8900000.0,
+        "compras": 10
+      },
+      {
+        "mes": "2026-10",
+        "valor": 870000.0,
+        "compras": 3
+      },
+      {
+        "mes": "2026-11",
+        "valor": 4820000.0,
+        "compras": 7
+      },
+      {
+        "mes": "2026-12",
+        "valor": 231835.64,
+        "compras": 1
+      }
+    ],
+    "fonte": [
+      1
+    ],
+    "estados": {
+      "nota": "Quadro de exemplo de uma rodada nacional: estados e valores inventados, sem relação com os totais do Distrito Federal mostrados no resto deste exemplo.",
+      "linhas": [
+        {
+          "uf": "SP",
+          "nome": "São Paulo",
+          "valor": 184500000.0,
+          "compras": 212,
+          "empresas": 96,
+          "participacao_pct": 31.4,
+          "concentracao_top5_pct": 38.0,
+          "desconto_mediano_pct": 28.5,
+          "maiores": [
+            {
+              "nome": "Exemplo Paulista Climatização Ltda",
+              "cnpj": "00.000.101/0001-01",
+              "valor": 24300000.0,
+              "compras": 9,
+              "participacao_pct": 13.2,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Um Engenharia Ltda",
+              "cnpj": "00.000.001/0001-01",
+              "valor": 16800000.0,
+              "compras": 4,
+              "participacao_pct": 9.1,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Bandeirante Ar e Energia Ltda",
+              "cnpj": "00.000.102/0001-02",
+              "valor": 12100000.0,
+              "compras": 11,
+              "participacao_pct": 6.6,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Grupo Alfa Comércio e Serviços Ltda",
+              "cnpj": "00.000.007/0001-07",
+              "valor": 9400000.0,
+              "compras": 6,
+              "participacao_pct": 5.1,
+              "grupo": true
+            },
+            {
+              "nome": "Exemplo Tietê Manutenção Predial Ltda",
+              "cnpj": "00.000.103/0001-03",
+              "valor": 7500000.0,
+              "compras": 5,
+              "participacao_pct": 4.1,
+              "grupo": false
+            }
+          ]
+        },
+        {
+          "uf": "RJ",
+          "nome": "Rio de Janeiro",
+          "valor": 121300000.0,
+          "compras": 148,
+          "empresas": 61,
+          "participacao_pct": 20.6,
+          "concentracao_top5_pct": 47.0,
+          "desconto_mediano_pct": 24.0,
+          "maiores": [
+            {
+              "nome": "Exemplo Guanabara Refrigeração Ltda",
+              "cnpj": "00.000.104/0001-04",
+              "valor": 21900000.0,
+              "compras": 7,
+              "participacao_pct": 18.1,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Dois Engenharia, Empreendimentos, Manutenção e Instalações de Sistemas de Climatização Ltda",
+              "cnpj": "00.000.002/0001-02",
+              "valor": 13400000.0,
+              "compras": 3,
+              "participacao_pct": 11.0,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Carioca Sistemas Térmicos Ltda",
+              "cnpj": "00.000.105/0001-05",
+              "valor": 9800000.0,
+              "compras": 8,
+              "participacao_pct": 8.1,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Serra Climatização Ltda",
+              "cnpj": "00.000.106/0001-06",
+              "valor": 6700000.0,
+              "compras": 4,
+              "participacao_pct": 5.5,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Baía Serviços Ltda",
+              "cnpj": "00.000.107/0001-07",
+              "valor": 5200000.0,
+              "compras": 6,
+              "participacao_pct": 4.3,
+              "grupo": false
+            }
+          ]
+        },
+        {
+          "uf": "DF",
+          "nome": "Distrito Federal",
+          "valor": 62000000.0,
+          "compras": 55,
+          "empresas": 40,
+          "participacao_pct": 10.5,
+          "concentracao_top5_pct": 74.0,
+          "desconto_mediano_pct": 25.0,
+          "maiores": [
+            {
+              "nome": "Exemplo Um Engenharia Ltda",
+              "cnpj": "00.000.001/0001-01",
+              "valor": 25693081.48,
+              "compras": 2,
+              "participacao_pct": 41.5,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Dois Engenharia, Empreendimentos, Manutenção e Instalações de Sistemas de Climatização Ltda",
+              "cnpj": "00.000.002/0001-02",
+              "valor": 7838572.1,
+              "compras": 1,
+              "participacao_pct": 12.7,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Três Climatização Ltda",
+              "cnpj": "00.000.003/0001-03",
+              "valor": 4336335.0,
+              "compras": 3,
+              "participacao_pct": 7.0,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Quatro Refrigeração Ltda",
+              "cnpj": "00.000.004/0001-04",
+              "valor": 4093245.6,
+              "compras": 1,
+              "participacao_pct": 6.6,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Cinco Manutenção Predial Ltda",
+              "cnpj": "00.000.005/0001-05",
+              "valor": 4049572.25,
+              "compras": 1,
+              "participacao_pct": 6.5,
+              "grupo": false
+            }
+          ]
+        },
+        {
+          "uf": "MG",
+          "nome": "Minas Gerais",
+          "valor": 58700000.0,
+          "compras": 131,
+          "empresas": 74,
+          "participacao_pct": 10.0,
+          "concentracao_top5_pct": 29.0,
+          "desconto_mediano_pct": 33.0,
+          "maiores": [
+            {
+              "nome": "Exemplo Mineira Ar Condicionado Ltda",
+              "cnpj": "00.000.108/0001-08",
+              "valor": 5900000.0,
+              "compras": 12,
+              "participacao_pct": 10.1,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Vertentes Engenharia Ltda",
+              "cnpj": "00.000.109/0001-09",
+              "valor": 3800000.0,
+              "compras": 5,
+              "participacao_pct": 6.5,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Grupo Beta Manutenção Ltda",
+              "cnpj": "00.000.016/0001-16",
+              "valor": 2900000.0,
+              "compras": 4,
+              "participacao_pct": 4.9,
+              "grupo": true
+            },
+            {
+              "nome": "Exemplo Horizonte Climatização Ltda",
+              "cnpj": "00.000.110/0001-10",
+              "valor": 2400000.0,
+              "compras": 7,
+              "participacao_pct": 4.1,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Triângulo Serviços Ltda",
+              "cnpj": "00.000.111/0001-11",
+              "valor": 2000000.0,
+              "compras": 3,
+              "participacao_pct": 3.4,
+              "grupo": false
+            }
+          ]
+        },
+        {
+          "uf": "RS",
+          "nome": "Rio Grande do Sul",
+          "valor": 41200000.0,
+          "compras": 97,
+          "empresas": 52,
+          "participacao_pct": 7.0,
+          "concentracao_top5_pct": 35.0,
+          "desconto_mediano_pct": null,
+          "maiores": [
+            {
+              "nome": "Exemplo Pampa Refrigeração Ltda",
+              "cnpj": "00.000.112/0001-12",
+              "valor": 4700000.0,
+              "compras": 6,
+              "participacao_pct": 11.4,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Gaúcha Sistemas Ltda",
+              "cnpj": "00.000.113/0001-13",
+              "valor": 3600000.0,
+              "compras": 9,
+              "participacao_pct": 8.7,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Lagoa Manutenção Ltda",
+              "cnpj": "00.000.114/0001-14",
+              "valor": 2500000.0,
+              "compras": 4,
+              "participacao_pct": 6.1,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Serrana Engenharia Ltda",
+              "cnpj": "00.000.115/0001-15",
+              "valor": 2100000.0,
+              "compras": 3,
+              "participacao_pct": 5.1,
+              "grupo": false
+            },
+            {
+              "nome": "Exemplo Fronteira Serviços Ltda",
+              "cnpj": "00.000.116/0001-16",
+              "valor": 1500000.0,
+              "compras": 5,
+              "participacao_pct": 3.6,
+              "grupo": false
+            }
+          ]
+        }
+      ],
+      "outros": [
+        {
+          "uf": "PR",
+          "nome": "Paraná",
+          "valor": 28400000.0,
+          "compras": 71
+        },
+        {
+          "uf": "BA",
+          "nome": "Bahia",
+          "valor": 24900000.0,
+          "compras": 64
+        },
+        {
+          "uf": "PE",
+          "nome": "Pernambuco",
+          "valor": 19300000.0,
+          "compras": 49
+        },
+        {
+          "uf": "GO",
+          "nome": "Goiás",
+          "valor": 15800000.0,
+          "compras": 38
+        },
+        {
+          "uf": "CE",
+          "nome": "Ceará",
+          "valor": 12600000.0,
+          "compras": 33
+        },
+        {
+          "uf": "PA",
+          "nome": "Pará",
+          "valor": 9200000.0,
+          "compras": 21
+        }
+      ],
+      "outros_nota": "Os demais estados entram só com valor e número de compras; não foram abertos em detalhe.",
+      "fonte": [
+        1
+      ]
+    }
+  },
+  "fichas": [
+    {
+      "pos": 1,
+      "nome": "Exemplo Um Engenharia Ltda",
+      "nome_curto": "Exemplo Um",
+      "cnpj": "00.000.001/0001-01",
+      "grupo": false,
+      "valor": 25693081.48,
+      "compras": 2,
+      "participacao_pct": 41.5,
+      "fonte": [
+        1
+      ],
+      "resumo": "Empresa antiga de Brasília, especializada em sistemas centrais de ar-condicionado de grandes prédios públicos. Ganha poucas compras, mas muito grandes, com desconto pequeno e equipe residente numerosa. Mais de três quartos do que venceu no recorte vêm de um único contrato.",
+      "identidade": {
+        "itens": [
+          {
+            "rotulo": "Porte",
+            "valor": "Médio ou grande (sem benefício de pequena empresa)",
+            "status": "ok",
+            "fonte": [
+              5
+            ]
+          },
+          {
+            "rotulo": "Abertura",
+            "valor": "1998 (28 anos)",
+            "status": "ok",
+            "fonte": [
+              6
+            ]
+          },
+          {
+            "rotulo": "Atividade principal",
+            "valor": "Instalação e manutenção de sistemas centrais de ar-condicionado",
+            "status": "ok",
+            "fonte": [
+              6
+            ]
+          },
+          {
+            "rotulo": "Sede",
+            "valor": "Brasília/DF",
+            "status": "ok",
+            "fonte": [
+              6
+            ]
+          },
+          {
+            "rotulo": "Capital social",
+            "valor": "R$ 5,0 mi",
+            "status": "ok",
+            "fonte": [
+              6
+            ]
+          },
+          {
+            "rotulo": "Regime tributário",
+            "valor": "Não optante do Simples",
+            "status": "ok",
+            "fonte": [
+              6
+            ]
+          },
+          {
+            "rotulo": "Funcionários registrados",
+            "valor": "Cerca de 180",
+            "status": "estimativa",
+            "nota": "Soma dos postos das planilhas dos contratos em vigor.",
+            "fonte": [
+              9,
+              11
+            ]
+          },
+          {
+            "rotulo": "Responsáveis técnicos",
+            "valor": null,
+            "status": "lacuna",
+            "nota": "A certidão do conselho de engenharia não é pública.",
+            "lacuna": "L6",
+            "fonte": []
+          }
+        ],
+        "sancoes": {
+          "situacao": "nenhuma",
+          "texto": "Nenhum registro nos cadastros federais de empresas punidas em 09/12/2026.",
+          "fonte": [
+            7
+          ]
+        },
+        "socios": [
+          {
+            "nome": "Fulano Exemplo de Tal",
+            "tipo": "Pessoa física",
+            "papel": "Sócio-administrador",
+            "desde": "2008-05-12",
+            "documento": "***.123.456-**",
+            "faixa_etaria": "51 a 60 anos",
+            "estado": {
+              "valor": "DF",
+              "status": "ok"
+            },
+            "fonte": [
+              6
+            ]
+          },
+          {
+            "nome": "Beltrana Exemplo da Silva",
+            "tipo": "Pessoa física",
+            "papel": "Sócia",
+            "desde": "2015-09-01",
+            "documento": "***.654.321-**",
+            "faixa_etaria": "41 a 50 anos",
+            "estado": {
+              "valor": null,
+              "status": "lacuna",
+              "nota": "O cadastro público não traz o endereço dos sócios.",
+              "lacuna": "L9"
+            },
+            "fonte": [
+              6
+            ]
+          },
+          {
+            "nome": "Exemplo Participações Ltda",
+            "tipo": "Empresa",
+            "papel": "Sócia",
+            "desde": "2019-03-20",
+            "documento": "00.000.099/0001-99",
+            "faixa_etaria": null,
+            "estado": {
+              "valor": "GO",
+              "status": "ok",
+              "nota": "Sede da empresa sócia."
+            },
+            "fonte": [
+              6
+            ]
+          }
+        ],
+        "socios_nota": "O CPF aparece como a Receita Federal publica, com parte oculta."
+      },
+      "presenca": {
+        "brasil_valor": 31993081.48,
+        "brasil_compras": 4,
+        "ufs": [
+          {
+            "uf": "DF",
+            "valor": 27893081.48
+          },
+          {
+            "uf": "GO",
+            "valor": 2900000.0
+          },
+          {
+            "uf": "MG",
+            "valor": 1200000.0
+          }
+        ],
+        "orgaos_recorrentes": [
+          "Casa Legislativa Exemplo A",
+          "Ministério Exemplo B",
+          "Tribunal Exemplo C"
+        ],
+        "outros_servicos": [
+          "Manutenção predial",
+          "Operação de central de água gelada",
+          "Automação predial"
+        ],
+        "maiores_compras": [
+          {
+            "compra": "Pregão eletrônico 90001/2025",
+            "orgao": "Casa Legislativa Exemplo A",
+            "objeto": "Operação e manutenção do sistema central de ar-condicionado",
+            "valor": 19753081.48,
+            "link": "https://exemplo.invalid/compras/90001-2025"
+          },
+          {
+            "compra": "Pregão eletrônico 90044/2026",
+            "orgao": "Ministério Exemplo B",
+            "objeto": "Manutenção de aparelhos split e de janela em 14 prédios",
+            "valor": 5940000.0,
+            "link": "https://exemplo.invalid/compras/90044-2026"
+          },
+          {
+            "compra": "Pregão eletrônico 90210/2026",
+            "orgao": "Hospital Exemplo de Goiânia",
+            "objeto": "Manutenção predial com ar-condicionado",
+            "valor": 2900000.0,
+            "link": "https://exemplo.invalid/compras/90210-2026"
+          },
+          {
+            "compra": "Pregão eletrônico 90305/2026",
+            "orgao": "Universidade Exemplo de Minas",
+            "objeto": "Automação predial",
+            "valor": 1200000.0,
+            "link": null
+          }
+        ],
+        "nota": "Vitórias em compras federais de qualquer serviço no período.",
+        "fonte": [
+          3
+        ]
+      },
+      "ofertas": [
+        {
+          "compra": "Pregão eletrônico 90001/2025",
+          "orgao": "Casa Legislativa Exemplo A",
+          "id_compra": "00000000000100-1-000001/2025",
+          "objeto": "Operação e manutenção preventiva e corretiva do sistema central de ar-condicionado, com equipe residente e fornecimento de peças.",
+          "link": "https://exemplo.invalid/compras/90001-2025",
+          "data": "2026-01-12",
+          "estimado": 22500000.0,
+          "vencedor": 19753081.48,
+          "prazo_meses": 24,
+          "desconto_pct": 12.2,
+          "fonte": [
+            2
+          ],
+          "contrato": {
+            "numero": "1/2026",
+            "valor_inicial": 19753081.48,
+            "valor_atual": 20468000.0,
+            "inicio": "2026-01-20",
+            "fim": "2028-01-19",
+            "aditivos": 2,
+            "nota": "Um aditivo prorrogou o prazo por 12 meses e outro reajustou o valor pela convenção coletiva.",
+            "link": "https://exemplo.invalid/contratos/1-2026",
+            "fonte": [
+              11
+            ]
+          },
+          "exequibilidade": {
+            "limites": [
+              {
+                "rotulo": "50% do estimado",
+                "pct": 50,
+                "explicacao": "Abaixo disso, a regra federal já trata o preço como indício de que não cobre o serviço, em qualquer tipo de compra. A proposta só segue se a empresa provar que consegue cumprir."
+              },
+              {
+                "rotulo": "75% do estimado",
+                "pct": 75,
+                "explicacao": "Abaixo disso, a lei presume que o preço não cobre o serviço em obras e serviços de engenharia. A empresa precisa provar o contrário."
+              },
+              {
+                "rotulo": "85% do estimado",
+                "pct": 85,
+                "explicacao": "Abaixo disso, o órgão pode exigir uma garantia adicional antes de assinar o contrato."
+              }
+            ],
+            "preco_pct_do_estimado": 87.8,
+            "situacao": "acima",
+            "leitura": "O preço ficou acima das três linhas. O órgão não precisou pedir prova de que o preço cobre o serviço, e a disputa foi decidida por menos de 1% entre o primeiro e o segundo.",
+            "itens": [
+              {
+                "rotulo": "Participantes",
+                "valor": "6 empresas",
+                "status": "ok",
+                "fonte": [
+                  8
+                ]
+              },
+              {
+                "rotulo": "Segundo colocado",
+                "valor": "Exemplo Três Climatização Ltda, R$ 19,9 mi (0,8% acima)",
+                "status": "ok",
+                "fonte": [
+                  8
+                ],
+                "pagina": 14
+              },
+              {
+                "rotulo": "Como venceu",
+                "valor": "Melhor lance; ninguém à frente foi eliminado",
+                "status": "ok",
+                "fonte": [
+                  8
+                ],
+                "pagina": 15,
+                "trecho": "Encerrada a etapa de lances, a proposta de menor valor foi aceita e a licitante, habilitada."
+              },
+              {
+                "rotulo": "Lances na fase aberta",
+                "valor": "41 lances em 23 minutos",
+                "status": "ok",
+                "fonte": [
+                  8
+                ]
+              },
+              {
+                "rotulo": "Recursos",
+                "valor": "1 recurso do segundo colocado, negado",
+                "status": "ok",
+                "fonte": [
+                  8
+                ]
+              },
+              {
+                "rotulo": "Prova de que o preço cobre o serviço",
+                "valor": null,
+                "status": "lacuna",
+                "nota": "Não foi exigida nesta compra; não há documento para ler.",
+                "lacuna": "L2",
+                "fonte": []
+              }
+            ]
+          },
+          "custo": {
+            "disponibilidade": "planilha",
+            "nota": "Planilha de custos do vencedor publicada junto com a proposta. Todos os valores abaixo foram lidos nela.",
+            "composicao": [
+              {
+                "rubrica": "Mão de obra (salários)",
+                "valor": 7585183.29,
+                "pct": 38.4,
+                "status": "ok",
+                "fonte": [
+                  9
+                ]
+              },
+              {
+                "rubrica": "Encargos e benefícios",
+                "valor": 4760492.64,
+                "pct": 24.1,
+                "status": "ok",
+                "fonte": [
+                  9
+                ]
+              },
+              {
+                "rubrica": "Peças e materiais",
+                "valor": 2765431.41,
+                "pct": 14.0,
+                "status": "ok",
+                "fonte": [
+                  9
+                ]
+              },
+              {
+                "rubrica": "Despesas indiretas",
+                "valor": 1224691.05,
+                "pct": 6.2,
+                "status": "ok",
+                "fonte": [
+                  9
+                ]
+              },
+              {
+                "rubrica": "Tributos",
+                "valor": 2251851.29,
+                "pct": 11.4,
+                "status": "ok",
+                "fonte": [
+                  9
+                ]
+              },
+              {
+                "rubrica": "Lucro declarado",
+                "valor": 1165431.81,
+                "pct": 5.9,
+                "status": "ok",
+                "fonte": [
+                  9
+                ],
+                "pagina": 11,
+                "trecho": "Lucro: 5,90% sobre o custo total."
+              }
+            ],
+            "postos": [
+              {
+                "funcao": "Engenheiro mecânico (responsável técnico)",
+                "quantidade": 2,
+                "salario": 13420.0,
+                "preco_posto": 31250.4,
+                "jornada": "44 h",
+                "fonte": [
+                  9
+                ]
+              },
+              {
+                "funcao": "Supervisor de manutenção",
+                "quantidade": 4,
+                "salario": 6150.0,
+                "preco_posto": 15480.75,
+                "jornada": "44 h",
+                "fonte": [
+                  9
+                ]
+              },
+              {
+                "funcao": "Técnico em refrigeração",
+                "quantidade": 38,
+                "salario": 3480.0,
+                "preco_posto": 9412.3,
+                "jornada": "44 h",
+                "fonte": [
+                  9
+                ],
+                "pagina": 5
+              },
+              {
+                "funcao": "Operador de central de água gelada (turno de 12 por 36 horas)",
+                "quantidade": 16,
+                "salario": 3120.0,
+                "preco_posto": 8890.1,
+                "jornada": "12x36",
+                "fonte": [
+                  9
+                ]
+              },
+              {
+                "funcao": "Auxiliar de refrigeração",
+                "quantidade": 22,
+                "salario": 2110.0,
+                "preco_posto": 6240.55,
+                "jornada": "44 h",
+                "fonte": [
+                  9
+                ]
+              }
+            ],
+            "parametros": [
+              {
+                "rotulo": "Despesas indiretas e lucro somados (BDI)",
+                "valor": "22,5%",
+                "status": "ok",
+                "fonte": [
+                  9
+                ],
+                "pagina": 9,
+                "trecho": "BDI adotado: 22,50%, conforme composição do Anexo III.",
+                "destaque": true
+              },
+              {
+                "rotulo": "Encargos sobre a folha",
+                "valor": "71,3%",
+                "status": "ok",
+                "fonte": [
+                  9
+                ],
+                "destaque": true
+              },
+              {
+                "rotulo": "Tributos sobre o faturamento",
+                "valor": "11,4%",
+                "status": "ok",
+                "fonte": [
+                  9
+                ]
+              },
+              {
+                "rotulo": "Lucro declarado",
+                "valor": "5,9%",
+                "status": "ok",
+                "fonte": [
+                  9
+                ],
+                "destaque": true
+              },
+              {
+                "rotulo": "Convenção coletiva usada",
+                "valor": "Trabalhadores em refrigeração do DF, 2026",
+                "status": "ok",
+                "fonte": [
+                  9,
+                  10
+                ]
+              },
+              {
+                "rotulo": "Vale-alimentação por dia",
+                "valor": "R$ 42,00",
+                "status": "ok",
+                "fonte": [
+                  10
+                ]
+              }
+            ]
+          },
+          "margem": {
+            "status": "estimativa",
+            "faixa": "6% a 9%",
+            "base": "Lucro declarado na planilha (5,9%) mais a folga provável nas peças, que a empresa compra direto de fabricante. Não considera multas nem glosas.",
+            "fonte": [
+              9
+            ]
+          },
+          "uf": "DF",
+          "disputa": {
+            "status": "ok",
+            "resumo": "Seis empresas disputaram. As cinco primeiras ficaram a menos de 4% uma da outra; a sexta foi eliminada por erro na planilha de preços.",
+            "participantes": [
+              {
+                "pos": 1,
+                "empresa": "Exemplo Um Engenharia Ltda",
+                "cnpj": "00.000.001/0001-01",
+                "porte": "Médio ou grande",
+                "proposta": 21800000.0,
+                "lance_final": 19753081.48,
+                "pct_estimado": null,
+                "situacao": "Vencedora",
+                "grupo": false,
+                "alvo": true,
+                "pagina": 4
+              },
+              {
+                "pos": 2,
+                "empresa": "Exemplo Três Climatização Ltda",
+                "cnpj": "00.000.003/0001-03",
+                "porte": "Médio ou grande",
+                "proposta": 21500000.0,
+                "lance_final": 19911000.0,
+                "pct_estimado": null,
+                "situacao": "Classificada",
+                "grupo": false,
+                "alvo": false,
+                "pagina": 4
+              },
+              {
+                "pos": 3,
+                "empresa": "Exemplo Nove Instalações Técnicas Ltda",
+                "cnpj": "00.000.009/0001-09",
+                "porte": "Pequena empresa",
+                "proposta": 22100000.0,
+                "lance_final": 20150000.0,
+                "pct_estimado": null,
+                "situacao": "Classificada",
+                "grupo": false,
+                "alvo": false,
+                "pagina": 5
+              },
+              {
+                "pos": 4,
+                "empresa": "Exemplo Cinco Manutenção Predial Ltda",
+                "cnpj": "00.000.005/0001-05",
+                "porte": "Médio ou grande",
+                "proposta": 22400000.0,
+                "lance_final": 20390000.0,
+                "pct_estimado": null,
+                "situacao": "Classificada",
+                "grupo": false,
+                "alvo": false,
+                "pagina": 5
+              },
+              {
+                "pos": 5,
+                "empresa": "Exemplo Oito Manutenção Predial Ltda",
+                "cnpj": "00.000.008/0001-08",
+                "porte": "Microempresa",
+                "proposta": 22450000.0,
+                "lance_final": 20480000.0,
+                "pct_estimado": null,
+                "situacao": "Classificada",
+                "grupo": false,
+                "alvo": false,
+                "pagina": 5
+              },
+              {
+                "pos": 6,
+                "empresa": "Exemplo Doze Climatização e Serviços Ltda",
+                "cnpj": "00.000.012/0001-12",
+                "porte": "Microempresa",
+                "proposta": 20900000.0,
+                "lance_final": 19100000.0,
+                "pct_estimado": null,
+                "situacao": "Desclassificada",
+                "grupo": false,
+                "alvo": false,
+                "motivo": "Planilha de preços com salário abaixo do piso da convenção coletiva; não corrigiu no prazo dado pelo pregoeiro.",
+                "pagina": 7
+              }
+            ],
+            "planilhas": [
+              {
+                "empresa": "Exemplo Três Climatização Ltda (2º lugar)",
+                "o_que_mostra": "Planilha completa, entregue com a proposta ajustada.",
+                "itens": [
+                  {
+                    "rotulo": "Lucro",
+                    "valor": "5,00%"
+                  },
+                  {
+                    "rotulo": "Despesas indiretas",
+                    "valor": "4,50%"
+                  },
+                  {
+                    "rotulo": "Encargos sobre a folha",
+                    "valor": "72,10%"
+                  },
+                  {
+                    "rotulo": "Tributos sobre o faturamento",
+                    "valor": "14,25%"
+                  },
+                  {
+                    "rotulo": "Equipe residente",
+                    "valor": "38 pessoas"
+                  }
+                ],
+                "link": "https://exemplo.invalid/compras/90001-2025/propostas/segundo.pdf",
+                "fonte": [
+                  21
+                ],
+                "pagina": 12
+              },
+              {
+                "empresa": "Exemplo Nove Instalações Técnicas Ltda (3º lugar)",
+                "o_que_mostra": "Só o resumo da planilha; a memória de cálculo não foi publicada.",
+                "itens": [
+                  {
+                    "rotulo": "Lucro",
+                    "valor": "6,20%"
+                  },
+                  {
+                    "rotulo": "Despesas indiretas",
+                    "valor": "5,00%"
+                  },
+                  {
+                    "rotulo": "Encargos sobre a folha",
+                    "valor": null
+                  },
+                  {
+                    "rotulo": "Tributos sobre o faturamento",
+                    "valor": "14,25%"
+                  },
+                  {
+                    "rotulo": "Equipe residente",
+                    "valor": "38 pessoas"
+                  }
+                ],
+                "link": "https://exemplo.invalid/compras/90001-2025/propostas/terceiro.pdf",
+                "fonte": [
+                  21
+                ],
+                "pagina": 3
+              }
+            ],
+            "eventos": [
+              {
+                "data": "2026-01-08",
+                "texto": "Sessão aberta com 6 propostas; 41 lances em 23 minutos.",
+                "fonte": [
+                  8
+                ]
+              },
+              {
+                "data": "2026-01-09",
+                "texto": "Pregoeiro pede à Exemplo Doze a correção da planilha; a empresa não responde e é desclassificada.",
+                "fonte": [
+                  8
+                ]
+              },
+              {
+                "data": "2026-01-10",
+                "texto": "Exemplo Três recorre contra a habilitação da vencedora; recurso negado.",
+                "fonte": [
+                  8
+                ]
+              },
+              {
+                "data": "2026-01-12",
+                "texto": "Resultado confirmado pela autoridade do órgão.",
+                "fonte": [
+                  8
+                ]
+              }
+            ],
+            "fonte": [
+              8
+            ]
+          }
+        },
+        {
+          "compra": "Pregão eletrônico 90044/2026",
+          "orgao": "Ministério Exemplo B",
+          "objeto": "Manutenção de aparelhos de ar-condicionado do tipo split e de janela em 14 prédios.",
+          "link": "https://exemplo.invalid/compras/90044-2026",
+          "data": "2026-06-18",
+          "estimado": 7500000.0,
+          "vencedor": 5940000.0,
+          "prazo_meses": 12,
+          "desconto_pct": 20.8,
+          "fonte": [
+            4
+          ],
+          "contrato": {
+            "numero": "88/2026",
+            "valor_inicial": 5940000.0,
+            "valor_atual": 5940000.0,
+            "inicio": "2026-07-01",
+            "fim": "2027-06-30",
+            "aditivos": 0,
+            "link": "https://exemplo.invalid/contratos/88-2026",
+            "fonte": [
+              11
+            ]
+          },
+          "exequibilidade": {
+            "limites": [
+              {
+                "rotulo": "50% do estimado",
+                "pct": 50,
+                "explicacao": "Abaixo disso, a regra federal já trata o preço como indício de que não cobre o serviço, em qualquer tipo de compra. A proposta só segue se a empresa provar que consegue cumprir."
+              },
+              {
+                "rotulo": "75% do estimado",
+                "pct": 75,
+                "explicacao": "Abaixo disso, a lei presume que o preço não cobre o serviço em obras e serviços de engenharia. A empresa precisa provar o contrário."
+              },
+              {
+                "rotulo": "85% do estimado",
+                "pct": 85,
+                "explicacao": "Abaixo disso, o órgão pode exigir uma garantia adicional antes de assinar o contrato."
+              }
+            ],
+            "preco_pct_do_estimado": 79.2,
+            "situacao": "zona_de_atencao",
+            "leitura": "O preço ficou entre as linhas de 75% e 85%: a lei não presume que o preço seja baixo demais, mas o órgão pôde pedir garantia adicional. Dois concorrentes com preço menor foram eliminados por falta de atestado.",
+            "itens": [
+              {
+                "rotulo": "Participantes",
+                "valor": "14 empresas",
+                "status": "ok",
+                "fonte": [
+                  14
+                ]
+              },
+              {
+                "rotulo": "Como venceu",
+                "valor": "Terceiro menor preço; os dois primeiros foram eliminados na habilitação",
+                "status": "ok",
+                "fonte": [
+                  14
+                ],
+                "nota": "O primeiro colocado ofertou R$ 5,61 mi e foi eliminado por não comprovar experiência em 14 prédios ao mesmo tempo. O segundo, com R$ 5,78 mi, apresentou atestado de serviço diferente do pedido e também saiu. A Exemplo Um era a terceira na ordem de preço e foi convocada dois dias depois; o órgão aceitou os atestados na primeira análise e não houve negociação de preço. A sessão durou três dias úteis, contando os prazos de envio de documentos.",
+                "pagina": "4 a 6",
+                "trecho": "Inabilitada a licitante por não atender ao item 8.3 do edital."
+              },
+              {
+                "rotulo": "Garantia adicional",
+                "valor": "Exigida: 5% do valor do contrato, mais a diferença entre o preço ofertado e 85% do valor estimado pelo órgão, a ser prestada antes da assinatura",
+                "status": "ok",
+                "fonte": [
+                  14
+                ]
+              },
+              {
+                "rotulo": "Segundo colocado válido",
+                "valor": null,
+                "status": "lacuna",
+                "nota": "A ata publicada não traz a classificação final completa.",
+                "lacuna": "L3",
+                "fonte": []
+              }
+            ]
+          },
+          "custo": {
+            "disponibilidade": "parcial",
+            "nota": "A planilha do vencedor não foi publicada. A mão de obra vem da proposta resumida; o restante é estimado ou está em aberto.",
+            "composicao": [
+              {
+                "rubrica": "Mão de obra e encargos",
+                "valor": 3088800.0,
+                "pct": 52.0,
+                "status": "ok",
+                "fonte": [
+                  14
+                ]
+              },
+              {
+                "rubrica": "Despesas indiretas, tributos e lucro",
+                "valor": 1069200.0,
+                "pct": 18.0,
+                "status": "estimativa",
+                "nota": "Aplicado o mesmo percentual da planilha do Pregão 90001/2025.",
+                "fonte": [
+                  9
+                ]
+              },
+              {
+                "rubrica": "Peças e materiais",
+                "valor": null,
+                "pct": null,
+                "status": "lacuna",
+                "nota": "Planilha do vencedor não publicada.",
+                "lacuna": "L1",
+                "fonte": []
+              },
+              {
+                "rubrica": "Deslocamento e veículos",
+                "valor": null,
+                "pct": null,
+                "status": "lacuna",
+                "nota": "Planilha do vencedor não publicada.",
+                "lacuna": "L1",
+                "fonte": []
+              }
+            ],
+            "postos": [
+              {
+                "funcao": "Técnico em refrigeração",
+                "quantidade": 12,
+                "salario": 3480.0,
+                "preco_posto": 9380.0,
+                "jornada": "44 h",
+                "fonte": [
+                  14
+                ]
+              },
+              {
+                "funcao": "Auxiliar de refrigeração",
+                "quantidade": 8,
+                "salario": null,
+                "preco_posto": 6190.0,
+                "jornada": null,
+                "fonte": [
+                  14
+                ]
+              }
+            ],
+            "parametros": [
+              {
+                "rotulo": "Convenção coletiva usada",
+                "valor": "Trabalhadores em refrigeração do DF, 2026",
+                "status": "ok",
+                "fonte": [
+                  14
+                ],
+                "pagina": "planilha 2, aba ENCARGOS-SOCIAIS-E-TRABALHISTAS, células F56 a F58"
+              },
+              {
+                "rotulo": "Despesas indiretas e lucro somados (BDI)",
+                "valor": null,
+                "status": "lacuna",
+                "nota": "Planilha do vencedor não publicada.",
+                "lacuna": "L1",
+                "fonte": []
+              }
+            ]
+          },
+          "margem": {
+            "status": "estimativa",
+            "faixa": "3% a 6%",
+            "base_interna": true,
+            "base": "Peças e deslocamento calculados com a base de custos do grupo para contratos parecidos; mão de obra lida na proposta. Faixa larga porque metade do custo não foi lida.",
+            "fonte": [
+              9,
+              14
+            ]
+          },
+          "uf": "DF",
+          "disputa": {
+            "status": "parcial",
+            "resumo": "Catorze empresas entraram. Os dois menores preços caíram na habilitação e a Exemplo Um venceu com o terceiro. A ata publicada traz o lance final só das oito primeiras.",
+            "nota": "Proposta inicial e planilhas dos concorrentes não foram publicadas nesta compra.",
+            "participantes": [
+              {
+                "pos": 1,
+                "empresa": "Exemplo Quinze Manutenção Predial Ltda",
+                "cnpj": "00.000.015/0001-15",
+                "porte": "Pequena empresa",
+                "proposta": null,
+                "lance_final": 5610000.0,
+                "pct_estimado": null,
+                "situacao": "Inabilitada",
+                "grupo": false,
+                "alvo": false,
+                "motivo": "Não comprovou experiência em sistema central do porte exigido no edital."
+              },
+              {
+                "pos": 2,
+                "empresa": "Exemplo Dezessete Refrigeração Ltda",
+                "cnpj": "00.000.017/0001-17",
+                "porte": "Pequena empresa",
+                "proposta": null,
+                "lance_final": 5790000.0,
+                "pct_estimado": null,
+                "situacao": "Inabilitada",
+                "grupo": false,
+                "alvo": false,
+                "motivo": "Balanço não atingiu o índice de liquidez pedido no edital."
+              },
+              {
+                "pos": 3,
+                "empresa": "Exemplo Um Engenharia Ltda",
+                "cnpj": "00.000.001/0001-01",
+                "porte": "Médio ou grande",
+                "proposta": null,
+                "lance_final": 5940000.0,
+                "pct_estimado": null,
+                "situacao": "Vencedora",
+                "grupo": false,
+                "alvo": true
+              },
+              {
+                "pos": 4,
+                "empresa": "Exemplo Nove Instalações Técnicas Ltda",
+                "cnpj": "00.000.009/0001-09",
+                "porte": "Pequena empresa",
+                "proposta": null,
+                "lance_final": 6020000.0,
+                "pct_estimado": null,
+                "situacao": "Classificada",
+                "grupo": false,
+                "alvo": false
+              },
+              {
+                "pos": 5,
+                "empresa": "Exemplo Seis Ar Condicionado Ltda",
+                "cnpj": "00.000.006/0001-06",
+                "porte": "Microempresa",
+                "proposta": null,
+                "lance_final": 6180000.0,
+                "pct_estimado": null,
+                "situacao": "Classificada",
+                "grupo": false,
+                "alvo": false
+              },
+              {
+                "pos": 6,
+                "empresa": "Exemplo Grupo Alfa Comércio e Serviços Ltda",
+                "cnpj": "00.000.007/0001-07",
+                "porte": "Pequena empresa",
+                "proposta": null,
+                "lance_final": 6474600.0,
+                "pct_estimado": null,
+                "situacao": "Classificada",
+                "grupo": true,
+                "alvo": false
+              },
+              {
+                "pos": 7,
+                "empresa": "Exemplo Oito Manutenção Predial Ltda",
+                "cnpj": "00.000.008/0001-08",
+                "porte": "Microempresa",
+                "proposta": null,
+                "lance_final": 6590000.0,
+                "pct_estimado": null,
+                "situacao": "Classificada",
+                "grupo": false,
+                "alvo": false
+              },
+              {
+                "pos": 8,
+                "empresa": "Exemplo Dez Refrigeração Ltda",
+                "cnpj": "00.000.010/0001-10",
+                "porte": "Microempresa",
+                "proposta": null,
+                "lance_final": 6710000.0,
+                "pct_estimado": null,
+                "situacao": "Classificada",
+                "grupo": false,
+                "alvo": false
+              },
+              {
+                "pos": 9,
+                "empresa": "Exemplo Onze Comércio e Serviços Ltda",
+                "cnpj": "00.000.011/0001-11",
+                "porte": "Médio ou grande",
+                "proposta": null,
+                "lance_final": null,
+                "pct_estimado": null,
+                "situacao": "Não analisada",
+                "grupo": false,
+                "alvo": false
+              },
+              {
+                "pos": 10,
+                "empresa": "Exemplo Doze Climatização e Serviços Ltda",
+                "cnpj": "00.000.012/0001-12",
+                "porte": "Microempresa",
+                "proposta": null,
+                "lance_final": null,
+                "pct_estimado": null,
+                "situacao": "Não analisada",
+                "grupo": false,
+                "alvo": false
+              },
+              {
+                "pos": 11,
+                "empresa": "Exemplo Treze Ar Condicionado Ltda",
+                "cnpj": "00.000.013/0001-13",
+                "porte": "Pequena empresa",
+                "proposta": null,
+                "lance_final": null,
+                "pct_estimado": null,
+                "situacao": "Não analisada",
+                "grupo": false,
+                "alvo": false
+              },
+              {
+                "pos": 12,
+                "empresa": "Exemplo Catorze Engenharia Ltda",
+                "cnpj": "00.000.014/0001-14",
+                "porte": "Médio ou grande",
+                "proposta": null,
+                "lance_final": null,
+                "pct_estimado": null,
+                "situacao": "Não analisada",
+                "grupo": false,
+                "alvo": false
+              },
+              {
+                "pos": 13,
+                "empresa": "Exemplo Dezoito Comércio e Serviços Ltda",
+                "cnpj": "00.000.018/0001-18",
+                "porte": "Microempresa",
+                "proposta": null,
+                "lance_final": null,
+                "pct_estimado": null,
+                "situacao": "Desistiu",
+                "grupo": false,
+                "alvo": false,
+                "motivo": "Não enviou a proposta ajustada no prazo."
+              },
+              {
+                "pos": 14,
+                "empresa": "Exemplo Dezenove Climatização e Serviços Ltda",
+                "cnpj": "00.000.019/0001-19",
+                "porte": "Pequena empresa",
+                "proposta": null,
+                "lance_final": null,
+                "pct_estimado": null,
+                "situacao": "Não analisada",
+                "grupo": false,
+                "alvo": false
+              }
+            ],
+            "eventos": [
+              {
+                "data": "2026-04-02",
+                "texto": "Sessão aberta com 14 propostas.",
+                "fonte": [
+                  14
+                ]
+              },
+              {
+                "data": "2026-04-06",
+                "texto": "As duas primeiras colocadas são inabilitadas; o pregoeiro chama a terceira.",
+                "fonte": [
+                  14
+                ]
+              },
+              {
+                "data": "2026-04-08",
+                "texto": "Exemplo Um habilitada e declarada vencedora, com garantia adicional.",
+                "fonte": [
+                  14
+                ]
+              }
+            ],
+            "fonte": [
+              14
+            ]
+          }
+        }
+      ],
+      "carteira": {
+        "vigentes": 9,
+        "valor_vigente": 61400000.0,
+        "vencem_12m": 4,
+        "do_ramo": 6,
+        "contratos": [
+          {
+            "orgao": "Casa Legislativa Exemplo A",
+            "objeto": "Operação e manutenção do sistema central de ar-condicionado",
+            "valor": 19753081.48,
+            "inicio": "2026-01-20",
+            "fim": "2028-01-19",
+            "aditivos": 2,
+            "empenhado": 16400000.0,
+            "pago": 13100000.0,
+            "faturado": 14210000.0,
+            "ultima_fatura": "2026-11-28",
+            "link": "https://exemplo.invalid/contratos/1-2026",
+            "fonte": [
+              11,
+              12
+            ]
+          },
+          {
+            "orgao": "Ministério Exemplo B",
+            "objeto": "Manutenção de aparelhos split e de janela em 14 prédios",
+            "valor": 5940000.0,
+            "inicio": "2026-07-01",
+            "fim": "2027-06-30",
+            "aditivos": 0,
+            "empenhado": 2475000.0,
+            "pago": 1930000.0,
+            "faturado": 2210000.0,
+            "ultima_fatura": "2026-11-30",
+            "link": "https://exemplo.invalid/contratos/88-2026",
+            "fonte": [
+              11,
+              12
+            ]
+          },
+          {
+            "orgao": "Tribunal Exemplo C",
+            "objeto": "Manutenção predial com ar-condicionado central",
+            "valor": 14200000.0,
+            "inicio": "2023-03-01",
+            "fim": "2027-02-28",
+            "aditivos": 4,
+            "empenhado": 13900000.0,
+            "pago": 12650000.0,
+            "link": "https://exemplo.invalid/contratos/17-2023",
+            "fonte": [
+              11,
+              12
+            ]
+          },
+          {
+            "orgao": "Fundação Exemplo E",
+            "objeto": "Operação de central de água gelada",
+            "valor": 8300000.0,
+            "inicio": "2024-08-15",
+            "fim": "2027-08-14",
+            "aditivos": 2,
+            "empenhado": 6100000.0,
+            "pago": 5800000.0,
+            "link": "https://exemplo.invalid/contratos/203-2024",
+            "fonte": [
+              11,
+              12
+            ]
+          },
+          {
+            "orgao": "Universidade Exemplo G",
+            "objeto": "Manutenção de ar-condicionado do campus principal",
+            "valor": 4650000.0,
+            "inicio": "2025-05-02",
+            "fim": "2027-05-01",
+            "aditivos": 1,
+            "empenhado": 3050000.0,
+            "pago": null,
+            "link": "https://exemplo.invalid/contratos/54-2025",
+            "fonte": [
+              11
+            ]
+          },
+          {
+            "orgao": "Secretaria Exemplo J de Administração, Logística e Patrimônio do Distrito Federal",
+            "objeto": "Manutenção de ar-condicionado em unidades administrativas",
+            "valor": 3900000.0,
+            "inicio": "2025-11-10",
+            "fim": "2026-12-31",
+            "aditivos": 1,
+            "empenhado": null,
+            "pago": null,
+            "link": "https://exemplo.invalid/contratos/310-2025",
+            "fonte": [
+              11
+            ]
+          },
+          {
+            "orgao": "Agência Exemplo H",
+            "objeto": "Manutenção de sala-cofre e climatização de precisão",
+            "valor": 2150000.0,
+            "inicio": "2025-02-01",
+            "fim": "2028-01-31",
+            "aditivos": 0,
+            "empenhado": null,
+            "pago": null,
+            "faturado": 1385000.0,
+            "ultima_fatura": "2026-10-31",
+            "link": "https://exemplo.invalid/contratos/9-2025",
+            "fonte": [
+              11,
+              12
+            ]
+          },
+          {
+            "orgao": "Autarquia Exemplo D de Transportes",
+            "objeto": "Manutenção de ar-condicionado da sede",
+            "valor": 1600000.0,
+            "inicio": "2024-10-01",
+            "fim": "2027-09-30",
+            "aditivos": 2,
+            "empenhado": 1580000.0,
+            "pago": 1490000.0,
+            "link": "https://exemplo.invalid/contratos/77-2024",
+            "fonte": [
+              11,
+              12
+            ]
+          },
+          {
+            "orgao": "Instituto Exemplo K",
+            "objeto": "Automação predial e ar-condicionado",
+            "valor": 906918.52,
+            "inicio": "2026-04-01",
+            "fim": "2028-03-31",
+            "aditivos": 0,
+            "empenhado": 320000.0,
+            "pago": 265000.0,
+            "link": "https://exemplo.invalid/contratos/41-2026",
+            "fonte": [
+              11,
+              12
+            ]
+          }
+        ],
+        "nota": "Busca por CNPJ no portal de contratos federais. Contratos estaduais e municipais não entram.",
+        "fonte": [
+          11
+        ]
+      },
+      "preco": {
+        "linhas": [
+          {
+            "recorte": "Pregões em órgãos do Legislativo e do Judiciário",
+            "compras": 3,
+            "desconto_mediano_pct": 11.0
+          },
+          {
+            "recorte": "Pregões em ministérios",
+            "compras": 4,
+            "desconto_mediano_pct": 21.5
+          },
+          {
+            "recorte": "Compras acima de R$ 5 milhões",
+            "compras": 5,
+            "desconto_mediano_pct": 12.2
+          },
+          {
+            "recorte": "Compras abaixo de R$ 1 milhão",
+            "compras": 2,
+            "desconto_mediano_pct": null
+          }
+        ],
+        "leitura": "Ganha com desconto baixo onde o edital pede atestados de sistemas centrais de grande porte, que poucos têm. Onde a exigência técnica é menor, precisa baixar bem mais o preço.",
+        "fonte": [
+          1,
+          3
+        ]
+      },
+      "confronto": {
+        "texto": "Enfrentou a Exemplo Grupo Alfa em uma compra do recorte (Pregão 90044/2026) e venceu: o grupo ficou em sexto, com preço 9% acima.",
+        "status": "ok",
+        "fonte": [
+          14
+        ]
+      },
+      "leitura": {
+        "fortes": [
+          "Atestados de sistemas centrais de grande porte, que restringem a concorrência",
+          "Equipe residente já montada em Brasília",
+          "Relação de longo prazo com três órgãos, com vários aditivos"
+        ],
+        "fracos": [
+          "Depende de um contrato para mais de três quartos do valor ganho no recorte",
+          "Perde competitividade em aparelhos pequenos, onde o desconto do mercado passa de 40%",
+          "Quatro contratos terminam nos próximos 12 meses"
+        ],
+        "como_competir": [
+          "Mirar os quatro contratos que terminam em 2027, começando pelo da Secretaria Exemplo J",
+          "Em compras de aparelhos split, entrar abaixo de 79% do estimado, onde ela não acompanha",
+          "Formar consórcio ou buscar atestado de central de água gelada para disputar os contratos grandes"
+        ]
+      },
+      "atuacao": {
+        "periodo": "09/12/2025 a 09/12/2026",
+        "indicadores": [
+          {
+            "rotulo": "Vitórias no período",
+            "valor": "4",
+            "detalhe": "R$ 32,0 mi em compras de qualquer serviço",
+            "status": "ok",
+            "fonte": [
+              3
+            ]
+          },
+          {
+            "rotulo": "Participações conhecidas",
+            "valor": "9",
+            "detalhe": "só as compras com lista de participantes pública",
+            "status": "estimativa",
+            "fonte": [
+              3
+            ]
+          },
+          {
+            "rotulo": "Taxa de vitória",
+            "valor": "44%",
+            "detalhe": "4 vitórias em 9 participações conhecidas",
+            "status": "estimativa",
+            "fonte": [
+              3
+            ]
+          },
+          {
+            "rotulo": "Estados onde venceu",
+            "valor": "3",
+            "detalhe": "DF, GO e MG",
+            "status": "ok",
+            "fonte": [
+              3
+            ]
+          }
+        ],
+        "estados": [
+          {
+            "uf": "DF",
+            "nome": "Distrito Federal",
+            "vitorias": 2,
+            "valor": 27893081.48,
+            "contratos_vigentes": 7
+          },
+          {
+            "uf": "GO",
+            "nome": "Goiás",
+            "vitorias": 1,
+            "valor": 2900000.0,
+            "contratos_vigentes": 1
+          },
+          {
+            "uf": "MG",
+            "nome": "Minas Gerais",
+            "vitorias": 1,
+            "valor": 1200000.0,
+            "contratos_vigentes": null
+          }
+        ],
+        "por_mes": [
+          {
+            "mes": "2026-01",
+            "vitorias": 1,
+            "valor": 19753081.48
+          },
+          {
+            "mes": "2026-04",
+            "vitorias": 1,
+            "valor": 8140000.0
+          },
+          {
+            "mes": "2026-06",
+            "vitorias": 1,
+            "valor": 2900000.0
+          },
+          {
+            "mes": "2026-09",
+            "vitorias": 1,
+            "valor": 1200000.0
+          }
+        ],
+        "disputas": [
+          {
+            "compra": "Pregão eletrônico 90001/2025",
+            "orgao": "Casa Legislativa Exemplo A",
+            "uf": "DF",
+            "data": "2026-01-12",
+            "resultado": "Venceu",
+            "posicao": "1º de 6",
+            "preco": 19753081.48,
+            "vencedor": null,
+            "link": "https://exemplo.invalid/compras/90001-2025",
+            "fonte": [
+              3
+            ]
+          },
+          {
+            "compra": "Pregão eletrônico 90044/2026",
+            "orgao": "Ministério Exemplo B",
+            "uf": "DF",
+            "data": "2026-04-08",
+            "resultado": "Venceu",
+            "posicao": "3º menor preço de 14",
+            "preco": 5940000.0,
+            "vencedor": null,
+            "link": "https://exemplo.invalid/compras/90044-2026",
+            "fonte": [
+              3
+            ],
+            "nota": "Os dois menores preços foram eliminados na habilitação."
+          },
+          {
+            "compra": "Pregão eletrônico 90210/2026",
+            "orgao": "Universidade Exemplo M",
+            "uf": "GO",
+            "data": "2026-06-17",
+            "resultado": "Venceu",
+            "posicao": "1º de 9",
+            "preco": 2900000.0,
+            "vencedor": null,
+            "link": "https://exemplo.invalid/compras/90210-2026",
+            "fonte": [
+              3
+            ]
+          },
+          {
+            "compra": "Pregão eletrônico 90305/2026",
+            "orgao": "Fundação Exemplo N",
+            "uf": "MG",
+            "data": "2026-09-03",
+            "resultado": "Venceu",
+            "posicao": "1º de 5",
+            "preco": 1200000.0,
+            "vencedor": null,
+            "link": "https://exemplo.invalid/compras/90305-2026",
+            "fonte": [
+              3
+            ]
+          },
+          {
+            "compra": "Pregão eletrônico 90013/2026",
+            "orgao": "Tribunal Exemplo C",
+            "uf": "DF",
+            "data": "2026-02-20",
+            "resultado": "Perdeu",
+            "posicao": "2º de 8",
+            "preco": 3830000.0,
+            "vencedor": "Exemplo Três Climatização Ltda",
+            "link": "https://exemplo.invalid/compras/90013-2026",
+            "fonte": [
+              3
+            ]
+          },
+          {
+            "compra": "Pregão eletrônico 90016/2025",
+            "orgao": "Secretaria Exemplo J",
+            "uf": "DF",
+            "data": "2026-01-19",
+            "resultado": "Perdeu",
+            "posicao": "5º de 11",
+            "preco": 11900000.0,
+            "vencedor": "Exemplo Dois Engenharia, Empreendimentos, Manutenção e Instalações de Sistemas de Climatização Ltda",
+            "link": "https://exemplo.invalid/compras/90016-2025",
+            "fonte": [
+              3
+            ]
+          },
+          {
+            "compra": "Pregão eletrônico 90120/2026",
+            "orgao": "Instituto Exemplo K",
+            "uf": "DF",
+            "data": "2026-07-02",
+            "resultado": "Desistiu",
+            "posicao": "não enviou lance",
+            "preco": null,
+            "vencedor": "Exemplo Três Climatização Ltda",
+            "link": "https://exemplo.invalid/compras/90120-2026",
+            "fonte": [
+              3
+            ]
+          },
+          {
+            "compra": "Pregão eletrônico 90188/2026",
+            "orgao": "Autarquia Exemplo P",
+            "uf": "GO",
+            "data": "2026-05-11",
+            "resultado": "Desclassificada",
+            "posicao": "1º menor preço de 7",
+            "preco": 880000.0,
+            "vencedor": "Exemplo Seis Ar Condicionado Ltda",
+            "link": "https://exemplo.invalid/compras/90188-2026",
+            "fonte": [
+              3
+            ],
+            "nota": "Planilha não corrigida no prazo dado pelo pregoeiro."
+          },
+          {
+            "compra": "Pregão eletrônico 90251/2026",
+            "orgao": "Hospital Exemplo Q",
+            "uf": "MG",
+            "data": "2026-08-14",
+            "resultado": "Inabilitada",
+            "posicao": "2º de 6",
+            "preco": 1450000.0,
+            "vencedor": "Exemplo Mineira Ar Condicionado Ltda",
+            "link": "https://exemplo.invalid/compras/90251-2026",
+            "fonte": [
+              3
+            ],
+            "nota": "Atestado de experiência não aceito."
+          }
+        ],
+        "disputas_nota": "São as 9 disputas com lista de participantes pública. Em dispensas e em parte dos pregões a lista não é publicada: a empresa pode ter entrado em outras.",
+        "fonte": [
+          3
+        ]
+      }
+    },
+    {
+      "pos": 2,
+      "nome": "Exemplo Dois Engenharia, Empreendimentos, Manutenção e Instalações de Sistemas de Climatização Ltda",
+      "nome_curto": "Exemplo Dois",
+      "cnpj": "00.000.002/0001-02",
+      "grupo": false,
+      "valor": 7838572.1,
+      "compras": 1,
+      "participacao_pct": 12.7,
+      "fonte": [
+        1
+      ],
+      "resumo": "Empresa de porte nacional que entrou no recorte com um preço muito agressivo: venceu por 58,8% do valor estimado depois de provar ao órgão que o preço cobria o serviço. Tem registro de punição em outro estado.",
+      "identidade": {
+        "itens": [
+          {
+            "rotulo": "Porte",
+            "valor": "Médio ou grande",
+            "status": "ok",
+            "fonte": [
+              5
+            ]
+          },
+          {
+            "rotulo": "Abertura",
+            "valor": "2001 (25 anos)",
+            "status": "ok",
+            "fonte": [
+              6
+            ]
+          },
+          {
+            "rotulo": "Atividade principal",
+            "valor": "Serviços de engenharia",
+            "status": "ok",
+            "fonte": [
+              6
+            ]
+          },
+          {
+            "rotulo": "Sede",
+            "valor": "Goiânia/GO, com filial em Brasília/DF",
+            "status": "ok",
+            "fonte": [
+              6
+            ]
+          },
+          {
+            "rotulo": "Capital social",
+            "valor": "R$ 12,0 mi",
+            "status": "ok",
+            "fonte": [
+              6
+            ]
+          },
+          {
+            "rotulo": "Sócios",
+            "valor": "Sicrano Exemplo; Exemplo Participações S.A.",
+            "status": "ok",
+            "fonte": [
+              6
+            ]
+          }
+        ],
+        "sancoes": {
+          "situacao": "ha",
+          "texto": "Uma multa por atraso na execução, aplicada por órgão estadual de exemplo em 2024. Não impede de licitar.",
+          "fonte": [
+            7
+          ]
+        }
+      },
+      "presenca": {
+        "brasil_valor": 213600000.0,
+        "brasil_compras": 18,
+        "ufs": [
+          {
+            "uf": "GO",
+            "valor": 96200000.0
+          },
+          {
+            "uf": "DF",
+            "valor": 58400000.0
+          },
+          {
+            "uf": "TO",
+            "valor": 31000000.0
+          },
+          {
+            "uf": "MT",
+            "valor": 19500000.0
+          },
+          {
+            "uf": "BA",
+            "valor": 8500000.0
+          }
+        ],
+        "orgaos_recorrentes": [
+          "Autarquia Exemplo D de Transportes",
+          "Comando Exemplo I"
+        ],
+        "outros_servicos": [
+          "Manutenção predial",
+          "Obras de reforma",
+          "Instalações elétricas",
+          "Limpeza e conservação"
+        ],
+        "nota": "Vitórias em compras federais de qualquer serviço no período.",
+        "fonte": [
+          3
+        ]
+      },
+      "ofertas": [
+        {
+          "compra": "Pregão eletrônico 90016/2025",
+          "orgao": "Secretaria Exemplo J de Administração, Logística e Patrimônio do Distrito Federal",
+          "objeto": "Manutenção preventiva e corretiva de ar-condicionado, com fornecimento de peças, em 37 unidades.",
+          "link": "https://exemplo.invalid/compras/90016-2025",
+          "data": "2026-01-19",
+          "estimado": 13327285.0,
+          "vencedor": 7838572.1,
+          "prazo_meses": 60,
+          "desconto_pct": 41.2,
+          "fonte": [
+            15
+          ],
+          "exequibilidade": {
+            "limites": [
+              {
+                "rotulo": "50% do estimado",
+                "pct": 50,
+                "explicacao": "Abaixo disso, a regra federal já trata o preço como indício de que não cobre o serviço, em qualquer tipo de compra. A proposta só segue se a empresa provar que consegue cumprir."
+              },
+              {
+                "rotulo": "75% do estimado",
+                "pct": 75,
+                "explicacao": "Abaixo disso, a lei presume que o preço não cobre o serviço em obras e serviços de engenharia. A empresa precisa provar o contrário."
+              },
+              {
+                "rotulo": "85% do estimado",
+                "pct": 85,
+                "explicacao": "Abaixo disso, o órgão pode exigir uma garantia adicional antes de assinar o contrato."
+              }
+            ],
+            "preco_pct_do_estimado": 58.8,
+            "situacao": "abaixo",
+            "leitura": "O preço ficou bem abaixo da linha de 75%. A lei presume que um preço assim não cobre o serviço, mas a empresa apresentou planilha e contratos parecidos, e o órgão aceitou.",
+            "itens": [
+              {
+                "rotulo": "Participantes",
+                "valor": "11 empresas",
+                "status": "ok",
+                "fonte": [
+                  16
+                ]
+              },
+              {
+                "rotulo": "Segundo colocado",
+                "valor": "Exemplo Seis, R$ 8,4 mi (7% acima)",
+                "status": "ok",
+                "fonte": [
+                  16
+                ]
+              },
+              {
+                "rotulo": "Como venceu",
+                "valor": "Melhor lance desde a fase aberta",
+                "status": "ok",
+                "fonte": [
+                  16
+                ]
+              },
+              {
+                "rotulo": "Prova de que o preço cobre o serviço",
+                "valor": "Pedida pelo órgão e aceita: planilha de custos e três contratos semelhantes",
+                "status": "ok",
+                "fonte": [
+                  16
+                ]
+              },
+              {
+                "rotulo": "Garantia adicional",
+                "valor": "Exigida: diferença entre o preço e 85% do estimado",
+                "status": "ok",
+                "fonte": [
+                  16
+                ]
+              }
+            ]
+          },
+          "custo": {
+            "disponibilidade": "parcial",
+            "nota": "A ata resume a planilha apresentada na comprovação. O documento completo não foi publicado.",
+            "composicao": [
+              {
+                "rubrica": "Mão de obra e encargos",
+                "valor": 4467986.1,
+                "pct": 57.0,
+                "status": "ok",
+                "fonte": [
+                  16
+                ]
+              },
+              {
+                "rubrica": "Peças e materiais",
+                "valor": 1567714.42,
+                "pct": 20.0,
+                "status": "ok",
+                "fonte": [
+                  16
+                ]
+              },
+              {
+                "rubrica": "Tributos",
+                "valor": 721148.63,
+                "pct": 9.2,
+                "status": "ok",
+                "fonte": [
+                  16
+                ]
+              },
+              {
+                "rubrica": "Despesas indiretas",
+                "valor": null,
+                "pct": null,
+                "status": "lacuna",
+                "nota": "A ata não separa este valor.",
+                "lacuna": "L1",
+                "fonte": []
+              },
+              {
+                "rubrica": "Lucro",
+                "valor": null,
+                "pct": null,
+                "status": "lacuna",
+                "nota": "A ata não separa este valor.",
+                "lacuna": "L1",
+                "fonte": []
+              }
+            ],
+            "postos": [],
+            "parametros": [
+              {
+                "rotulo": "Convenção coletiva usada",
+                "valor": "Trabalhadores em refrigeração do DF, 2026",
+                "status": "ok",
+                "fonte": [
+                  16
+                ]
+              },
+              {
+                "rotulo": "Lucro declarado",
+                "valor": null,
+                "status": "lacuna",
+                "nota": "Planilha completa não publicada.",
+                "lacuna": "L1",
+                "fonte": []
+              }
+            ]
+          },
+          "margem": {
+            "status": "lacuna",
+            "faixa": null,
+            "base": "Sem a planilha completa não há como separar lucro de despesas indiretas. Os 13,8% que sobram cobrem os dois.",
+            "lacuna": "L1",
+            "fonte": []
+          },
+          "uf": "DF"
+        }
+      ],
+      "carteira": {
+        "vigentes": 31,
+        "valor_vigente": 402000000.0,
+        "vencem_12m": 11,
+        "contratos": [
+          {
+            "orgao": "Secretaria Exemplo J de Administração, Logística e Patrimônio do Distrito Federal",
+            "objeto": "Manutenção de ar-condicionado em 37 unidades",
+            "valor": 7838572.1,
+            "inicio": "2026-02-02",
+            "fim": "2027-02-01",
+            "aditivos": 0,
+            "empenhado": 6900000.0,
+            "pago": 5200000.0,
+            "link": "https://exemplo.invalid/contratos/12-2026",
+            "fonte": [
+              11,
+              12
+            ]
+          },
+          {
+            "orgao": "Autarquia Exemplo D de Transportes",
+            "objeto": "Manutenção predial da sede e de 9 unidades regionais",
+            "valor": 46800000.0,
+            "inicio": "2022-06-01",
+            "fim": "2027-05-31",
+            "aditivos": 6,
+            "empenhado": 44100000.0,
+            "pago": 41900000.0,
+            "link": "https://exemplo.invalid/contratos/140-2022",
+            "fonte": [
+              11,
+              12
+            ]
+          },
+          {
+            "orgao": "Comando Exemplo I",
+            "objeto": "Manutenção de ar-condicionado e instalações elétricas",
+            "valor": 9150000.0,
+            "inicio": "2025-09-01",
+            "fim": "2027-08-31",
+            "aditivos": 1,
+            "empenhado": 5300000.0,
+            "pago": 5050000.0,
+            "link": "https://exemplo.invalid/contratos/66-2025",
+            "fonte": [
+              11,
+              12
+            ]
+          }
+        ],
+        "nota": "A empresa tem 31 contratos federais em vigor; aqui estão os 3 de ar-condicionado no DF.",
+        "fonte": [
+          11
+        ]
+      },
+      "preco": {
+        "linhas": [
+          {
+            "recorte": "Ar-condicionado no DF",
+            "compras": 1,
+            "desconto_mediano_pct": 41.2
+          },
+          {
+            "recorte": "Manutenção predial em GO e TO",
+            "compras": 9,
+            "desconto_mediano_pct": 28.0
+          },
+          {
+            "recorte": "Obras de reforma",
+            "compras": 4,
+            "desconto_mediano_pct": 17.5
+          }
+        ],
+        "leitura": "Usa o porte para entrar em mercados novos com preço muito baixo e depois recompõe com aditivos: o contrato mais antigo já tem seis.",
+        "fonte": [
+          3
+        ]
+      },
+      "confronto": {
+        "texto": "Não enfrentou empresas do grupo neste recorte.",
+        "status": "ok",
+        "fonte": [
+          1
+        ]
+      },
+      "leitura": {
+        "fortes": [
+          "Escala nacional e caixa para sustentar preço baixo",
+          "Sabe provar que o preço cobre o serviço quando o órgão pede"
+        ],
+        "fracos": [
+          "Punição registrada por atraso de execução",
+          "Pouca presença técnica local: a filial de Brasília é recente"
+        ],
+        "como_competir": [
+          "Não disputar no preço puro: abaixo de 60% do estimado ela leva",
+          "Apontar em recurso a punição por atraso e pedir diligência sobre a equipe local",
+          "Acompanhar o contrato de 37 unidades: se houver glosa ou rescisão, a compra volta"
+        ]
+      },
+      "atuacao": {
+        "periodo": "09/12/2025 a 09/12/2026",
+        "indicadores": [
+          {
+            "rotulo": "Vitórias no período",
+            "valor": "1",
+            "detalhe": "R$ 7,8 mi neste recorte",
+            "status": "ok",
+            "fonte": [
+              1
+            ]
+          },
+          {
+            "rotulo": "Participações conhecidas",
+            "valor": null,
+            "status": "lacuna",
+            "nota": "As atas das sessões desta empresa não foram lidas nesta rodada.",
+            "lacuna": "L3"
+          },
+          {
+            "rotulo": "Taxa de vitória",
+            "valor": null,
+            "status": "lacuna",
+            "nota": "Depende do número de participações.",
+            "lacuna": "L3"
+          },
+          {
+            "rotulo": "Estados onde venceu",
+            "valor": "5",
+            "detalhe": "GO, DF, TO, MT e BA",
+            "status": "ok",
+            "fonte": [
+              3
+            ]
+          }
+        ],
+        "disputas_nota": "A lista de disputas desta empresa não foi levantada: sem as atas, só se conhecem as vitórias.",
+        "fonte": [
+          3
+        ]
+      }
+    },
+    {
+      "pos": 3,
+      "nome": "Exemplo Três Climatização Ltda",
+      "nome_curto": "Exemplo Três",
+      "cnpj": "00.000.003/0001-03",
+      "grupo": false,
+      "valor": 4336335.0,
+      "compras": 3,
+      "participacao_pct": 7.0,
+      "fonte": [
+        1
+      ],
+      "resumo": "Concorrente direta da líder nos prédios com sistema central. Venceu três compras de tamanhos bem diferentes, incluindo uma dispensa em que o órgão não divulgou o valor estimado.",
+      "identidade": {
+        "itens": [
+          {
+            "rotulo": "Porte",
+            "valor": "Médio ou grande",
+            "status": "ok",
+            "fonte": [
+              5
+            ]
+          },
+          {
+            "rotulo": "Abertura",
+            "valor": "2009 (17 anos)",
+            "status": "ok",
+            "fonte": [
+              6
+            ]
+          },
+          {
+            "rotulo": "Sede",
+            "valor": "Brasília/DF",
+            "status": "ok",
+            "fonte": [
+              6
+            ]
+          }
+        ],
+        "sancoes": {
+          "situacao": "nenhuma",
+          "texto": "Nenhum registro nos cadastros federais de empresas punidas em 09/12/2026.",
+          "fonte": [
+            7
+          ]
+        }
+      },
+      "presenca": {
+        "brasil_valor": 21500000.0,
+        "brasil_compras": 5,
+        "ufs": [
+          {
+            "uf": "DF",
+            "valor": 21500000.0
+          }
+        ],
+        "orgaos_recorrentes": [
+          "Tribunal Exemplo C"
+        ],
+        "outros_servicos": [],
+        "nota": "Só vence no Distrito Federal.",
+        "fonte": [
+          3
+        ]
+      },
+      "ofertas": [
+        {
+          "compra": "Pregão eletrônico 90013/2026",
+          "orgao": "Tribunal Exemplo C",
+          "objeto": "Serviços técnicos continuados de ar-condicionado central.",
+          "link": "https://exemplo.invalid/compras/90013-2026",
+          "data": "2026-09-01",
+          "estimado": 3950000.0,
+          "vencedor": 3792000.0,
+          "prazo_meses": 12,
+          "desconto_pct": 4.0,
+          "fonte": [
+            17
+          ],
+          "exequibilidade": {
+            "limites": [
+              {
+                "rotulo": "50% do estimado",
+                "pct": 50,
+                "explicacao": "Abaixo disso, a regra federal já trata o preço como indício de que não cobre o serviço, em qualquer tipo de compra. A proposta só segue se a empresa provar que consegue cumprir."
+              },
+              {
+                "rotulo": "75% do estimado",
+                "pct": 75,
+                "explicacao": "Abaixo disso, a lei presume que o preço não cobre o serviço em obras e serviços de engenharia. A empresa precisa provar o contrário."
+              },
+              {
+                "rotulo": "85% do estimado",
+                "pct": 85,
+                "explicacao": "Abaixo disso, o órgão pode exigir uma garantia adicional antes de assinar o contrato."
+              }
+            ],
+            "preco_pct_do_estimado": 96.0,
+            "situacao": "acima",
+            "leitura": "Preço quase igual ao estimado: só duas empresas participaram e nenhuma baixou o lance.",
+            "itens": [
+              {
+                "rotulo": "Participantes",
+                "valor": "2 empresas",
+                "status": "ok",
+                "fonte": [
+                  17
+                ]
+              },
+              {
+                "rotulo": "Segundo colocado",
+                "valor": "Exemplo Um Engenharia Ltda, R$ 3,9 mi",
+                "status": "ok",
+                "fonte": [
+                  17
+                ]
+              }
+            ]
+          },
+          "custo": {
+            "disponibilidade": "planilha",
+            "nota": "Planilha publicada com a proposta.",
+            "composicao": [
+              {
+                "rubrica": "Mão de obra e encargos",
+                "valor": 2313120.0,
+                "pct": 61.0,
+                "status": "ok",
+                "fonte": [
+                  17
+                ]
+              },
+              {
+                "rubrica": "Peças e materiais",
+                "valor": 474000.0,
+                "pct": 12.5,
+                "status": "ok",
+                "fonte": [
+                  17
+                ]
+              },
+              {
+                "rubrica": "Despesas indiretas e tributos",
+                "valor": 663600.0,
+                "pct": 17.5,
+                "status": "ok",
+                "fonte": [
+                  17
+                ]
+              },
+              {
+                "rubrica": "Lucro declarado",
+                "valor": 341280.0,
+                "pct": 9.0,
+                "status": "ok",
+                "fonte": [
+                  17
+                ]
+              }
+            ],
+            "postos": [
+              {
+                "funcao": "Técnico em refrigeração",
+                "quantidade": 9,
+                "preco_posto": 9655.2,
+                "jornada": "44 h",
+                "fonte": [
+                  17
+                ]
+              }
+            ],
+            "parametros": [
+              {
+                "rotulo": "Lucro declarado",
+                "valor": "9,0%",
+                "status": "ok",
+                "fonte": [
+                  17
+                ]
+              }
+            ]
+          },
+          "margem": {
+            "status": "estimativa",
+            "faixa": "9% a 11%",
+            "base": "Lucro declarado na planilha, com pouca folga porque as peças são pagas por nota.",
+            "fonte": [
+              17
+            ]
+          },
+          "uf": "DF"
+        },
+        {
+          "compra": "Dispensa de licitação 31/2026",
+          "orgao": "Hospital Exemplo F",
+          "objeto": "Conserto emergencial de dois resfriadores de água.",
+          "link": "https://exemplo.invalid/compras/dispensa-31-2026",
+          "data": "2026-04-07",
+          "estimado": null,
+          "vencedor": 412000.0,
+          "desconto_pct": null,
+          "fonte": [
+            18
+          ],
+          "exequibilidade": {
+            "limites": [
+              {
+                "rotulo": "50% do estimado",
+                "pct": 50,
+                "explicacao": "Abaixo disso, a regra federal já trata o preço como indício de que não cobre o serviço, em qualquer tipo de compra. A proposta só segue se a empresa provar que consegue cumprir."
+              },
+              {
+                "rotulo": "75% do estimado",
+                "pct": 75,
+                "explicacao": "Abaixo disso, a lei presume que o preço não cobre o serviço em obras e serviços de engenharia. A empresa precisa provar o contrário."
+              },
+              {
+                "rotulo": "85% do estimado",
+                "pct": 85,
+                "explicacao": "Abaixo disso, o órgão pode exigir uma garantia adicional antes de assinar o contrato."
+              }
+            ],
+            "preco_pct_do_estimado": null,
+            "situacao": "sem_estimado",
+            "nota": "Dispensa por emergência: o órgão não divulgou o valor estimado, só as três cotações recebidas.",
+            "lacuna": "L4",
+            "leitura": "Foi a menor das três cotações recebidas pelo órgão.",
+            "itens": [
+              {
+                "rotulo": "Cotações recebidas",
+                "valor": "3 empresas",
+                "status": "ok",
+                "fonte": [
+                  18
+                ]
+              },
+              {
+                "rotulo": "Valor estimado pelo órgão",
+                "valor": null,
+                "status": "lacuna",
+                "nota": "Não divulgado no aviso da dispensa.",
+                "lacuna": "L4",
+                "fonte": []
+              }
+            ]
+          },
+          "custo": {
+            "disponibilidade": "so_preco",
+            "nota": "Em dispensa por emergência não há planilha de custos, só o orçamento com o preço final.",
+            "lacuna": "L1",
+            "composicao": [],
+            "postos": [],
+            "parametros": []
+          },
+          "margem": {
+            "status": "lacuna",
+            "faixa": null,
+            "base": "Só o preço final é público.",
+            "lacuna": "L1",
+            "fonte": []
+          },
+          "uf": "DF"
+        },
+        {
+          "compra": "Pregão eletrônico 90120/2026",
+          "orgao": "Instituto Exemplo K",
+          "objeto": "Manutenção de aparelhos split, por unidade atendida.",
+          "registro_de_precos": true,
+          "link": "https://exemplo.invalid/compras/90120-2026",
+          "data": "2026-10-22",
+          "estimado": 172000.0,
+          "vencedor": 132335.0,
+          "desconto_pct": 23.1,
+          "fonte": [
+            19
+          ],
+          "exequibilidade": {
+            "limites": [
+              {
+                "rotulo": "50% do estimado",
+                "pct": 50,
+                "explicacao": "Abaixo disso, a regra federal já trata o preço como indício de que não cobre o serviço, em qualquer tipo de compra. A proposta só segue se a empresa provar que consegue cumprir."
+              },
+              {
+                "rotulo": "75% do estimado",
+                "pct": 75,
+                "explicacao": "Abaixo disso, a lei presume que o preço não cobre o serviço em obras e serviços de engenharia. A empresa precisa provar o contrário."
+              },
+              {
+                "rotulo": "85% do estimado",
+                "pct": 85,
+                "explicacao": "Abaixo disso, o órgão pode exigir uma garantia adicional antes de assinar o contrato."
+              }
+            ],
+            "preco_pct_do_estimado": 76.9,
+            "situacao": "zona_de_atencao",
+            "leitura": "Ficou dois pontos acima da linha de 75%. O órgão não pediu garantia adicional.",
+            "itens": [
+              {
+                "rotulo": "Participantes",
+                "valor": "19 empresas",
+                "status": "ok",
+                "fonte": [
+                  19
+                ]
+              }
+            ]
+          },
+          "custo": {
+            "disponibilidade": "so_preco",
+            "nota": "Compra pequena, julgada só pelo preço total. Não houve planilha.",
+            "lacuna": "L1",
+            "composicao": [],
+            "postos": [],
+            "parametros": []
+          },
+          "margem": {
+            "status": "lacuna",
+            "faixa": null,
+            "base": "Só o preço final é público.",
+            "lacuna": "L1",
+            "fonte": []
+          },
+          "uf": "DF"
+        }
+      ],
+      "carteira": {
+        "vigentes": 2,
+        "valor_vigente": 3924335.0,
+        "vencem_12m": 1,
+        "contratos": [
+          {
+            "orgao": "Tribunal Exemplo C",
+            "objeto": "Serviços técnicos continuados de ar-condicionado central",
+            "valor": 3792000.0,
+            "inicio": "2026-09-15",
+            "fim": "2027-09-14",
+            "aditivos": 0,
+            "empenhado": 948000.0,
+            "pago": 632000.0,
+            "link": "https://exemplo.invalid/contratos/201-2026",
+            "fonte": [
+              11,
+              12
+            ]
+          },
+          {
+            "orgao": "Instituto Exemplo K",
+            "objeto": "Manutenção de aparelhos split",
+            "valor": 132335.0,
+            "inicio": "2026-11-03",
+            "fim": "2027-11-02",
+            "aditivos": 0,
+            "empenhado": 22000.0,
+            "pago": 0.0,
+            "link": "",
+            "fonte": [
+              11,
+              12
+            ]
+          }
+        ],
+        "nota": "Busca por CNPJ no portal de contratos federais.",
+        "fonte": [
+          11
+        ]
+      },
+      "confronto": {
+        "texto": "Enfrentou a Exemplo Grupo Alfa no Pregão 90120/2026: o grupo ficou em segundo, com preço 1,5% acima.",
+        "status": "ok",
+        "fonte": [
+          19
+        ]
+      },
+      "leitura": {
+        "fortes": [
+          "Segunda opção natural nos prédios com sistema central"
+        ],
+        "fracos": [
+          "Só atua no DF",
+          "Carteira pequena: dois contratos"
+        ],
+        "como_competir": [
+          "Nas compras pequenas de split a diferença para o grupo foi de 1,5%: há espaço para vencer no lance"
+        ]
+      }
+    },
+    {
+      "pos": 4,
+      "nome": "Exemplo Quatro Refrigeração Ltda",
+      "nome_curto": "Exemplo Quatro",
+      "cnpj": "00.000.004/0001-04",
+      "grupo": false,
+      "valor": 4093245.6,
+      "compras": 1,
+      "participacao_pct": 6.6,
+      "fonte": [
+        1
+      ],
+      "resumo": "Venceu uma única compra grande no recorte. Fora o preço, quase nada desta disputa está publicado: esta ficha mostra o que foi possível ler e o que ficou em aberto.",
+      "identidade": {
+        "itens": [
+          {
+            "rotulo": "Porte",
+            "valor": "Médio ou grande",
+            "status": "ok",
+            "fonte": [
+              5
+            ]
+          },
+          {
+            "rotulo": "Sede",
+            "valor": null,
+            "status": "lacuna",
+            "nota": "Cadastro nacional de empresas fora do ar no dia da consulta.",
+            "lacuna": "L5",
+            "fonte": []
+          },
+          {
+            "rotulo": "Sócios",
+            "valor": null,
+            "status": "lacuna",
+            "nota": "Cadastro nacional de empresas fora do ar no dia da consulta.",
+            "lacuna": "L5",
+            "fonte": []
+          }
+        ],
+        "sancoes": {
+          "situacao": "nao_verificado",
+          "texto": "A consulta aos cadastros de empresas punidas falhou no dia da coleta.",
+          "lacuna": "L5",
+          "fonte": []
+        }
+      },
+      "ofertas": [
+        {
+          "compra": "Pregão eletrônico 90077/2026",
+          "orgao": "Ministério Exemplo B",
+          "objeto": "Manutenção de ar-condicionado em dois prédios anexos.",
+          "link": "https://exemplo.invalid/compras/90077-2026",
+          "data": "2026-09-25",
+          "estimado": 5316000.0,
+          "vencedor": 4093245.6,
+          "desconto_pct": 23.0,
+          "fonte": [
+            1
+          ],
+          "exequibilidade": {
+            "limites": [
+              {
+                "rotulo": "50% do estimado",
+                "pct": 50,
+                "explicacao": "Abaixo disso, a regra federal já trata o preço como indício de que não cobre o serviço, em qualquer tipo de compra. A proposta só segue se a empresa provar que consegue cumprir."
+              },
+              {
+                "rotulo": "75% do estimado",
+                "pct": 75,
+                "explicacao": "Abaixo disso, a lei presume que o preço não cobre o serviço em obras e serviços de engenharia. A empresa precisa provar o contrário."
+              },
+              {
+                "rotulo": "85% do estimado",
+                "pct": 85,
+                "explicacao": "Abaixo disso, o órgão pode exigir uma garantia adicional antes de assinar o contrato."
+              }
+            ],
+            "preco_pct_do_estimado": 77.0,
+            "situacao": "zona_de_atencao",
+            "leitura": "Pelo preço, ficou perto do limite da lei. Sem a ata, não dá para saber se houve garantia adicional.",
+            "itens": [
+              {
+                "rotulo": "Participantes",
+                "valor": null,
+                "status": "lacuna",
+                "nota": "Ata da sessão ainda não publicada no portal nacional.",
+                "lacuna": "L3",
+                "fonte": []
+              },
+              {
+                "rotulo": "Como venceu",
+                "valor": null,
+                "status": "lacuna",
+                "nota": "Ata da sessão ainda não publicada no portal nacional.",
+                "lacuna": "L3",
+                "fonte": []
+              }
+            ]
+          },
+          "custo": {
+            "disponibilidade": "so_preco",
+            "nota": "Proposta e planilha do vencedor não foram publicadas. Só o preço final aparece no resultado.",
+            "lacuna": "L1",
+            "composicao": [],
+            "postos": [],
+            "parametros": []
+          },
+          "margem": {
+            "status": "lacuna",
+            "faixa": null,
+            "base": "Sem planilha de custos, não há base para estimar.",
+            "lacuna": "L1",
+            "fonte": []
+          },
+          "disputa": {
+            "status": "lacuna",
+            "nota": "A ata da sessão não foi publicada; pedir ao órgão a ata e as propostas dos participantes.",
+            "lacuna": "L3"
+          },
+          "uf": "DF"
+        }
+      ],
+      "carteira": {
+        "status": "lacuna",
+        "nota": "A busca de contratos por CNPJ devolveu resultado parcial e foi descartada.",
+        "lacuna": "L7"
+      },
+      "confronto": {
+        "texto": null,
+        "status": "lacuna",
+        "nota": "Sem a ata, não dá para saber quem participou da disputa.",
+        "lacuna": "L3",
+        "fonte": []
+      },
+      "leitura": {
+        "fortes": [],
+        "fracos": [],
+        "como_competir": [
+          "Obter a ata e a planilha desta compra antes de tirar conclusões sobre a empresa"
+        ]
+      }
+    },
+    {
+      "pos": 5,
+      "nome": "Exemplo Cinco Manutenção Predial Ltda",
+      "nome_curto": "Exemplo Cinco",
+      "cnpj": "00.000.005/0001-05",
+      "grupo": false,
+      "valor": 4049572.25,
+      "compras": 1,
+      "participacao_pct": 6.5,
+      "fonte": [
+        1
+      ],
+      "resumo": "Empresa de manutenção predial que inclui ar-condicionado em contratos maiores. Ganhou com desconto baixo em um ministério onde já prestava outro serviço.",
+      "identidade": {
+        "itens": [
+          {
+            "rotulo": "Porte",
+            "valor": "Médio ou grande",
+            "status": "ok",
+            "fonte": [
+              5
+            ]
+          },
+          {
+            "rotulo": "Abertura",
+            "valor": "2012 (14 anos)",
+            "status": "ok",
+            "fonte": [
+              6
+            ]
+          },
+          {
+            "rotulo": "Atividade principal",
+            "valor": "Manutenção predial",
+            "status": "ok",
+            "fonte": [
+              6
+            ]
+          },
+          {
+            "rotulo": "Sede",
+            "valor": "Brasília/DF",
+            "status": "ok",
+            "fonte": [
+              6
+            ]
+          }
+        ],
+        "sancoes": {
+          "situacao": "nenhuma",
+          "texto": "Nenhum registro nos cadastros federais de empresas punidas em 09/12/2026.",
+          "fonte": [
+            7
+          ]
+        }
+      },
+      "presenca": {
+        "brasil_valor": 57600000.0,
+        "brasil_compras": 11,
+        "ufs": [
+          {
+            "uf": "DF",
+            "valor": 49100000.0
+          },
+          {
+            "uf": "GO",
+            "valor": 8500000.0
+          }
+        ],
+        "orgaos_recorrentes": [
+          "Ministério Exemplo B",
+          "Agência Exemplo H"
+        ],
+        "outros_servicos": [
+          "Manutenção predial",
+          "Brigada de incêndio"
+        ],
+        "fonte": [
+          3
+        ]
+      },
+      "ofertas": [
+        {
+          "compra": "Pregão eletrônico 90009/2026",
+          "orgao": "Agência Exemplo H",
+          "objeto": "Manutenção de ar-condicionado e ventilação mecânica.",
+          "link": "https://exemplo.invalid/compras/90009-2026",
+          "data": "2026-03-12",
+          "estimado": 4436484.0,
+          "vencedor": 4049572.25,
+          "prazo_meses": 30,
+          "desconto_pct": 8.7,
+          "fonte": [
+            20
+          ],
+          "exequibilidade": {
+            "limites": [
+              {
+                "rotulo": "50% do estimado",
+                "pct": 50,
+                "explicacao": "Abaixo disso, a regra federal já trata o preço como indício de que não cobre o serviço, em qualquer tipo de compra. A proposta só segue se a empresa provar que consegue cumprir."
+              },
+              {
+                "rotulo": "75% do estimado",
+                "pct": 75,
+                "explicacao": "Abaixo disso, a lei presume que o preço não cobre o serviço em obras e serviços de engenharia. A empresa precisa provar o contrário."
+              },
+              {
+                "rotulo": "85% do estimado",
+                "pct": 85,
+                "explicacao": "Abaixo disso, o órgão pode exigir uma garantia adicional antes de assinar o contrato."
+              }
+            ],
+            "preco_pct_do_estimado": 91.3,
+            "situacao": "acima",
+            "leitura": "Preço confortável, acima das três linhas.",
+            "itens": [
+              {
+                "rotulo": "Participantes",
+                "valor": "4 empresas",
+                "status": "ok",
+                "fonte": [
+                  20
+                ]
+              },
+              {
+                "rotulo": "Como venceu",
+                "valor": "Segundo menor preço; o primeiro desistiu do lance",
+                "status": "ok",
+                "fonte": [
+                  20
+                ]
+              }
+            ]
+          },
+          "custo": {
+            "disponibilidade": "parcial",
+            "nota": "A proposta resumida traz só a equipe. A planilha completa não foi publicada.",
+            "composicao": [],
+            "postos": [
+              {
+                "funcao": "Técnico em refrigeração",
+                "quantidade": 7,
+                "salario": 3480.0,
+                "jornada": "44 h",
+                "fonte": [
+                  20
+                ]
+              },
+              {
+                "funcao": "Eletricista",
+                "quantidade": 2,
+                "salario": 3310.0,
+                "jornada": "44 h",
+                "fonte": [
+                  20
+                ]
+              }
+            ],
+            "parametros": []
+          },
+          "margem": {
+            "status": "estimativa",
+            "faixa": "10% a 14%",
+            "base": "Compara a folha da equipe declarada, com os encargos da convenção coletiva, ao preço vencedor.",
+            "fonte": [
+              10,
+              20
+            ]
+          },
+          "uf": "DF"
+        }
+      ],
+      "carteira": {
+        "vigentes": null,
+        "valor_vigente": null,
+        "vencem_12m": null,
+        "contratos": [],
+        "nota": "A busca por CNPJ no portal de contratos federais não devolveu nenhum contrato, nem o desta compra. Pode ser atraso de publicação.",
+        "lacuna": "L8",
+        "fonte": [
+          11
+        ]
+      },
+      "preco": {
+        "linhas": [
+          {
+            "recorte": "Órgãos onde já tinha contrato",
+            "compras": 6,
+            "desconto_mediano_pct": 9.0
+          },
+          {
+            "recorte": "Órgãos novos",
+            "compras": 5,
+            "desconto_mediano_pct": 31.0
+          }
+        ],
+        "leitura": "Onde já está dentro do prédio, ganha com menos de 10% de desconto.",
+        "fonte": [
+          3
+        ]
+      },
+      "leitura": {
+        "fortes": [
+          "Já presta manutenção predial nos órgãos onde vence ar-condicionado"
+        ],
+        "fracos": [
+          "Ar-condicionado não é a atividade principal"
+        ],
+        "como_competir": [
+          "Atacar com preço os órgãos onde ela ainda não tem contrato: lá o desconto dela sobe para 31%"
+        ]
+      }
+    }
+  ],
+  "grupo": {
+    "empresas": [
+      {
+        "nome": "Exemplo Grupo Alfa Comércio e Serviços Ltda",
+        "cnpj": "00.000.007/0001-07",
+        "pos": 7,
+        "valor": 3114628.4,
+        "compras": 2
+      },
+      {
+        "nome": "Exemplo Grupo Beta Manutenção Ltda",
+        "cnpj": "00.000.016/0001-16",
+        "pos": 16,
+        "valor": 388684.09,
+        "compras": 1
+      }
+    ],
+    "disputas": [
+      {
+        "compra": "Pregão eletrônico 90044/2026",
+        "orgao": "Ministério Exemplo B",
+        "empresa_grupo": "Exemplo Grupo Alfa",
+        "resultado_grupo": "Perdeu (6º lugar)",
+        "competidor": "Exemplo Um Engenharia Ltda",
+        "nota": "Preço do grupo ficou 9% acima do vencedor."
+      },
+      {
+        "compra": "Pregão eletrônico 90120/2026",
+        "orgao": "Instituto Exemplo K",
+        "empresa_grupo": "Exemplo Grupo Alfa",
+        "resultado_grupo": "Perdeu (2º lugar)",
+        "competidor": "Exemplo Três Climatização Ltda",
+        "nota": "Diferença de 1,5%."
+      },
+      {
+        "compra": "Pregão eletrônico 90031/2026",
+        "orgao": "Comando Exemplo I",
+        "empresa_grupo": "Exemplo Grupo Alfa",
+        "resultado_grupo": "Venceu",
+        "competidor": "Exemplo Cinco Manutenção Predial Ltda",
+        "nota": "O competidor ficou em terceiro."
+      },
+      {
+        "compra": "Pregão eletrônico 90058/2026",
+        "orgao": "Universidade Exemplo G",
+        "empresa_grupo": "Exemplo Grupo Beta",
+        "resultado_grupo": "Desclassificada",
+        "competidor": "Exemplo Dois Engenharia, Empreendimentos, Manutenção e Instalações de Sistemas de Climatização Ltda",
+        "nota": "Faltou atestado de capacidade técnica do porte exigido."
+      },
+      {
+        "compra": "Dispensa de licitação 12/2026",
+        "orgao": "Fundação Exemplo E",
+        "empresa_grupo": "Exemplo Grupo Beta",
+        "resultado_grupo": "Venceu",
+        "competidor": null,
+        "nota": ""
+      }
+    ],
+    "nota": "As duas empresas do grupo somam R$ 3,5 mi no recorte (5,7% do total).",
+    "fonte": [
+      1
+    ]
+  },
+  "oportunidades": {
+    "contratos_nota": "Lista de exemplo. “Predial, com ar incluso” é contrato de manutenção predial em que o ar-condicionado é só uma parte do serviço.",
+    "contratos_vencendo": [
+      {
+        "orgao": "Secretaria Exemplo J de Administração, Logística e Patrimônio do Distrito Federal",
+        "objeto": "Manutenção de ar-condicionado em unidades administrativas",
+        "fornecedor": "Exemplo Um Engenharia Ltda",
+        "valor": 3900000.0,
+        "fim": "2026-12-31",
+        "link": "https://exemplo.invalid/contratos/310-2025",
+        "fonte": [
+          11
+        ],
+        "tipo": "Só ar-condicionado",
+        "uf": "DF"
+      },
+      {
+        "orgao": "Casa Legislativa Exemplo A",
+        "objeto": "Operação e manutenção do sistema central de ar-condicionado",
+        "fornecedor": "Exemplo Um Engenharia Ltda",
+        "valor": 19753081.48,
+        "fim": "2027-01-19",
+        "link": "https://exemplo.invalid/contratos/1-2026",
+        "nota": "Pode ser prorrogado por até 10 anos; acompanhar se o órgão renova.",
+        "fonte": [
+          11
+        ],
+        "tipo": "Predial, com ar incluso",
+        "uf": "DF"
+      },
+      {
+        "orgao": "Secretaria Exemplo J de Administração, Logística e Patrimônio do Distrito Federal",
+        "objeto": "Manutenção de ar-condicionado em 37 unidades",
+        "fornecedor": "Exemplo Dois Engenharia, Empreendimentos, Manutenção e Instalações de Sistemas de Climatização Ltda",
+        "valor": 7838572.1,
+        "fim": "2027-02-01",
+        "link": "https://exemplo.invalid/contratos/12-2026",
+        "fonte": [
+          11
+        ],
+        "tipo": "Só ar-condicionado",
+        "uf": "DF"
+      },
+      {
+        "orgao": "Tribunal Exemplo C",
+        "objeto": "Manutenção predial com ar-condicionado central",
+        "fornecedor": "Exemplo Um Engenharia Ltda",
+        "valor": 14200000.0,
+        "fim": "2027-02-28",
+        "link": "https://exemplo.invalid/contratos/17-2023",
+        "nota": "Já tem 4 aditivos: está no limite de prorrogação.",
+        "fonte": [
+          11
+        ],
+        "tipo": "Só ar-condicionado",
+        "uf": "DF"
+      },
+      {
+        "orgao": "Universidade Exemplo G",
+        "objeto": "Manutenção de ar-condicionado do campus principal",
+        "fornecedor": "Exemplo Um Engenharia Ltda",
+        "valor": 4650000.0,
+        "fim": "2027-05-01",
+        "link": "https://exemplo.invalid/contratos/54-2025",
+        "fonte": [
+          11
+        ],
+        "tipo": "Predial, com ar incluso",
+        "uf": "DF"
+      }
+    ],
+    "atas_nota": "Só entram atas ainda dentro da validade na data deste relatório.",
+    "atas": [
+      {
+        "orgao": "Comando Exemplo I",
+        "objeto": "Manutenção de aparelhos split, por unidade",
+        "fornecedor": "Exemplo Grupo Alfa Comércio e Serviços Ltda",
+        "valor": 2800000.0,
+        "fim": "2027-05-10",
+        "link": "https://exemplo.invalid/atas/7-2026",
+        "nota": "Aceita adesão de outros órgãos.",
+        "fonte": [
+          13
+        ],
+        "tipo": "Só ar-condicionado",
+        "uf": "DF"
+      },
+      {
+        "orgao": "Hospital Exemplo F",
+        "objeto": "Limpeza de dutos e análise da qualidade do ar",
+        "fornecedor": "Exemplo Seis Ar Condicionado Ltda",
+        "valor": 800000.0,
+        "fim": "2027-03-22",
+        "link": "https://exemplo.invalid/atas/19-2026",
+        "nota": "Não aceita adesão.",
+        "fonte": [
+          13
+        ],
+        "uf": "DF"
+      }
+    ],
+    "espacos": [
+      {
+        "titulo": "Órgão que depende de um só fornecedor",
+        "texto": "A Casa Legislativa Exemplo A comprou 100% do valor de uma única empresa. Uma nova licitação tende a atrair poucos concorrentes qualificados.",
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "titulo": "Compras pequenas com poucos participantes",
+        "texto": "Em 7 dispensas houve menos de 3 cotações. São contratos pequenos, mas abrem a porta do órgão.",
+        "fonte": [
+          1
+        ]
+      },
+      {
+        "titulo": "Ata do grupo aberta a outros órgãos",
+        "texto": "A ata da Exemplo Grupo Alfa no Comando Exemplo I aceita adesão: dá para oferecê-la a órgãos com contrato perto do fim.",
+        "fonte": [
+          13
+        ]
+      }
+    ]
+  },
+  "lacunas": [
+    {
+      "id": "L1",
+      "tema": "Proposta e planilha de custos dos vencedores",
+      "o_que_falta": "Planilhas dos Pregões 90044/2026, 90016/2025, 90077/2026 e 90120/2026 e da Dispensa 31/2026.",
+      "como_obter": "Pedir pelo canal de acesso à informação de cada órgão, ou abrir a compra no portal de compras com um usuário cadastrado (exige confirmação de uma pessoa)."
+    },
+    {
+      "id": "L2",
+      "tema": "Prova de que o preço cobre o serviço",
+      "o_que_falta": "Documento do Pregão 90001/2025. O órgão não exigiu, então não existe.",
+      "como_obter": "Nada a fazer: o dado não existe para esta compra."
+    },
+    {
+      "id": "L3",
+      "tema": "Atas das sessões",
+      "o_que_falta": "Ata completa dos Pregões 90044/2026 e 90077/2026: classificação final, participantes e motivos de eliminação.",
+      "como_obter": "Baixar no portal de compras, na aba de acompanhamento da sessão, assim que o órgão publicar."
+    },
+    {
+      "id": "L4",
+      "tema": "Valor estimado em dispensas",
+      "o_que_falta": "Valor estimado da Dispensa 31/2026.",
+      "como_obter": "Pedir o processo administrativo ao órgão pelo canal de acesso à informação."
+    },
+    {
+      "id": "L5",
+      "tema": "Cadastro e punições da Exemplo Quatro",
+      "o_que_falta": "Sede, sócios e situação nos cadastros de empresas punidas.",
+      "como_obter": "Repetir a consulta: o serviço estava fora do ar em 09/12/2026."
+    },
+    {
+      "id": "L6",
+      "tema": "Responsáveis técnicos",
+      "o_que_falta": "Engenheiros registrados como responsáveis técnicos da Exemplo Um.",
+      "como_obter": "Pedir a certidão de registro da empresa ao conselho regional de engenharia (serviço pago)."
+    },
+    {
+      "id": "L7",
+      "tema": "Carteira de contratos da Exemplo Quatro",
+      "o_que_falta": "Contratos federais em vigor da empresa.",
+      "como_obter": "Rodar de novo a busca por CNPJ no portal de contratos; a primeira tentativa voltou incompleta."
+    },
+    {
+      "id": "L8",
+      "tema": "Carteira de contratos da Exemplo Cinco",
+      "o_que_falta": "Contratos federais em vigor da empresa, inclusive o do Pregão 90009/2026.",
+      "como_obter": "Consultar o contrato direto na página do órgão ou repetir a busca em 30 dias."
+    },
+    {
+      "id": "L9",
+      "tema": "Estado dos sócios",
+      "o_que_falta": "Estado de residência de um dos sócios da Exemplo Um.",
+      "como_obter": "Pedir a certidão da empresa na Junta Comercial, que traz o endereço dos sócios."
+    }
+  ],
+  "fontes": [
+    {
+      "id": 1,
+      "nome": "Portal de compras federal (exemplo), dados abertos: preços praticados por serviço",
+      "url": "https://exemplo.invalid/dados/precos-praticados",
+      "consultado_em": "2026-12-09",
+      "nota": "Três códigos de serviço, unidade compradora no DF."
+    },
+    {
+      "id": 2,
+      "nome": "Portal nacional de contratações (exemplo): Pregão 90001/2025",
+      "url": "https://exemplo.invalid/compras/90001-2025",
+      "consultado_em": "2026-12-09"
+    },
+    {
+      "id": 3,
+      "nome": "Portal de compras federal (exemplo): vitórias por fornecedor no país",
+      "url": "https://exemplo.invalid/dados/vitorias-por-fornecedor",
+      "consultado_em": "2026-12-09"
+    },
+    {
+      "id": 4,
+      "nome": "Portal nacional de contratações (exemplo): Pregão 90044/2026",
+      "url": "https://exemplo.invalid/compras/90044-2026",
+      "consultado_em": "2026-12-09"
+    },
+    {
+      "id": 5,
+      "nome": "Cadastro de fornecedores do governo federal (exemplo): porte",
+      "url": "https://exemplo.invalid/fornecedores",
+      "consultado_em": "2026-12-08"
+    },
+    {
+      "id": 6,
+      "nome": "Cadastro nacional de empresas (exemplo): dados cadastrais por CNPJ",
+      "url": "https://exemplo.invalid/cnpj",
+      "consultado_em": "2026-12-08"
+    },
+    {
+      "id": 7,
+      "nome": "Cadastros federais de empresas punidas (exemplo)",
+      "url": "https://exemplo.invalid/punidas",
+      "consultado_em": "2026-12-09"
+    },
+    {
+      "id": 8,
+      "nome": "Ata da sessão do Pregão 90001/2025 (exemplo)",
+      "url": "https://exemplo.invalid/compras/90001-2025/ata.pdf",
+      "consultado_em": "2026-12-09"
+    },
+    {
+      "id": 9,
+      "nome": "Planilha de custos do vencedor, Pregão 90001/2025 (exemplo)",
+      "url": "https://exemplo.invalid/compras/90001-2025/planilha-vencedor.pdf",
+      "consultado_em": "2026-12-09",
+      "nota": "Páginas 3 a 11 da proposta."
+    },
+    {
+      "id": 10,
+      "nome": "Convenção coletiva dos trabalhadores em refrigeração do DF, 2026 (exemplo)",
+      "url": "https://exemplo.invalid/convencoes/refrigeracao-df-2026",
+      "consultado_em": "2026-12-08"
+    },
+    {
+      "id": 11,
+      "nome": "Portal de contratos federais (exemplo): contratos por fornecedor",
+      "url": "https://exemplo.invalid/contratos",
+      "consultado_em": "2026-12-09"
+    },
+    {
+      "id": 12,
+      "nome": "Portal de contratos federais (exemplo): empenhos, faturas e pagamentos por contrato",
+      "url": "https://exemplo.invalid/contratos/execucao",
+      "consultado_em": "2026-12-09"
+    },
+    {
+      "id": 13,
+      "nome": "Portal nacional de contratações (exemplo): atas de registro de preços",
+      "url": "https://exemplo.invalid/atas",
+      "consultado_em": "2026-12-09"
+    },
+    {
+      "id": 14,
+      "nome": "Ata da sessão do Pregão 90044/2026 (exemplo), versão parcial",
+      "url": "https://exemplo.invalid/compras/90044-2026/ata.pdf",
+      "consultado_em": "2026-12-09"
+    },
+    {
+      "id": 15,
+      "nome": "Portal nacional de contratações (exemplo): Pregão 90016/2025",
+      "url": "https://exemplo.invalid/compras/90016-2025",
+      "consultado_em": "2026-12-09"
+    },
+    {
+      "id": 16,
+      "nome": "Ata da sessão do Pregão 90016/2025 (exemplo)",
+      "url": "https://exemplo.invalid/compras/90016-2025/ata.pdf",
+      "consultado_em": "2026-12-09"
+    },
+    {
+      "id": 17,
+      "nome": "Proposta e planilha do vencedor, Pregão 90013/2026 (exemplo)",
+      "url": "https://exemplo.invalid/compras/90013-2026/proposta.pdf",
+      "consultado_em": "2026-12-09"
+    },
+    {
+      "id": 18,
+      "nome": "Aviso da Dispensa 31/2026 (exemplo)",
+      "url": "https://exemplo.invalid/compras/dispensa-31-2026",
+      "consultado_em": "2026-12-09"
+    },
+    {
+      "id": 19,
+      "nome": "Ata da sessão do Pregão 90120/2026 (exemplo)",
+      "url": "https://exemplo.invalid/compras/90120-2026/ata.pdf",
+      "consultado_em": "2026-12-09"
+    },
+    {
+      "id": 20,
+      "nome": "Proposta resumida do vencedor, Pregão 90009/2026 (exemplo)",
+      "url": "https://exemplo.invalid/compras/90009-2026/proposta.pdf",
+      "consultado_em": "2026-12-09"
+    },
+    {
+      "id": 21,
+      "nome": "Propostas e planilhas dos participantes, Pregão 90001/2025 (exemplo)",
+      "url": "https://exemplo.invalid/compras/90001-2025/propostas",
+      "consultado_em": "2026-12-09"
+    }
+  ],
+  "execucao": {
+    "nota": "Exemplo com números inventados. Somam o agente principal e os subagentes que leram os documentos de cada compra.",
+    "inicio": "2026-12-09T05:00",
+    "fim": "2026-12-09T08:10",
+    "duracao_min": 190,
+    "totais": {
+      "chamadas": 1284,
+      "entrada": 6420000,
+      "saida": 912000,
+      "cache_leitura": 48300000,
+      "cache_escrita": 5150000
+    },
+    "modelos": [
+      {
+        "modelo": "modelo-exemplo-grande",
+        "papel": "Agente principal e subagentes",
+        "chamadas": 1012,
+        "entrada": 5310000,
+        "saida": 778000,
+        "cache_leitura": 43100000,
+        "cache_escrita": 4420000
+      },
+      {
+        "modelo": "modelo-exemplo-rapido",
+        "papel": "Subagentes",
+        "chamadas": 272,
+        "entrada": 1110000,
+        "saida": 134000,
+        "cache_leitura": 5200000,
+        "cache_escrita": 730000
+      }
+    ],
+    "agentes": [
+      {
+        "nome": "Agente principal",
+        "modelo": "modelo-exemplo-grande",
+        "esforco": "alto",
+        "chamadas": 318,
+        "entrada": 1640000,
+        "saida": 236000,
+        "cache_leitura": 15900000,
+        "cache_escrita": 1310000,
+        "duracao_min": 190
+      },
+      {
+        "nome": "Garimpo: Pregão 90001/2025",
+        "modelo": "modelo-exemplo-grande",
+        "esforco": "alto",
+        "chamadas": 204,
+        "entrada": 1120000,
+        "saida": 171000,
+        "cache_leitura": 8800000,
+        "cache_escrita": 940000,
+        "duracao_min": 41
+      },
+      {
+        "nome": "Garimpo: Pregão 90044/2026",
+        "modelo": "modelo-exemplo-grande",
+        "esforco": "alto",
+        "chamadas": 176,
+        "entrada": 930000,
+        "saida": 142000,
+        "cache_leitura": 7100000,
+        "cache_escrita": 810000,
+        "duracao_min": 33
+      },
+      {
+        "nome": "Garimpo: Pregão 90016/2025",
+        "modelo": "modelo-exemplo-grande",
+        "esforco": "alto",
+        "chamadas": 161,
+        "entrada": 860000,
+        "saida": 121000,
+        "cache_leitura": 6300000,
+        "cache_escrita": 720000,
+        "duracao_min": 29
+      },
+      {
+        "nome": "Garimpo: Pregão 90013/2026",
+        "modelo": "modelo-exemplo-grande",
+        "esforco": null,
+        "chamadas": 153,
+        "entrada": 760000,
+        "saida": 108000,
+        "cache_leitura": 5000000,
+        "cache_escrita": 640000,
+        "duracao_min": 24
+      },
+      {
+        "nome": "Cadastro e sócios das 5 maiores",
+        "modelo": "modelo-exemplo-rapido",
+        "esforco": null,
+        "chamadas": 148,
+        "entrada": 610000,
+        "saida": 71000,
+        "cache_leitura": 2900000,
+        "cache_escrita": 400000,
+        "duracao_min": 12
+      },
+      {
+        "nome": "Carteira de contratos",
+        "modelo": "modelo-exemplo-rapido",
+        "esforco": null,
+        "chamadas": 124,
+        "entrada": 500000,
+        "saida": 63000,
+        "cache_leitura": 2300000,
+        "cache_escrita": 330000,
+        "duracao_min": 9
+      }
+    ],
+    "etapas": [
+      {
+        "nome": "Coleta de base (scripts)",
+        "duracao_min": 22
+      },
+      {
+        "nome": "Garimpo das compras (subagentes)",
+        "duracao_min": 127
+      },
+      {
+        "nome": "Conferência e montagem",
+        "duracao_min": 41
+      }
+    ],
+    "custo_nota": "Não há valor em dinheiro: os registros da execução trazem só a contagem de tokens."
+  }
+}

@@ -42,6 +42,10 @@ extend-exclude = ["src/mcp_realmak/compras", "tests/compras"]  # extraído do mc
 select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501", "SIM117"]  # descrições de ferramentas em português são longas de propósito
 
+[tool.ruff.lint.per-file-ignores]
+# scripts do radar: escritos fora do repositório e validados por rodada; só estilo fica de fora
+"plugins/realmak/skills/radar-licitacao-concorrente/scripts/*.py" = ["E741", "E731", "UP031", "B905", "B007", "B023", "B904", "SIM105", "SIM115"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
