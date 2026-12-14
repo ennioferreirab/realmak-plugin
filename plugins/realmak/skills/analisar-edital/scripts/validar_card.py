@@ -1508,6 +1508,74 @@ def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
     return erros
 
 
+TIPOS_FAIXA = ("teto", "alvo", "piso_seguro", "equilibrio")
+TIPOS_TESTE = ("otimista", "conservador", "critico")
+LANCES_BASE = ("Preço-alvo", "Piso seguro")
+SITUACOES_TESTE = ("confortavel", "apertado", "prejuizo", "inviavel")
+
+
+def validar_faixas_e_testes(prec: dict) -> list[str]:
+    """`faixas_lance` e `testes_risco`, opcionais: ausentes, nada a conferir."""
+    erros: list[str] = []
+
+    def itens(campo: str, tipos: tuple, numeros: tuple, max_explicacao: int):
+        lista = prec.get(campo)
+        if lista is None:
+            return
+        if not isinstance(lista, list) or not all(isinstance(x, dict) for x in lista):
+            erros.append(f"{campo} deve ser lista de objetos")
+            return
+        nomes = [x.get("tipo") for x in lista]
+        if any(n not in tipos for n in nomes) or len(set(map(str, nomes))) != len(nomes):
+            erros.append(f"{campo}: tipo deve ser um de {', '.join(tipos)}, sem repetir")
+        for i, item in enumerate(lista):
+            nome = f"{campo}[{i}]"
+            rotulo = item.get("rotulo")
+            if not _texto(rotulo) or len(rotulo) > 28:
+                erros.append(f"{nome}.rotulo obrigatório, até 28 caracteres")
+            explicacao = item.get("explicacao")
+            if not _texto(explicacao) or len(explicacao) > max_explicacao:
+                erros.append(f"{nome}.explicacao obrigatória, até {max_explicacao} caracteres")
+            for chave in numeros:
+                valor = item.get(chave)
+                if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+                    erros.append(f"{nome}.{chave} deve ser número")
+
+    itens("faixas_lance", TIPOS_FAIXA, ("preco_mensal", "preco_global", "lucro_mensal", "margem_pct"), 220)
+    itens("testes_risco", TIPOS_TESTE, ("preco_mensal", "lucro_mensal", "margem_pct"), 240)
+
+    for i, faixa in enumerate(prec.get("faixas_lance") or []):
+        if not isinstance(faixa, dict):
+            continue
+        desconto = faixa.get("desconto_teto_pct")
+        if desconto is not None and (not isinstance(desconto, (int, float)) or desconto < 0):
+            erros.append(f"faixas_lance[{i}].desconto_teto_pct deve ser número de 0 para cima")
+        nota = faixa.get("nota_curta")
+        if nota and (not isinstance(nota, str) or len(nota.split()) > 3):
+            erros.append(f"faixas_lance[{i}].nota_curta: até 3 palavras")
+
+    testes = prec.get("testes_risco")
+    if isinstance(testes, list) and len(testes) != 3:
+        erros.append(f"testes_risco: exatamente 3 cenários ({', '.join(TIPOS_TESTE)})")
+    for i, teste in enumerate(testes if isinstance(testes, list) else []):
+        if not isinstance(teste, dict):
+            continue
+        nome = f"testes_risco[{i}]"
+        if teste.get("lance_base") not in LANCES_BASE:
+            erros.append(f"{nome}.lance_base deve ser um de {', '.join(LANCES_BASE)}")
+        premissas = teste.get("premissas")
+        if not isinstance(premissas, list) or not 2 <= len(premissas) <= 4 or not all(
+            _texto(p) and len(p) <= 28 for p in premissas
+        ):
+            erros.append(f"{nome}.premissas: 2 a 4 etiquetas de até 28 caracteres")
+        situacao, lucro = teste.get("situacao"), teste.get("lucro_mensal")
+        if situacao not in SITUACOES_TESTE:
+            erros.append(f"{nome}.situacao deve ser um de {', '.join(SITUACOES_TESTE)}")
+        elif isinstance(lucro, (int, float)) and (lucro < 0) != (situacao in ("prejuizo", "inviavel")):
+            erros.append(f"{nome}.situacao {situacao!r} não combina com lucro_mensal {lucro}")
+    return erros
+
+
 def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[str]:
     erros: list[str] = []
     if not isinstance(prec, dict):
@@ -1523,7 +1591,12 @@ def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[s
         erros += erros_arq
     textos = [("resumo", prec.get("resumo"))] + [
         (f"condicoes[{i}].texto", c.get("texto")) for i, c in enumerate(prec.get("condicoes") or []) if isinstance(c, dict)
+    ] + [
+        (f"{campo}[{i}].explicacao", x.get("explicacao"))
+        for campo in ("faixas_lance", "testes_risco") if isinstance(prec.get(campo), list)
+        for i, x in enumerate(prec[campo]) if isinstance(x, dict)
     ]
+    erros += validar_faixas_e_testes(prec)
     erros += textos_com_codigo(prec)
     erros += contagem_na_prosa(textos)
     erros += _checar_pendencia_repetida(textos, pasta_agente, so_com_habilitacao=True)

@@ -264,6 +264,62 @@ def rotular_exequivel(prec, margem_minima, edital=None):
     return trocas
 
 
+def _numero_real(valor):
+    return isinstance(valor, (int, float)) and not isinstance(valor, bool)
+
+
+def _lucro_e_margem(preco, custo, tributos):
+    return round(preco * (1 - tributos) - custo, 2), round(margem_do_preco(preco, custo, tributos), 2)
+
+
+def situacao_do_teste(lucro, margem_pct, margem_minima, custo, tributos, teto_mensal):
+    """Regra de `testes_risco[].situacao`. "inviavel": nem o teto do edital cobre o custo do cenário."""
+    if lucro < 0:
+        return "inviavel" if teto_mensal and teto_mensal * (1 - tributos) < custo else "prejuizo"
+    return "apertado" if margem_pct < margem_minima else "confortavel"
+
+
+def recalcular_faixas(faixas, precos, anterior, custo, tributos, meses, teto_mensal):
+    """`faixas_lance` no custo e no preço do pedido. O texto de cada faixa fica; o do alvo novo é trocado."""
+    novas = []
+    for faixa in faixas:
+        preco = precos.get(faixa.get("tipo")) if isinstance(faixa, dict) else None
+        if not _positivo(preco):
+            continue
+        lucro, margem = _lucro_e_margem(preco, custo, tributos)
+        nova = {**faixa, "preco_mensal": round(preco, 2), "preco_global": round(preco * meses, 2),
+                "lucro_mensal": lucro, "margem_pct": margem}
+        nova.pop("desconto_teto_pct", None)
+        if teto_mensal and preco * meses <= teto_mensal * meses + FOLGA_TETO:
+            nova["desconto_teto_pct"] = round(max(0.0, (1 - preco / teto_mensal) * 100), 2)
+        if faixa["tipo"] == "alvo" and abs(preco - anterior) >= 0.01:
+            nova.pop("nota_curta", None)
+            nova["explicacao"] = "Preço definido no pedido de precificação."
+        novas.append(nova)
+    return novas
+
+
+def recalcular_testes(testes, lances, custo_antes, custo, tributos_antes, tributos, margem_minima, teto_mensal):
+    """`testes_risco` no lance novo, mantendo o custo extra de cada cenário. None se algum não dá para refazer."""
+    novos = []
+    for teste in testes:
+        if not isinstance(teste, dict):
+            return None
+        preco_velho, lucro_velho = teste.get("preco_mensal"), teste.get("lucro_mensal")
+        preco = lances.get(teste.get("lance_base"))
+        if not (_positivo(preco_velho) and _numero_real(lucro_velho) and preco):
+            return None
+        custo_teste = preco_velho * (1 - tributos_antes) - lucro_velho + (custo - custo_antes)
+        lucro, margem = _lucro_e_margem(preco, custo_teste, tributos)
+        situacao = situacao_do_teste(lucro, margem, margem_minima, custo_teste, tributos, teto_mensal)
+        novo = {**teste, "preco_mensal": round(preco, 2), "lucro_mensal": lucro, "margem_pct": margem,
+                "situacao": situacao}
+        if situacao != teste.get("situacao"):
+            novo["explicacao"] = "Mesmas premissas de custo, recalculadas no preço do pedido."
+        novos.append(novo)
+    return novos
+
+
 def calcular(atual, pedido, agora=None, edital=None):
     """Devolve a precificação nova a partir da atual e do pedido. Não altera `atual`.
 
@@ -409,6 +465,24 @@ def calcular(atual, pedido, agora=None, edital=None):
         sens.append({"rotulo": "Peças +20%", "margem_pct": round(margem_do_preco(preco, custo + base_p * 0.20, tributos / 100), 2)})
     sens.append({"rotulo": "Tributos +1 p.p.", "margem_pct": round(margem_do_preco(preco, custo, (tributos + 1) / 100), 2)})
     sens.append({"rotulo": "Preço −5%", "margem_pct": round(margem_do_preco(preco * 0.95, custo, tributos / 100), 2)})
+    sens.sort(key=lambda s: abs(s["margem_pct"] - margem), reverse=True)  # maior impacto primeiro
+
+    # Faixas de lance e testes de risco da rodada anterior: preço, lucro e margem valem o pedido, não o que era.
+    faixas, testes = atual.get("faixas_lance"), atual.get("testes_risco")
+    teto = teto_do_preco(atual, edital)
+    teto_mensal = teto / meses if teto else next(
+        (f["preco_mensal"] for f in faixas or [] if isinstance(f, dict) and f.get("tipo") == "teto"
+         and _positivo(f.get("preco_mensal"))), None)
+    if isinstance(faixas, list):
+        precos = {"teto": teto_mensal, "alvo": preco, "piso_seguro": piso, "equilibrio": custo / (1 - tributos / 100)}
+        novo["faixas_lance"] = recalcular_faixas(faixas, precos, anterior, custo, tributos / 100, meses, teto_mensal)
+    if isinstance(testes, list):
+        refeitos = recalcular_testes(testes, {"Preço-alvo": preco, "Piso seguro": piso}, float(custo_atual), custo,
+                                     float(tributos_pct) / 100, tributos / 100, margem_minima, teto_mensal)
+        if refeitos is None:
+            novo.pop("testes_risco")
+        else:
+            novo["testes_risco"] = refeitos
 
     for item in novo.get("componentes") or []:
         if item.get("componente") == "tributos":
