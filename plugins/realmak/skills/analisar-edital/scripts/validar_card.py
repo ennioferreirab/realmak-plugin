@@ -281,6 +281,16 @@ TAREFA_MAX = 120
 TEXTO_OBJETIVO_DESDE = "2026-12-10"
 
 
+# Prova em tópicos (14/12/2026). O corte tem hora porque o validador confere a pasta inteira: uma rodada que só refaz o
+# preço não pode mandar reescrever a habilitação que já estava publicada.
+PROVA_TOPICOS_DESDE = "2026-12-14T19:00"
+PROVA_PARAGRAFO_MAX = 260
+PROVA_ITENS_MIN, PROVA_ITENS_MAX = 2, 4
+PROVA_ROTULO_MAX = 40
+COPIAS_RE = re.compile(r"\s*C[oó]pias?:[\s\S]*$", re.IGNORECASE)  # o mesmo corte que o card faz antes de exibir
+EXIGIDO_RE = re.compile(r"^\W*Exigido\s*:", re.IGNORECASE)
+
+
 def analise_nova(dados: object) -> bool:
     """Análise gerada a partir da especificação v1 (10/12/2026): presença e texto de leitura são exigidos.
 
@@ -912,6 +922,9 @@ def _validar_textos_sem_codigo(hab: dict) -> list[str]:
                 acao = x.get("acao") if isinstance(x.get("acao"), dict) else {}
                 textos += [(f"empresas[{e}].exigencias[{i}].motivo", x.get("motivo")),
                            (f"empresas[{e}].exigencias[{i}].acao.o_que", acao.get("o_que"))]
+                textos += [(f"empresas[{e}].exigencias[{i}].prova_itens[{j}].{c}", t.get(c))
+                           for j, t in enumerate(x.get("prova_itens") if isinstance(x.get("prova_itens"), list) else [])
+                           if isinstance(t, dict) for c in ("rotulo", "texto")]
     for nome, texto in textos:
         if isinstance(texto, str) and CODIGO_PENDENCIA_RE.search(texto):
             erros.append(f"{nome}: tire o código interno ({CODIGO_PENDENCIA_RE.search(texto).group(0)}) do texto; "
@@ -1073,12 +1086,51 @@ def _validar_pesquisa_incompleta(hab: dict) -> list[str]:
     return erros
 
 
+def _validar_prova_topicos(hab: dict) -> list[str]:
+    """`prova_itens` (opcional) e a prova de quem inabilita em linhas, nunca num parágrafo longo."""
+    gerado = hab.get("gerado_em")
+    nova = isinstance(gerado, str) and gerado >= PROVA_TOPICOS_DESDE
+    erros: list[str] = []
+    for e, emp in enumerate(hab.get("empresas") or []):
+        if not isinstance(emp, dict):
+            continue
+        for i, x in enumerate(emp.get("exigencias") or []):
+            if not isinstance(x, dict):
+                continue
+            nome = f"empresas[{e}].exigencias[{i}]"
+            itens = x.get("prova_itens")
+            if itens is not None and not (
+                isinstance(itens, list)
+                and PROVA_ITENS_MIN <= len(itens) <= PROVA_ITENS_MAX
+                and all(isinstance(t, dict) and _texto(t.get("rotulo")) and _texto(t.get("texto")) for t in itens)
+            ):
+                erros.append(f"{nome}.prova_itens deve ter de {PROVA_ITENS_MIN} a {PROVA_ITENS_MAX} objetos {{rotulo, texto}}")
+                continue
+            for j, t in enumerate(itens or []):
+                if len(t["rotulo"].strip()) > PROVA_ROTULO_MAX:
+                    erros.append(f"{nome}.prova_itens[{j}].rotulo com mais de {PROVA_ROTULO_MAX} caracteres")
+            if not nova:
+                continue
+            prova = x.get("prova") if isinstance(x.get("prova"), str) else ""
+            textos = [prova] + [t[c] for t in itens or [] for c in ("rotulo", "texto")]
+            if any(EXIGIDO_RE.search(t) for t in textos):
+                erros.append(f"{nome}: não comece prova nem prova_itens com \"Exigido:\"; a tela já mostra \"O edital exige\"")
+            corpo = COPIAS_RE.sub("", prova).strip()
+            if x.get("nivel") == "inabilita" and not itens and len(corpo) > PROVA_PARAGRAFO_MAX and "\n" not in corpo:
+                erros.append(
+                    f"{nome} ({x.get('rotulo')}): prova num parágrafo de {len(corpo)} caracteres; grave prova_itens "
+                    "(2 a 4 tópicos) e a prova em linhas \"- Rótulo: texto\", com \"Cópias: ...\" na última linha"
+                )
+    return erros
+
+
 def validar_habilitacao(hab: dict) -> list[str]:
     erros: list[str] = (
         _validar_rotulos_entre_empresas(hab) + _validar_textos_sem_codigo(hab) + _validar_referencias(hab)
         + _validar_pesquisa_incompleta(hab) + _validar_ato_societario(hab)
         + contagem_na_prosa(_textos_prosa_habilitacao(hab))
         + validar_texto_habilitacao(hab)
+        + _validar_prova_topicos(hab)
     )
     for e, empresa in enumerate(hab.get("empresas") or []):
         exigencias = empresa.get("exigencias") or []
