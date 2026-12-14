@@ -38,8 +38,8 @@ O pedido tem `modo` (`preco`, `desconto`, `margem` ou `premissas`), os números 
    - `margem`: preço = custo ÷ (1 − tributos − margem).
    - `premissas`: recalcula o custo (folha, peças, tributos) e acha o preço pela margem.
    - A margem é sempre (preço × (1 − tributos) − custo) ÷ preço.
-3. **O que o script já grava:** o preço do pedido vira o preço-alvo (`preco_mensal`, `preco_global`, `margem_pct`, `exequivel`, componentes de tributos e margem); o cenário do pedido (`origem: "pedido"`); o `Preço-alvo anterior` (`origem: "anterior"`, avaliado com o custo de agora); a margem mínima e o piso sobre o valor orçado (75% em engenharia, 50% nos demais; só quando há disputa de preço e o orçado é do mesmo escopo) como referências; os cenários de risco da rodada anterior (conservador, crítico) reavaliados no preço do pedido (`origem: "ia"`); a sensibilidade refeita; `piso_sugerido`; o eco em `pedido`; `avisos_pedido`; e um `resumo` novo. Inexequível não se esconde: preço abaixo de 75% do valor orçado ou margem negativa vira `exequivel: "nao"` com o aviso. O script aceita só o que consegue calcular e recusa o resto com mensagem.
-4. **Depois do script, você:** leia o `recado` (e a linha `Comentário de <nome> (pedido manual): <texto>` do prompt, se houver: vale como o recado, instrução humana da rodada, e a contradição com premissa da análise segue o comentário e vira aviso em `avisos_pedido`) e ajuste só o que ele pedir dentro do cálculo (por exemplo, incluir um cenário conservador com custo comprovado). Confira o `resumo` e a linha de vigência. Não toque nas outras saídas da análise.
+3. **O que o script já grava:** o preço do pedido vira o preço-alvo (`preco_mensal`, `preco_global`, `margem_pct`, `exequivel`, componentes de tributos e margem); o cenário do pedido (`origem: "pedido"`); o `Preço-alvo anterior` (`origem: "anterior"`, avaliado com o custo de agora); a margem mínima e o piso sobre o valor orçado (75% em engenharia, 50% nos demais; só quando há disputa de preço e o orçado é do mesmo escopo) como referências; os cenários de risco da rodada anterior (conservador, crítico) reavaliados no preço do pedido (`origem: "ia"`); a sensibilidade refeita (maior impacto primeiro); `faixas_lance` e `testes_risco`, quando já existiam, recalculados no preço e no custo do pedido; `piso_sugerido`; o eco em `pedido`; `avisos_pedido`; e um `resumo` novo. Inexequível não se esconde: preço abaixo de 75% do valor orçado ou margem negativa vira `exequivel: "nao"` com o aviso. O script aceita só o que consegue calcular e recusa o resto com mensagem.
+4. **Depois do script, você:** leia o `recado` (e a linha `Comentário de <nome> (pedido manual): <texto>` do prompt, se houver: vale como o recado, instrução humana da rodada, e a contradição com premissa da análise segue o comentário e vira aviso em `avisos_pedido`) e ajuste só o que ele pedir dentro do cálculo (por exemplo, incluir um cenário conservador com custo comprovado). Confira o `resumo`, a linha de vigência e as `explicacao` de `faixas_lance` e `testes_risco` (o script troca por texto genérico as que o pedido invalidou; reescreva-as curtas). Não toque nas outras saídas da análise.
 5. **Só o que foi marcado:**
    - `atualizar_planilha: true`: ajuste o `dados.json` da planilha com `--dados dados.json --dados-saida dados.json` no mesmo comando do passo 2 e rode `preencher_planilha.py`. Com `false`, não gere nem altere a planilha.
    - `gerar_proposta: true`: refaça a proposta de preços com o novo preço. O documento com preço continua pendente até o lance: `pendente: true`, motivo `Gerada com o preço de referência; refazer com o lance final`. Com `false`, não gere.
@@ -260,7 +260,7 @@ Antes de entregar:
 
 ## Campos opcionais do card
 
-- Informe `piso_sugerido` como valor mensal quando o cálculo o sustentar. Em `sensibilidade`, use `{rotulo, margem_pct}` com margem em pontos percentuais de cada hipótese calculada. Em `condicoes`, use `{id, texto}` para condições concretas da recomendação, com ID estável. A habilitação não se repete aqui nem no `resumo`: o card já mostra cada pendência uma vez, no Plano. Quando o preço depender dela, use uma única condição sem número e sem nomear as pendências (ex.: "O preço só vale com as pendências que inabilitam resolvidas; ver Plano"), sem código `hab-NNN`. `validar_card.py` acusa frase sobre habilitação com a sigla ou o nome do rótulo da pendência (CBMDF, CAT, Socomec) e código interno no `resumo` e nas `condicoes`.
+- Informe `piso_sugerido` como valor mensal quando o cálculo o sustentar. Em `sensibilidade`, use `{rotulo, margem_pct}` com margem em pontos percentuais de cada hipótese calculada, ordenada pelo maior impacto absoluto, em pontos percentuais, sobre a margem do preço-alvo. Em `condicoes`, use `{id, texto}` para condições concretas da recomendação, com ID estável. A habilitação não se repete aqui nem no `resumo`: o card já mostra cada pendência uma vez, no Plano. Quando o preço depender dela, use uma única condição sem número e sem nomear as pendências (ex.: "O preço só vale com as pendências que inabilitam resolvidas; ver Plano"), sem código `hab-NNN`. `validar_card.py` acusa frase sobre habilitação com a sigla ou o nome do rótulo da pendência (CBMDF, CAT, Socomec) e código interno no `resumo` e nas `condicoes`.
 - Resuma peças em `pecas_grupos` com `{rotulo, itens, valor_anual, situacao}`. Use `itens` como contagem, `valor_anual` em reais quando calculável e `situacao` como texto curto que indique a base ou a pendência. Não conte os mesmos itens em dois grupos nem use zero para representar valor desconhecido.
 - **Texto objetivo do card (especificação v1, 10/12/2026).** `resumo` (até 400 caracteres) traz o fato e o efeito no preço, sem número de cláusula ou de item e sem sigla com nome comum: convenção coletiva (não CCT), serviços especializados ou o nome do serviço (não "item 16"), sem BDI como sigla. Nada se perde: o detalhe vai em `recomendacao`, `condicoes` e na planilha.
 - Em `vigencia_precificacao.linhas`, grave 3 linhas, nesta ordem, só com o que muda o preço: `{"rotulo": "Vigência", "texto": "12 meses, prorrogável até 10 anos."}`, `{"rotulo": "Reajuste", "texto": "Mão de obra pela convenção coletiva do DF (AForça: maio); insumos pelo INCC após 1 ano."}`, `{"rotulo": "Efeito na margem", "destaque": "Sem perda nos primeiros 12 meses.", "texto": "Atraso de 3 meses no repasse custa R$ 31,3 mil (0,6 ponto de margem)."}` (`texto` até 160 caracteres, `destaque` opcional até 50, sem cláusula e sem sigla com nome comum).
@@ -271,3 +271,28 @@ Antes de entregar:
   - `defasagem_reais` e `defasagem_pp`: perda total para a empresa na **vigência inicial** (nunca mensal), sempre com o **mesmo sinal** — positivo (`> 0`) quando o custo sobe mais que o índice (perda de margem), negativo (`< 0`) quando o índice cobre o dissídio (favorável).
   - `base_fechamento`: informe apenas para qual período e unidade o preço foi fechado (ex.: `"vigência inicial de 12 meses, valor mensal"`).
   - `recomendacao`: traga a sensibilidade/defasagem e a orientação prática (em ata, cite também que o contrato derivado tem vigência e reajuste próprios e que a ata não garante volume).
+
+## Faixas de lance e testes de risco
+
+Grave em `analise/precificacao.json`, além de `cenarios[]` (que continua como antes), duas listas que o card mostra separadas. São duas perguntas diferentes: **por quanto ofertar** (`faixas_lance`: o preço muda, o custo é o do cenário-base) e **o que acontece se o custo mudar** (`testes_risco`: o lance fica fixo, o custo muda). Nunca misture desconto de lance com variação de custo na mesma lista. Sem base para calcular (obra sem planilha, preço condicionado), não grave.
+
+Valores mensais salvo `preco_global`. `lucro_mensal` = preço × (1 − tributos) − custo; `margem_pct` = lucro ÷ preço × 100.
+
+`faixas_lance`: até 4 itens, um por `tipo`, nesta ordem:
+
+| `tipo` | `rotulo` | Preço |
+| --- | --- | --- |
+| `teto` | Teto do edital | valor orçado do escopo disputado ÷ meses; omita com orçamento sigiloso |
+| `alvo` | Preço-alvo | `preco_mensal` do cenário-base |
+| `piso_seguro` | Piso seguro | `piso_sugerido` (preço na margem mínima do grupo) |
+| `equilibrio` | Zero a zero | custo ÷ (1 − tributos) |
+
+Cada item: `{tipo, rotulo, preco_mensal, preco_global, desconto_teto_pct, lucro_mensal, margem_pct, nota_curta, explicacao}`. `desconto_teto_pct` é o percentual abaixo do teto (0 ou mais; omita sem teto ou com preço acima dele). `nota_curta` é opcional, com até 3 palavras (ex.: "cobre IPCA").
+
+`testes_risco`: exatamente 3 itens, `tipo` `otimista`, `conservador` e `critico`, com `rotulo` "Otimista", "Conservador" e "Crítico". Cada item: `{tipo, rotulo, lance_base, preco_mensal, premissas, lucro_mensal, margem_pct, situacao, explicacao}`.
+
+- `lance_base`: `"Preço-alvo"` (padrão) ou `"Piso seguro"`; `preco_mensal` é o dessa faixa.
+- `premissas`: 2 a 4 etiquetas de custo com até 28 caracteres cada (ex.: `["Folha no teto", "Operação +10%", "Corretivas 30%"]`), nunca frases e nunca desconto de lance.
+- `situacao`: `confortavel` (margem na mínima do grupo ou acima), `apertado` (de zero até a mínima), `prejuizo` (lucro negativo) ou `inviavel` (lucro negativo e nem o teto do edital cobre o custo do cenário).
+
+`explicacao` é obrigatória em todo item e aparece no ícone (?): 1 ou 2 frases curtas, até 220 caracteres nas faixas (o que a faixa significa e o motivo) e 240 nos testes (o motivo e quais variações geram o resultado). Não repita preço, lucro ou margem, que já estão nos campos. Rótulos e etiquetas nunca levam frase longa.

@@ -230,3 +230,31 @@ def test_cenarios_de_risco_anteriores_sao_reavaliados_no_preco_do_pedido():
     assert risco[0]["margem_pct"] == pytest.approx(margem(155_480, custo_risco, 0.15), abs=0.01)
     assert risco[0]["origem"] == "ia"
     assert all(c["nome"] != "Base, preço-alvo" for c in res["cenarios"])
+
+
+def test_faixas_e_testes_de_risco_acompanham_o_preco_do_pedido():
+    sys.path.insert(0, str(SKILL.parent / "analisar-edital/scripts"))
+    import validar_card
+
+    base = atual()
+    base["faixas_lance"] = [
+        {"tipo": t, "rotulo": t, "preco_mensal": 1.0, "preco_global": 60.0, "lucro_mensal": 0.0, "margem_pct": 0.0,
+         "explicacao": "Texto."}
+        for t in ("teto", "alvo", "piso_seguro", "equilibrio")
+    ]
+    base["testes_risco"] = [  # custos: 100.000, 105.000 e 125.000 com o lance de 130.000
+        {"tipo": t, "rotulo": t, "lance_base": "Preço-alvo", "preco_mensal": 130_000.0, "premissas": ["a", "b"],
+         "lucro_mensal": lucro, "margem_pct": 0.0, "situacao": situacao, "explicacao": "Texto."}
+        for t, lucro, situacao in (("otimista", 10_500.0, "confortavel"), ("conservador", 5_500.0, "apertado"),
+                                   ("critico", -14_500.0, "prejuizo"))
+    ]
+    res = ap.calcular(base, pedido(modo="preco", preco_mensal=150_000))
+    faixas = {f["tipo"]: f for f in res["faixas_lance"]}
+    assert faixas["alvo"]["preco_mensal"] == 150_000 and faixas["alvo"]["lucro_mensal"] == 27_500
+    assert faixas["alvo"]["desconto_teto_pct"] == pytest.approx((1 - 150_000 / 169_000) * 100, abs=0.01)
+    assert faixas["teto"]["preco_mensal"] == 169_000
+    assert faixas["equilibrio"]["lucro_mensal"] == pytest.approx(0, abs=0.01)
+    assert [t["lucro_mensal"] for t in res["testes_risco"]] == [27_500, 22_500, 2_500]
+    assert [t["situacao"] for t in res["testes_risco"]] == ["confortavel", "confortavel", "apertado"]
+    assert validar_card.validar_faixas_e_testes(res) == []
+    assert validar_card.validar_faixas_e_testes(atual()) == []
