@@ -418,3 +418,29 @@ def test_prova_em_topicos():
     assert any("de 2 a 4" in e for e in erros(hab))
     item["prova_itens"] = [{"rotulo": "Comprovado", "texto": "Exigido: gerador."}, {"rotulo": "Falta", "texto": "Gerador."}]
     assert any("Exigido" in e for e in erros(hab))
+
+
+def test_prova_sem_bastidor():
+    hab = hab_nova()
+    hab["gerado_em"] = "2026-12-14T20:00"
+    item = hab["empresas"][0]["exigencias"][-1]
+    copias = "\nCópias: atestado - 2015-10-09 - CMB - 16bf8faa.pdf /brain/abrir/aforca/x"
+    item["prova"] = "- Comprovado: atestado do Colégio Militar de Brasília (09/10/2015), p. 1." + copias
+    erros = lambda h: [e for e in vc.validar_habilitacao(h) if "linguagem natural" in e]
+    assert erros(hab) == []
+
+    for campo, texto in (
+        ("prova", "atestado - 2015-10-09 - CMB - 16bf8faa.pdf, p. 1" + copias),
+        ("prova", "p. 1 (OCR conferido contra a imagem da página)" + copias),
+        ("prova", "atestado conferido (/brain/abrir/aforca/x)" + copias),
+        ("prova", "Cópias: a.pdf /brain/abrir/aforca/x\ne ainda falta o gerador"),
+        ("motivo", "Leitura visual: falta o gerador"),
+    ):
+        ruim = copy.deepcopy(hab)
+        ruim["empresas"][0]["exigencias"][-1][campo] = texto
+        assert erros(ruim), texto
+
+    ruim["empresas"][0]["exigencias"][-1]["prova_itens"] = [{"rotulo": "Comprovado", "texto": "Visto no texto indexado."}]
+    assert any("prova_itens[0].texto" in e for e in erros(ruim))
+    ruim["gerado_em"] = "2026-12-14T19:00"
+    assert erros(ruim) == []
