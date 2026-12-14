@@ -290,6 +290,16 @@ PROVA_ROTULO_MAX = 40
 COPIAS_RE = re.compile(r"\s*C[oó]pias?:[\s\S]*$", re.IGNORECASE)  # o mesmo corte que o card faz antes de exibir
 EXIGIDO_RE = re.compile(r"^\W*Exigido\s*:", re.IGNORECASE)
 
+# Prova sem bastidor (14/12/2026): leitura/OCR, nome de arquivo com hash e link não são texto para quem lê o card.
+# Nome de arquivo e link ficam na última linha "Cópias: ...", que o card tira do texto e usa para listar os PDFs.
+PROVA_SEM_BASTIDOR_DESDE = "2026-12-14T19:30"
+LINHA_COPIAS_RE = re.compile(r"(?:^|\n)[ \t]*C[oó]pias?:[^\n]*\s*\Z", re.IGNORECASE)
+BASTIDOR_PROVA_RE = re.compile(
+    r"\bOCR\b|imagem da p[áa]gina|conferid[oa]s? (?:na|com a|contra a) imagem|leitura visual|no texto (?:lido|indexado)"
+    r"|[-_ ][0-9a-f]{8}\.(?:pdf|docx?|xlsx?|png|jpe?g)\b|/brain/\S*",
+    re.IGNORECASE,
+)
+
 
 def analise_nova(dados: object) -> bool:
     """Análise gerada a partir da especificação v1 (10/12/2026): presença e texto de leitura são exigidos.
@@ -1124,6 +1134,36 @@ def _validar_prova_topicos(hab: dict) -> list[str]:
     return erros
 
 
+def _validar_prova_sem_bastidor(hab: dict) -> list[str]:
+    """`prova`, `prova_itens`, `prova_curta` e `motivo` dizem o que o documento comprova, não como ele foi lido."""
+    gerado = hab.get("gerado_em")
+    if not (isinstance(gerado, str) and gerado >= PROVA_SEM_BASTIDOR_DESDE):
+        return []
+    erros: list[str] = []
+    for e, emp in enumerate(hab.get("empresas") or []):
+        if not isinstance(emp, dict):
+            continue
+        for i, x in enumerate(emp.get("exigencias") or []):
+            if not isinstance(x, dict):
+                continue
+            prova = x.get("prova")
+            textos = [("prova", LINHA_COPIAS_RE.sub("", prova) if isinstance(prova, str) else None),
+                      ("prova_curta", x.get("prova_curta")), ("motivo", x.get("motivo"))]
+            itens = x.get("prova_itens")
+            textos += [(f"prova_itens[{j}].{c}", t.get(c))
+                       for j, t in enumerate(itens if isinstance(itens, list) else [])
+                       if isinstance(t, dict) for c in ("rotulo", "texto")]
+            for campo, texto in textos:
+                achado = BASTIDOR_PROVA_RE.search(texto) if isinstance(texto, str) else None
+                if achado:
+                    erros.append(
+                        f"empresas[{e}].exigencias[{i}].{campo} ({x.get('rotulo')}): tire \"{achado.group(0).strip()}\"; "
+                        "cite o documento em linguagem natural, sem falar da leitura, e deixe nome de arquivo e link "
+                        "só na última linha \"Cópias: ...\""
+                    )
+    return erros
+
+
 def validar_habilitacao(hab: dict) -> list[str]:
     erros: list[str] = (
         _validar_rotulos_entre_empresas(hab) + _validar_textos_sem_codigo(hab) + _validar_referencias(hab)
@@ -1131,6 +1171,7 @@ def validar_habilitacao(hab: dict) -> list[str]:
         + contagem_na_prosa(_textos_prosa_habilitacao(hab))
         + validar_texto_habilitacao(hab)
         + _validar_prova_topicos(hab)
+        + _validar_prova_sem_bastidor(hab)
     )
     for e, empresa in enumerate(hab.get("empresas") or []):
         exigencias = empresa.get("exigencias") or []
