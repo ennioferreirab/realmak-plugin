@@ -393,3 +393,28 @@ def test_contagem_por_extenso_na_prosa():
     assert [e.split(":")[0] for e in erros] == ["porque", "resumo"]
     assert score.CONTAGEM_PENDENCIAS.search("Ainda inabilitam: CAT (quatro pendências)")
     assert not score.CONTAGEM_PENDENCIAS.search("AForça: há pendências que podem inabilitar")
+
+
+def test_prova_em_topicos():
+    hab = hab_nova()
+    hab["gerado_em"] = "2026-12-14T19:30"
+    item = hab["empresas"][0]["exigencias"][-1]
+    item["prova_curta"] = "atestado de 2023 sem grupo gerador"
+    item["prova"] = "Atestado lido no acervo sem o equipamento pedido. " * 8 + "\nCópias: a.pdf /brain/abrir/aforca/x"
+    erros = lambda h: [e for e in vc.validar_habilitacao(h) if "prova_itens" in e or "Exigido" in e]
+    assert any("parágrafo" in e for e in erros(hab))
+
+    antiga = copy.deepcopy(hab)
+    antiga["gerado_em"] = "2026-12-14T17:00"
+    assert erros(antiga) == []
+
+    linhas = copy.deepcopy(hab)
+    linhas["empresas"][0]["exigencias"][-1]["prova"] = "- Comprovado: " + "a" * 200 + "\n- O que falta: " + "b" * 100
+    assert erros(linhas) == []
+
+    item["prova_itens"] = [{"rotulo": "Comprovado", "texto": "Um atestado."}, {"rotulo": "O que falta", "texto": "Gerador."}]
+    assert erros(hab) == []
+    item["prova_itens"] = [{"rotulo": "Só um", "texto": "Um atestado."}]
+    assert any("de 2 a 4" in e for e in erros(hab))
+    item["prova_itens"] = [{"rotulo": "Comprovado", "texto": "Exigido: gerador."}, {"rotulo": "Falta", "texto": "Gerador."}]
+    assert any("Exigido" in e for e in erros(hab))
