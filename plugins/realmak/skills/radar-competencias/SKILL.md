@@ -80,7 +80,7 @@ Dispare os subagentes de `references/subagentes.md` em paralelo, um por empresa 
 | --- | --- | --- |
 | Portal nacional (PNCP) | Contratos, editais, termos de referência | Não |
 | Portal de Compras Públicas (prefeituras e estados) | Pasta de documentos do fornecedor, com atestados, CATs e contratos escaneados, e atas. A busca do portal só acha a frase exata ("manutenção de autoclave"); o link do arquivo sai do clique na própria página | Não, em um processo |
-| Hospitais universitários federais (EBSERH) | Processo inteiro, com parecer sobre os atestados de cada empresa chamada (link "Inteiro teor dos processos de compra") | Não |
+| Hospitais universitários federais (EBSERH) | Processo inteiro, com pareceres sobre os atestados (inclusive recusas, com motivo), pelo link "Inteiro Teor do Processo" de cada licitação na página de licitações do ano do hospital. O link geral "Inteiro teor dos processos de compra" abre a pesquisa com captcha. Cerca de metade dos processos volta "Acesso Restrito", e os atestados da habilitação costumam ficar no Compras.gov.br, fora do processo | Não, pelo link de cada licitação |
 | Portal do próprio órgão | Recursos, pareceres, atas | Varia |
 | Compras.gov.br, "acompanhamento da compra" | Todas as propostas e **todos os anexos**, inclusive de quem perdeu | Pelo servidor: sim, e não abre. Pelo modo Mac: veja abaixo |
 | Consulta de profissional (Confea), conselho dos técnicos industriais, Licitações-e, Licitanet, BLL, BNC | Registro do responsável técnico; outras disputas | Sim ou recusam o servidor: caminho manual |
