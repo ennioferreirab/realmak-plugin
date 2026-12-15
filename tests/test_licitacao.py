@@ -349,7 +349,8 @@ async def test_visao_geral_pendencias_e_licitacao_respeitam_acesso_e_contrato(am
 
 FILTRO_PRE = {
     "habilitado": True, "combinacao": "todas", "indeterminado": "admitir",
-    "alternativa": {"combinacao": "todas", "condicoes": [{"campo": "orgao.uf", "operador": "in", "valor": ["DF", "GO"]}]},
+    "alternativa": {"combinacao": "todas", "condicoes": [{"campo": "orgao.uf", "operador": "in", "valor": ["DF"]}]},
+    "alternativa_go": {"combinacao": "todas", "condicoes": [{"campo": "orgao.uf", "operador": "in", "valor": ["GO"]}]},
     "condicoes": [
         {"campo": "valor_estimado", "operador": "gte", "valor": "250000"},
         {"campo": "objeto", "operador": "contains_any", "valor": ["manutenção predial", "ar condicionado"]},
@@ -428,6 +429,7 @@ async def test_filtros_repassam_o_erro_do_odoo(ambiente, status, erro, esperado)
     ({"filtro": {**FILTRO_PRE, "indeterminado": "barrar"}}, "indeterminado"),
     ({"filtro": {k: v for k, v in FILTRO_PRE.items() if k != "indeterminado"}}, "indeterminado"),
     ({"filtro": {k: v for k, v in FILTRO_PRE.items() if k != "alternativa"}}, "alternativa"),
+    ({"filtro": {k: v for k, v in FILTRO_PRE.items() if k != "alternativa_go"}}, "alternativa_go"),
     ({"filtro": {**FILTRO_PRE, "extra": 1}}, "extra"),
     ({"filtro": {**FILTRO_PRE, "condicoes": [{"campo": "orgao.uf", "operador": "igual", "valor": "DF"}]}}, "operador"),
     ({"filtro": {**FILTRO_PRE, "condicoes": [{"campo": "orgao.uf", "operador": "present", "valor": "DF"}]}}, "valor null"),

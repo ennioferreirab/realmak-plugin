@@ -421,12 +421,15 @@ class Filtro(BaseModel):
         "reter segura."
     ))
     alternativa: RegraAlternativa | None = Field(description=(
-        "Segunda regra do filtro (DF e entorno): a licitação passa se atender à regra geral ou a esta. Copie a que veio em "
-        "licitacao_filtros quando ela não muda; null apaga a regra do DF e entorno."
+        "Regra do DF: a licitação passa se atender à regra geral, a esta ou à de Goiás. Copie a que veio em "
+        "licitacao_filtros quando ela não muda; null apaga a regra do DF."
+    ))
+    alternativa_go: RegraAlternativa | None = Field(description=(
+        "Regra de Goiás, como a do DF. Copie a que veio em licitacao_filtros quando ela não muda; null apaga a regra."
     ))
 
 
-FILTRO = Field(description="O filtro completo da fase (os cinco campos), não só o trecho que muda.")
+FILTRO = Field(description="O filtro completo da fase (todos os campos), não só o trecho que muda.")
 
 
 async def licitacao_filtros(
