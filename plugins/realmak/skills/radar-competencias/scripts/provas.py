@@ -77,11 +77,25 @@ def maior_porte(evidencias: list[dict], unidade: str | None = None) -> dict | No
             melhores = e
     if not melhores:
         return None
-    return dict(melhores["porte"], fonte=melhores.get("fonte"), uf_origem=melhores.get("uf_origem"))
+    texto = melhores["porte"].get("porte_texto") or melhores.get("porte_texto")
+    return dict(melhores["porte"], fonte=melhores.get("fonte"), uf_origem=melhores.get("uf_origem"), **({"porte_texto": texto} if texto else {}))
 
 
 def tem_prova_do_responsavel(evidencias: list[dict]) -> bool:
     return any((e.get("escopo") == "responsavel_tecnico" and e.get("tipo") in TIPOS_PROVA and not e.get("recusado")) for e in evidencias or [])
+
+
+def fontes_que_sustentam(sustentam: list[dict], limite: int = 3) -> list[dict]:
+    """Fontes distintas (endereço + rótulo) das provas que sustentam o nível: o endereço sozinho não basta, porque
+    no Compras.gov.br todos os anexos de um pregão têm o mesmo link."""
+    vistas, saida = set(), []
+    for e in sustentam:
+        f = e.get("fonte") or {}
+        chave = (f.get("url"), f.get("rotulo"))
+        if f.get("url") and chave not in vistas:
+            vistas.add(chave)
+            saida.append(f)
+    return saida[:limite]
 
 
 def celula(evidencias: list[dict], unidade: str | None = None) -> dict:
@@ -100,6 +114,7 @@ def celula(evidencias: list[dict], unidade: str | None = None) -> dict:
         "rt": tem_prova_do_responsavel(evidencias),
         "so_rt": bool(sustentam) and all((e.get("escopo") or "empresa") != "empresa" for e in sustentam),
         "fonte": (melhor or {}).get("fonte"),
+        "fontes": fontes_que_sustentam(sustentam),
         "recusas": recusas,
     }
 

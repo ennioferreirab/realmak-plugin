@@ -391,3 +391,107 @@ def test_contrato_guarda_o_trecho_que_casou_mesmo_com_objeto_longo():
     c = aceitos[("30000000000130-1", "gerador")]
     assert "gerador" not in c["objeto"].lower()  # o corte de 400 letras deixou o serviço de fora
     assert "grupo gerador de 500 kVA" in c["trecho_que_casou"]
+
+
+# ---------------------------------------------------------------- relatório: fontes, nomes, porte, ordem
+LINK_PREGAO = "https://compras.exemplo.gov.br/acompanhamento?compra=1"
+
+
+def atestado(rotulo, pagina=1, porte=None, **extra):
+    ev = {"tipo": "atestado", "escopo": "empresa", "fonte": {"rotulo": rotulo, "url": LINK_PREGAO, "pagina": pagina}}
+    if porte:
+        ev["porte"] = porte
+    ev.update(extra)
+    return ev
+
+
+def relatorio_de(tmp_path, evid, concl=None):
+    pasta = pasta_relatorio(tmp_path, evid=evid, concl=concl)
+    assert montar.main([str(pasta)]) == 0
+    return json.loads((pasta / "dados-relatorio.json").read_text(encoding="utf-8"))
+
+
+def test_atestados_no_mesmo_link_nao_viram_uma_fonte_so(tmp_path):
+    evid = {A: {"gerador": [atestado("Declaração do Hospital X sobre a Alfa, 2022", pagina=3)]},
+            B: {"gerador": [atestado("Declaração do Hospital Y sobre a Beta, 2023", pagina=7)]}}
+    r = relatorio_de(tmp_path, evid)
+    por_id = {f["id"]: f["texto"] for f in r["fontes"]}
+    alfa, beta = (e["servicos"]["Gerador"] for e in r["empresas"])
+    assert alfa["fontes"] != beta["fontes"]  # mesmo endereço, rótulos diferentes
+    assert sum(1 for f in r["fontes"] if f["url"] == LINK_PREGAO) == 2
+    assert "Hospital X sobre a Alfa" in por_id[alfa["fontes"][0]] and "Hospital Y sobre a Beta" in por_id[beta["fontes"][0]]
+
+
+def test_paginas_do_mesmo_documento_viram_uma_fonte_com_a_lista(tmp_path):
+    evid = {A: {"gerador": [atestado("Declaração do Hospital X sobre a Alfa", pagina=3), atestado("Declaração do Hospital X sobre a Alfa", pagina=5)]}}
+    r = relatorio_de(tmp_path, evid)
+    do_documento = [f for f in r["fontes"] if f["url"] == LINK_PREGAO]
+    assert len(do_documento) == 1 and do_documento[0]["texto"].endswith("páginas 3 e 5")
+
+
+def test_celula_com_fonte_que_nao_e_a_da_prova_e_recusada(tmp_path):
+    evid = {A: {"gerador": [atestado("Declaração sobre a Alfa")]}, B: {"gerador": [atestado("Declaração sobre a Beta")]}}
+    pasta = pasta_relatorio(tmp_path, evid=evid)
+    dados = montar.consolidar(str(pasta))
+    relatorio, origem = montar.para_formato_radar(dados)
+    assert montar.conferir_fontes(dados, relatorio, origem) == []
+    alfa, beta = relatorio["empresas"][0]["servicos"]["Gerador"], relatorio["empresas"][1]["servicos"]["Gerador"]
+    alfa["fontes"] = list(beta["fontes"])  # a fonte da Beta na célula da Alfa: foi o erro do endereço repetido
+    assert any("não é a da prova" in e for e in montar.conferir_fontes(dados, relatorio, origem))
+
+
+def test_nome_curto_sigla_porte_e_data_em_portugues():
+    assert montar.nome_da_empresa("LASANT CONSTRUCOES LTDA") == "Lasant Construcoes"
+    assert montar.nome_da_empresa("seminter servicos de manutencao e comercio ltda - me") == "Seminter Servicos de Manutencao e Comercio"
+    assert montar.nome_da_empresa("S.T.T.R. INDUSTRIA E COMERCIO S.A.") == "S.T.T.R. Industria e Comercio"
+    assert montar.nome_da_empresa("IRMAOS HADDAD CONSTRUTORA LTDA", "Irmãos Haddad") == "Irmãos Haddad"
+    assert montar.numero_br(1350) == "1.350" and montar.numero_br(1.5) == "1,5" and montar.numero_br(235) == "235"
+    assert montar.nome_do_orgao("SUBPREFEITURA CIDADE ADEMAR") == "Subprefeitura Cidade Ademar"
+
+
+def test_relatorio_usa_nomes_curtos_porte_e_estado_por_extenso(tmp_path):
+    evid = {A: {"gerador": [atestado("Declaração sobre a Alfa", porte={"valor": 1350, "unidade": "kVA", "pagina": 1, "trecho": "1.350 kVA"},
+                                     porte_texto="3 geradores de 450 kVA")],
+                "autoclave": [atestado("Declaração sobre a Alfa", porte={"valor": 1350, "unidade": "kVA", "pagina": 1, "trecho": "1.350 kVA"})]}}
+    r = relatorio_de(tmp_path, evid, concl={"nome_curto": {A: "Alfa Serviços"}})
+    alfa = r["empresas"][0]
+    assert alfa["nome"] == "Alfa Serviços" and r["servicos"] == ["Autoclave", "Gerador"]  # rótulo curto do catálogo
+    assert alfa["servicos"]["Gerador"]["porte"] == "3 geradores de 450 kVA"  # porte_texto vence o número
+    assert alfa["servicos"]["Autoclave"]["porte"] == "1.350 kVA"  # milhar com ponto
+    assert "Rio de Janeiro" not in r["linha_data"] and "todo o brasil" in r["linha_data"].lower()
+
+
+def test_estado_por_extenso_e_contrato_em_outra_uf_sem_porte(tmp_path):
+    pasta = pasta_relatorio(tmp_path, regiao={"tipo": "uf", "ufs": ["RJ"]})
+    comb = json.loads((pasta / "combinacao.json").read_text(encoding="utf-8"))
+    comb["empresas"][A]["servicos"]["autoclave"]["contratos"][0]["fora_da_regiao"] = True
+    (pasta / "combinacao.json").write_text(json.dumps(comb), encoding="utf-8")
+    assert montar.main([str(pasta)]) == 0
+    r = json.loads((pasta / "dados-relatorio.json").read_text(encoding="utf-8"))
+    assert r["linha_data"].startswith("Rio de Janeiro.")
+    assert r["empresas"][0]["servicos"]["Autoclave"]["porte"] == "contrato em SP"
+    assert r["fontes"][0]["texto"] == "Contrato com Órgão SP (SP), só o resumo"  # sem PNCP e sem número
+
+
+def test_tabela_ordena_por_prova_e_deixa_especialista_no_fim(tmp_path):
+    evid = {B: {"gerador": [atestado("Declaração sobre a Beta"), ], "autoclave": [atestado("Declaração da autoclave sobre a Beta")]}}
+    pasta = pasta_relatorio(tmp_path, evid=evid)
+    comb = json.loads((pasta / "combinacao.json").read_text(encoding="utf-8"))
+    comb["escolha"]["matriz"] = [A, B]
+    comb["escolha"]["especialistas"] = {"autoclave": [B]}  # Beta é a especialista: vai para o fim mesmo provando mais
+    (pasta / "combinacao.json").write_text(json.dumps(comb), encoding="utf-8")
+    dados = montar.consolidar(str(pasta))
+    assert [e["cnpj"] for e in dados["empresas"]] == [A, B]
+    comb["escolha"]["especialistas"] = {}
+    (pasta / "combinacao.json").write_text(json.dumps(comb), encoding="utf-8")
+    assert [e["cnpj"] for e in montar.consolidar(str(pasta))["empresas"]] == [B, A]  # quem prova mais vem antes
+
+
+@pytest.mark.parametrize("objeto,entra", [
+    ("Substituição da rede de distribuição de gás do setor de aprovisionamento, manutenção", False),
+    ("Manutenção da rede de distribuição de gás do hospital universitário", True),
+    ("Manutenção da rede de gases medicinais, vácuo clínico e ar comprimido medicinal", True),
+])
+def test_gas_de_cozinha_ou_quartel_nao_e_rede_de_gases_medicinais(objeto, entra):
+    cat, regras = buscar.carregar_catalogo()
+    assert (buscar.classificar_objeto(cat["gases-medicinais"], regras, objeto)[0] is not None) is entra
