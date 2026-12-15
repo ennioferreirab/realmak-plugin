@@ -47,6 +47,7 @@ import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
+import dados_pessoais  # noqa: E402
 import provas  # noqa: E402
 
 PROIBIDAS = {"preco", "preço", "margem", "socios", "sócios", "custo", "custo_execucao", "desconto", "lance", "cpf", "endereco", "endereço"}
@@ -186,7 +187,7 @@ def consolidar(pasta: str, uso: str | None = None) -> dict:
             celulas[ch] = cel
         niveis_por_empresa[cnpj] = {ch: celulas[ch]["nivel"] for ch in chaves}
         empresas.append({
-            "cnpj": cnpj, "nome": nome_da_empresa(e.get("nome") or cnpj, nomes_curtos.get(cnpj)), "celulas": celulas,
+            "cnpj": cnpj, "nome": nome_da_empresa(dados_pessoais.limpar_nome(e.get("nome")) or cnpj, nomes_curtos.get(cnpj)), "celulas": celulas,
             "especialista": cnpj in especialistas,
             "ufs_atuacao": sorted((e.get("ufs") or {}).keys()), "disputa_na_regiao": e.get("disputa_na_regiao", True),
             "responsavel_tecnico": (evid.get(cnpj) or {}).get("_responsavel_tecnico"),
@@ -295,8 +296,12 @@ def validar(d: dict) -> tuple[list[str], list[str]]:
             proib = varrer_chaves({k: v for k, v in c.items() if k != "evidencias"})
             if proib:
                 erros.append("Campo que não entra no relatório: " + ", ".join(proib[:3]))
-    if CPF.search(json.dumps(d, ensure_ascii=False)):
-        erros.append("Há um CPF no texto; só nome e registro do responsável técnico entram.")
+    if CPF.search(json.dumps(d, ensure_ascii=False)) or dados_pessoais.varrer_cpf(d):
+        onde = ", ".join(dados_pessoais.varrer_cpf(d)[:3]) or "o texto"
+        erros.append(f"Há um CPF em {onde}; só nome e registro do responsável técnico entram.")
+    for e in emp:
+        if dados_pessoais.eh_cpf(e["cnpj"]):
+            erros.append(f"{e['nome']}: o identificador tem 11 dígitos (CPF de pessoa física); não é empresa.")
     if d.get("paginas_falhas"):
         avisos.append(f"{d['paginas_falhas']} página(s) da busca não vieram; o resultado pode estar incompleto.")
     return erros, avisos
@@ -367,10 +372,11 @@ def para_formato_radar(d: dict) -> tuple[dict, dict]:
             if c["nivel"] != "Não achado":
                 cel["fontes"] = [ids[k] for k in por_celula[(e["cnpj"], sv["chave"])]]
                 p = c.get("porte") or {}
+                texto_livre = p.get("porte_texto") or next((x.get("porte_texto") for x in sustentam(c) if x.get("porte_texto")), None)
                 if c.get("so_rt"):
                     porte = "engenheiro, por outra empresa"
-                elif p.get("porte_texto"):
-                    porte = p["porte_texto"].strip()
+                elif texto_livre:
+                    porte = texto_livre.strip()
                 elif p:
                     porte = f"{numero_br(p['valor'])} {p.get('unidade', '')}".strip()
                 else:
@@ -452,6 +458,7 @@ def main(argv=None) -> int:
     with open(os.path.join(a.pasta, "dados-relatorio.json"), "w", encoding="utf-8") as f:
         json.dump(relatorio, f, ensure_ascii=False, indent=1)
     erros = conferir_fontes(dados, relatorio, origem) + montar_relatorio.conferir(relatorio)
+    erros += [f"CPF em {c}: tire os 11 dígitos do texto." for c in dados_pessoais.varrer_cpf(relatorio)]
     if erros:
         print(f"{len(erros)} erro(s) no texto do relatório:")
         for e in erros:
