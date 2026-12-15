@@ -6,16 +6,19 @@ Dado o conjunto de evidências de uma empresa para um serviço, devolve o nível
   Provado     atestado ou certidão de acervo lido, ou parecer do órgão que aceitou o atestado,
                  em nome da EMPRESA e não executado por subcontratada
   Contratado     contrato assinado lido inclui o serviço (sem atestado), sem subcontratação
-  Indício        só o resumo do contrato cita o serviço; ou o contrato permite subcontratar essa
-                 parte; ou o atestado foi recusado pelo órgão
+  Indício        só o resumo do contrato cita o serviço; ou o contrato NOMEIA essa parte entre as que
+                 podem ser subcontratadas (permissão geral não rebaixa); ou o atestado foi recusado pelo
+                 órgão; ou a experiência é do responsável técnico em outra empresa
   Não achado nada público foi achado (não quer dizer que a empresa não faça)
 
-Experiência do responsável técnico não conta como da empresa: vira a marca `rt` na célula.
+Só é Provado se a própria empresa é a executante. Experiência do responsável técnico, feita por outra
+empresa, não é da empresa: vale Indício e a célula leva a marca `so_rt`.
 
 Formato de uma evidência (dict):
   tipo        atestado | cat | parecer_aceite | contrato | resumo_contrato | disputa
   escopo      empresa (padrão) | responsavel_tecnico
-  subcontratado   true quando a parte do serviço foi ou pode ser subcontratada
+  subcontratado   true quando o contrato nomeia essa parte do serviço como subcontratada (ou já aponta a
+                  subcontratada); permissão geral de subcontratar, sem nomear a parte, é false
   recusado    {"motivo": "..."} quando o órgão recusou o atestado
   porte       {"valor": 500, "unidade": "kVA", "pagina": 3, "trecho": "..."}
   fonte       {"rotulo": "...", "url": "...", "pagina": 3}
@@ -36,7 +39,8 @@ def nivel_da_evidencia(ev: dict) -> str:
     if tipo == "disputa":
         return "Não achado"  # disputar não prova que faz o serviço
     if (ev.get("escopo") or "empresa") != "empresa":
-        return "Não achado"  # experiência do responsável técnico não é da empresa
+        # experiência do responsável técnico (feita por outra empresa) não é da empresa: só pista
+        return "Indício" if tipo in TIPOS_PROVA and not ev.get("recusado") else "Não achado"
     if ev.get("recusado"):
         return "Indício"  # atestado recusado entra com o motivo, mas não prova
     sub = bool(ev.get("subcontratado"))
@@ -88,11 +92,13 @@ def celula(evidencias: list[dict], unidade: str | None = None) -> dict:
         if nivel_da_evidencia(e) == nivel and nivel != "Não achado":
             melhor = e
             break
+    sustentam = [e for e in evidencias or [] if nivel != "Não achado" and nivel_da_evidencia(e) == nivel]
     recusas = [e["recusado"]["motivo"] for e in evidencias or [] if e.get("recusado") and e["recusado"].get("motivo")]
     return {
         "nivel": nivel,
         "porte": maior_porte(evidencias, unidade) if nivel != "Não achado" else None,
         "rt": tem_prova_do_responsavel(evidencias),
+        "so_rt": bool(sustentam) and all((e.get("escopo") or "empresa") != "empresa" for e in sustentam),
         "fonte": (melhor or {}).get("fonte"),
         "recusas": recusas,
     }

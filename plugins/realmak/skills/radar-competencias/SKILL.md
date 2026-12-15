@@ -35,8 +35,8 @@ Faça só as perguntas que o pedido ainda não respondeu, todas de uma vez. "Rod
 | Indício | Só o resumo do contrato cita o serviço; ou o contrato permite subcontratar essa parte; ou o atestado foi recusado |
 | Não achado | Nada público foi achado. Não quer dizer que a empresa não faça |
 
-- Ganhar um contrato com cinco serviços não prova os cinco. Contrato que permite subcontratar o serviço é Indício, não Contratado. A regra está em `scripts/provas.py`; ninguém escreve o nível à mão.
-- **Empresa e responsável técnico são coisas diferentes.** Atestado só do profissional (CAT de pessoa física) não prova a empresa: aparece como marca na célula, e o responsável técnico muda de empresa. Do responsável, o relatório traz só nome e registro no conselho, nunca CPF nem endereço.
+- Ganhar um contrato com cinco serviços não prova os cinco. Contrato que nomeia aquele serviço entre os que podem ser repassados a outra empresa é Indício, não Contratado; permissão geral de subcontratar, sem nomear o serviço, não rebaixa. A regra está em `scripts/provas.py`; ninguém escreve o nível à mão.
+- **Empresa e responsável técnico são coisas diferentes.** Só é Provado se a própria empresa é a executante no atestado. Atestado ou CAT só do profissional (feito por outra empresa) é Indício, marcado como "engenheiro, por outra empresa"; o responsável técnico muda de empresa. Do responsável, o relatório traz só nome e registro no conselho, nunca CPF nem endereço.
 - Registre o **porte** (kVA, TR, litros, leitos, pontos) sempre que constar, com página e trecho literal. Porte vindo só do resumo do contrato aparece como tal.
 - **Atestado recusado** pelo órgão entra com o motivo e vale como Indício.
 - A prova vale de qualquer estado. Prova de fora da região pedida é marcada com o estado de origem.
@@ -67,8 +67,9 @@ python3 scripts/buscar_combinacao.py --servicos ... --uf DF,GO --anos 5 --compar
 - Serviço muito comum (ar-condicionado passa de 18 mil contratos em 5 anos) é lido por amostra: os 3.000 contratos mais recentes de cada consulta (`--teto-por-consulta`), com aviso; a busca por CNPJ completa as empresas escolhidas. O PNCP derruba parte das conexões, então cada página tem várias tentativas e uma segunda passada. Página que mesmo assim não veio fica em `busca.paginas_falhas` e em `avisos`: diga isso no relatório.
 - Região: com UF, só entram empresas com contrato nessas UFs; depois a busca por CNPJ traz as provas delas de qualquer estado (`--enriquecer`, padrão 40 empresas).
 - Quem disputou e perdeu entra por `--participantes arquivo.json` (cnpj, nome, uf, compra, situacao, motivo, fonte_url), preenchido a partir de atas, termos de julgamento ou pareceres lidos. O PNCP não lista participantes; o Portal da Transparência só até 04/2024.
+- **Pregão em lotes:** para as empresas escolhidas, puxa todos os contratos da mesma compra (`numero_contratacao`, `--compras-vizinhas`, padrão 30 compras). Vencedor de outro lote que o resumo não revela fica em `compras_vizinhas` de `combinacao.json`: mande ler o contrato completo dele, porque o resumo esconde serviços. Contrato achado assim vem marcado `via_mesma_compra`.
 - Escolhe até 10 empresas para a matriz (`escolha.matriz`) e até 5 para leitura de documentos (`escolha.leitura_de_documentos`: as mais completas e quem pode completar; a empresa citada pela pessoa sempre entra).
-- O resumo do contrato só sustenta **Indício**. A busca de 5 anos para 5 serviços leva alguns minutos; o PNCP oscila.
+- O resumo do contrato só sustenta **Indício**. Antes de dizer que um contrato venceu ou está valendo, confira os aditivos (`/contratos/<ano>/<seq>/termos`). A busca de 5 anos para 5 serviços leva alguns minutos; o PNCP oscila.
 
 Empresa citada: `python3 ../radar-licitacao-concorrente/scripts/perfil_empresas.py --cnpjs <cnpj> --saida PASTA` traz cadastro e punições; `carteira.py` (mesma pasta), os contratos vigentes. Use só quando a pessoa pedir ou o relatório precisar; não entram no relatório de competências por padrão.
 
@@ -100,16 +101,16 @@ Para os pregões federais que podem mudar a conclusão (até 5), o script `scrip
 
 ### 4. Conferir e concluir
 
-Siga as seções 3 e 4 de `references/subagentes.md`: `scripts/conferir_provas.py` confere por texto cada trecho na página do arquivo indicado (pega arquivo trocado e trecho inventado); atestado ou prova lida por imagem você confere abrindo a imagem. Prova que não bate sai. Escreva `evidencias.json` e `conclusao.json` (formatos no cabeçalho de `scripts/montar_relatorio.py`). Quem lê é um senhor de 60 anos, dono de empresa: texto curto, frase de até 25 palavras, sem jargão e sem subtítulo à toa. Siga `references/guia-de-texto.md` (a validação do relatório recusa frase longa e jargão) e, no mais, `../radar-licitacao-concorrente/references/linguagem.md`.
+Siga as seções 3 e 4 de `references/subagentes.md`: `scripts/conferir_provas.py` confere por texto cada trecho na página do arquivo indicado (pega arquivo trocado e trecho inventado); atestado ou prova lida por imagem você confere abrindo a imagem. Prova que não bate sai. Escreva `evidencias.json` e `conclusao.json` (formatos no cabeçalho de `scripts/consolidar_relatorio.py`). Quem lê é um senhor de 60 anos, dono de empresa: texto curto, frase de até 25 palavras, sem jargão e sem subtítulo à toa. Siga `references/instrucoes-de-texto.md` (a validação do relatório recusa frase longa e jargão) e, no mais, `../radar-licitacao-concorrente/references/linguagem.md`.
 
 ### 5. Relatório
 
 ```
-python3 scripts/montar_relatorio.py PASTA [--uso interno|externo]
-python3 scripts/montar_relatorio.py PASTA --validar
+python3 scripts/consolidar_relatorio.py PASTA [--uso interno|externo]
+python3 scripts/consolidar_relatorio.py PASTA --validar
 ```
 
-Junta `combinacao.json`, `evidencias.json` e `conclusao.json` em `dados.json`, valida e grava o HTML a partir de `assets/modelo-relatorio.html` (página única, sem scripts nem rede, meta de duas telas): resposta em até 3 frases; matriz empresa × serviço com nível de prova e maior porte; até 5 fichas (o que prova, o que falta, responsável técnico, estados, melhor prova); quem pode completar; o que falta confirmar (até 5 linhas, com o caminho); fontes no fim. Não edite o HTML à mão. O guia de texto e o modelo visual de referência foram entregues por realmak-radar em `/data/OpenBot/Shared/entregas/radar-competencias/modelo/` (o guia está copiado em `references/guia-de-texto.md`; o exemplo montado com dados reais é `radar-competencias-rj.html`, na pasta acima). A validação precisa fechar com 0 erros: célula sem fonte ou sem "Não achado" com o lugar buscado, empresa fora da região, CPF, campo de preço ou sócio, fonte interna em uso externo.
+`consolidar_relatorio.py` junta `combinacao.json`, `evidencias.json` e `conclusao.json`, confere a origem da prova (região, porte com trecho e página, "Não achado" com o lugar buscado, fonte interna em uso externo, campo de preço ou sócio) e grava `dados-relatorio.json` no formato de `assets/dados-exemplo-rj.json`. Em seguida chama `scripts/montar_relatorio.py` (`python3 montar_relatorio.py dados.json saida.html`), que recusa frase longa, jargão, célula marcada sem fonte e número com formato de CPF, e monta o HTML de `assets/modelo-relatorio.html`: resposta em até 3 frases, tabela empresa por serviço, até 5 textos curtos, quem pode completar, o que falta confirmar e fontes. Não edite o HTML à mão. Modelo, montador e guia de texto vêm do realmak-radar; o exemplo do Rio (`assets/dados-exemplo-rj.json`) monta sem erro. A validação precisa fechar com 0 erros.
 
 Abra o HTML como a pessoa abre e confira por amostra três números e cinco links contra a fonte.
 
