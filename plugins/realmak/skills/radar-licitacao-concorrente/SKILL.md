@@ -174,7 +174,7 @@ Deixe estes pontos explícitos no relatório. O que não der para levantar vira 
 | Sócios | Quem são os donos e administradores | Cadastro aberto da Receita |
 | Capacidade e risco | Porte, idade, atividade, sócios, benefício de pequena empresa, punições, recursos | Receita, cadastro de fornecedores, cadastros de punidos |
 | Presença | Estados, órgãos recorrentes, outros serviços que vence | Todas as vitórias do CNPJ no período |
-| Confronto com o grupo | Onde enfrentou Realmak, AForça, Nortfort, UNA, Sublime ou Alfa | Compras em comum, por CNPJ |
+| Confronto com o grupo | Onde enfrentou Realmak, AForça, Nortfort, UNA ou Sublime | Compras em comum, por CNPJ |
 | Oportunidades | Contratos que vencem, atas com adesão, órgãos presos a um fornecedor | Contratos e atas do portal nacional |
 
 ## Regras

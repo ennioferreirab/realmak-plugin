@@ -24,9 +24,12 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import regras_grupo  # noqa: E402  (parâmetros do painel do CRM, com reserva)
+
 MODOS = ("preco", "desconto", "margem", "premissas")
-PARAMETROS_GRUPO = Path(__file__).resolve().parents[1] / "assets/parametros-grupo.json"
-MARGEM_MINIMA_GRUPO = float(json.loads(PARAMETROS_GRUPO.read_text(encoding="utf-8"))["margem_minima_pct"])
+# Reserva (igual à carga inicial do painel). A margem que vale vem de `parametros` do painel quando houver (main/--instrucoes).
+MARGEM_MINIMA_GRUPO = float(regras_grupo.reserva()["margem_minima_pct"])
 # Piso de exequibilidade sobre o valor orçado, por tipo de objeto.
 LIMITE_ENGENHARIA_PCT = 75.0  # Lei 14.133/2021, art. 59, §4º: obra e serviço de engenharia abaixo disso é inexequível
 LIMITE_GERAL_PCT = 50.0  # IN Seges/ME 73/2022, art. 34: bens e serviços em geral, só indício (aviso, não reprova)
@@ -292,10 +295,11 @@ def recalcular_faixas(faixas, precos, anterior, custo, tributos, meses, teto_men
     return novas
 
 
-def calcular(atual, pedido, agora=None, edital=None):
+def calcular(atual, pedido, agora=None, edital=None, margem_minima=None):
     """Devolve a precificação nova a partir da atual e do pedido. Não altera `atual`.
 
     `edital` é o `edital.json` da análise: dele saem o tipo do objeto e o critério de julgamento para o piso.
+    `margem_minima` é a do painel (parâmetros do grupo); sem ela vale a reserva.
     """
     modo = validar_pedido(pedido)
     custo_atual = atual.get("custo_mensal")
@@ -316,7 +320,8 @@ def calcular(atual, pedido, agora=None, edital=None):
     if not meses:
         raise PedidoInvalido("precificacao.json atual sem vigência em meses (vigencia_precificacao.meses_iniciais)")
     meses = int(meses)
-    margem_minima = MARGEM_MINIMA_GRUPO  # vale a do grupo, não a gravada na precificação anterior
+    # vale a do grupo (painel; reserva se não vier), não a gravada na precificação anterior
+    margem_minima = MARGEM_MINIMA_GRUPO if margem_minima is None else float(margem_minima)
 
     novo = copy.deepcopy(atual)
     mo = componente(atual, "mao_de_obra")
@@ -503,7 +508,7 @@ def ajustar_dados_planilha(dados, pedido, resultado):
     prem = novo.setdefault("premissas", {})
     fonte = f"Pedido de precificação de {pedido.get('pedido_em') or 'data não informada'}"
     prem["preco_mensal"] = {"valor": resultado["preco_mensal"], "fonte": fonte}
-    prem["margem_minima"] = {"valor": round(resultado["margem_minima_pct"] / 100, 6), "fonte": "Hipótese do grupo (assets/parametros-grupo.json)"}
+    prem["margem_minima"] = {"valor": round(resultado["margem_minima_pct"] / 100, 6), "fonte": "Parâmetros do grupo (margem mínima)"}
     if pedido.get("modo") == "premissas":
         p = pedido["premissas"]
         if p.get("tributos_pct") is not None:
@@ -533,13 +538,17 @@ def main(argv=None):
     ap.add_argument("saida")
     ap.add_argument("--dados", help="dados.json da planilha de composição, para ajustar ao pedido")
     ap.add_argument("--dados-saida", help="onde gravar o dados.json ajustado")
+    ap.add_argument("--instrucoes", help="instrucoes_ia.json (ou o JSON da ferramenta regras_grupo) com os parâmetros do grupo; "
+                    "sem ele, lê fontes/instrucoes_ia.json da pasta do agente e, sem esse, usa a reserva")
     args = ap.parse_args(argv)
     try:
         atual = json.loads(Path(args.precificacao).read_text(encoding="utf-8"))
         pedido = json.loads(Path(args.pedido).read_text(encoding="utf-8"))
         vizinho = Path(args.precificacao).with_name("edital.json")
         edital = json.loads(vizinho.read_text(encoding="utf-8")) if vizinho.is_file() else None
-        resultado = calcular(atual, pedido, edital=edital)
+        pasta_agente = Path(args.precificacao).resolve().parent.parent
+        margem = regras_grupo.margem_minima(args.instrucoes or pasta_agente)
+        resultado = calcular(atual, pedido, edital=edital, margem_minima=margem)
         if args.dados:
             if not args.dados_saida:
                 raise PedidoInvalido("--dados exige --dados-saida")

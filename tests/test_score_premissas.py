@@ -245,13 +245,14 @@ def test_score_acha_o_arquivo_do_grupo_na_copia_fixada_e_no_checkout(tmp_path, m
     script.parent.mkdir(parents=True)
     script.write_text((RAIZ / "agentes/analisador-edital/skills/score/scripts/score.py").read_text(encoding="utf-8"),
                       encoding="utf-8")
-    parametros = tmp_path / skills / SCORE["PARAMETROS_GRUPO"]
-    parametros.parent.mkdir(parents=True)
-    parametros.write_text('{"margem_minima_pct": 7}', encoding="utf-8")
-    regra = tmp_path / skills / SCORE["APLICAR_PEDIDO"]
-    regra.parent.mkdir(parents=True)
-    regra.write_text((RAIZ / "plugins/realmak/skills" / SCORE["APLICAR_PEDIDO"]).read_text(encoding="utf-8"),
-                     encoding="utf-8")
+    origem = RAIZ / "plugins/realmak/skills/precificar-proposta-exequibilidade"
+    destino = tmp_path / skills / "precificar-proposta-exequibilidade"
+    (destino / "scripts").mkdir(parents=True)
+    (destino / "assets").mkdir()
+    for arquivo in ("scripts/aplicar_pedido.py", "scripts/regras_grupo.py"):
+        (destino / arquivo).write_text((origem / arquivo).read_text(encoding="utf-8"), encoding="utf-8")
+    reserva = json.loads((origem / "assets/parametros-grupo.json").read_text(encoding="utf-8"))
+    (destino / "assets/parametros-grupo.json").write_text(json.dumps({**reserva, "margem_minima_pct": 7}), encoding="utf-8")
     assert runpy.run_path(str(script))["PADRAO"]["precificacao"]["margem_minima_pct"] == 7
 
 

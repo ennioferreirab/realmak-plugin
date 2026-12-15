@@ -32,7 +32,7 @@ CAT é acervo do profissional indicado. Execução atribuída à empresa, víncu
 
 ## Grupo de empresas
 
-Realmak, AForça, UNA, Nortfort e Sublime são do mesmo grupo. Só uma empresa do grupo disputa cada licitação, então não há concorrência nem risco de conluio entre elas. O acervo de profissionais é compartilhado: o mesmo responsável técnico ou titular de CAT pode atuar em mais de uma empresa. Isso não é alerta; na habilitação, confira só o vínculo do profissional com a empresa que vai disputar.
+Realmak, AForça, UNA, Nortfort e Sublime são do mesmo grupo, mas só Realmak, AForça, Nortfort e UNA disputam; a Sublime só entra quando o usuário a escolhe à mão no card. Só uma empresa do grupo disputa cada licitação, então não há concorrência nem risco de conluio entre elas. O acervo de profissionais é compartilhado: o mesmo responsável técnico ou titular de CAT pode atuar em mais de uma empresa. Isso não é alerta; na habilitação, confira só o vínculo do profissional com a empresa que vai disputar.
 
 ## Certificações e capacitação
 
@@ -69,7 +69,7 @@ Não ficou comprovado registro CRQ, autorização metrológica INMETRO concedida
 
 `nucleo` identifica manutenção/instalação compatível com as frentes documentadas. Fornecimento de peças dentro do serviço continua parte do núcleo quando a execução técnica domina o objeto.
 
-`revenda` identifica fornecimento isolado de produtos que mereça pesquisa de especificação e compra conforme o pedido autorizado do Garimpo, inclusive fora do núcleo técnico. Não há proibição demonstrada de toda venda isolada, mas os relatórios não comprovam catálogo universal, estoque, cadeia de fornecimento, margem ou estratégia de revenda aprovada. Selecionar para investigar não afirma capacidade nem autoriza compra, proposta ou participação.
+`revenda` identifica fornecimento isolado de produtos que mereça pesquisa de especificação e compra conforme o pedido autorizado do Garimpo, e só vale para produtos de limpeza institucionais (detergente, sabonete, shampoo) no DF: o grupo não participa de aquisição fora essa exceção (peça dentro de contrato de manutenção continua parte do núcleo). Os relatórios não comprovam catálogo universal, estoque, cadeia de fornecimento, margem ou estratégia de revenda aprovada. Selecionar para investigar não afirma capacidade nem autoriza compra, proposta ou participação.
 
 Enquadramento ME/EPP não comprovado neste resumo. Não inferir porte a partir de faturamento estimado, valores de contratos, atas ou propostas. Exclusividade ou cota ME/EPP do item exige documento societário/declaração aplicável e conferência humana; sem essa prova é bloqueio a confirmar, não exclusão empresarial definitiva.
 

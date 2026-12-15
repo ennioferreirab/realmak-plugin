@@ -37,7 +37,6 @@ EMPRESAS = {
     "aforca": "AForça",
     "nortfort": "Nortfort",
     "una": "UNA",
-    "alfa": "Alfa",
 }
 # Regime de cada empresa (15/12/2026). Na plataforma, o seletor de Cadastros › Custos vale.
 REGIMES = {"aforca": "lucro_presumido"}

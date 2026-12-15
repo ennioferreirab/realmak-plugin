@@ -3,7 +3,7 @@
   "agente": "analisador-edital",
   "titulo": "Analisador de Edital",
   "gerado_de": {
-    "plugin_versao": "0.31.0",
+    "plugin_versao": "0.33.0",
     "fluxo_sha256": "a916f0da53c556b5c250465a3e4a2e723978123fd7b7d1be12e538257901b7d1"
   },
   "resumo": "Analisa o edital, tria as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
@@ -225,7 +225,7 @@
           },
           {
             "valor": "parar",
-            "quando": "Trava factual sem solução a tempo, valor abaixo do mínimo ou objeto fora do foco e da região sem oportunidade financeira.",
+            "quando": "Trava factual sem solução a tempo, valor abaixo do mínimo ou objeto fora do foco sem oportunidade financeira.",
             "destino": "parar"
           },
           {
@@ -884,7 +884,8 @@
                 "scripts/cidades_atendidas.py",
                 "scripts/consultar_base.py",
                 "scripts/ingerir_custos.py",
-                "scripts/preencher_planilha.py"
+                "scripts/preencher_planilha.py",
+                "scripts/regras_grupo.py"
               ],
               "tier": "T2",
               "modelo": "claude-sonnet-5-5",

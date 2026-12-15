@@ -13,8 +13,9 @@ do plano 2026-11-16-analise-edital-e-cotacao-sob-demanda.md):
 Falta de dado vale pontos parciais, nunca zera. Grava `relatorio/topo.json` e, sem `--saida`, regrava o
 `exequivel` (principal e cenários) de `analise/precificacao.json` pela regra de preço.
 
-A margem mínima é a do grupo, lida de `assets/parametros-grupo.json` da skill do plugin
-`precificar-proposta-exequibilidade`; o `margem_minima_pct` gravado na precificação não a substitui.
+A margem mínima e os pesos da nota são do grupo: vêm de `parametros` em `fontes/instrucoes_ia.json` (versão 2, painel
+do CRM) e, sem eles, da reserva em `assets/parametros-grupo.json` da skill do plugin `precificar-proposta-exequibilidade`
+(mesmos valores da carga inicial). O `margem_minima_pct` gravado na precificação não os substitui.
 A exequibilidade é recalculada: primeiro o preço contra o valor orçado, teto e piso (`avaliar_orcado` de `aplicar_pedido.py`,
 da mesma skill), depois `margem_pct` contra essa mínima; o `exequivel` gravado não é lido.
 
@@ -32,7 +33,7 @@ import runpy
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[3]  # pasta do agente: AGENTS.md e referencias/
-PARAMETROS_GRUPO = "precificar-proposta-exequibilidade/assets/parametros-grupo.json"
+REGRAS_GRUPO = "precificar-proposta-exequibilidade/scripts/regras_grupo.py"
 APLICAR_PEDIDO = "precificar-proposta-exequibilidade/scripts/aplicar_pedido.py"
 
 
@@ -49,11 +50,11 @@ def arquivo_do_plugin(relativo):
     raise FileNotFoundError(f"{relativo} não encontrado em: {', '.join(map(str, pastas))}")
 
 
-def margem_minima_do_grupo():
-    """Valor único do grupo."""
-    return json.loads(arquivo_do_plugin(PARAMETROS_GRUPO).read_text(encoding="utf-8"))["margem_minima_pct"]
-
-
+REGRAS = runpy.run_path(str(arquivo_do_plugin(REGRAS_GRUPO)))
+RESERVA = REGRAS["reserva"]()  # valores de hoje, usados quando o painel não os traz
+# Parâmetros que vêm do painel (não do AGENTS.md): não aparecem como "padrão" no tooltip.
+DO_PAINEL = {"precificacao.margem_minima_pct", "precificacao.tributos_pct",
+             "score.pontos.triagem", "score.pontos.lote", "score.pontos.margem"}
 REGRA_PRECO = runpy.run_path(str(arquivo_do_plugin(APLICAR_PEDIDO)))
 
 
@@ -62,10 +63,10 @@ PADRAO = {
     "nome_agente": "analisador-edital",
     "pasta_licitacoes": "/data/conlicitacao/licitacoes",
     "score": {
-        "pontos": {"triagem": 30, "lote": 30, "margem": 40},
+        "pontos": dict(RESERVA["pesos_nota"]),
         "faixas_nota": {"baixa": 0, "media": 30, "oportunidade": 55, "alta": 75},
     },
-    "precificacao": {"tributos_pct": 15, "margem_minima_pct": margem_minima_do_grupo()},
+    "precificacao": {"tributos_pct": RESERVA["tributos_padrao_pct"], "margem_minima_pct": RESERVA["margem_minima_pct"]},
 }
 ROTULOS = {1: "Baixa", 2: "Média", 3: "Inconclusivo", 4: "Oportunidade", 5: "Alta"}
 
@@ -96,7 +97,8 @@ def escalar_yaml(texto):
 
 
 
-def parametros(raiz):
+def parametros(raiz, pasta=None):
+    """`pasta`: pasta do agente na licitação; dela vêm os parâmetros do painel (fontes/instrucoes_ia.json)."""
     try:
         texto = (raiz / "AGENTS.md").read_text(encoding="utf-8")
     except OSError:
@@ -141,9 +143,15 @@ def parametros(raiz):
                 faltantes.append(caminho)
         return saida
     params = mesclar(PADRAO, mapas)
-    # A margem mínima vem só do arquivo do grupo: AGENTS.md não a define nem a sobrescreve.
-    params["precificacao"]["margem_minima_pct"] = PADRAO["precificacao"]["margem_minima_pct"]
-    return params, [c for c in faltantes if c != "precificacao.margem_minima_pct"]
+    # Margem mínima, pesos da nota e tributos padrão: o painel do CRM vale sobre o AGENTS.md; sem ele, a reserva.
+    # A margem mínima nunca vem do AGENTS.md nem da precificação gravada.
+    painel = REGRAS["ler_painel"](pasta)
+    params["precificacao"]["margem_minima_pct"] = painel.get("margem_minima_pct", RESERVA["margem_minima_pct"])
+    if "tributos_padrao_pct" in painel:
+        params["precificacao"]["tributos_pct"] = painel["tributos_padrao_pct"]
+    if "pesos_nota" in painel:
+        params["score"]["pontos"] = {k: painel["pesos_nota"][k] for k in ("triagem", "lote", "margem")}
+    return params, [c for c in faltantes if c not in DO_PAINEL]
 
 
 ADERENCIA = {"alta": 1.0, "media": 0.75, "baixa": 0.4, "nao_atende": 0.0}
@@ -724,13 +732,15 @@ def main():
     parser.add_argument("licitacao_id", nargs="?")
     parser.add_argument("--dados", type=Path, help="pasta do agente na licitação (com analise/)")
     parser.add_argument("--saida", type=Path)
+    parser.add_argument("--instrucoes", type=Path,
+                        help="instrucoes_ia.json (ou o JSON da ferramenta regras_grupo); sem ele, fontes/instrucoes_ia.json da pasta")
     parser.add_argument("--exemplo", action="store_true")
     parser.add_argument("--so-exequivel", action="store_true",
                         help="só regrava o `exequivel` de analise/precificacao.json pela regra de preço")
     parser.add_argument("--validar", action="store_true",
                         help="só valida topo.json (motivos_nota) e a conclusão de tecnica.json; sai 1 se houver problema")
     args = parser.parse_args()
-    params, fallbacks = parametros(RAIZ)
+    params, fallbacks = parametros(RAIZ)  # onde ficam as licitações; os parâmetros do painel vêm depois, da pasta
     if args.exemplo:
         pasta = RAIZ / "referencias" / "card" / "exemplo"
     elif args.dados:
@@ -741,6 +751,7 @@ def main():
         pasta = raiz / args.licitacao_id / "agents" / nome
     else:
         parser.error("informe licitacao_id, --dados ou --exemplo")
+    params, fallbacks = parametros(RAIZ, args.instrucoes or pasta)
     if args.so_exequivel:
         trocas = corrigir_exequivel(pasta, params)
         print(json.dumps({"exequivel_corrigido": trocas}, ensure_ascii=False))

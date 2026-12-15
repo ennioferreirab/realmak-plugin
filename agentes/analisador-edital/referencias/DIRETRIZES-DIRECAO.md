@@ -4,6 +4,8 @@ Fonte: conversa de Ennio com o dono e o engenheiro responsável da Realmak. Text
 
 Seções 1 a 6: objeto com ar-condicionado, climatização ou gerador. Seções 7 e 8: toda licitação. No card e nos relatórios o bloco se chama "Visão estratégica".
 
+Desde 15/12/2026 os números (preços de referência e produtividade) e as frases de interesse (tipos de serviço e registro de preços) moram no painel do CRM: números em "Parâmetros do grupo" (`parametros.precos_referencia` e `parametros.produtividade` de `fontes/instrucoes_ia.json`; reserva em `assets/parametros-grupo.json` da skill `precificar-proposta-exequibilidade`) e frases em "Instruções para IA", etapa Análise. Aqui ficam o procedimento e as perguntas fixas.
+
 ## 1. Pontos de atenção no edital
 - Analisar os locais de execução (alta prioridade). Quando a operação for distribuída por várias cidades, considerar a distância de cada local até a capital.
 - Compressor de ar-condicionado tem valor considerável: atenção se a troca de peça ficar a cargo da empresa.
@@ -11,10 +13,9 @@ Seções 1 a 6: objeto com ar-condicionado, climatização ou gerador. Seções 
 - Verificar se a preventiva inclui peças.
 
 ## 2. Equipe de ar-condicionado
-- 2 ajudantes lavam 10 aparelhos por dia (split e janela).
-- Preventiva mensal: 1 dupla lava até 15 aparelhos.
+- Dimensione pela produtividade da direção (`parametros.produtividade`): aparelhos por dia da dupla na preventiva, aparelhos por dia dos ajudantes na lavagem e dias de trabalho no mês.
 - Corretiva: 1 ajudante e 1 técnico.
-- Dimensionar com 21 dias de trabalho no mês.
+- Onde as táticas da Luciene se contradizem com essa produtividade, vale a da direção.
 
 ## 3. Unidades de medida
 - A capacidade do ar-condicionado aparece em três unidades: TR (tonelada de refrigeração), BTU e HP (horse power).
@@ -22,11 +23,7 @@ Seções 1 a 6: objeto com ar-condicionado, climatização ou gerador. Seções 
 - São equivalentes: é só converter pela tabela. 1 TR = 12.000 BTU/h. Em VRF, 1 HP equivale a cerca de 9.500 BTU/h (0,8 TR).
 
 ## 4. Preços de referência
-- Preventiva de ar-condicionado: R$ 120 por aparelho (valor baixo).
-- Split ou VRF, preventiva: R$ 300 mensais.
-- PMOC: pelo menos R$ 30 por TR. O valor pode variar.
-- Gerador, preventiva mensal: R$ 900.
-- Gerador, corretiva: homem-hora de R$ 250 a R$ 350.
+- Os valores vêm de `parametros.precos_referencia`: preventiva de ar-condicionado, split ou VRF, PMOC, gerador (preventiva mensal) e hora de corretiva do gerador (faixa de `valor` a `valor_max`). São referência, não regra de corte.
 
 ## 5. Gerador
 - Levantar quais são os insumos.
@@ -34,12 +31,10 @@ Seções 1 a 6: objeto com ar-condicionado, climatização ou gerador. Seções 
 - Fornecimento de combustível: atenção, pode pesar no custo. O mesmo vale para o gás de um chiller.
 
 ## 6. Tipos de serviço
-- Equipamento sigiloso: tende a dar margem melhor, e há muito.
-- Chiller: não é tão interessante, só se o valor estiver bom.
-- Instalação e desinstalação de ar-condicionado: pouco interessante (muitas horas, valor baixo).
+- O interesse por equipamento sigiloso, chiller e instalação ou desinstalação de ar-condicionado está nas instruções de Análise do painel.
 
 ## 7. Registro de preços
-- Interesse alto quando a contratação for por sistema de registro de preços e o edital permitir adesão à ata por outros órgãos.
+- O interesse por registro de preços com adesão à ata por outros órgãos está nas instruções de Análise do painel. A resposta sobre o registro de preços vem da seção 8.
 
 ## 8. Perguntas da Visão estratégica
 O item `edital` responde em `analise/edital.json.visao_estrategica`, na ordem e com o texto fixo abaixo, sem abreviar. A IA só responde: um destaque que é a resposta completa e curta ("Brasília/DF.") e um complemento de uma linha, com cerca de 12 palavras, sem tarefa, sem sigla e sem número de cláusula no texto (a cláusula vai em `fonte`). Formato e regras: `referencias/card/CONTRATO.md`, seção "Visão estratégica e texto objetivo".
