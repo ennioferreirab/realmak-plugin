@@ -1,15 +1,15 @@
 ---
 name: analisar-habilitacao
-description: "Use quando a equipe de licitações pedir para analisar ou conferir a habilitação de uma disputa, ou perguntar qual empresa do grupo deve disputar. Cruza cada exigência de habilitação do edital com os documentos de AForça, Realmak, UNA e Nortfort (atestados, CATs, responsáveis técnicos, certidões, balanço), avalia as quatro em separado e entrega qual é a mais aderente e as pendências de habilitação de cada uma. Usar depois de analisar-edital."
+description: "Use quando a equipe de licitações pedir para analisar ou conferir a habilitação de uma disputa, ou perguntar qual empresa do grupo deve disputar. Cruza cada exigência de habilitação do edital com os documentos de AForça, Realmak, UNA e Nortfort (atestados, CATs, responsáveis técnicos, certidões, balanço), avalia cada uma em separado e entrega qual é a mais aderente e as pendências de habilitação de cada uma. Usar depois de analisar-edital."
 ---
 
 # Analisar habilitação
 
-O resultado é uma comparação das quatro empresas do grupo diante das exigências de habilitação do edital: qual atende melhor e o que falta a cada uma. A skill ordena as empresas; quem escolhe a que vai disputar é a analista. A skill não declara nenhuma empresa habilitada e não envia nada.
+O resultado é uma comparação das empresas do grupo que disputam diante das exigências de habilitação do edital: qual atende melhor e o que falta a cada uma. A skill ordena as empresas; quem escolhe a que vai disputar é a analista. A skill não declara nenhuma empresa habilitada e não envia nada.
 
 ## Empresas avaliadas
 
-Avalie sempre as quatro, cada uma na sua seção, mesmo que o analista cite só uma. Se ele pedir para avaliar apenas uma ou algumas, avalie essas e diga quais ficaram de fora.
+Avalie sempre as empresas que disputam (`empresas_disputam` das regras do grupo: `fontes/instrucoes_ia.json` `versao: 2`, depois a ferramenta `regras_grupo`; sem nenhum dos dois, a reserva abaixo, com aviso de uma linha), cada uma na sua seção, mesmo que o analista cite só uma. Se ele pedir para avaliar apenas uma ou algumas, avalie essas e diga quais ficaram de fora. A Sublime não disputa: só entra quando `empresa_escolhida` (o usuário a escolheu à mão no card) a nomeia.
 
 | Empresa | Alias no cérebro |
 | --- | --- |
@@ -18,20 +18,22 @@ Avalie sempre as quatro, cada uma na sua seção, mesmo que o analista cite só 
 | UNA | `una` |
 | Nortfort | `nortfort` |
 
+A tabela é a reserva (igual à lista de hoje); vale `empresas_disputam` quando o painel a entregar.
+
 Leia `descricao-empresa` para o contexto estratégico e confirme no Cérebro a razão social, o CNPJ participante e a cobertura da pesquisa. O perfil só prioriza a pesquisa. Ele não comprova atendimento, não elimina empresa e não desempata a recomendação. Documento de uma empresa não serve a outra. Certidão, balanço, registro e atestado valem para o CNPJ em que foram emitidos: confira o CNPJ de cada documento antes de atribuí-lo.
 
 ## Entrada
 
 - **Exigências:** a lista de habilitação da análise do edital (skill `analisar-edital`). Se ela não existir, rode antes essa skill, ou peça ao analista o edital e o TR. Confira cada exigência no TR ou no edital, porque a análise pode ter resumido demais. Quando existir análise específica do objeto (`analisar-edital-manutencao` ou `analisar-edital-fornecimento`), use dela o detalhe da qualificação técnica.
 - **Documentos das empresas:** o cérebro de cada empresa e os arquivos que o analista anexar (certidões, balanço, contrato social, registros no conselho, atestados, ARTs, declarações).
-- **Instruções do grupo:** quando existir `fontes/instrucoes_ia.json`, leia a lista `analise` e aplique o que alcança a habilitação (ex.: profissional de fora do quadro com declaração de contratação futura, se o edital não exigir vínculo; profissionais do grupo como uma rede só; CAT buscada com parceiro). A instrução muda a ação sugerida e o texto, nunca a regra do edital nem a prova: documento de uma empresa continua não servindo a outra quando o edital exige vínculo ou titularidade. Sem o arquivo, nada muda.
+- **Instruções do grupo:** quando existir `fontes/instrucoes_ia.json`, leia a lista `analise` (fora da plataforma ou sem o arquivo, a ferramenta `regras_grupo` traz o mesmo JSON; sem nenhum dos dois, avise o usuário em uma linha) e aplique o que alcança a habilitação (ex.: profissional de fora do quadro com declaração de contratação futura, se o edital não exigir vínculo; profissionais do grupo como uma rede só; CAT buscada com parceiro). A instrução muda a ação sugerida e o texto, nunca a regra do edital nem a prova: documento de uma empresa continua não servindo a outra quando o edital exige vínculo ou titularidade. Sem o arquivo, nada muda.
 - **Data da sessão:** registre também a fase e a data exigida para cada prova. Se não souber, identifique a lacuna e consulte o edital ou a analista.
 
 Se o trabalho for feito na plataforma de licitações, leia a skill `licitacao` para abrir a licitação, achar a análise do edital e registrar as pendências.
 
 ## Triagem por empresa e lote
 
-Leia parcelas relevantes, local, prazo, volume, vistoria, obrigações e impedimentos expressos. Cruze com os perfis das quatro empresas e registre quem avança e por quê. Se uma incógnita puder mudar a decisão, faça uma busca curta. Ausência de termo na busca inicial mantém a questão em aberto. Encerre a coleta aprofundada quando nenhuma empresa puder atender por impedimento demonstrado, citando a cláusula. Registre o escopo das empresas e lotes antes de comparar.
+Leia parcelas relevantes, local, prazo, volume, vistoria, obrigações e impedimentos expressos. Cruze com os perfis das empresas que disputam e registre quem avança e por quê. Se uma incógnita puder mudar a decisão, faça uma busca curta. Ausência de termo na busca inicial mantém a questão em aberto. Encerre a coleta aprofundada quando nenhuma empresa puder atender por impedimento demonstrado, citando a cláusula. Registre o escopo das empresas e lotes antes de comparar.
 
 Na análise manual ou na fase automática de pesquisa, consulte as ferramentas da skill `cerebro`. Para cada requisito, use empresa/CNPJ, lote, cláusula e página, prova aceita, alternativas, fase e data exigida. Reaproveite a prova entre lotes quando as condições coincidirem.
 
@@ -328,7 +330,7 @@ Mais aderente: <empresa e lote, ou nenhuma>. <Recomende seguir, seguir com condi
 
 Na coluna Documento, coloque o nome do arquivo anexado ou o título do documento no cérebro. Na coluna Origem, informe anexo ou Cérebro, identificador recuperável e página/trecho. Na coluna Fonte, informe cláusula e página do edital. Para cada requisito mantenha status, fundamento, fonte e ação, limitando dados pessoais e financeiros ao necessário. Registre a decisão somente conforme `licitacao`, quando autorizada.
 
-Na comparação das quatro empresas, mantenha essa ordem. Para empresa não avaliada, informe o motivo. Num item de empresa única, entregue apenas a seção da empresa atribuída.
+Na comparação das empresas que disputam, mantenha essa ordem. Para empresa não avaliada, informe o motivo. Num item de empresa única, entregue apenas a seção da empresa atribuída.
 
 ## Regras
 

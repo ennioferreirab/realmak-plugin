@@ -1,6 +1,6 @@
 ---
 name: analisar-edital-manutencao
-description: "Use quando o edital for de serviço de manutenção (predial, climatização, equipamentos, inclusive hospitalares), com ou sem fornecimento de peças, insumos e materiais para executar o serviço, e a equipe pedir a análise técnica do serviço. Estrutura o escopo, levanta peças e materiais exigidos, dimensiona a equipe, testa primeiro ciclo e SLA e conclui se a execução é viável. Entrega painel HTML com abas e filtros, relatório em PDF e Markdown, todos gerados por script a partir de um arquivo de dados. Usar depois de analisar-edital, que cuida de prazos, habilitação geral e impugnação. Para preço, use precificar-proposta-exequibilidade."
+description: "Use quando o edital for de serviço de manutenção (predial, climatização, equipamentos; em equipamento hospitalar, só autoclave), com ou sem fornecimento de peças, insumos e materiais para executar o serviço, e a equipe pedir a análise técnica do serviço. Estrutura o escopo, levanta peças e materiais exigidos, dimensiona a equipe, testa primeiro ciclo e SLA e conclui se a execução é viável. Entrega painel HTML com abas e filtros, relatório em PDF e Markdown, todos gerados por script a partir de um arquivo de dados. Usar depois de analisar-edital, que cuida de prazos, habilitação geral e impugnação. Para preço, use precificar-proposta-exequibilidade."
 ---
 
 # Analisar edital de manutenção

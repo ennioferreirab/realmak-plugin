@@ -1,6 +1,6 @@
 ---
 name: auditar-proposta-concorrente-manutencao
-description: Use quando houver proposta concorrente, diligência, intenção de recurso, contrarrazões ou questionamento de exequibilidade em licitação de serviço de manutenção (predial, climatização, equipamentos, inclusive hospitalares). Confronta a proposta ou planilha do concorrente com o edital e a legislação, classifica as falhas, monta a matriz de provas e redige a minuta de recurso ou de contrarrazões. Usar depois de analisar-edital-manutencao. Para formar o preço da própria empresa, use precificar-proposta-exequibilidade.
+description: Use quando houver proposta concorrente, diligência, intenção de recurso, contrarrazões ou questionamento de exequibilidade em licitação de serviço de manutenção (predial, climatização, equipamentos; em equipamento hospitalar, só autoclave). Confronta a proposta ou planilha do concorrente com o edital e a legislação, classifica as falhas, monta a matriz de provas e redige a minuta de recurso ou de contrarrazões. Usar depois de analisar-edital-manutencao. Para formar o preço da própria empresa, use precificar-proposta-exequibilidade.
 ---
 
 # Auditar proposta concorrente e preparar recurso

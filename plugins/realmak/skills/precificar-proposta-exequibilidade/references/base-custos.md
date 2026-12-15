@@ -30,7 +30,7 @@ Abas sem empresa, sem função ou sem custo ficam fora e aparecem em `alertas`. 
 | `despesas_mensais_empresa[]` | `segmento`, `item`, `valor_mensal`, `tipo` (`despesa` ou `tributo pago`) |
 | `alertas[]` | O que falta ou precisa de confirmação |
 
-Slugs de empresa: `realmak`, `aforca`, `nortfort`, `una` e `alfa`.
+Slugs de empresa: `realmak`, `aforca`, `nortfort` e `una`.
 
 ## Conta do custo mensal de um cargo
 

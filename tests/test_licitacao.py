@@ -210,6 +210,19 @@ async def test_links_baixam_e_enviam_arquivo_sem_passar_pela_conversa(ambiente):
         assert upload.calls.last.request.url.params["nome"] == "tr.pdf"
 
 
+async def test_regras_grupo_repassa_o_json_do_painel_como_a_pessoa(ambiente):
+    async with servidor() as c:
+        token = token_de(BIA)
+        regras = {"versao": 2, "triagem": [], "analise": [], "precificacao": [],
+                  "empresas_disputam": ["realmak", "aforca", "nortfort", "una"], "parametros": {"margem_minima_pct": 5}}
+        rota = c.mock.post(f"{API}/regras_grupo").mock(return_value=httpx.Response(200, json={"resultado": regras}))
+        assert "regras_grupo" in await nomes(c, token)
+        assert "regras_grupo" not in await nomes(c, "gld_live_boa")
+        assert corpo(await chamar(c, "regras_grupo", {}, token)) == regras
+        assert json.loads(rota.calls.last.request.content) == {}
+        assert rota.calls.last.request.headers["x-realmak-act-as"] == BIA
+
+
 async def test_base_de_custos_vem_da_plataforma_e_sobe_por_link_como_a_pessoa(ambiente):
     async with servidor() as c:
         token = token_de(BIA)

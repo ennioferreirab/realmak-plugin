@@ -33,6 +33,8 @@ LIMITE_DIRETO = 1024 * 1024
 Estado = Literal["trabalhando", "aguardando", "concluido"]
 TipoRegistro = Literal["observacao", "pendencia", "decisao", "fonte"]
 COMPETENCIA = r"^\d{4}-(0[1-9]|1[0-2])$"
+# Rota do CRM (POST {ODOO_MCP_URL}/realmak_mcp/v1/<rota>, corpo {}; resposta {"resultado": <JSON do contrato C4>}).
+ROTA_REGRAS_GRUPO = "regras_grupo"
 
 LICITACAO_ID = Field(description="Id da licitação no Odoo (campo licitacao.id da pasta ou id da busca).")
 CHAVE = Field(description="Chave da licitação no CRM, inclusive pncp-…, compras-… ou url-….")
@@ -323,6 +325,11 @@ async def precificacao_base_custos(
     return await _chamar("base_custos", {"competencia": competencia})
 
 
+async def regras_grupo() -> str:
+    """Regras de negócio do grupo definidas no painel do CRM ("Instruções para IA" e "Parâmetros do grupo"), no mesmo JSON de `fontes/instrucoes_ia.json` `versao: 2`: `triagem`, `analise` e `precificacao` (frases ativas, na ordem da tela), `empresas_disputam` e `parametros` (margem mínima, tributos padrão, valor mínimo da disputa, janela de preços, pesos da nota, preços de referência e produtividade). Só leitura. Use fora da plataforma, quando não houver `fontes/instrucoes_ia.json`; as skills usam o arquivo primeiro e esta ferramenta depois. Só para quem tem a base de custos liberada no Odoo, como `precificacao_base_custos`."""
+    return await _chamar(ROTA_REGRAS_GRUPO, {})
+
+
 async def precificacao_enviar_base_custos() -> str:
     """Link para enviar a base de custos à plataforma: o base-custos.json da ingestão da folha (cria a competência ou substitui a base inteira) ou a planilha modelo editada, baixada na aba Custos (altera os valores da competência que ela traz). Toda mudança fica no histórico da base. O link vale 15 minutos e uma vez; o arquivo não passa pela conversa. Só para quem tem a base de custos liberada no Odoo."""
     settings, email = _settings(), pessoa()
@@ -466,6 +473,9 @@ INSTRUCOES = (
     "- precificacao_base_custos traz a base de custos do grupo (salários, tributos, encargos) para precificar; "
     "é sigilosa e só abre para quem tem a base liberada. precificacao_enviar_base_custos dá o link para enviar "
     "uma nova competência.\n"
+    "- regras_grupo traz as regras do grupo definidas no painel do CRM (empresas que disputam, margem mínima, tributos, "
+    "pesos da nota, preços de referência, produtividade e as instruções ativas), só leitura; as skills leem "
+    "fontes/instrucoes_ia.json primeiro e esta ferramenta depois.\n"
     "- Filtros do fluxo (entrada no Acervo e pré-análise): licitacao_filtros lê, licitacao_filtros_simular compara "
     "atual x proposto sem gravar e licitacao_filtros_alterar publica uma revisão nova. Sempre ler → montar → simular → "
     "mostrar a diferença à pessoa → alterar só com o ok dela."
@@ -487,6 +497,7 @@ def build_licitacao_server() -> FastMCP:
     mcp.tool(licitacao_enviar_arquivo, tags={LICITACAO_TAG}, annotations=escrita)
     mcp.tool(licitacao_status, tags={LICITACAO_TAG}, annotations={**escrita, "idempotentHint": True})
     mcp.tool(precificacao_base_custos, tags={LICITACAO_TAG}, annotations={**ro, "idempotentHint": True})
+    mcp.tool(regras_grupo, tags={LICITACAO_TAG}, annotations={**ro, "idempotentHint": True})
     mcp.tool(precificacao_enviar_base_custos, tags={LICITACAO_TAG}, annotations=escrita)
     mcp.tool(visao_geral_pendencias, tags={LICITACAO_TAG}, annotations={**ro, "idempotentHint": True})
     mcp.tool(visao_geral_licitacao, tags={LICITACAO_TAG}, annotations={**ro, "idempotentHint": True})

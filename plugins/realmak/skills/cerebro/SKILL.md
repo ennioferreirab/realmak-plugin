@@ -1,6 +1,6 @@
 ---
 name: cerebro
-description: "Use para qualquer pergunta sobre as empresas do grupo (Realmak, AForça, Nortfort, UNA, Sublime, Alfa; funcionários, responsáveis técnicos, sócios, prepostos, atestados, CATs, ARTs, contratos, licitações, atas, documentos da empresa), para enviar novos documentos ou atualizações ao acervo (cerebro_enviar e cerebro_envios) e para anotar ou consultar comentários de documentos (cerebro_comentar e cerebro_comentarios). Tudo exclusivamente pelo Cérebro v2 (contrato 1.9)."
+description: "Use para qualquer pergunta sobre as empresas do grupo (Realmak, AForça, Nortfort, UNA, Sublime; funcionários, responsáveis técnicos, sócios, prepostos, atestados, CATs, ARTs, contratos, licitações, atas, documentos da empresa), para enviar novos documentos ou atualizações ao acervo (cerebro_enviar e cerebro_envios) e para anotar ou consultar comentários de documentos (cerebro_comentar e cerebro_comentarios). Tudo exclusivamente pelo Cérebro v2 (contrato 1.9)."
 ---
 
 # Consultar o cérebro
@@ -39,7 +39,7 @@ Para listar empresas liberadas, enviar arquivos para `ENTRADA/<EMPRESA>/` e anot
 ## 0. Qual empresa
 
 - Comece identificando qual empresa do grupo será consultada (`cerebro_empresas` sem argumentos `{}` mostra as empresas liberadas no Acervo v2; `cerebro_mapa` mostra os grupos disponíveis no Acervo da empresa escolhida).
-- Em **todas** as ferramentas `cerebro_*`, `empresa` é obrigatória e não existe empresa padrão (nunca assuma `realmak` por padrão). Informe o slug minúsculo da empresa do Acervo (`realmak`, `aforca`, `nortfort`, `una`, `sublime`, `alfa` — ou `"todas"` em `cerebro_buscar_entidades` quando o pedido for sobre o grupo inteiro; nunca um parâmetro `brain`).
+- Em **todas** as ferramentas `cerebro_*`, `empresa` é obrigatória e não existe empresa padrão (nunca assuma `realmak` por padrão). Informe o slug minúsculo da empresa do Acervo (`realmak`, `aforca`, `nortfort`, `una`, `sublime` — ou `"todas"` em `cerebro_buscar_entidades` quando o pedido for sobre o grupo inteiro; nunca um parâmetro `brain`).
 - Se a pessoa tiver apenas 1 empresa liberada, pode usá-la. Se houver mais de uma e a pergunta ou o card não especificar qual empresa consultar ou atualizar, pergunte antes de consultar ou enviar.
 - Para "o grupo" ou "todas as empresas", use `empresa="todas"` onde permitido (como em `cerebro_buscar_entidades`) ou consulte cada empresa liberada nas demais ferramentas v2 e separe os resultados por empresa. Diga sempre a empresa de origem.
 - No acesso parcial, diga quais áreas foram consultadas e que pode haver documentos fora delas.

@@ -1,4 +1,21 @@
 {
   "margem_minima_pct": 5,
-  "margem_minima_fonte": "Hipótese do grupo definida por Ennio em 10/12/2026, até confirmação da empresa (Luciene). % sobre a receita."
+  "tributos_padrao_pct": 15,
+  "valor_minimo_disputa": 100000,
+  "janela_precos_anos": 2,
+  "pesos_nota": {"triagem": 30, "lote": 30, "margem": 40},
+  "empresas_disputam": ["realmak", "aforca", "nortfort", "una"],
+  "precos_referencia": [
+    {"descricao": "Preventiva de ar-condicionado", "valor": 120, "valor_max": null, "unidade": "por aparelho"},
+    {"descricao": "Split ou VRF, preventiva", "valor": 300, "valor_max": null, "unidade": "por mês"},
+    {"descricao": "PMOC", "valor": 30, "valor_max": null, "unidade": "por TR"},
+    {"descricao": "Gerador, preventiva mensal", "valor": 900, "valor_max": null, "unidade": "por mês"},
+    {"descricao": "Gerador, hora de corretiva", "valor": 250, "valor_max": 350, "unidade": "por hora"}
+  ],
+  "produtividade": [
+    {"descricao": "Preventiva, 1 dupla", "valor": 15, "unidade": "aparelhos por dia"},
+    {"descricao": "Lavagem, 2 ajudantes", "valor": 10, "unidade": "aparelhos por dia"},
+    {"descricao": "Dias de trabalho", "valor": 21, "unidade": "por mês"}
+  ],
+  "reserva_fonte": "Valor de reserva: o mesmo da carga inicial dos Parâmetros do grupo (painel do CRM). Vale só quando fontes/instrucoes_ia.json (versão 2) e a ferramenta regras_grupo não trazem o parâmetro."
 }

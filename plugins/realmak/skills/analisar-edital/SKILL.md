@@ -149,7 +149,7 @@ A seção Habilitação lista o que o edital exige. No JSON do card, separe em `
 
 Procure especialmente o que costuma tirar a empresa de disputas.
 
-Quando existir `fontes/instrucoes_ia.json`, leia a lista `analise` (instruções do grupo) e aplique o que alcança este edital aos pontos de atenção e ao texto. Sem o arquivo, nada muda.
+Quando existir `fontes/instrucoes_ia.json`, leia a lista `analise` (instruções do grupo) e aplique o que alcança este edital aos pontos de atenção e ao texto; fora da plataforma ou sem o arquivo, a ferramenta `regras_grupo` traz o mesmo JSON; sem nenhum dos dois, avise o usuário em uma linha. Lista vazia: nada muda.
 
 **Gravidade `"muito_alta"`** (o card mostra "Muito alto", acima de "Alta"): local de execução ou de entrega atendido só por barco ou aeronave, sem estrada até ele, e os casos que uma instrução de análise do grupo mandar marcar assim. Diga no título o local e o meio de acesso, e no `ponto` de onde veio a informação.
 
@@ -244,7 +244,7 @@ No JSON do card (`edital.json`), grave na raiz o objeto `registro_precos`:
 
 ## Visão estratégica
 
-No JSON do card, grave em `edital.json.visao_estrategica` as respostas às perguntas fixas da direção, já na primeira leitura do edital, para o Resumo do card mostrar. No agente, a tabela e os preços de referência estão em `referencias/DIRETRIZES-DIRECAO.md` (seções 4 e 8); na conversa, use a tabela abaixo e pergunte os preços de referência se não os tiver.
+No JSON do card, grave em `edital.json.visao_estrategica` as respostas às perguntas fixas da direção, já na primeira leitura do edital, para o Resumo do card mostrar. No agente, a tabela está em `referencias/DIRETRIZES-DIRECAO.md` (seção 8) e os preços de referência em `parametros.precos_referencia` (`fontes/instrucoes_ia.json` ou ferramenta `regras_grupo`; reserva em `assets/parametros-grupo.json` da skill `precificar-proposta-exequibilidade`); na conversa, use a tabela abaixo e os preços da ferramenta `regras_grupo`.
 
 | `id` | `pergunta` (texto fixo, nunca abreviado) | Quando entra |
 | --- | --- | --- |

@@ -143,26 +143,6 @@
         "pessoas_base": 0,
         "origem": "padrão do grupo (empresa sem CLT de execução na planilha)"
       }
-    },
-    "alfa": {
-      "nome": "Alfa",
-      "regime_tributario": "simples_nacional",
-      "tributos": {
-        "aliquota": null,
-        "pendente": "alíquota não encontrada na planilha; confirmar com a contabilidade"
-      },
-      "encargos_sociais": {
-        "total": 0.4,
-        "grupos": {
-          "grupo_a": 0.1028,
-          "grupo_b": 0.2322,
-          "grupo_c": 0.045,
-          "grupo_d": 0.02,
-          "grupo_e": 0.0
-        },
-        "pessoas_base": 0,
-        "origem": "padrão do grupo (empresa sem CLT de execução na planilha)"
-      }
     }
   },
   "modelos_proposta": [
@@ -225,9 +205,7 @@
     "Nortfort: sem CLT de execução na planilha; encargos copiados do padrão do grupo.",
     "UNA: alíquota de tributos não encontrada; confirmar antes de precificar.",
     "UNA: sem CLT de execução na planilha; encargos copiados do padrão do grupo.",
-    "Alfa: alíquota de tributos não encontrada; confirmar antes de precificar.",
-    "Alfa: sem CLT de execução na planilha; encargos copiados do padrão do grupo.",
-    "Encargos do Grupo A diferem entre empresas (Realmak 10,3%, AForça 40,3%, Nortfort 10,3%, UNA 10,3%, Alfa 10,3%): reflete o regime tributário de cada uma. Confirmar o regime com a contabilidade.",
+    "Encargos do Grupo A diferem entre empresas (Realmak 10,3%, AForça 40,3%, Nortfort 10,3%, UNA 10,3%): reflete o regime tributário de cada uma. Confirmar o regime com a contabilidade.",
     "Aba de pessoa sem custo descartada (função: vazia).",
     "Cargo sem salário (preencher em Cadastros › Custos): Técnico especializado"
   ]
