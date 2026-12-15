@@ -1,0 +1,130 @@
+---
+name: radar-competencias
+description: "Use quando pedirem saber quais concorrentes conseguem PROVAR que fazem uma combinação de serviços (por exemplo autoclave, rede de gases medicinais, ar-condicionado, nobreak e gerador), em que porte e o que falta a cada um; ou quem completa quem para uma licitação que junta vários serviços. Busca cada serviço no PNCP e cruza por CNPJ, lê atestados, acervos e contratos, e entrega um relatório HTML curto (resposta em até 3 frases, matriz empresa por serviço com nível de prova e porte, até 5 fichas, fontes). Não trata de preço, margem nem desconto: para quem ganha e por quanto, use radar-licitacao-concorrente."
+---
+
+# Radar de competências
+
+Responde uma pergunta: **quais concorrentes conseguem provar que fazem esta combinação de serviços, em que porte, e o que falta a cada um?** Só dados públicos. Cada célula do relatório tem fonte ou diz "Não encontrado". Fora do relatório: preço, margem, sócios, gráfico decorativo, metodologia longa e custo da execução.
+
+## Entrada: cinco perguntas, uma vez só
+
+Faça só as perguntas que o pedido ainda não respondeu, todas de uma vez. "Roda com o padrão" pula o questionário. Mostre o que entendeu antes de rodar.
+
+| Pergunta | Opções | Padrão |
+| --- | --- | --- |
+| Qual o ramo? | Texto livre (ex.: manutenção hospitalar) | Obrigatória |
+| Quais serviços entram na combinação? | Lista sugerida pelo ramo (chaves de `references/servicos.json`), para marcar, tirar ou acrescentar; porte mínimo opcional (kVA, TR, litros) | Os citados no pedido, sem porte mínimo |
+| A empresa precisa ter todos? | Todos, pelo menos N, ou qualquer um | Mostra todas, da mais completa para a menos completa (`--exigir ordem`) |
+| Onde? | Nacional, ou só as UFs escolhidas | Nacional |
+| Comparar com alguma empresa? | Nome ou CNPJ de uma ou mais empresas, do grupo ou não | Nenhuma |
+
+- **Período**: últimos 5 anos, sem perguntar; a pessoa muda se quiser. A cobertura do PNCP é fraca antes de 2023; o relatório avisa.
+- **Região é parâmetro de cada rodada.** Nacional busca no país todo. Com UF escolhida, só entram concorrentes que disputam nessas UFs; o atestado dessas empresas vale mesmo de outro estado e o relatório mostra de onde é. "Se mandar nacional é nacional; se fechar UF, fecha."
+- **Sem empresa padrão.** Nenhuma empresa do grupo é presumida. Só entra na comparação a que a pessoa citar, por nome ou CNPJ.
+- **Só o nome**: ache o CNPJ pelo que você já sabe (conversa e rodadas anteriores; empresas do grupo em `../radar-licitacao-concorrente/references/empresas-do-grupo.json` e `cerebro_empresas`; cadastro público). Pergunte só se não achar ou se houver mais de uma possível. O relatório mostra o CNPJ usado (`empresas_comparadas` na conclusão); a comparação é sempre pelo CNPJ.
+- **Empresa do grupo**: use também o acervo interno (Cérebro, ver skill `cerebro`) como prova, marcado como fonte interna; o relatório sai como **uso interno**. Não sai de dentro do grupo com fonte interna (a validação bloqueia).
+- Serviço que não está no catálogo: crie um JSON no formato de `references/servicos.json` (consultas, `casa`, `neutralizar`, `porte`) e passe em `--catalogo-extra`. Mostre à pessoa o que escreveu.
+
+## Regra de prova
+
+| Nível | Quando usar |
+| --- | --- |
+| Comprovado | Atestado ou certidão de acervo lido, ou parecer do órgão que aceitou o atestado, em nome da **empresa** |
+| Contratado | Contrato assinado lido inclui o serviço, mas não há atestado |
+| Indício | Só o resumo do contrato cita o serviço; ou o contrato permite subcontratar essa parte; ou o atestado foi recusado |
+| Não encontrado | Nada público foi achado. Não quer dizer que a empresa não faça |
+
+- Ganhar um contrato com cinco serviços não prova os cinco. Contrato que permite subcontratar o serviço é Indício, não Contratado. A regra está em `scripts/provas.py`; ninguém escreve o nível à mão.
+- **Empresa e responsável técnico são coisas diferentes.** Atestado só do profissional (CAT de pessoa física) não prova a empresa: aparece como marca na célula, e o responsável técnico muda de empresa. Do responsável, o relatório traz só nome e registro no conselho, nunca CPF nem endereço.
+- Registre o **porte** (kVA, TR, litros, leitos, pontos) sempre que constar, com página e trecho literal. Porte vindo só do resumo do contrato aparece como tal.
+- **Atestado recusado** pelo órgão entra com o motivo e vale como Indício.
+- A prova vale de qualquer estado. Prova de fora da região pedida é marcada com o estado de origem.
+
+## Como rodar
+
+Trabalhe numa pasta da rodada (`PASTA`, ex.: `radar-competencias-<ramo>-<data>/`). Os scripts usam só a biblioteca padrão do Python, guardam cache e podem rodar de novo.
+
+| Passo | Quem faz | Sai |
+| --- | --- | --- |
+| 1. Busca e cruzamento | script | `combinacao.json`, `contratos.json` |
+| 2. Baixar e classificar documentos (até 5 empresas) | subagente pequeno (Haiku) | `fontes/<cnpj>/garimpo.json` |
+| 3. Ler atestados, acervos e contratos | subagente médio (Sonnet) | `fontes/<cnpj>/provas.json` |
+| 4. Conferir e concluir | modelo principal (Opus) | `evidencias.json`, `conclusao.json` |
+| 5. Relatório | script | `dados.json`, `radar-competencias.html` |
+
+Modelos: script para busca e montagem; Haiku para baixar e classificar; Sonnet para ler atestado; Opus para conferir e concluir. **Nunca Fable nem Astra**, em nenhuma etapa. Suba um nível só quando a mesma tarefa falhar duas vezes na conferência, e nunca acima do Opus. O principal não lê documento longo: manda para o subagente. Os textos dos subagentes estão em `references/subagentes.md`; informe modelo e esforço ao disparar.
+
+### 1. Busca e cruzamento
+
+```
+python3 scripts/buscar_combinacao.py --servicos autoclave,gases-medicinais,ar-condicionado,nobreak,gerador --uf BR --saida PASTA
+python3 scripts/buscar_combinacao.py --servicos ... --uf DF,GO --anos 5 --comparar <CNPJ> --exigir 3 --saida PASTA
+```
+
+- Busca **cada serviço separado** no PNCP (contratos, com sinônimos) e **cruza por CNPJ**. Buscar a combinação inteira de uma vez devolve quase nada, e só compra de equipamento.
+- Filtra falso positivo: tira do texto o que é outra coisa (gerador de vapor da autoclave, bomba de vácuo da autoclave, ar-condicionado de veículo, usina solar) e exige manutenção, instalação ou operação; compra de equipamento ou peça fica de fora. O que foi descartado e por quê está em `busca.descartados`.
+- Serviço muito comum (ar-condicionado passa de 18 mil contratos em 5 anos) é lido por amostra: os 3.000 contratos mais recentes de cada consulta (`--teto-por-consulta`), com aviso; a busca por CNPJ completa as empresas escolhidas. O PNCP derruba parte das conexões, então cada página tem várias tentativas e uma segunda passada. Página que mesmo assim não veio fica em `busca.paginas_falhas` e em `avisos`: diga isso no relatório.
+- Região: com UF, só entram empresas com contrato nessas UFs; depois a busca por CNPJ traz as provas delas de qualquer estado (`--enriquecer`, padrão 40 empresas).
+- Quem disputou e perdeu entra por `--participantes arquivo.json` (cnpj, nome, uf, compra, situacao, motivo, fonte_url), preenchido a partir de atas, termos de julgamento ou pareceres lidos. O PNCP não lista participantes; o Portal da Transparência só até 04/2024.
+- Escolhe até 10 empresas para a matriz (`escolha.matriz`) e até 5 para leitura de documentos (`escolha.leitura_de_documentos`: as mais completas e quem completa quem; a empresa citada pela pessoa sempre entra).
+- O resumo do contrato só sustenta **Indício**. A busca de 5 anos para 5 serviços leva alguns minutos; o PNCP oscila.
+
+Empresa citada: `python3 ../radar-licitacao-concorrente/scripts/perfil_empresas.py --cnpjs <cnpj> --saida PASTA` traz cadastro e punições; `carteira.py` (mesma pasta), os contratos vigentes. Use só quando a pessoa pedir ou o relatório precisar; não entram no relatório de competências por padrão.
+
+### 2 e 3. Documentos
+
+Dispare os subagentes de `references/subagentes.md` em paralelo, um por empresa da leitura. Onde estão as provas, e o que pede captcha:
+
+| Fonte | O que traz | Captcha? |
+| --- | --- | --- |
+| Portal nacional (PNCP) | Contratos, editais, termos de referência | Não |
+| Portal de Compras Públicas (prefeituras e estados) | Pasta de documentos do fornecedor, com atestados, CATs e contratos escaneados, e atas. A busca do portal só acha a frase exata ("manutenção de autoclave"); o link do arquivo sai do clique na própria página | Não, em um processo |
+| Hospitais universitários federais (EBSERH) | Processo inteiro, com parecer sobre os atestados de cada empresa chamada (link "Inteiro teor dos processos de compra") | Não |
+| Portal do próprio órgão | Recursos, pareceres, atas | Varia |
+| Compras.gov.br, "acompanhamento da compra" | Todas as propostas e **todos os anexos**, inclusive de quem perdeu | Pelo servidor: sim, e não abre. Pelo modo Mac: veja abaixo |
+| Consulta de profissional (Confea), conselho dos técnicos industriais, Licitações-e, Licitanet, BLL, BNC | Registro do responsável técnico; outras disputas | Sim ou recusam o servidor: caminho manual |
+
+Mais detalhe de fontes e armadilhas em `../radar-licitacao-concorrente/references/fontes.md`. Regras: somente leitura; **captcha não se resolve nem se contorna**: a fonte vira lacuna com link; só a pessoa resolve. PDF que é só imagem se lê pela imagem (Sonnet), com `lido_por: imagem`. Documento pessoal é apagado na hora e só guardam-se atestado, acervo, registro, proposta e contrato.
+
+### Modo Mac (Compras.gov.br)
+
+Para os pregões federais que podem mudar a conclusão (até 5), o script `scripts/modo_mac.mjs` abre um **Chrome separado** (perfil novo e vazio, nunca o da pessoa), navega pela página do pregão como uma pessoa, lista as propostas, baixa só os anexos técnicos e **fecha** esse Chrome e apaga o perfil.
+
+- **Pergunte antes, a cada rodada**: depende do Mac da pessoa ligado e de autorização dela para esta execução. Não roda em rotina automática, e nunca com o perfil, abas, cookies ou senhas da pessoa. Não instale nada no Mac sem ok.
+- `node scripts/modo_mac.mjs --pagina "<URL do pregão>" --saida PASTA --so-listar` lista as propostas; depois, `--cnpjs` e `--situacoes` escolhem de quem baixar.
+- Se aparecer desafio visível (captcha), o script para e espera a pessoa resolver na janela. Não resolve, não contorna, não reaproveita token. Passado o prazo, vira lacuna.
+- Chamada direta ao site, mesmo do Mac, volta vazia ou pede captcha: só funciona pela própria página.
+- Detalhes e pré-requisitos em `references/modo-mac.md`. Os textos dos botões da página estão em `CONFIG` no topo do script; foram escritos sem acesso ao script do teste de 15/12/2026 e precisam de conferência na primeira execução real (`--depurar --so-listar`).
+- Sem o Mac: o item fica como lacuna, com o link da compra e a opção de pedido pela Lei de Acesso à Informação.
+
+### 4. Conferir e concluir
+
+Siga as seções 3 e 4 de `references/subagentes.md`: `scripts/conferir_provas.py` confere por texto cada trecho na página do arquivo indicado (pega arquivo trocado e trecho inventado); atestado ou prova lida por imagem você confere abrindo a imagem. Prova que não bate sai. Escreva `evidencias.json` e `conclusao.json` (formatos no cabeçalho de `scripts/montar_relatorio.py`). Frases diretas, sem jargão, conforme `../radar-licitacao-concorrente/references/linguagem.md`.
+
+### 5. Relatório
+
+```
+python3 scripts/montar_relatorio.py PASTA [--uso interno|externo]
+python3 scripts/montar_relatorio.py PASTA --validar
+```
+
+Junta `combinacao.json`, `evidencias.json` e `conclusao.json` em `dados.json`, valida e grava o HTML a partir de `assets/modelo-relatorio.html` (página única, sem scripts nem rede, meta de duas telas): resposta em até 3 frases; matriz empresa × serviço com nível de prova e maior porte; até 5 fichas (o que prova, o que falta, responsável técnico, estados, melhor prova); quem completa quem; o que não deu para confirmar (até 5 linhas, com o caminho); fontes no fim. Não edite o HTML à mão. A validação precisa fechar com 0 erros: célula sem fonte ou sem "Não encontrado" com o lugar buscado, empresa fora da região, CPF, campo de preço ou sócio, fonte interna em uso externo.
+
+Abra o HTML como a pessoa abre e confira por amostra três números e cinco links contra a fonte.
+
+## Pronto quando
+
+- o relatório abre, passa na validação e segue o modelo;
+- cada célula tem fonte ou "Não encontrado" com onde se buscou;
+- a região respeitada é a pedida (nacional ou as UFs);
+- a resposta diz o que não foi possível obter e por quê, e quantas páginas da busca não vieram, se alguma não veio.
+
+## Regras
+
+- Fontes públicas oficiais como base. ConLicitação só como complemento interno, marcado, e fora de relatório de uso externo. Cérebro só em uso interno.
+- Nunca invente número, nome, fonte ou link. Dado faltando é lacuna com o caminho para obter.
+- Somente leitura nas fontes. Barreira de acesso não se contorna.
+- Documentos pessoais (identidade, CPF, carteira de motorista) não se guardam nem se citam.
+- O Portal de Compras Públicas é plataforma privada usada pelos órgãos: cite o órgão e o número do processo como fonte.
+- Não altere nem copie `radar-licitacao-concorrente`; chame os scripts dela pelo caminho `../radar-licitacao-concorrente/`.

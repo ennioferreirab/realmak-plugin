@@ -1,0 +1,284 @@
+"""Comportamento observável da skill radar-competencias: busca cruzada por CNPJ, região, falsos positivos, regra de prova e relatório."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+RAIZ = Path(__file__).resolve().parents[1]
+SKILL = RAIZ / "plugins/realmak/skills/radar-competencias"
+
+
+def carregar(nome: str):
+    sys.path.insert(0, str(SKILL / "scripts"))
+    spec = importlib.util.spec_from_file_location(f"radar_competencias_{nome}", SKILL / "scripts" / f"{nome}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+buscar = carregar("buscar_combinacao")
+provas = carregar("provas")
+montar = carregar("montar_relatorio")
+conferir = carregar("conferir_provas")
+
+A, B, C = "11111111000111", "22222222000122", "33333333000133"
+
+
+def contrato(cnpj, nome, objeto, uf, seq, sub=None):
+    return {
+        "document_type": "contrato", "numero_controle_pncp": f"99999999000199-2-{seq:06d}/2025", "description": objeto,
+        "fornecedor_ni": cnpj, "fornecedor_nome": nome, "uf": uf, "orgao_nome": f"Órgão {uf}", "orgao_cnpj": "99999999000199",
+        "data_publicacao_pncp": "2025-06-10T10:00:00", "valor_global": 1000.0, "item_url": f"/contratos/99999999000199/2025/{seq}",
+        "fornecedor_subcontratado_ni": sub, "tipo_contrato_nome": "Contrato (termo inicial)", "numero_contrato_empenho": f"{seq}/2025",
+    }
+
+
+BASE = [
+    contrato(A, "Alfa", "Prestação de serviços de manutenção preventiva e corretiva de autoclaves", "SP", 1),
+    contrato(A, "Alfa", "Prestação de serviços de manutenção de grupo gerador de 500 kVA", "SP", 2),
+    contrato(B, "Beta", "Prestação de serviços de manutenção de grupo gerador", "DF", 3),
+    contrato(B, "Beta", "Prestação de serviços de manutenção de nobreak de 10 kVA", "DF", 4),
+    contrato(C, "Gama", "Prestação de serviços de manutenção de autoclaves", "GO", 5),
+    # falsos positivos
+    contrato(C, "Gama", "Manutenção de autoclave com gerador de vapor e bomba de vácuo", "GO", 6),
+    contrato(C, "Gama", "Aquisição de peças e componentes para manutenção da autoclave", "GO", 7),
+]
+
+
+class FalsoPncp(buscar.Pncp):
+    """Responde com os contratos de BASE sem rede; falha na 1ª tentativa de uma página para provar a nova tentativa."""
+
+    def __init__(self, pasta, falhar_uma_vez=False):
+        super().__init__(pasta, cache_dias=0)
+        self.falhar_uma_vez = falhar_uma_vez
+        self.ja_falhou = set()
+        self.perguntas = []
+
+    def buscar(self, params, tentativas=None):
+        self.perguntas.append(dict(params))
+        chave = (params["q"], params["pagina"])
+        if self.falhar_uma_vez and chave not in self.ja_falhou and params["q"].endswith("gerador"):
+            self.ja_falhou.add(chave)
+            raise RuntimeError("conexão derrubada")
+        q = params["q"]
+        ufs = set((params.get("ufs") or "").split("|")) - {""}
+        itens = [i for i in BASE if (q.isdigit() and i["fornecedor_ni"] == q) or (not q.isdigit() and all(p in buscar.sem_acento(i["description"]) for p in buscar.sem_acento(q).split()[1:]))]
+        if ufs:
+            itens = [i for i in itens if i["uf"] in ufs]
+        return {"total": len(itens), "items": itens if params["pagina"] == "1" else []}
+
+
+@pytest.fixture
+def rodar(tmp_path, monkeypatch):
+    monkeypatch.setattr(buscar.time, "sleep", lambda s: None)
+
+    def _rodar(uf, servicos="autoclave,gerador,nobreak", extra=(), falhar_uma_vez=False):
+        monkeypatch.setattr(buscar, "Pncp", lambda pasta, cache_dias=7.0, tentativas=8, trabalhadores=3: FalsoPncp(pasta, falhar_uma_vez))
+        saida = tmp_path / f"rodada-{uf.replace(',', '-')}"
+        assert buscar.main(["--servicos", servicos, "--uf", uf, "--saida", str(saida), "--exigir", "ordem", *extra]) == 0
+        return json.loads((saida / "combinacao.json").read_text(encoding="utf-8"))
+
+    return _rodar
+
+
+def test_cruza_por_cnpj_e_ordena_pela_cobertura(rodar):
+    r = rodar("BR")
+    assert r["parametros"]["regiao"]["tipo"] == "nacional"
+    assert r["cruzamento"]["por_numero_de_servicos"] == {"1": 1, "2": 2}
+    assert r["empresas"][A]["servicos_cobertos"] == ["autoclave", "gerador"]
+    assert r["empresas"][B]["servicos_cobertos"] == ["gerador", "nobreak"]
+    assert r["escolha"]["matriz"][0] in (A, B) and r["escolha"]["matriz"][-1] == C
+    # A e B juntas cobrem a combinação; C sozinha, não
+    pares = {tuple(sorted(g["empresas"])) for g in r["escolha"]["completam"]}
+    assert tuple(sorted((A, B))) in pares and (A, C) not in pares
+
+
+def test_regiao_fechada_so_traz_quem_disputa_na_uf(rodar):
+    nacional = rodar("BR")
+    df = rodar("DF")
+    assert set(df["escolha"]["matriz"]) == {B}
+    assert A not in df["empresas"] and C not in df["escolha"]["matriz"]
+    assert df["parametros"]["regiao"] == {"tipo": "uf", "ufs": ["DF"]}
+    assert len(nacional["escolha"]["matriz"]) > len(df["escolha"]["matriz"])
+
+
+def test_regiao_fechada_aceita_prova_de_outro_estado_e_marca_a_origem(rodar):
+    # SP + DF: A (só SP) fica de fora; B disputa no DF e a prova dela de outro estado, se existisse, entraria marcada
+    r = rodar("DF,SP")
+    assert set(r["escolha"]["matriz"]) == {A, B}
+    marcas = {c["uf"]: c["fora_da_regiao"] for e in r["empresas"].values() for s in e["servicos"].values() for c in s["contratos"]}
+    assert marcas == {"SP": False, "DF": False}
+    so_df = rodar("DF", extra=["--comparar", A])
+    assert A in so_df["escolha"]["comparadas"]  # empresa citada entra pela busca por CNPJ mesmo fora da região
+    contratos_a = [c for s in so_df["empresas"][A]["servicos"].values() for c in s["contratos"]]
+    assert contratos_a and all(c["fora_da_regiao"] for c in contratos_a)
+
+
+def test_filtra_falsos_positivos(rodar):
+    r = rodar("BR")
+    d = r["busca"]["descartados"]
+    assert d.get("autoclave:compra_de_equipamento_ou_peca") == 1
+    # "gerador de vapor" da autoclave não conta como grupo gerador
+    assert "gerador" not in {s for s in r["empresas"][C]["servicos"]}
+    assert r["empresas"][C]["servicos"]["autoclave"]["n_contratos"] == 2  # a manutenção real e a de "gerador de vapor" (que é de autoclave)
+
+
+@pytest.mark.parametrize("servico,objeto,esperado", [
+    ("gerador", "Manutenção de gerador de vapor da autoclave", None),
+    ("gerador", "Usina solar e gerador fotovoltaico: manutenção", None),
+    ("gerador", "Prestação de serviços de manutenção de grupo gerador", "servico"),
+    ("autoclave", "Aquisição de autoclave com instalação", None),
+    ("autoclave", "Concreto autoclavado, manutenção", None),
+    ("gases-medicinais", "Manutenção da bomba de vácuo da autoclave", None),
+    ("gases-medicinais", "Prestação de serviços de manutenção da rede de gases medicinais e vácuo clínico", "servico"),
+    ("ar-condicionado", "Manutenção do ar condicionado automotivo das viaturas", None),
+    ("nobreak", "Instalação de nobreak", "instalacao"),
+])
+def test_classificacao_do_objeto(servico, objeto, esperado):
+    cat, regras = buscar.carregar_catalogo()
+    natureza, _ = buscar.classificar_objeto(cat[servico], regras, objeto)
+    assert natureza == esperado
+
+
+def test_pagina_que_falha_e_recuperada_na_segunda_passada(rodar):
+    r = rodar("BR", servicos="gerador", falhar_uma_vez=True)
+    assert r["busca"]["paginas_falhas"] == []
+    assert any("recuperada" in a.lower() for a in r["avisos"])
+    assert r["empresas"][A]["servicos"]["gerador"]["n_contratos"] == 1
+
+
+def test_pagina_que_nao_volta_vira_aviso(tmp_path, monkeypatch):
+    class Quebrado(FalsoPncp):
+        def buscar(self, params, tentativas=None):
+            raise RuntimeError("fora do ar")
+
+    monkeypatch.setattr(buscar, "Pncp", lambda pasta, cache_dias=7.0, tentativas=8, trabalhadores=3: Quebrado(pasta))
+    monkeypatch.setattr(buscar.time, "sleep", lambda s: None)
+    assert buscar.main(["--servicos", "gerador", "--uf", "BR", "--saida", str(tmp_path / "q")]) == 0
+    r = json.loads((tmp_path / "q/combinacao.json").read_text(encoding="utf-8"))
+    assert r["busca"]["paginas_falhas"] and any("não vieram" in a for a in r["avisos"])
+
+
+# ---------------------------------------------------------------- regra de prova
+def test_contrato_com_subcontratacao_nao_vira_comprovado_nem_contratado():
+    assert provas.nivel_do_servico([{"tipo": "contrato", "subcontratado": True}]) == "Indício"
+    assert provas.nivel_do_servico([{"tipo": "contrato"}]) == "Contratado"
+    assert provas.nivel_do_servico([{"tipo": "atestado"}]) == "Comprovado"
+    assert provas.nivel_do_servico([{"tipo": "atestado", "subcontratado": True}]) == "Indício"
+
+
+def test_prova_do_responsavel_tecnico_nao_e_da_empresa():
+    ev = [{"tipo": "cat", "escopo": "responsavel_tecnico", "porte": {"valor": 500, "unidade": "kVA"}}]
+    cel = provas.celula(ev)
+    assert cel["nivel"] == "Não encontrado" and cel["rt"] is True
+
+
+def test_atestado_recusado_entra_com_motivo_como_indicio():
+    cel = provas.celula([{"tipo": "atestado", "recusado": {"motivo": "sem registro no conselho"}}])
+    assert cel["nivel"] == "Indício" and cel["recusas"] == ["sem registro no conselho"]
+
+
+def test_maior_porte_vem_da_prova_que_sustenta_o_nivel():
+    ev = [
+        {"tipo": "resumo_contrato", "porte": {"valor": 900, "unidade": "kVA"}},
+        {"tipo": "atestado", "porte": {"valor": 300, "unidade": "kVA", "pagina": 2, "trecho": "300 kVA"}},
+        {"tipo": "atestado", "porte": {"valor": 500, "unidade": "kVA", "pagina": 3, "trecho": "500 kVA"}},
+    ]
+    assert provas.celula(ev)["porte"]["valor"] == 500
+
+
+# ---------------------------------------------------------------- relatório
+def pasta_relatorio(tmp_path, evid=None, concl=None, regiao=None):
+    comb = {
+        "gerado_em": "2026-12-16T10:00:00",
+        "parametros": {"servicos": ["autoclave", "gerador"], "rotulos": {"autoclave": "Autoclave", "gerador": "Grupo gerador"},
+                       "regiao": regiao or {"tipo": "nacional", "ufs": []}, "periodo": {"inicio": "2021-12-16", "fim": "2026-12-16"}, "comparar": []},
+        "escolha": {"matriz": [A, B], "comparadas": []},
+        "empresas": {
+            A: {"nome": "Alfa", "ufs": {"SP": 2}, "disputa_na_regiao": True, "servicos": {
+                "autoclave": {"contratos": [{"numero": "1/2025", "orgao": "Órgão SP", "uf": "SP", "link": "https://pncp.gov.br/app/contratos/1/2025/1", "porte": None}]}}},
+            B: {"nome": "Beta", "ufs": {"DF": 1}, "disputa_na_regiao": True, "servicos": {}},
+        },
+        "busca": {"paginas_falhas": []}, "avisos": [],
+    }
+    (tmp_path / "combinacao.json").write_text(json.dumps(comb), encoding="utf-8")
+    (tmp_path / "evidencias.json").write_text(json.dumps(evid or {}), encoding="utf-8")
+    base = {
+        "resposta": ["Uma empresa prova autoclave. Ninguém prova as duas."],
+        "fichas": {A: {"o_que_prova": "Autoclave.", "o_que_falta": "Gerador.", "melhor_prova": {"rotulo": "Contrato 1/2025", "url": "https://pncp.gov.br/app/contratos/1/2025/1"}}},
+        "nao_confirmado": [{"item": "Atestado do gerador", "caminho": "Pedir ao órgão"}],
+    }
+    base.update(concl or {})
+    (tmp_path / "conclusao.json").write_text(json.dumps(base), encoding="utf-8")
+    return tmp_path
+
+
+def test_relatorio_valido_gera_html_unico_sem_scripts(tmp_path):
+    pasta = pasta_relatorio(tmp_path)
+    assert montar.main([str(pasta)]) == 0
+    html = (pasta / "radar-competencias.html").read_text(encoding="utf-8")
+    assert "<script" not in html and "{{" not in html
+    assert "Não encontrado" in html and "Indício" in html  # contrato achado só no resumo vale Indício
+    assert "Busca:" in html  # célula sem prova diz onde se buscou
+
+
+def test_celula_sem_fonte_e_recusada(tmp_path):
+    pasta = pasta_relatorio(tmp_path, evid={A: {"gerador": [{"tipo": "atestado", "escopo": "empresa", "fonte": {"rotulo": "Atestado"}}]}})
+    assert montar.main([str(pasta), "--validar"]) == 1
+
+
+def test_porte_de_documento_sem_pagina_e_recusado(tmp_path):
+    ev = {"tipo": "atestado", "escopo": "empresa", "fonte": {"rotulo": "Atestado do órgão", "url": "https://exemplo.gov.br/a.pdf"},
+          "porte": {"valor": 500, "unidade": "kVA", "trecho": "500 kVA"}}
+    pasta = pasta_relatorio(tmp_path, evid={A: {"gerador": [ev]}})
+    dados = montar.consolidar(str(pasta))
+    erros, _ = montar.validar(dados)
+    assert any("sem página" in e for e in erros)
+
+
+def test_relatorio_recusa_cpf_resposta_longa_e_ficha_a_mais(tmp_path):
+    ev = {"tipo": "atestado", "escopo": "empresa", "fonte": {"rotulo": "Atestado", "url": "https://exemplo.gov.br/a.pdf", "pagina": 1},
+          "porte": {"valor": 1, "unidade": "kVA", "pagina": 1, "trecho": "responsável CPF 123.456.789-09"}}
+    pasta = pasta_relatorio(tmp_path, evid={A: {"gerador": [ev]}}, concl={"resposta": ["a", "b", "c", "d"]})
+    erros, _ = montar.validar(montar.consolidar(str(pasta)))
+    assert any("CPF" in e for e in erros) and any("1 a 3 frases" in e for e in erros)
+
+
+def test_regiao_fechada_recusa_empresa_que_nao_disputa_la(tmp_path):
+    pasta = pasta_relatorio(tmp_path, regiao={"tipo": "uf", "ufs": ["DF"]})
+    comb = json.loads((pasta / "combinacao.json").read_text(encoding="utf-8"))
+    comb["empresas"][A]["disputa_na_regiao"] = False
+    (pasta / "combinacao.json").write_text(json.dumps(comb), encoding="utf-8")
+    erros, _ = montar.validar(montar.consolidar(str(pasta)))
+    assert any("não disputa nas UFs" in e for e in erros)
+
+
+def test_uso_externo_recusa_fonte_interna(tmp_path):
+    ev = {"tipo": "atestado", "escopo": "empresa", "origem": "cerebro", "fonte": {"rotulo": "Acervo", "url": "https://exemplo.gov.br/a.pdf", "pagina": 1}}
+    pasta = pasta_relatorio(tmp_path, evid={A: {"gerador": [ev]}}, concl={"uso": "externo"})
+    erros, _ = montar.validar(montar.consolidar(str(pasta)))
+    assert any("fonte interna" in e for e in erros)
+
+
+# ---------------------------------------------------------------- versão e skill
+def test_skill_registrada_com_frontmatter_e_agente():
+    texto = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    assert texto.startswith("---\nname: radar-competencias\n")
+    assert (SKILL / "agents/openai.yaml").exists()
+    for parte in ("scripts/buscar_combinacao.py", "scripts/montar_relatorio.py", "scripts/modo_mac.mjs", "assets/modelo-relatorio.html", "references/servicos.json"):
+        assert (SKILL / parte).exists(), parte
+    readme = (RAIZ / "README.md").read_text(encoding="utf-8")
+    assert "`radar-competencias`" in readme
+
+
+def test_conferencia_acha_o_trecho_na_pagina_indicada_e_so_nela():
+    paginas = ["Capa do contrato", "5.5. Grupo Motor  Gerador de 500 kVA, com\nmanutenção mensal", "Assinaturas"]
+    assert conferir.confere("5.5. Grupo Motor Gerador de 500 kVA, com manutenção mensal", paginas, 2)
+    assert conferir.confere("5.5. Grupo Motor Gerador de 500 kVA", paginas, 3)  # vizinha
+    assert not conferir.confere("5.5. Grupo Motor Gerador de 500 kVA", paginas, None)
+    assert not conferir.confere("Sistema Ininterrupto de Energia 100 KVA", paginas, 2)  # trecho de outro documento
