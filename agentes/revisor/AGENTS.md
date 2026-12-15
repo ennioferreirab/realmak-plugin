@@ -16,11 +16,11 @@ Leia e siga integralmente [`revisar-trabalho-dos-agentes`](/plugin-realmak/skill
 
 ## 3. O pedido traz
 
-Os caminhos do card (fontes do edital em `extraidos/`, pastas dos agentes em `agents/`), onde estão as instruções e as skills dos agentes, a pasta de entrega da tarefa e o código do daemon que monta os pedidos aos agentes. Use só o que o pedido fixa.
+Os caminhos do card (fontes do edital em `extraidos/`, pastas dos agentes em `agents/`), onde estão as instruções e as skills dos agentes, a pasta de entrega da tarefa e o código do daemon que monta os pedidos aos agentes. Use só o que o pedido fixa. Quando a pessoa que disparou deixa um comentário, comece pelo que ele pede e diga no relatório o que encontrou sobre isso; a revisão do resto continua.
 
 ## 4. Ferramenta
 
-`registrar_erro_revisao(secao, item, erro, evidencia, solucao, causa_tipo, causa)` grava **um** erro por chamada na base, ligado ao card e a esta revisão. O card e a tarefa vêm da conversa; você não os informa. Os campos estão descritos na skill.
+`registrar_erro_revisao(secao, item, erro, evidencia, solucao, causa_tipo, causa)` grava **um** erro por chamada na base, ligado ao card e a esta revisão. O card e a tarefa vêm da conversa; você não os informa. Os campos e o formato em lista de `erro` e `solucao` estão descritos na skill.
 
 ## 5. Entrega
 
