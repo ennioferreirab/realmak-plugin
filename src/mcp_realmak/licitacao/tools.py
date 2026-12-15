@@ -403,6 +403,13 @@ class Condicao(BaseModel):
         return self
 
 
+class RegraAlternativa(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    combinacao: Literal["todas", "qualquer"] = Field(description="todas = E entre as condições; qualquer = OU.")
+    condicoes: list[Condicao] = Field(description="Lista de {campo, operador, valor}.")
+
+
 class Filtro(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -413,9 +420,13 @@ class Filtro(BaseModel):
         "Quando falta o dado para decidir (campo vazio; valor estimado 0,00 conta como vazio): admitir deixa passar, "
         "reter segura."
     ))
+    alternativa: RegraAlternativa | None = Field(description=(
+        "Segunda regra do filtro (DF e entorno): a licitação passa se atender à regra geral ou a esta. Copie a que veio em "
+        "licitacao_filtros quando ela não muda; null apaga a regra do DF e entorno."
+    ))
 
 
-FILTRO = Field(description="O filtro completo da fase (os quatro campos), não só o trecho que muda.")
+FILTRO = Field(description="O filtro completo da fase (os cinco campos), não só o trecho que muda.")
 
 
 async def licitacao_filtros(
