@@ -13,10 +13,12 @@ import glob
 import json
 import os
 import random
+import time
 
 LIMITE_DA_BUSCA = 10_000  # o portal não passa deste número de resultados por consulta
 PERIODOS, DIAS = 20, 4  # amostra do Brasil: 20 períodos de 4 dias, espalhados pelo período
 TAMANHO_DA_PAGINA = 500  # o portal aceita páginas grandes: menos consultas
+ESPERA_DA_SEGUNDA_PASSADA = 30  # segundos: tempo para o portal voltar
 
 
 # ---------------------------------------------------------------- horários da rodada
@@ -85,6 +87,22 @@ def _varrer(api, q: str, ini: str, fim: str, ufs: str | None) -> tuple[int, list
     return total, itens
 
 
+def _com_segunda_passada(ex, ler, pedidos: list) -> list:
+    """`ler(pedido)` em paralelo. O que o portal derrubou volta depois de uma espera, um por vez; falhou de novo, levanta.
+
+    As páginas que vieram estão no cache: a segunda passada só pede as que faltam."""
+    def tentar(pedido):
+        try:
+            return ler(pedido), False
+        except RuntimeError:
+            return None, True
+
+    feitos = list(ex.map(tentar, pedidos))
+    if any(falhou for _, falhou in feitos):
+        time.sleep(ESPERA_DA_SEGUNDA_PASSADA)
+    return [ler(pedido) if falhou else valor for pedido, (valor, falhou) in zip(pedidos, feitos, strict=True)]
+
+
 def periodos_da_amostra(ini: str, fim: str) -> list[tuple[str, str]]:
     """Um período curto em cada vigésimo do recorte, em dia sorteado sempre igual (mesma rodada, mesma amostra)."""
     d0, d1 = dt.date.fromisoformat(ini), dt.date.fromisoformat(fim)
@@ -107,12 +125,12 @@ def medir_total(api, consultas: list[str], trata_do_servico, origens: set[str], 
     """
     try:
         with cf.ThreadPoolExecutor(max_workers=trabalhadores) as ex:
-            totais = list(ex.map(lambda q: int(_pagina(api, _parametros(q, ini, fim, ufs, 1)).get("total") or 0), consultas))
+            totais = _com_segunda_passada(ex, lambda q: int(_pagina(api, _parametros(q, ini, fim, ufs, 1)).get("total") or 0), consultas)
             contar = bool(ufs) and max(totais, default=0) <= LIMITE_DA_BUSCA
             janelas = [(ini, fim)] if contar else periodos_da_amostra(ini, fim)
             soma, vistos = 0, {}
             pares = [(q, i, f) for i, f in janelas for q in consultas]
-            for total, itens in ex.map(lambda par: _varrer(api, par[0], par[1], par[2], ufs), pares):
+            for total, itens in _com_segunda_passada(ex, lambda par: _varrer(api, par[0], par[1], par[2], ufs), pares):
                 soma += total
                 vistos.update({it.get("numero_controle_pncp"): it for it in itens})
         examinados = {chave for chave, it in vistos.items() if trata_do_servico(it.get("description") or "")}
