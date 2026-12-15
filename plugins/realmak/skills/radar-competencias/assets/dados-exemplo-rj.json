@@ -1,0 +1,294 @@
+{
+ "titulo": "Quem faz autoclave, gases, ar-condicionado, nobreak e gerador no Rio de Janeiro",
+ "linha_data": "Manutenção em hospitais públicos, estado do Rio de Janeiro. 15 de dezembro de 2026.",
+ "resposta": "Não achamos nenhuma empresa que prove os cinco serviços. Lasant e M3 chegam mais perto: cada uma provou quatro, sempre em hospital. O que falta às duas é autoclave, serviço que fica com empresas especializadas na marca do aparelho.",
+ "servicos": [
+  "Autoclave",
+  "Gases medicinais",
+  "Ar-condicionado",
+  "Nobreak",
+  "Gerador"
+ ],
+ "empresas": [
+  {
+   "nome": "Lasant",
+   "cnpj": "16.432.951/0001-70",
+   "texto": "Provou os quatro serviços no Hospital Ronaldo Gazolla, em 2018 e 2019, e no Hospital Pedro II, em 2015 e 2016. Cuida hoje dos hospitais Lourenço Jorge e Álvaro Ramos, com contrato até agosto de 2028. Em autoclave há só uma pista: um engenheiro apresentado por ela fez esse serviço em 2010, por outra empresa. Em 2026, o Tribunal Regional do Trabalho do Rio a recusou por falta de prova técnica.",
+   "servicos": {
+    "Autoclave": {
+     "nivel": "indicio",
+     "porte": "engenheiro, por outra empresa",
+     "fontes": [
+      "lasant-eng"
+     ]
+    },
+    "Gases medicinais": {
+     "nivel": "provado",
+     "porte": "oxigênio, ar e vácuo",
+     "fontes": [
+      "lasant-gazolla",
+      "lasant-pedro"
+     ]
+    },
+    "Ar-condicionado": {
+     "nivel": "provado",
+     "porte": "3 resfriadores de 235 TR",
+     "fontes": [
+      "lasant-gazolla",
+      "lasant-pedro"
+     ]
+    },
+    "Nobreak": {
+     "nivel": "provado",
+     "porte": "potência não informada",
+     "fontes": [
+      "lasant-gazolla",
+      "lasant-pedro"
+     ]
+    },
+    "Gerador": {
+     "nivel": "provado",
+     "porte": "1.350 kVA",
+     "fontes": [
+      "lasant-gazolla",
+      "lasant-pedro"
+     ]
+    }
+   }
+  },
+  {
+   "nome": "M3",
+   "cnpj": "74.024.274/0001-57",
+   "texto": "Provou os quatro serviços no Hospital Central do Exército, de 2022 a 2023, um prédio de 72 mil m² com 441 leitos. Tem dois contratos com a Prefeitura do Rio, renovados até julho e agosto de 2028. Ponto fraco: o registro está no nome de um engenheiro civil. O conselho ressalvou que ele não responde pela parte elétrica nem pela mecânica.",
+   "servicos": {
+    "Autoclave": {
+     "nivel": "nao"
+    },
+    "Gases medicinais": {
+     "nivel": "provado",
+     "porte": "532 pontos de oxigênio",
+     "fontes": [
+      "m3-hce"
+     ]
+    },
+    "Ar-condicionado": {
+     "nivel": "provado",
+     "porte": "resfriadores de 110 a 145 TR",
+     "fontes": [
+      "m3-hce"
+     ]
+    },
+    "Nobreak": {
+     "nivel": "provado",
+     "porte": "potência não informada",
+     "fontes": [
+      "m3-hce"
+     ]
+    },
+    "Gerador": {
+     "nivel": "provado",
+     "porte": "3.790 kVA no total",
+     "fontes": [
+      "m3-hce"
+     ]
+    }
+   }
+  },
+  {
+   "nome": "Irmãos Haddad",
+   "cnpj": "04.128.491/0001-01",
+   "texto": "Provou gases e ar-condicionado no Hospital Lourenço Jorge e na Maternidade Leila Diniz, de 2019 a 2023. Gerador e nobreak estão no contrato com a Prefeitura do Rio, renovado até agosto de 2028. Não achamos a declaração do cliente para esses dois.",
+   "servicos": {
+    "Autoclave": {
+     "nivel": "nao"
+    },
+    "Gases medicinais": {
+     "nivel": "provado",
+     "porte": "ar comprimido, vácuo e gases",
+     "fontes": [
+      "haddad-lj"
+     ]
+    },
+    "Ar-condicionado": {
+     "nivel": "provado",
+     "porte": "3 resfriadores de 90 TR e 3 de 100 TR",
+     "fontes": [
+      "haddad-lj"
+     ]
+    },
+    "Nobreak": {
+     "nivel": "contratado",
+     "fontes": [
+      "haddad-ct"
+     ]
+    },
+    "Gerador": {
+     "nivel": "contratado",
+     "fontes": [
+      "haddad-ct"
+     ]
+    }
+   }
+  },
+  {
+   "nome": "Solutions Word",
+   "cnpj": "28.413.325/0001-15",
+   "texto": "Cuida de hospitais e prédios da Secretaria de Saúde do Estado, com contrato renovado até outubro de 2027. O contrato permite repassar até 15% do valor a outra empresa. Não lemos declaração de cliente dela.",
+   "servicos": {
+    "Autoclave": {
+     "nivel": "nao"
+    },
+    "Gases medicinais": {
+     "nivel": "contratado",
+     "fontes": [
+      "solutions-ct"
+     ]
+    },
+    "Ar-condicionado": {
+     "nivel": "contratado",
+     "fontes": [
+      "solutions-ct"
+     ]
+    },
+    "Nobreak": {
+     "nivel": "nao"
+    },
+    "Gerador": {
+     "nivel": "contratado",
+     "fontes": [
+      "solutions-ct"
+     ]
+    }
+   }
+  },
+  {
+   "nome": "Seminter",
+   "cnpj": "31.856.735/0001-45",
+   "servicos": {
+    "Autoclave": {
+     "nivel": "contratado",
+     "porte": "marca Baumer, 6 unidades de saúde",
+     "fontes": [
+      "seminter-ct"
+     ]
+    },
+    "Gases medicinais": {
+     "nivel": "nao"
+    },
+    "Ar-condicionado": {
+     "nivel": "nao"
+    },
+    "Nobreak": {
+     "nivel": "nao"
+    },
+    "Gerador": {
+     "nivel": "nao"
+    }
+   }
+  },
+  {
+   "nome": "S.T.T.R.",
+   "cnpj": "40.179.871/0001-39",
+   "servicos": {
+    "Autoclave": {
+     "nivel": "contratado",
+     "porte": "marca Sercon, 10 aparelhos",
+     "fontes": [
+      "sttr-ct"
+     ]
+    },
+    "Gases medicinais": {
+     "nivel": "nao"
+    },
+    "Ar-condicionado": {
+     "nivel": "nao"
+    },
+    "Nobreak": {
+     "nivel": "nao"
+    },
+    "Gerador": {
+     "nivel": "nao"
+    }
+   }
+  }
+ ],
+ "completar": "Lasant ou M3, junto com uma especialista em autoclave, cobriria os cinco serviços. A escolha depende da marca do aparelho: Seminter para Baumer, S.T.T.R. para Sercon. Antes, confira se o edital aceita consórcio ou repasse de parte do serviço.",
+ "faltou": [
+  "Procuramos em contratos públicos publicados. Empresa que só atende hospital particular, ou que só tem contrato antigo, pode ter ficado de fora.",
+  "Não lemos todas as páginas que Lasant, M3 e Haddad enviaram. Pode haver prova de autoclave nas que faltam.",
+  "O motivo exato da recusa da Lasant no Tribunal não está publicado. Dá para pedir ao Tribunal pela Lei de Acesso à Informação.",
+  "Não vimos as declarações de clientes da Solutions Word, da Seminter e da S.T.T.R. O caminho é pedir aos órgãos os documentos das contratações.",
+  "Nenhuma declaração informa a potência dos nobreaks. Se o edital exigir um mínimo em kVA, essa prova ainda falta."
+ ],
+ "fontes": [
+  {
+   "id": "lasant-gazolla",
+   "texto": "Declaração da RioSaúde sobre a Lasant, Hospital Ronaldo Gazolla, 08/12/2018 a 05/06/2019, páginas 1, 4 e 5. Enviada no Pregão 90314/2024 da Prefeitura do Rio, lote 17, anexos da Lasant.",
+   "url": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=98600105903142024"
+  },
+  {
+   "id": "lasant-pedro",
+   "texto": "Declaração da SPDM sobre a Lasant, Hospital Pedro II, 18/12/2015 a 30/04/2016, páginas 2 e 3. Enviada no mesmo pregão, lote 17. Outro documento do mesmo serviço traz fim em 12/06/2016.",
+   "url": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=98600105903142024"
+  },
+  {
+   "id": "lasant-eng",
+   "texto": "Registro de serviço do engenheiro Rafael Dari Dias pela empresa Navele, Hospital dos Servidores do Estado, 2010, páginas 10 e 11. Enviado pela Lasant no mesmo pregão, lote 17. Trata da manutenção elétrica e da operação das autoclaves.",
+   "url": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=98600105903142024"
+  },
+  {
+   "id": "m3-hce",
+   "texto": "Declaração do Hospital Central do Exército sobre a M3, 03/01/2022 a 02/06/2023, registro 112319/2023 no conselho de engenharia, páginas 3, 5, 6 e 8. Enviada no mesmo pregão, lote 5, anexos da M3.",
+   "url": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=98600105903142024"
+  },
+  {
+   "id": "haddad-lj",
+   "texto": "Declaração da RIO-URBE sobre a Irmãos Haddad, Hospital Lourenço Jorge e Maternidade Leila Diniz, 24/05/2019 a 21/06/2023, páginas 1 e 3. Enviada no mesmo pregão, lote 4.",
+   "url": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=98600105903142024"
+  },
+  {
+   "id": "haddad-ct",
+   "texto": "Contrato da Irmãos Haddad com a Prefeitura do Rio, assinado em 2024, páginas 1 e 2, e renovação até 31/08/2028.",
+   "url": "https://pncp.gov.br/app/contratos/42498733000148/2024/713"
+  },
+  {
+   "id": "solutions-ct",
+   "texto": "Contrato 039/2025 da Solutions Word com a Secretaria de Estado de Saúde, páginas 1 e 2, e renovação até 01/10/2027.",
+   "url": "https://pncp.gov.br/app/contratos/42498600000171/2025/5563"
+  },
+  {
+   "id": "seminter-ct",
+   "texto": "Contrato 104/2026 da Seminter com a Fundação Saúde do Estado, até 09/10/2027, página 2. Proíbe repassar o serviço (página 3).",
+   "url": "https://pncp.gov.br/app/contratos/42498600000171/2026/4784"
+  },
+  {
+   "id": "sttr-ct",
+   "texto": "Contrato 01/2024 da S.T.T.R. com a Fiocruz, até 08/03/2029, páginas 1 e 2. Proíbe repassar o serviço (página 4).",
+   "url": "https://pncp.gov.br/app/contratos/33781055000135/2024/164"
+  },
+  {
+   "id": "lasant-ct",
+   "geral": true,
+   "texto": "Contrato da Lasant com a Prefeitura do Rio e renovação até 31/08/2028.",
+   "url": "https://pncp.gov.br/app/contratos/42498733000148/2024/687"
+  },
+  {
+   "id": "m3-ct1",
+   "geral": true,
+   "texto": "Contrato da M3 com a Prefeitura do Rio e renovação até 31/08/2028.",
+   "url": "https://pncp.gov.br/app/contratos/42498733000148/2024/726"
+  },
+  {
+   "id": "m3-ct2",
+   "geral": true,
+   "texto": "Segundo contrato da M3 com a Prefeitura do Rio e renovação até 31/07/2028.",
+   "url": "https://pncp.gov.br/app/contratos/42498733000148/2024/435"
+  },
+  {
+   "id": "trt",
+   "geral": true,
+   "texto": "Recusa da Lasant no Pregão 90003/2026 do Tribunal Regional do Trabalho da 1ª Região, item 11.4.2 do edital.",
+   "url": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=08000905900032026"
+  }
+ ]
+}

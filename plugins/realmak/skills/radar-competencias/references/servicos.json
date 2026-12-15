@@ -10,7 +10,7 @@
   "gases-medicinais": {
     "rotulo": "Rede de gases medicinais e vácuo clínico",
     "consultas": ["manutenção gases medicinais", "manutenção rede de gases", "manutenção vácuo clínico", "manutenção ar comprimido medicinal", "instalação rede de gases medicinais"],
-    "casa": "gas(es)? medicina(l|is)|rede(s)? de gas(es)?|central(is)? de gas(es)?|vacuo clinico|vacuo medicinal|ar comprimido medicinal|oxigenio medicinal|usina de oxigenio|central de vacuo",
+    "casa": "gas(es)? medicina(l|is)|rede(s)? de gas(es)?|rede(s)? de distribuicao de gas(es)?|central(is)? de gas(es)?|vacuo clinico|vacuo medicinal|ar comprimido medicinal|oxigenio medicinal|usina de oxigenio|central de vacuo",
     "neutralizar": ["bombas? (a |de )?vacuo (da|de|das|para|do) (a )?autoclaves?", "bombas? de vacuo (de )?autoclaves?", "gas(es)? (glp|natural|de cozinha)"],
     "porte": {"unidade": "pontos", "regex": "(\\d[\\d.]*)\\s*pontos?\\b"}
   },
@@ -24,7 +24,7 @@
   "nobreak": {
     "rotulo": "Nobreak (UPS)",
     "consultas": ["manutenção nobreak", "manutenção no-break", "manutenção UPS", "instalação nobreak"],
-    "casa": "\\bno[ -]?breaks?\\b|\\bups\\b|energia ininterrupta",
+    "casa": "\\bno[ -]?breaks?\\b|\\bups\\b|energia ininterrupta|fornecimento ininterrupto de energia",
     "neutralizar": [],
     "porte": {"unidade": "kVA", "regex": "(\\d[\\d.,]*)\\s*kva\\b"}
   },
