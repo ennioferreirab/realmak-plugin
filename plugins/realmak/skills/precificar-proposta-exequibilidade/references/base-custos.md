@@ -54,4 +54,4 @@ A função escrita na planilha vira um cargo padrão, para juntar a mesma funç�
 | Eng Mecânico, Eng Elétrico, Eng Civil | Engenheiro mecânico, eletricista, civil |
 | Vidraceiro | Vidraceiro |
 
-"Técnico especializado" entra sem salário, para a empresa preencher. Sem engenheiro CLT na execução, o engenheiro vem da composição de proposta. Função de execução fora dessa lista aparece em `alertas`; para incluir uma nova, acrescente o padrão em `CARGOS` no script.
+"Técnico especializado" entra sem salário na ingestão da folha; a empresa o preenche em Cadastros › Custos. Sem engenheiro CLT na execução, o engenheiro vem da composição de proposta. Função de execução fora dessa lista aparece em `alertas`; para incluir uma nova, acrescente o padrão em `CARGOS` no script.

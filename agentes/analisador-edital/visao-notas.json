@@ -418,7 +418,7 @@
         "Calcula a régua de participação, execução e lucro e publica nota, trava e avisos."
       ],
       "restricoes": [
-        "Usa tributos e margem da precificação quando disponíveis. Premissa decisiva isolada não aciona nota 1."
+        "Usa tributos e margem da precificação quando disponíveis. Premissa decisiva isolada não aciona nota 1. A data da sessão não entra na nota."
       ],
       "skill": "score"
     },
