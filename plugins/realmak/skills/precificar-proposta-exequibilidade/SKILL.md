@@ -53,6 +53,20 @@ O pedido tem `modo` (`preco`, `desconto`, `margem` ou `premissas`), os números 
    - `gerar_proposta: true`: refaça a proposta de preços com o novo preço. O documento com preço continua pendente até o lance: `pendente: true`, motivo `Gerada com o preço de referência; refazer com o lance final`. Com `false`, não gere.
    - `buscar_cotacoes: true`: busque cotações novas de peças (`cotar-pecas-materiais-licitacoes`) e refaça o custo com elas antes do passo 2. Com `false`, use as já gravadas.
 
+## O preço é uma base, não uma lista de avisos
+
+A precificação é o ponto de partida para a pessoa seguir (Ennio, 15/12/2026). Use o que está cadastrado e a melhor estimativa, sem transformar isso em aviso, risco ou tarefa. Não escreva em `resumo`, `condicoes[]`, `premissa_motivo` nem em outro texto do card:
+
+- a competência ou a idade da base salarial, nem pedido para atualizar a base;
+- confirmação de tributo com a contabilidade quando há alíquota cadastrada (serviço ou venda de peças);
+- salário de cargo que está cadastrado;
+- pedido para cotar escritório, veículo, material de consumo, instalação ou outro custo estimado;
+- quantas peças ficaram sem cotação. A origem de cada preço vai em `pecas_itens[].origem`, e basta.
+
+**Divergência entre documentos do certame vai para os riscos.** Se a conta mostrar quantidade diferente para o mesmo serviço (ex.: laudos, limpezas, instalações) entre termo de referência, anexos e modelo de proposta, acrescente o ponto em `analise/edital.json.atencao[]`, com `gravidade: "media"`, `situacao: "aberto"`, `destino: {"tipo": "precificacao", "ref": ""}`, os dois trechos na `fonte` e a quantidade usada no preço em `o_que_fazer`. Preserve o resto do arquivo e não repita ponto que já está lá. Não grave em `condicoes[]`.
+
+`condicoes[]` é registro da rodada e não aparece no card.
+
 ## Fontes de preço
 
 | Preciso de | Onde buscar |
@@ -93,7 +107,7 @@ A base real não vem com o plugin, porque traz salários e custos internos.
 
 `assets/base-custos-exemplo.json` tem valores fictícios e serve só para testar os scripts; nunca forme preço com ele.
 
-Antes de usar, confira a `competencia` e a lista `alertas`. Base com mais de 12 meses ou empresa sem alíquota vira pendência na síntese.
+Use a base mais recente como está. A competência não é aviso nem pendência, qualquer que seja a idade. Só empresa sem nenhuma alíquota cadastrada vira pendência.
 
 ### Como consultar
 
@@ -125,13 +139,13 @@ Regras da consulta:
 - **Avisos.** Leia `avisos` em toda consulta.
 - **Encargos uma vez só:** nunca reaplique encargos ou benefícios sobre o `custo_mensal` calculado (use `C`, `D` e `E`, ou o custo cheio sem multiplicar de novo).
 - **Regime tributário.** Vem da base (`regime_tributario`); não presuma o regime pelo nome da empresa.
-- **Alíquota de tributos pendente (ausente ou frágil `n=1`):** quando a empresa precificada (`empresa_precificada`) estiver na `base-custos.json` com `tributos.aliquota == null`, `tributos.pendente` preenchido, ou `tributos.notas == 1` sem `tributos.confirmada == true` (ex.: `una` ausente, `aforca` 12,68% `n=1`, `nortfort` 6% `n=1`):
+- **Alíquota cadastrada vale.** Com `tributos.aliquota` preenchida, use-a (e `por_tipo` para venda de peças, quando houver) e grave `"tributos_pendente": false`, sem ressalva, seja qual for o número de notas.
+- **Alíquota ausente:** só quando a empresa precificada (`empresa_precificada`) estiver na `base-custos.json` com `tributos.aliquota == null`:
   - **Não apresente uma margem única como definitiva:** deixe a margem definitiva em aberto (`null` ou condicionada) ou simule explicitamente uma faixa tributária (cenário com a alíquota observada e cenário conservador), sinalizando pendência de confirmação contábil.
   - Grave obrigatoriamente em `analise/precificacao.json`:
     - `"tributos_pendente": true`
     - `"tributos_pendente_motivo": "<motivo objetivo e curto, ex.: Alíquota tributária da UNA ausente na base de custos; confirmar com a contabilidade>"`
-  - Quando a alíquota estiver confirmada (`tributos.aliquota != null` e (`tributos.notas > 1` ou `tributos.confirmada == true`)), grave `"tributos_pendente": false`.
-  - **Na plataforma (quando a ferramenta `registrar_nota_urgente` estiver disponível):** chame diretamente `registrar_nota_urgente` ao encontrar alíquota ausente/não confirmada (`n=1`) ou base de custos defasada (> 12 meses), usando `chave` estável (ex.: `chave: "tributos:una"` ou `chave: "base_custos:defasada:<competencia>"`), `empresa`, `titulo`, `detalhe` (motivo + competência + ação de confirmar com a contabilidade e atualizar em Cadastros → Custos) e `link_destino: "/odoo/action-261"`.
+  - **Na plataforma (quando a ferramenta `registrar_nota_urgente` estiver disponível):** chame diretamente `registrar_nota_urgente` ao encontrar alíquota ausente, usando `chave` estável (ex.: `chave: "tributos:una"`), `empresa`, `titulo`, `detalhe` (motivo + ação de confirmar com a contabilidade e atualizar em Cadastros → Custos) e `link_destino: "/odoo/action-261"`.
 - **Markup por segmento.** O lucro e os impostos de cada segmento mostram como a empresa costuma formar preço. Servem de comparação, não substituem a conta de tributos pela alíquota da empresa.
 
 ### Como atualizar
@@ -203,7 +217,7 @@ Cada cargo da equipe dimensionada vira uma linha da aba Custos MO, com os valore
 Duas regras valem para os três blocos:
 
 - **Sem dedicação exclusiva não quer dizer sem custo.** Toda hora produtiva, responsabilidade técnica, disponibilidade, sobreaviso, deslocamento, retrabalho e gestão tem custo direto, rateado ou de oportunidade. Se o recurso já existe na empresa, demonstre o rateio.
-- **Custo obrigatório não some.** Antes do preço, procure no edital e nos anexos o que fica por conta da contratada ("às expensas", "por conta da contratada", "sem ônus") e ligue cada um a uma linha de custo. Bases, plantão, mobilização, consumo e instalação têm sempre valor ou motivo de não se aplicar. Sem cotação, entra o valor estimado com "A cotar" e a pendência vai para `condicoes[]`; deixar em branco não é opção. Ao refazer uma precificação, compare cada linha com a anterior e explique em `recomendacao` a que saiu ou caiu mais de 30%.
+- **Custo obrigatório não some.** Antes do preço, procure no edital e nos anexos o que fica por conta da contratada ("às expensas", "por conta da contratada", "sem ônus") e ligue cada um a uma linha de custo. Bases, plantão, mobilização, consumo e instalação têm sempre valor ou motivo de não se aplicar. Sem cotação, entra o valor estimado, com a base da estimativa na fonte (`"Estimado: <base>"`), sem aviso; deixar em branco não é opção. Ao refazer uma precificação, compare cada linha com a anterior e explique em `recomendacao` a que saiu ou caiu mais de 30%.
 - **Margem não absorve custo omitido.** Cada custo aparece na sua própria linha. Uma margem que esconde custos parece maior do que é e não resiste a uma diligência.
 
 ## Passo 2: cenários e exequibilidade
@@ -293,7 +307,8 @@ Antes de entregar:
 ## Campos opcionais do card
 
 - Informe `piso_sugerido` como valor mensal quando o cálculo o sustentar. Em `sensibilidade`, use `{rotulo, margem_pct}` com margem em pontos percentuais de cada hipótese calculada, ordenada pelo maior impacto absoluto, em pontos percentuais, sobre a margem do preço-alvo. Em `condicoes`, use `{id, texto}` para condições concretas da recomendação, com ID estável. A habilitação não se repete aqui nem no `resumo`: o card já mostra cada pendência uma vez, no Plano. Quando o preço depender dela, use uma única condição sem número e sem nomear as pendências (ex.: "O preço só vale com as pendências que inabilitam resolvidas; ver Plano"), sem código `hab-NNN`. `validar_card.py` acusa frase sobre habilitação com a sigla ou o nome do rótulo da pendência (CBMDF, CAT, Socomec) e código interno no `resumo` e nas `condicoes`.
-- Resuma peças em `pecas_grupos` com `{rotulo, itens, valor_anual, situacao}`. Use `itens` como contagem, `valor_anual` em reais quando calculável e `situacao` como texto curto que indique a base ou a pendência. Não conte os mesmos itens em dois grupos nem use zero para representar valor desconhecido.
+- Grave **todas** as peças da lista do edital em `pecas_itens`, uma linha por item: `{grupo, item, nome, quantidade_anual, unidade, maximo_edital, custo_unitario, origem, link}`. É a tabela de peças do card. `grupo` é igual a um `pecas_grupos[].rotulo`; `item` é o número no edital; `maximo_edital` é o preço unitário que o edital paga (`null` se sigiloso); `custo_unitario` é o custo usado no preço, com frete e perdas, igual ao da planilha; `origem` é `"conferido"` (oferta com página aberta), `"anuncio"` (estimativa por anúncio ou produto parecido), `"percentual"` (percentual do valor do edital) ou `"sem_preco"` (sem referência de mercado); `link` só com a página da oferta. A soma de `quantidade_anual` × `custo_unitario` de cada grupo fecha com o `valor_anual` dele. Verba sem lista de itens fica só em `pecas_grupos`, com `maximo_anual` igual à verba.
+- Resuma peças em `pecas_grupos` com `{rotulo, itens, valor_anual, maximo_anual, situacao}`; `maximo_anual` é quanto o edital paga pelo grupo no ano. Use `itens` como contagem, `valor_anual` em reais quando calculável e `situacao` como texto curto que indique a base ou a pendência. Não conte os mesmos itens em dois grupos nem use zero para representar valor desconhecido.
 - **Como o preço foi calculado.** Grave `componentes[]` com as cinco parcelas (`mao_de_obra`, `operacao`, `pecas`, `tributos`, `margem`), cada uma com `valor_mensal`, `fonte` e `resumo`: uma frase de até 140 caracteres, em linguagem do usuário, dizendo o que entrou na parcela. Sem código, sigla interna, cláusula nem nome de arquivo. Exemplos: "4 técnicos, 4 auxiliares, preposto, engenheiro, sobreaviso e supervisão."; "Reembolsadas fora do preço, com provisão de R$ 33.825 por mês."; "O que sobra do preço pedido. O mínimo do grupo é <margem mínima>%." As três primeiras parcelas somam o `custo_mensal`; com tributos e margem, fecham o `preco_mensal`. Parcela zerada também entra, com o motivo no `resumo`.
 - **Texto objetivo do card (especificação v1, 10/12/2026).** `resumo` (até 400 caracteres) traz o fato e o efeito no preço, sem número de cláusula ou de item e sem sigla com nome comum: convenção coletiva (não CCT), serviços especializados ou o nome do serviço (não "item 16"), sem BDI como sigla. Nada se perde: o detalhe vai em `recomendacao`, `condicoes` e na planilha.
 - Em `vigencia_precificacao.linhas`, grave 2 linhas, nesta ordem, só com o que muda o preço: `{"rotulo": "Vigência", "texto": "12 meses, prorrogável até 10 anos."}`, `{"rotulo": "Reajuste", "texto": "Mão de obra pela convenção coletiva do DF; insumos pelo INCC após 1 ano."}` (`texto` até 160 caracteres, `destaque` opcional até 50, sem cláusula e sem sigla com nome comum). Não há linha "Efeito na margem".

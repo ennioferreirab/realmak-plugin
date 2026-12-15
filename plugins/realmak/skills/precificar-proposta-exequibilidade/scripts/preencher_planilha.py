@@ -147,7 +147,7 @@ def conferir_custos(dados):
               and not str((operacao.get(chave) or {}).get("fonte") or "").strip()]
     if faltam:
         raise ValueError(f"operacao: falta valor ou motivo em {', '.join(faltam)}. Informe mensal e fonte; se não se aplica, "
-                         'mensal 0 e "Não se aplica: <motivo>"; se falta cotação, mensal estimado e "A cotar: <base da estimativa>".')
+                         'mensal 0 e "Não se aplica: <motivo>"; se falta cotação, mensal estimado e "Estimado: <base da estimativa>".')
 
 
 def conferir_itens(dados):

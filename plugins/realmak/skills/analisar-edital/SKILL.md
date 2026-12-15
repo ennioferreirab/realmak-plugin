@@ -149,6 +149,10 @@ A seção Habilitação lista o que o edital exige. No JSON do card, separe em `
 
 Procure especialmente o que costuma tirar a empresa de disputas.
 
+**Data e prazo do certame não são risco (Ennio, 15/12/2026).** Prazo de impugnação ou de esclarecimento (aberto, vencendo ou vencido), sessão próxima, sessão que já passou e vistoria encerrada ficam só em `prazos[]`: nunca em `atencao[]`, com nenhuma gravidade, e não mudam a nota. Continua risco o que o edital contradiz ou exige: datas de sessão diferentes entre documentos e cadastro que precisa estar regular para participar.
+
+**Quantidade divergente entre documentos é risco médio.** Compare as quantidades do termo de referência, do resumo dele, dos anexos e do modelo de proposta. Quando o mesmo serviço ou item tem quantidades diferentes, grave um ponto por divergência em `atencao[]`, `gravidade: "media"`, com o fato no `titulo` (ex.: "Laudos de ar: o termo de referência pede 32 e o modelo de proposta, 8"), os dois trechos em `ponto` e `fonte` e, em `o_que_fazer`, qual quantidade usar no preço até o órgão responder.
+
 Quando existir `fontes/instrucoes_ia.json`, leia a lista `analise` (instruções do grupo) e aplique o que alcança este edital aos pontos de atenção e ao texto; fora da plataforma ou sem o arquivo, a ferramenta `regras_grupo` traz o mesmo JSON; sem nenhum dos dois, avise o usuário em uma linha. Lista vazia: nada muda.
 
 **Gravidade `"muito_alta"`** (o card mostra "Muito alto", acima de "Alta"): local de execução ou de entrega atendido só por barco ou aeronave, sem estrada até ele, e os casos que uma instrução de análise do grupo mandar marcar assim. Diga no título o local e o meio de acesso, e no `ponto` de onde veio a informação.
@@ -344,7 +348,6 @@ Para cada `atencao[]`, escreva `titulo` de até 80 caracteres: o risco como fato
 Em cada `atencao[]`, preencha também `situacao`: `"aberto"` quando pede ação ou decisão da equipe, `"resolvido"` quando já está atendido (ex.: a empresa tem a CAO exigida) ou virou orientação de uma etapa. Todo ponto resolvido leva `resolucao` (frase curta, até 160 caracteres, ex.: `"Atende: CAO de 1.140 TR"`) e `destino` `{tipo, ref}`: `"exigencia"` com o `id` da pauta `habilitacao[]` (ex.: `hab-012`), `"etapa"` com `"sessao"|"proposta"|"habilitacao"|"contrato"`, ou `"precificacao"`, `"tecnica"` e `"edital"` com `ref` vazio. Nos pontos abertos o `destino` aponta onde a equipe resolve. Se a habilitação das empresas ainda não foi analisada, não declare resolvido por atendimento de empresa: deixe `"aberto"`.
 
 **Riscos sem repetir pendência.** A pendência de documento fica na exigência de `habilitacao[]`. A habilitação das empresas a classifica por nível (`inabilita`, `atencao`, `rotina`) e agrupa a rotina. `atencao[]` só traz uma exigência de habilitação quando o edital pede ação além de juntar o documento. Exemplos:
-- prazo de esclarecimento ou impugnação;
 - regra incomum ou restritiva, como o credenciamento no CBMDF;
 - cláusula contraditória;
 - efeito no lote.

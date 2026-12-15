@@ -378,6 +378,12 @@ def calcular(atual, pedido, agora=None, edital=None, margem_minima=None):
                 item["valor_mensal"] = round(novo_mo, 2)
             if item.get("componente") == "pecas" and novo_pecas is not None:
                 item["valor_mensal"] = round(novo_pecas, 2)
+        if prem.get("pecas_fator") is not None:
+            # A tabela de peças do card acompanha o fator, para bater com o componente.
+            for lista, campo in (("pecas_itens", "custo_unitario"), ("pecas_grupos", "valor_anual")):
+                for peca in novo.get(lista) or []:
+                    if isinstance(peca, dict) and isinstance(peca.get(campo), (int, float)):
+                        peca[campo] = round(peca[campo] * k, 2)
 
     if preco <= 0:
         raise PedidoInvalido("o pedido resulta em preço zerado ou negativo")
