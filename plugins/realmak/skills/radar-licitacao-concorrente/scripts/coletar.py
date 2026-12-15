@@ -33,6 +33,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'radar-competencias', 'scripts'))
+import dados_pessoais  # noqa: E402  (regra de CPF, a mesma da radar-competencias)
+
 BASE = 'https://dadosabertos.compras.gov.br'
 PAUSA = 0.6  # o site aceita cerca de 2 consultas por segundo
 PODER = {'E': 'Executivo', 'L': 'Legislativo', 'J': 'Judiciário', 'N': 'outros órgãos'}
@@ -94,6 +97,17 @@ def so_digitos(s):
     return re.sub(r'\D', '', s or '')
 
 
+_PESSOAS: dict[str, str] = {}
+
+
+def documento(ni):
+    """CNPJ do fornecedor. Pessoa física vem com o CPF no lugar: vira um código da rodada (PF0001), que nunca sai como CPF."""
+    d = so_digitos(ni)
+    if not dados_pessoais.eh_cpf(d):
+        return d
+    return _PESSOAS.setdefault(d, f'PF{len(_PESSOAS) + 1:04d}')
+
+
 def link_pncp(controle):
     m = re.match(r'(\d{14})-1-(\d+)/(\d{4})', controle or '')
     return f'https://pncp.gov.br/app/editais/{m.group(1)}/{m.group(3)}/{int(m.group(2))}' if m else None
@@ -108,7 +122,7 @@ ACENTOS = {k: v for k, v in (x.split('=') for x in ['ministerio=ministério', 'p
 
 def nome_limpo(n):
     """Razão social em caixa normal, mantendo siglas curtas."""
-    n = re.sub(r'\s+', ' ', n or '').strip()
+    n = re.sub(r'\s+', ' ', dados_pessoais.limpar_nome(n) or '').strip()  # MEI vem com o CPF do titular no fim do nome
     n = re.sub(r',(?=\S)', ', ', n)
 
     def troca(m):
@@ -224,7 +238,7 @@ def coletar_ramo(api, a, avisos):
                 res = it['valorTotalResultado']
         linhas.append(dict(
             id=idc, item=r.get('numeroItemCompra'), codigo_servico=r.get('codigoItemCatalogo'), descricao=r.get('descricaoItem'),
-            cnpj=so_digitos(r.get('niFornecedor')), fornecedor=nome_limpo(r.get('nomeFornecedor')),
+            cnpj=documento(r.get('niFornecedor')), fornecedor=nome_limpo(r.get('nomeFornecedor')),
             uasg=r.get('codigoUasg'), unidade=nome_limpo(r.get('nomeUasg')), orgao=nome_limpo(r.get('nomeOrgao')),
             uf=r.get('estado'), municipio=(r.get('municipio') or '').title() or None, esfera=r.get('esfera'),
             # resultado lançado com data fora do período (acontece em compra republicada): vale a data da compra
@@ -262,7 +276,7 @@ def coletar_cnpj(api, a, avisos):
         h = cab.get(idc) or {}
         linhas.append(dict(
             id=idc, item=r.get('numeroItemPncp'), codigo_servico=it.get('codItemCatalogo'), descricao=it.get('descricaoResumida'),
-            cnpj=so_digitos(r.get('niFornecedor')), fornecedor=nome_limpo(r.get('nomeRazaoSocialFornecedor')),
+            cnpj=documento(r.get('niFornecedor')), fornecedor=nome_limpo(r.get('nomeRazaoSocialFornecedor')),
             uasg=r.get('unidadeOrgaoCodigoUnidade'), unidade=nome_limpo(h.get('unidadeOrgaoNomeUnidade')),
             uf=r.get('unidadeOrgaoUfSigla'), municipio=None, esfera=h.get('orgaoEntidadeEsferaId'),
             orgao=nome_limpo(h.get('orgaoEntidadeRazaoSocial')), data=(r.get('dataResultadoPncp') or '')[:10],
@@ -508,7 +522,7 @@ def main():
     linhas, compras, ranking, compradores, modalidades, descontos, mensal, resumo = agregar(linhas, cab, a, grupo)
 
     fichas = []
-    alvo = [r for r in ranking if not r['grupo']][:a.top] if a.modo == 'ramo' else ranking[:1]
+    alvo = [r for r in ranking if not r['grupo'] and not r['cnpj'].startswith('PF')][:a.top] if a.modo == 'ramo' else ranking[:1]  # ficha é de empresa
     for r in alvo:
         print(f"Presença no país: {r['nome']}...", file=sys.stderr)
         cs = sorted((compras[i] for i in r['ids_compras']), key=lambda c: -c['vencedores'].get(r['cnpj'], 0))

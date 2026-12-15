@@ -23,6 +23,7 @@ Entradas em PASTA:
                      "nome_curto": {"<cnpj>": "Lasant"}, "rotulos_curtos": {"<servico>": "Gases medicinais"},   (opcionais; sem eles, o nome sai sem LTDA/EPP/ME/SA e o serviço usa `rotulo_curto` do catálogo)
                      "empresas_comparadas": [{"cnpj": "...", "nome": "...", "nome_informado": "..."}],
                      "fichas": {"<cnpj>": {"o_que_prova": "...", "o_que_falta": "..."}},   (até 5; juntas viram o texto da empresa, até 4 frases)
+                     "matriz": ["<cnpj>", ...], "matriz_motivo": "...",   (opcional: troca a tabela escolhida pela busca; só empresas de combinacao.json)
                      "completam_obs": {"<cnpjA>+<cnpjB>": "texto"}, "nao_confirmado": [{"item": "...", "caminho": "..."}]}  (até 5)
 
 Fontes: cada fonte é identificada por endereço + rótulo (no Compras.gov.br todos os anexos de um pregão têm o mesmo link); páginas diferentes
@@ -164,7 +165,16 @@ def consolidar(pasta: str, uso: str | None = None) -> dict:
     curtos = {k: v.get("rotulo_curto") for k, v in catalogo_curto().items()}
     curtos.update(concl.get("rotulos_curtos") or {})
     especialistas = {c for v in (escolha.get("especialistas") or {}).values() for c in v}
-    ordem = list(dict.fromkeys(escolha["matriz"] + escolha.get("comparadas", [])))
+    matriz, matriz_motivo = escolha["matriz"], None
+    if concl.get("matriz"):  # tabela escolhida à mão, com o motivo registrado em dados.json
+        matriz = [re.sub(r"\D", "", c) for c in concl["matriz"]]
+        matriz_motivo = (concl.get("matriz_motivo") or "").strip()
+        if not matriz_motivo:
+            raise SystemExit('conclusao.json: "matriz" precisa de "matriz_motivo" (por que a tabela foi trocada).')
+        fora = [c for c in matriz if c not in comb["empresas"]]
+        if fora:
+            raise SystemExit(f"conclusao.json: empresa(s) da \"matriz\" fora de combinacao.json: {', '.join(fmt_cnpj(c) for c in fora)}. Rode a busca com --comparar.")
+    ordem = list(dict.fromkeys(matriz + escolha.get("comparadas", [])))
     buscado_em = (comb.get("gerado_em") or "")[:10]
     uso = uso or concl.get("uso") or "interno"
 
@@ -211,7 +221,8 @@ def consolidar(pasta: str, uso: str | None = None) -> dict:
         "regiao": par["regiao"], "periodo": par["periodo"], "exigir": par.get("exigir"),
         "servicos": [{"chave": c, "rotulo": curtos.get(c) or par["rotulos"].get(c, c)} for c in chaves],
         "resposta": concl.get("resposta") or [],
-        "empresas": empresas, "fichas": fichas, "completam": completam,
+        "empresas": empresas, "fichas": fichas, "completam": completam, "matriz_motivo": matriz_motivo,
+        "lotes_a_confirmar": comb.get("lotes_a_confirmar") or [],
         "empresas_comparadas": [dict(c, nome=nome_da_empresa(c.get("nome") or "", nomes_curtos.get(c.get("cnpj")))) for c in concl.get("empresas_comparadas") or []],
         "nao_confirmado": concl.get("nao_confirmado") or [],
         "avisos": comb.get("avisos", []), "paginas_falhas": len(comb.get("busca", {}).get("paginas_falhas", [])),
@@ -324,6 +335,25 @@ def sustentam(cel: dict) -> list[dict]:
     return [x for x in cel["evidencias"] if cel["nivel"] != "Não achado" and provas.nivel_da_evidencia(x) == cel["nivel"]]
 
 
+def lotes_sem_resposta(d: dict) -> str | None:
+    """Empresa da tabela que venceu compra dividida em lotes e cujo serviço ficou sem prova: o lote não se conhece."""
+    por_cnpj = {e["cnpj"]: e for e in d["empresas"]}
+    rotulo = {x["chave"]: x["rotulo"] for x in d["servicos"]}
+    casos: dict[str, list[str]] = {}
+    for item in d.get("lotes_a_confirmar") or []:
+        e = por_cnpj.get(item["cnpj"])
+        if e and item["servico"] in rotulo and e["celulas"][item["servico"]]["nivel"] == "Não achado":
+            nome = rotulo[item["servico"]].lower()
+            if nome not in casos.setdefault(e["nome"], []):
+                casos[e["nome"]].append(nome)
+    if not casos:
+        return None
+    quem = [f"{n} ({', '.join(v[:2])})" for n, v in list(casos.items())[:2]]
+    if len(casos) > 2:
+        quem.append("outras")
+    return f"Não sabemos o lote de {lista_pt(quem)}. Ler o contrato e a ata de cada compra."
+
+
 def para_formato_radar(d: dict) -> tuple[dict, dict]:
     """Converte para o formato de assets/dados-exemplo-rj.json (o do montar_relatorio.py).
 
@@ -405,6 +435,9 @@ def para_formato_radar(d: dict) -> tuple[dict, dict]:
         faltou.append(f"A busca perdeu {d['paginas_falhas']} página(s) de resultado e pode haver empresa que não vimos. Rodar de novo completa.")
     if any("antes de 2023" in x for x in d.get("avisos", [])) and len(faltou) < 5:
         faltou.append("O portal nacional tem poucos contratos de antes de 2023. O período mais antigo pode estar incompleto.")
+    lote = lotes_sem_resposta(d)
+    if lote and len(faltou) < 5:
+        faltou.insert(len(d["nao_confirmado"]), lote)
     completar = " ".join(p["obs"].strip() for p in d["completam"] if p.get("obs"))
     out = {
         "titulo": d["titulo"], "linha_data": " ".join(x for x in linha if x.strip(" .")),

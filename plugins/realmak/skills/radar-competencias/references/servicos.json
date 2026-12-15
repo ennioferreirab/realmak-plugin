@@ -44,6 +44,7 @@
     "neutralizar": [
       "gerador(es)? de (vapor|ozonio|oxigenio|nitrogenio|hidrogenio|fumaca|neblina|pulsos?|raios?|sinal|sinais|funcoes|ondas|ruido|imagem|plasma|gas|gases|aerossol|aerosol|agua quente|cloro|hipoclorito|ultrassom|eletroquimico|co2|dioxido)",
       "(gerador|geradores|usina|sistema|sistemas) (solar|solares|fotovoltaic[oa]s?)",
+      "gerador(es)? de cortinas?( de ar)?",
       "gerador(es)? de vapor (da|de|das|para) autoclaves?",
       "(central|centrais|sistema|sistemas|equipamento|equipamentos|unidade|unidades)? ?geradora?s? (de )?(vacuo|ar|oxigenio|gases?)( clinico| comprimido| medicinal| medicinais)?",
       "geradores? (de|do|da|para) (vacuo|ar|ar comprimido|ar medicinal|oxigenio)( clinico| medicinal)?",
@@ -75,6 +76,18 @@
     "exigir_servico": "manuten|instala|repar|conserv|assistencia tecnica|revisa|calibra|qualifica|valida|opera[cç]|reform|montagem|implanta|retrofit|preventiv|corretiv|suporte tecnico|comissionamento|pmoc|laudo|visita tecnica|verifica[cç]|monitorament|diagnostic|substitui[cç]",
     "servico_forte": "presta[cç][aã]o de servi|servicos? (de|continuad|especializad|tecnic)|empresa especializada (em|para) (a |o )?(realizacao de )?(manuten|instala|repar|assistencia|operacao|servicos)|contratacao de servicos",
     "excluir_objeto": "\\bfrota\\b|cartao (magnetico|de pagamento|de abastecimento|de combustivel)|veiculos? (oficia|automotor|leve|pesad|da frota)|(manutencao|abastecimento|gerenciamento|administracao) de veiculos|postos? (de combustiv|credenciad)|gerenciamento (e controle )?(de|do) (abastecimento|combustiv)|fornecimento de combustiv",
+    "escopo_por_unidade": "\\bpredia(l|is)\\b|facilities",
+    "outras_familias": [
+      "equipamentos? (de saude|medic|hospitalar|assistenciais)|medico[- ]hospitalar|odontologicos,? (e )?hospitalares",
+      "odontolog",
+      "lavanderia",
+      "camaras? (de )?(conservacao|vacina|fria)|camaras? frias?",
+      "laborator",
+      "fisioterap",
+      "cozinha",
+      "bombas? (de )?(agua|recalque|incendio)",
+      "veicul"
+    ],
     "compra": "aquisi[cç]|\\bcompra\\b|fornecimento de (equipamento|pecas|material|materiais|insumos)|pecas e componentes|registro de precos? para (a )?aquisi"
   }
 }
