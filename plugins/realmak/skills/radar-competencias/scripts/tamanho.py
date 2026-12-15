@@ -199,6 +199,7 @@ def bloco(medidas: dict, onde: list[str] | None, periodo: tuple[str, str], tempo
     if medidas.get("amostra"):
         leitura += " Nos serviços mais comuns, lemos só os contratos mais recentes."
 
+    barra = None
     parte = f"Os contratos{' da região' if onde else ''} vieram de {numero(origem)} licitações de origem."
     estimado = total.get("modo") == "estimado"
     if total.get("total"):
@@ -207,6 +208,7 @@ def bloco(medidas: dict, onde: list[str] | None, periodo: tuple[str, str], tempo
         vistas, base = total["com_contrato"], total["base"]
         pct = 100 * vistas / base
         pct = 5 * round(pct / 5) if estimado else round(pct)
+        barra = {"pct": pct, "estimada": estimado} if vistas else None
         pct = f"perto de {pct}%" if pct else "menos de 1%" if not estimado else "menos de 5%"
         if not vistas:
             parte += " Não vimos contrato de nenhum deles." if not estimado else " Na amostra, não vimos contrato de nenhum deles."
@@ -234,6 +236,7 @@ def bloco(medidas: dict, onde: list[str] | None, periodo: tuple[str, str], tempo
         lugar = "Brasil inteiro."
     recorte = f"{lugar} Contratos publicados de {data(periodo[0])} a {data(periodo[1])} no portal nacional de contratações."
     return {
+        "parte": barra,
         "numeros": [[numero(do_servico), "contratos destes serviços"], [numero(medidas["empresas"]), "empresas"],
                     [tempo or "não medido", "para gerar o relatório"]],
         "linhas": [["O que foi olhado", recorte], ["Contratos", leitura], ["Parte do total", parte], ["Como contamos", como]],

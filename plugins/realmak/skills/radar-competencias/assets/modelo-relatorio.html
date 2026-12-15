@@ -5,77 +5,223 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{titulo}}</title>
 <style>
-:root{--tinta:#14181c;--apoio:#434b53;--linha:#c3c9ce;--verde:#12593a;--azul:#154a80;--fundo:#fff}
+:root{--tinta:#15191d;--apoio:#454c54;--suave:#5b636b;--linha:#cfd4d9;--papel:#fff;--claro:#f4f5f6;
+--destaque:#1b4a7a;
+--pv:#0d4f31;--pv-f:#e3f1e8;--pv-b:#5d9a78;
+--ct:#163f6b;--ct-f:#e7eef7;--ct-b:#7f9fc4;
+--in:#5e4300;--in-f:#fbf4e2;--in-b:#b39448}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--fundo);color:var(--tinta);font:400 20px/1.6 Roboto,"Segoe UI","Helvetica Neue",Arial,sans-serif}
-main{max-width:1080px;margin:0 auto;padding:36px 32px 64px}
-p,li{max-width:42em;margin:0 0 16px}
-h1{font-size:34px;line-height:1.25;margin:0 0 8px;max-width:30em;font-weight:700;text-wrap:balance}
-h2{font-size:25px;line-height:1.3;margin:48px 0 12px;font-weight:700}
-.data{color:var(--apoio);font-size:18px;margin-bottom:28px}
-.resposta{font-size:24px;line-height:1.5;max-width:40em}
-a{color:var(--azul);text-underline-offset:3px}
-a:focus-visible{outline:3px solid var(--azul);outline-offset:3px}
-table{width:100%;border-collapse:collapse;margin:28px 0 16px;font-size:18px;line-height:1.35}
-th,td{text-align:left;vertical-align:top;padding:14px 12px;border-bottom:1px solid var(--linha)}
-thead th{border-bottom:2px solid var(--tinta);font-size:18px;vertical-align:bottom}
-tbody th{font-size:20px;width:16%}
-th:first-child{padding-left:0}
-.nivel{display:block;font-weight:700}
-.provado .nivel{color:var(--verde)}
-.contratado .nivel{color:var(--azul)}
-.nao .nivel,.indicio .nivel{font-weight:400;color:var(--apoio)}
-.porte{display:block}
-.fonte{font-size:16px}
-.legenda{font-size:18px;color:var(--apoio)}
-.empresa{margin:0 0 22px}
-ul{padding-left:1.2em;margin:0}
-.fontes{padding-left:1.6em;margin:0}
-.fontes li{font-size:17px;line-height:1.5;margin-bottom:10px;max-width:52em;overflow-wrap:anywhere}
-.fontes li:target{background:#fff3c4}
-.contador{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:8px 56px;margin:8px 0 20px}
+body{margin:0;background:var(--papel);color:var(--tinta);font:400 20px/1.6 Roboto,"Segoe UI","Helvetica Neue",Arial,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:48px 40px 72px}
+p,li{max-width:44em;margin:0 0 16px}
+h1{font-size:36px;line-height:1.2;margin:0 0 10px;max-width:30em;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.nq{white-space:nowrap}
+h2{font-size:27px;line-height:1.25;margin:72px 0 20px;font-weight:700;letter-spacing:-.005em}
+a{color:var(--destaque);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible{outline:3px solid var(--destaque);outline-offset:3px;border-radius:2px;text-decoration:none}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.data{color:var(--apoio);font-size:18px;margin:0 0 28px}
+.conclusao{background:var(--claro);border:1px solid var(--linha);border-radius:6px;padding:26px 32px;max-width:46em}
+.resposta{font-size:25px;line-height:1.5;margin:0;max-width:none;font-weight:500}
+
+/* selos */
+.ic{width:1.05em;height:1.05em;flex:none;display:block}
+.nivel{display:inline-flex;align-items:center;gap:.4em;font-weight:700;line-height:1.25;white-space:nowrap}
+.provado .nivel{color:var(--pv)}
+.contratado .nivel{color:var(--ct)}
+.indicio .nivel{color:var(--in)}
+.nao .nivel{color:var(--suave);font-weight:400}
+
+/* legenda */
+.legenda{list-style:none;padding:0;margin:44px 0 22px;display:grid;grid-template-columns:1fr 1fr;gap:10px 40px;max-width:none}
+.legenda li{display:grid;grid-template-columns:8.2em 1fr;align-items:baseline;gap:12px;margin:0;max-width:none;font-size:17px;line-height:1.45;color:var(--apoio)}
+.legenda .nivel{font-size:17px;padding:3px 10px;border-radius:4px;border:1.5px solid transparent;justify-self:stretch;align-self:start}
+.legenda .provado .nivel,.matriz td.provado{background:var(--pv-f);border-color:var(--pv-b)}
+.legenda .contratado .nivel,.matriz td.contratado{background:var(--ct-f);border-color:var(--ct-b)}
+.legenda .indicio .nivel,.matriz td.indicio{background:var(--in-f);border-color:var(--in-b);border-style:dashed}
+.legenda .nao .nivel{border-color:var(--linha)}
+
+/* tabela */
+.matriz{width:100%;border-collapse:separate;border-spacing:5px;margin:0 -5px;width:calc(100% + 10px);font-size:17px;line-height:1.4;table-layout:fixed}
+.matriz th,.matriz td{text-align:left;vertical-align:top}
+.matriz thead th{position:sticky;top:0;z-index:2;background:var(--papel);font-size:17px;font-weight:700;padding:12px 12px 10px;border-bottom:2px solid var(--tinta);vertical-align:bottom;line-height:1.25}
+.matriz thead th:first-child{width:17%;padding-left:0}
+.matriz tbody th{padding:12px 10px 12px 0;border-bottom:1px solid var(--linha);font-weight:400}
+.matriz .nome{display:block;font-size:20px;font-weight:700;line-height:1.25}
+.matriz .resumo{display:block;font-size:16px;color:var(--apoio);margin-top:4px;line-height:1.3}
+.matriz td{padding:11px 12px 12px;border:1.5px solid transparent;border-radius:5px}
+.matriz td.nao{border-color:transparent;padding-top:12px}
+.matriz td .nivel{font-size:17px;margin-bottom:4px}
+.matriz td.nao .nivel{font-size:16px}
+.porte{display:block;color:var(--tinta)}
+.fonte{display:block;font-size:16px;color:var(--apoio);margin-top:3px}
+.fonte a{display:inline-block;padding:0 6px;margin:-2px 0 -2px -2px;min-width:1.6em}
+
+/* quem pode completar */
+.soma{display:flex;align-items:stretch;gap:16px;margin:30px 0 0;max-width:none;flex-wrap:nowrap}
+.parcela,.total{display:flex;flex-direction:column;gap:6px;padding:20px 22px;border:1.5px solid var(--tinta);border-radius:6px;background:var(--papel)}
+.parcela{flex:1 1 0}
+.total{flex:0 1 15em;background:var(--claro);border-color:var(--linha);justify-content:center}
+.titulo-parcela{font-size:17px;color:var(--apoio)}
+.quem{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.quem strong{font-size:21px;line-height:1.3}
+.oque{font-size:18px;line-height:1.4;color:var(--tinta)}
+.total strong{font-size:22px;line-height:1.25}
+.total span{font-size:17px;color:var(--apoio);line-height:1.4}
+.sinal{align-self:center;font-size:34px;font-weight:300;color:var(--apoio);line-height:1;width:.8em;text-align:center}
+
+/* fichas */
+.ficha{border-top:1px solid var(--linha);padding:28px 0 30px;scroll-margin-top:16px}
+.ficha:last-child{border-bottom:1px solid var(--linha)}
+.ficha:target{background:#fff8dc;outline:8px solid #fff8dc}
+.nome-ficha{grid-column:1;grid-row:1;font-size:26px;line-height:1.2}
+.cnpj{grid-column:1;grid-row:2;font-size:16px;color:var(--apoio);margin-top:6px}
+.texto{grid-column:2;grid-row:1/4;max-width:36em}
+.ficha{display:grid;grid-template-columns:17em 1fr;column-gap:48px}
+.ficha .empresa{display:contents}
+.ficha .servicos{list-style:none;padding:0;grid-column:1;grid-row:3;margin:18px 0 0;display:grid;gap:4px;align-self:start}
+.servicos li{display:grid;grid-template-columns:9em auto;justify-content:start;gap:10px;margin:0;font-size:16px;line-height:1.3;align-items:center}
+.servicos .nivel{font-size:16px;padding:2px 8px;border-radius:4px;border:1.5px solid transparent}
+.servicos .provado .nivel{background:var(--pv-f);border-color:var(--pv-b)}
+.servicos .contratado .nivel{background:var(--ct-f);border-color:var(--ct-b)}
+.servicos .indicio .nivel{background:var(--in-f);border-color:var(--in-b);border-style:dashed}
+.servicos .serv{color:var(--tinta)}
+.servicos .nao .serv{color:var(--suave)}
+
+/* listas */
+.pendencias{list-style:none;padding:0;margin:0;counter-reset:p}
+.pendencias li{position:relative;padding:0 0 18px 2.2em;margin:0 0 18px;border-bottom:1px solid var(--linha);max-width:42em}
+.pendencias li:last-child{border-bottom:0}
+.pendencias li::before{counter-increment:p;content:counter(p);position:absolute;left:0;top:0;font-weight:700;color:var(--destaque)}
+.glossario ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:14px 48px}
+.glossario li{margin:0;font-size:18px;line-height:1.5;color:var(--apoio)}
+.glossario strong{color:var(--tinta)}
+.fontes{padding-left:2.2em;margin:0}
+.fontes li{font-size:17px;line-height:1.5;margin-bottom:12px;max-width:54em;overflow-wrap:break-word;padding-left:.3em}
+.fontes li::marker{color:var(--apoio);font-weight:700}
+.fontes li:target{background:#fff3c4;outline:6px solid #fff3c4}
+a.abrir{display:inline-block;padding:4px 10px;margin:-4px 0 -4px 2px;min-height:32px;font-weight:500;white-space:nowrap}
+
+/* tamanho da pesquisa */
+.contador{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:8px 64px;margin:8px 0 28px}
 .contador div{display:flex;flex-direction:column}
-.contador strong{font-size:34px;line-height:1.2}
+.contador strong{font-size:36px;line-height:1.2}
 .contador span{font-size:18px;color:var(--apoio)}
-.recorte p{margin-bottom:10px}
-@media(max-width:760px){
- main{padding:28px 20px 48px}
- h1{font-size:29px}.resposta{font-size:22px}
- table,tbody,tr,th,td{display:block;width:auto}
- thead{display:none}
- tbody tr{border-top:2px solid var(--tinta);padding:12px 0 16px}
- tbody th{width:auto;border:0;padding:0 0 4px;font-size:22px}
- td{display:grid;grid-template-columns:8.5em 1fr;column-gap:12px;padding:9px 0}
- .contador{grid-template-columns:1fr}
- td::before{content:attr(data-servico);grid-row:1/4}
- td>*{grid-column:2}
- tr td:last-child{border-bottom:0}
+.recorte p{margin-bottom:12px}
+.barra-bloco{max-width:36em;margin:4px 0 26px}
+.barra-rotulo{font-size:18px;font-weight:700;margin-bottom:8px}
+.barra{height:22px;border:1.5px solid var(--tinta);border-radius:3px;background:var(--papel);overflow:hidden}
+.barra span{display:block;height:100%;background:var(--destaque)}
+.barra.estimada{border-style:dashed}
+.barra-escala{display:flex;justify-content:space-between;font-size:16px;color:var(--apoio);margin-top:4px}
+
+/* tablet e celular: uma empresa por bloco */
+@media screen and (max-width:900px){
+ main{padding:32px 24px 56px}
+ h1{font-size:31px}
+ h2{font-size:25px;margin-top:56px}
+ .resposta{font-size:22px}
+ .conclusao{padding:20px 22px}
+ .legenda{grid-template-columns:1fr;margin-top:36px}
+ .matriz,.matriz tbody,.matriz tr,.matriz th,.matriz td{display:block;width:auto}
+ .matriz{margin:0;table-layout:auto}
+ .matriz thead{display:none}
+ .matriz tbody tr{border-top:2px solid var(--tinta);padding:14px 0 20px}
+ .matriz tbody th{border:0;padding:0 0 10px}
+ .matriz .nome{font-size:23px}
+ .matriz td{display:grid;grid-template-columns:9.5em 1fr;column-gap:14px;padding:9px 12px;margin:0 0 5px}
+ .matriz td::before{content:attr(data-servico);grid-row:1/4;font-weight:500}
+ .matriz td>*{grid-column:2}
+ .matriz td.nao{padding:2px 12px;margin:0;color:var(--suave)}
+ .matriz td.nao::before{font-weight:400}
+ .soma{flex-direction:column;gap:8px}
+ .parcela,.total{flex:none}
+ .sinal{align-self:flex-start;margin-left:20px}
+ .ficha{grid-template-columns:1fr}
+ .nome-ficha,.cnpj,.texto,.ficha .servicos{grid-column:1;grid-row:auto}
+ .texto{margin-top:14px}
+ .ficha .servicos{margin-top:16px;order:4}
+ .glossario ul{grid-template-columns:1fr}
 }
+@media screen and (max-width:480px){
+ main{padding:24px 18px 48px}
+ h1{font-size:27px}
+ .resposta{font-size:21px}
+ .matriz td{grid-template-columns:7.6em 1fr;column-gap:10px;padding:8px 10px}
+ .matriz td.nao{padding:2px 10px}
+ .legenda li{grid-template-columns:7.4em 1fr;gap:10px;font-size:16px}
+ .legenda .nivel{font-size:16px;padding:2px 7px}
+ .conclusao{padding:16px 18px}
+ .contador{grid-template-columns:1fr;gap:12px}
+}
+
+/* impressão A4 */
 @media print{
- @page{margin:16mm}
- body{font-size:13pt}main{max-width:none;padding:0}
- h1{font-size:21pt}h2{font-size:16pt;margin-top:20pt;break-after:avoid}.resposta{font-size:15pt}
- table,thead th,.legenda{font-size:11.5pt}tbody th{font-size:12.5pt}.fonte,.fontes li{font-size:10.5pt}
- .contador strong{font-size:20pt}.contador span{font-size:11.5pt}
- tr,.empresa,li,.contador{break-inside:avoid}
+ @page{size:A4;margin:12mm 13mm 12mm}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{font-size:11.5pt;line-height:1.45}
+ main{max-width:none;padding:0}
+ h1{font-size:20pt}
+ h2{font-size:15pt;margin:16pt 0 7pt;break-after:avoid}
+ .data{font-size:10.5pt;margin-bottom:12pt}
+ .conclusao{padding:11pt 14pt}
+ .resposta{font-size:13.5pt}
+ .legenda{margin:16pt 0 10pt;gap:5pt 20pt}
+ .legenda li,.legenda .nivel{font-size:10pt}
+ .legenda li{grid-template-columns:8.4em 1fr}
+ .matriz{font-size:10pt;border-spacing:3px;margin:0 -3px;width:calc(100% + 6px)}
+ .matriz thead th{position:static;font-size:10pt;padding:6pt 6pt 5pt}
+ .matriz thead{display:table-header-group}
+ .matriz .nome{font-size:11.5pt}
+ .matriz .resumo,.fonte,.matriz td .nivel,.matriz td.nao .nivel{font-size:9.5pt}
+ .matriz td{padding:5pt 6pt}
+ .matriz tr,.ficha,.pendencias li,.glossario li,.fontes li,.soma,.barra-bloco,.contador{break-inside:avoid}
+ .matriz td.provado{border-width:1.5pt}
+ .soma{margin-top:12pt;gap:8pt}
+ .parcela,.total{padding:9pt 11pt}
+ .quem strong,.total strong{font-size:12pt}.oque,.titulo-parcela,.total span{font-size:10pt}
+ .sinal{font-size:20pt}
+ .ficha{padding:9pt 0;grid-template-columns:16em 1fr;column-gap:16pt}
+ .nome-ficha{font-size:14pt}.cnpj,.servicos li,.servicos .nivel{font-size:9.5pt}
+ .ficha .servicos{margin-top:8pt}
+ .pendencias li{padding-bottom:4pt;margin-bottom:5pt}
+ .recorte p{margin-bottom:5pt}.recorte{break-inside:avoid}
+ .glossario li{font-size:10.5pt}
+ .fontes li{font-size:9.5pt;line-height:1.35;margin-bottom:3pt}
+ a.abrir{padding:0 4pt;margin:0;min-height:0}
+ a{color:var(--tinta)}
+ .contador strong{font-size:18pt}.contador span,.barra-rotulo,.barra-escala{font-size:10pt}
+ .barra{height:14pt}
+ .ficha:target,.fontes li:target{background:none;outline:0}
 }
 </style>
 </head>
 <body>
 <main>
+<header class="topo">
 <h1>{{titulo}}</h1>
 <p class="data">{{linha_data}}</p>
-<p class="resposta">{{resposta}}</p>
+<div class="conclusao"><p class="resposta">{{resposta}}</p></div>
+</header>
+<section class="quadro">
+<h2 class="vh">Quem faz cada serviço</h2>
+<ul class="legenda" aria-label="Como ler a tabela">
+{{legenda}}
+</ul>
 {{tabela}}
-<p class="legenda">{{legenda}}</p>
-{{empresas}}
+</section>
 {{completar}}
+{{empresas}}
 {{faltou}}
+{{glossario}}
+<section class="fontes-sec">
 <h2>Fontes</h2>
 <ol class="fontes">
 {{fontes}}
 </ol>
+</section>
 {{tamanho}}
 </main>
 </body>
