@@ -673,6 +673,22 @@ def validar_texto_habilitacao(hab: dict) -> list[str]:
     return erros
 
 
+# Data do certame não é risco (Ennio, 15/12/2026): prazo de impugnação ou esclarecimento e sessão próxima ou passada ficam
+# só em prazos[]. Divergência de datas entre documentos continua risco.
+PRAZO_CERTAME_RE = re.compile(
+    r"(?:impugna|esclarec).*(?:prazo|venc|encerr|termin|passou|passaram|at[ée]\b|hoje|[úu]ltimo dia|limite)"
+    r"|(?:prazo|venc|encerr|termin|[úu]ltimo dia|limite).*(?:impugna|esclarec)"
+    r"|^sess[ãa]o\b(?!.*(?:cadastr|suspens|retific)).*(?:passou|ocorreu|encerr|venc|\bhoje\b|amanh[ãa])",
+    re.IGNORECASE,
+)
+EXCECAO_PRAZO_RE = re.compile(r"diverg|contradi|n[ãa]o fixa prazo|^sem\b|impugna\w+ aceita", re.IGNORECASE)
+
+
+def prazo_do_certame(titulo: object) -> bool:
+    """O título do risco é só prazo de impugnação/esclarecimento ou data da sessão."""
+    return isinstance(titulo, str) and bool(PRAZO_CERTAME_RE.search(titulo)) and not EXCECAO_PRAZO_RE.search(titulo)
+
+
 def validar_edital(edital: dict) -> list[str]:
     erros: list[str] = []
     conv = edital.get("convocacao")
@@ -694,6 +710,9 @@ def validar_edital(edital: dict) -> list[str]:
                 erros.append(f"{nome}.o_que_fazer obrigatório em alerta de proposta e lance (o que conferir ao preencher)")
             if ponto.get("gravidade") not in GRAVIDADES_ATENCAO:
                 erros.append(f"{nome}.gravidade deve ser um de {', '.join(GRAVIDADES_ATENCAO)}")
+        if prazo_do_certame(titulo):
+            erros.append(f"{nome}: prazo de impugnação/esclarecimento e data da sessão não são risco; deixe só em prazos[] "
+                         "(se o ponto traz cadastro obrigatório para participar, escreva só ele)")
         if analise_nova(edital):
             if (isinstance(titulo, str) and not titulo.strip().lower().startswith(PREFIXO_PROPOSTA_LANCE)
                     and len(titulo.strip()) > ATENCAO_TITULO_MAX):
@@ -1715,6 +1734,43 @@ def validar_composicao_e_cidades(prec: dict) -> list[str]:
     return erros
 
 
+ORIGENS_PECA = ("conferido", "anuncio", "percentual", "sem_preco")
+
+
+def validar_pecas_itens(prec: dict) -> list[str]:
+    """Tabela de peças do card: números válidos, origem conhecida e soma de cada grupo igual ao `valor_anual` dele."""
+    itens = prec.get("pecas_itens")
+    if itens is None:
+        return []
+    if not isinstance(itens, list):
+        return ["pecas_itens deve ser uma lista"]
+    def positivo(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0
+    grupos = {g.get("rotulo"): g.get("valor_anual") for g in prec.get("pecas_grupos") or [] if isinstance(g, dict)}
+    erros: list[str] = []
+    somas: dict[str, float] = {}
+    for i, p in enumerate(itens):
+        nome = f"pecas_itens[{i}]"
+        if not isinstance(p, dict) or not _texto(p.get("nome")):
+            erros.append(f"{nome}.nome obrigatório")
+            continue
+        if p.get("grupo") not in grupos:
+            erros.append(f"{nome}.grupo deve ser um rotulo de pecas_grupos")
+        if p.get("origem") not in ORIGENS_PECA:
+            erros.append(f"{nome}.origem deve ser um de {', '.join(ORIGENS_PECA)}")
+        if not positivo(p.get("quantidade_anual")) or not positivo(p.get("custo_unitario")):
+            erros.append(f"{nome}: quantidade_anual e custo_unitario devem ser números")
+            continue
+        if p.get("maximo_edital") is not None and not positivo(p["maximo_edital"]):
+            erros.append(f"{nome}.maximo_edital deve ser número ou null")
+        somas[p.get("grupo")] = somas.get(p.get("grupo"), 0) + p["quantidade_anual"] * p["custo_unitario"]
+    for grupo, soma in somas.items():
+        total = grupos.get(grupo)
+        if positivo(total) and abs(soma - total) > max(1, total * 0.005):
+            erros.append(f"pecas_itens: o grupo {grupo!r} soma R$ {soma:.2f} e pecas_grupos traz R$ {total:.2f}")
+    return erros
+
+
 def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[str]:
     erros: list[str] = []
     if not isinstance(prec, dict):
@@ -1736,6 +1792,7 @@ def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[s
         for i, x in enumerate(prec[campo]) if isinstance(x, dict)
     ]
     erros += validar_faixas_e_testes(prec)
+    erros += validar_pecas_itens(prec)
     erros += validar_composicao_e_cidades(prec)
     erros += textos_com_codigo(prec)
     erros += contagem_na_prosa(textos)
