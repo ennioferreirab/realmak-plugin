@@ -26,8 +26,8 @@ def test_gestor_trata_comentario_e_retomada():
         "Sem comentário, nada muda",
     ):
         assert trecho in secao, trecho
-    # a regra de prazo vencido do G1 aponta para o comentário
-    assert "Comentário do analista que adia ou reabre o prazo tira o `parar`" in gestor
+    # data vencida não para a análise no G1 (Ennio, 15/12/2026)
+    assert "A data da sessão ou do envio de propostas **nunca** dispara `parar`" in gestor
 
 
 def test_contrato_registra_nomes_combinados_com_o_crm():
