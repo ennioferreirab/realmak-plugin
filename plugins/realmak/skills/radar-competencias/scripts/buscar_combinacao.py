@@ -226,6 +226,7 @@ def montar_contrato(item: dict, chave_servico: str, natureza: str, servico: dict
         "objeto": obj[:400],
         "tipo_contrato": item.get("tipo_contrato_nome"),
         "numero": item.get("numero_contrato_empenho"),
+        "compra_de_origem": item.get("numero_contratacao"),
         "assinatura": item.get("data_assinatura"),
         "publicacao": (item.get("data_publicacao_pncp") or "")[:10],
         "valor": item.get("valor_global"),

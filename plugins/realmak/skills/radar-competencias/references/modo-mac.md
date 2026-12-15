@@ -20,6 +20,6 @@ Saída em `PASTA/modo-mac/`: `resultado.json` (propostas, baixados, ignorados, f
 
 ## Primeira execução em uma página nova
 
-O script foi escrito sem acesso ao `cdp.mjs` do teste de 15/12/2026 (arquivo no Mac, em `/Users/ennio/.t3/scratch/2026-12-15-tarefa-autorizada-por-ennio-dono-222acfe4/`). Os textos dos botões vêm da descrição da página. Rode antes com `--so-listar --depurar`, confira `lista.png` e `pagina.txt` e ajuste `CONFIG` (abaPropostas, botaoAnexos, situacoes). A parte mecânica (Chrome separado, clique, download, filtro de documento pessoal, captcha, fechamento e apagamento do perfil) foi testada contra uma página local de teste, não contra o Compras.gov.br.
+O script foi escrito sem acesso ao `cdp.mjs` do teste de 15/12/2026 (arquivo que ficou no Mac). Os textos dos botões vêm da descrição da página. Rode antes com `--so-listar --depurar`, confira `lista.png` e `pagina.txt` e ajuste `CONFIG` (abaPropostas, botaoAnexos, situacoes). A parte mecânica (Chrome separado, clique, download, filtro de documento pessoal, captcha, fechamento e apagamento do perfil) foi testada contra uma página local de teste, não contra o Compras.gov.br.
 
 Depois do download, o subagente "Baixar e classificar" (`subagentes.md`) classifica os arquivos e apaga o que sobrar de documento pessoal. Os anexos baixados do Compras.gov.br ficam na pasta da rodada: não copie para o repositório nem para outro servidor.

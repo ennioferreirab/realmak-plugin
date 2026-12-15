@@ -24,6 +24,7 @@ def carregar(nome: str):
 buscar = carregar("buscar_combinacao")
 provas = carregar("provas")
 montar = carregar("montar_relatorio")
+conferir = carregar("conferir_provas")
 
 A, B, C = "11111111000111", "22222222000122", "33333333000133"
 
@@ -273,3 +274,11 @@ def test_skill_registrada_com_frontmatter_e_agente():
         assert (SKILL / parte).exists(), parte
     readme = (RAIZ / "README.md").read_text(encoding="utf-8")
     assert "`radar-competencias`" in readme
+
+
+def test_conferencia_acha_o_trecho_na_pagina_indicada_e_so_nela():
+    paginas = ["Capa do contrato", "5.5. Grupo Motor  Gerador de 500 kVA, com\nmanutenção mensal", "Assinaturas"]
+    assert conferir.confere("5.5. Grupo Motor Gerador de 500 kVA, com manutenção mensal", paginas, 2)
+    assert conferir.confere("5.5. Grupo Motor Gerador de 500 kVA", paginas, 3)  # vizinha
+    assert not conferir.confere("5.5. Grupo Motor Gerador de 500 kVA", paginas, None)
+    assert not conferir.confere("Sistema Ininterrupto de Energia 100 KVA", paginas, 2)  # trecho de outro documento

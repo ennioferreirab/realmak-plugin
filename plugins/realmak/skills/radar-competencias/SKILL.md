@@ -79,7 +79,7 @@ Dispare os subagentes de `references/subagentes.md` em paralelo, um por empresa 
 | Fonte | O que traz | Captcha? |
 | --- | --- | --- |
 | Portal nacional (PNCP) | Contratos, editais, termos de referência | Não |
-| Portal de Compras Públicas (prefeituras e estados) | Pasta de documentos do fornecedor, com atestados, e atas | Não, em um processo |
+| Portal de Compras Públicas (prefeituras e estados) | Pasta de documentos do fornecedor, com atestados, CATs e contratos escaneados, e atas. A busca do portal só acha a frase exata ("manutenção de autoclave"); o link do arquivo sai do clique na própria página | Não, em um processo |
 | Hospitais universitários federais (EBSERH) | Processo inteiro, com parecer sobre os atestados de cada empresa chamada (link "Inteiro teor dos processos de compra") | Não |
 | Portal do próprio órgão | Recursos, pareceres, atas | Varia |
 | Compras.gov.br, "acompanhamento da compra" | Todas as propostas e **todos os anexos**, inclusive de quem perdeu | Pelo servidor: sim, e não abre. Pelo modo Mac: veja abaixo |
@@ -100,7 +100,7 @@ Para os pregões federais que podem mudar a conclusão (até 5), o script `scrip
 
 ### 4. Conferir e concluir
 
-Siga a seção 3 e 4 de `references/subagentes.md`: abra o original de pelo menos metade das provas (atestado em imagem sempre) e confira trecho, página e porte; prova que não bate sai. Escreva `evidencias.json` e `conclusao.json` (formatos no cabeçalho de `scripts/montar_relatorio.py`). Frases diretas, sem jargão, conforme `../radar-licitacao-concorrente/references/linguagem.md`.
+Siga as seções 3 e 4 de `references/subagentes.md`: `scripts/conferir_provas.py` confere por texto cada trecho na página do arquivo indicado (pega arquivo trocado e trecho inventado); atestado ou prova lida por imagem você confere abrindo a imagem. Prova que não bate sai. Escreva `evidencias.json` e `conclusao.json` (formatos no cabeçalho de `scripts/montar_relatorio.py`). Frases diretas, sem jargão, conforme `../radar-licitacao-concorrente/references/linguagem.md`.
 
 ### 5. Relatório
 
