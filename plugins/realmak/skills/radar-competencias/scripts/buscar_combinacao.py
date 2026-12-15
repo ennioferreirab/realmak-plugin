@@ -1,0 +1,510 @@
+#!/usr/bin/env python3
+"""Busca quem faz uma COMBINAÇÃO de serviços, cruzando por CNPJ (só biblioteca padrão, só dados públicos).
+
+Uso:
+  python3 buscar_combinacao.py --servicos autoclave,gases-medicinais,ar-condicionado,nobreak,gerador \\
+      --uf BR --saida PASTA [--anos 5] [--comparar 00000000000191] [--exigir ordem|todos|N] \\
+      [--participantes participantes.json] [--catalogo-extra meus-servicos.json]
+
+Como funciona (ver references/fontes.md e SKILL.md):
+ 1. Cada serviço é buscado SEPARADO no PNCP (busca de texto do portal, contratos), com sinônimos.
+    Buscar a combinação inteira de uma vez não funciona: volta quase nada e só compra de equipamento.
+ 2. Cada contrato passa pelo filtro de falso positivo: trechos que são outra coisa saem do texto
+    (gerador de vapor, bomba de vácuo de autoclave, ar-condicionado de veículo...) e o objeto precisa
+    ser manutenção, instalação ou operação; compra de equipamento fica de fora.
+ 3. Cruza por CNPJ: quem aparece em quantos serviços.
+ 4. Região: `--uf BR` é o país todo; `--uf DF,GO` só entram concorrentes com contrato nessas UFs.
+    A prova dessas empresas vale de qualquer estado (marcada como fora da região).
+ 5. Acrescenta quem disputou e perdeu quando há lista de participantes (`--participantes`).
+ 6. Escolhe até 10 empresas para a matriz e até 5 para leitura de documentos.
+
+Saídas em PASTA: combinacao.json (resultado), contratos.json (contratos aceitos), cache/ (respostas).
+Pode rodar de novo: usa o cache e só repete o que falhou. Nenhuma página perdida fica sem aviso:
+falhas persistentes vão para `busca.paginas_falhas` e para `avisos`.
+Todo contrato aqui vale só como Indício: o resumo do contrato não prova o serviço. A prova vem da
+leitura dos documentos (references/subagentes.md) e da regra em provas.py.
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures as cf
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+import sys
+import threading
+import time
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, AQUI)
+import provas  # noqa: E402
+
+SEARCH_URL = "https://pncp.gov.br/api/search/"
+PORTAL = "https://pncp.gov.br/app"
+UA = {"User-Agent": "Mozilla/5.0 (radar-competencias; leitura de dados abertos)", "Accept": "application/json"}
+TAM = 50
+UFS = {"AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO"}
+_trava = threading.Lock()
+AMOSTRA_DESCARTES: dict[str, list[str]] = {}
+
+
+# ---------------------------------------------------------------- texto e filtros
+def sem_acento(s: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", s or "") if unicodedata.category(c) != "Mn").lower()
+
+
+def carregar_catalogo(extra: str | None = None) -> tuple[dict, dict]:
+    base = os.path.join(AQUI, "..", "references", "servicos.json")
+    with open(base, encoding="utf-8") as f:
+        cat = json.load(f)
+    if extra:
+        with open(extra, encoding="utf-8") as f:
+            cat.update({k: v for k, v in json.load(f).items() if not k.startswith("_")})
+    regras = cat.pop("_regras_comuns")
+    return {k: v for k, v in cat.items() if not k.startswith("_")}, regras
+
+
+def classificar_objeto(servico: dict, regras: dict, objeto: str) -> tuple[str | None, str | None]:
+    """(natureza, motivo_do_descarte). natureza: servico | instalacao | None quando descartado."""
+    t = " ".join(sem_acento(objeto).split())
+    for padrao in servico.get("neutralizar", []):
+        t = re.sub(padrao, " ", t)
+    if not re.search(servico["casa"], t):
+        return None, "nao_cita_o_servico"
+    tem_servico = re.search(regras["exigir_servico"], t)
+    forte = re.search(regras["servico_forte"], t)
+    compra = re.search(regras["compra"], t)
+    # compra de equipamento ou peça: a compra vem antes do serviço ("aquisição de peças para manutenção");
+    # "manutenção com fornecimento de peças" é serviço
+    if compra and not forte and (not tem_servico or compra.start() < tem_servico.start()):
+        return None, "compra_de_equipamento_ou_peca"
+    if not tem_servico:
+        return None, "sem_manutencao_instalacao_ou_operacao"
+    return ("instalacao" if re.search(r"instala|montagem|implanta|reform|retrofit", t) and not re.search(r"manuten|repar|assistencia|conserv|operac|preventiv|corretiv", t) else "servico"), None
+
+
+def extrair_porte(servico: dict, objeto: str) -> dict | None:
+    p = servico.get("porte")
+    if not p:
+        return None
+    m = re.search(p["regex"], sem_acento(objeto))
+    if not m:
+        return None
+    bruto = m.group(1).replace(".", "").replace(",", ".") if "," in m.group(1) else m.group(1).replace(".", "")
+    try:
+        valor = float(bruto)
+    except ValueError:
+        return None
+    return {"valor": valor, "unidade": p["unidade"], "trecho": (objeto or "")[max(0, m.start() - 40): m.end() + 40].strip(), "origem": "resumo do contrato no PNCP"}
+
+
+def so_digitos(s: str | None) -> str:
+    return re.sub(r"\D", "", s or "")
+
+
+# ---------------------------------------------------------------- HTTP com cache e nova tentativa
+class Pncp:
+    def __init__(self, pasta: str, cache_dias: float = 7.0, tentativas: int = 10, trabalhadores: int = 6):
+        self.cache = os.path.join(pasta, "cache")
+        os.makedirs(self.cache, exist_ok=True)
+        self.cache_dias = cache_dias
+        self.tentativas = tentativas
+        self.trabalhadores = trabalhadores
+        self.consultas = 0
+        self.do_cache = 0
+        self.falhas: list[dict] = []
+
+    def _arq(self, url: str) -> str:
+        return os.path.join(self.cache, hashlib.sha1(url.encode()).hexdigest() + ".json")
+
+    def _url(self, params: dict) -> str:
+        return SEARCH_URL + "?" + urllib.parse.urlencode(params)
+
+    def _do_cache(self, url: str):
+        arq = self._arq(url)
+        if self.cache_dias > 0 and os.path.exists(arq) and time.time() - os.path.getmtime(arq) < self.cache_dias * 86400:
+            try:
+                with open(arq, encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                return None
+        return None
+
+    def buscar(self, params: dict, tentativas: int | None = None) -> dict:
+        """Uma página da busca. Levanta RuntimeError só depois de todas as tentativas."""
+        url = self._url(params)
+        achado = self._do_cache(url)
+        if achado is not None:
+            with _trava:
+                self.do_cache += 1
+            return achado
+        erro = None
+        for i in range(tentativas or self.tentativas):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+                    dados = json.loads(r.read().decode("utf-8", "replace"))
+                if not isinstance(dados, dict) or "items" not in dados:
+                    raise ValueError("resposta sem lista de itens")
+                with _trava:
+                    self.consultas += 1
+                with open(self._arq(url), "w", encoding="utf-8") as f:
+                    json.dump(dados, f, ensure_ascii=False)
+                return dados
+            except Exception as e:  # o portal derruba parte das conexões: espera curta e tenta de novo
+                erro = e
+                time.sleep(min(0.3 * (i + 1), 2.0))
+        raise RuntimeError(f"{erro}")
+
+    def parametros(self, q: str, ini: str, fim: str, ufs: str | None, pagina: int) -> dict:
+        p = {"q": q, "tipos_documento": "contrato", "status": "todos", "ordenacao": "-data",
+             "pagina": str(pagina), "tam_pagina": str(TAM), "data_publicacao_inicio": ini, "data_publicacao_fim": fim}
+        if ufs:
+            p["ufs"] = ufs
+        return p
+
+    def varrer(self, q: str, ini: str, fim: str, ufs: str | None, teto: int, aviso) -> list[dict]:
+        """Todas as páginas de uma consulta, das mais novas para as mais antigas, até `teto` contratos.
+
+        Serviço comum (ex.: ar-condicionado) passa de 10 mil contratos: lê os `teto` mais recentes e avisa que é amostra.
+        A busca por CNPJ completa o que a amostra não pegou para as empresas que importam.
+        """
+        try:
+            pri = self.buscar(self.parametros(q, ini, fim, ufs, 1))
+        except RuntimeError as e:
+            self.falhas.append({"q": q, "ini": ini, "fim": fim, "ufs": ufs, "pagina": 1, "erro": str(e)[-100:]})
+            return []
+        total = int(pri.get("total") or 0)
+        itens = list(pri.get("items") or [])
+        paginas = min((total + TAM - 1) // TAM, max(teto // TAM, 1))
+        for pg in range(2, paginas + 1):
+            try:
+                itens += self.buscar(self.parametros(q, ini, fim, ufs, pg)).get("items") or []
+            except RuntimeError as e:
+                self.falhas.append({"q": q, "ini": ini, "fim": fim, "ufs": ufs, "pagina": pg, "erro": str(e)[-100:]})
+        if total > paginas * TAM:
+            aviso(f"'{q}': {total} contratos no período; lidos só os {paginas * TAM} mais recentes (amostra). A busca por CNPJ completa as empresas escolhidas.")
+        return itens
+
+    def refazer_falhas(self, aviso) -> list[tuple[str, list[dict]]]:
+        """Segunda passada nas páginas que falharam, com mais tentativas e espera maior. Devolve (consulta, itens)."""
+        itens, restantes = [], []
+        for f in self.falhas:
+            time.sleep(2)
+            try:
+                dados = self.buscar(self.parametros(f["q"], f["ini"], f["fim"], f["ufs"], f["pagina"]), tentativas=self.tentativas * 2)
+                itens.append((f["q"], dados.get("items") or []))
+                aviso(f"Página recuperada: '{f['q']}' p.{f['pagina']}.")
+            except RuntimeError as e:
+                restantes.append(dict(f, erro=str(e)[-100:]))
+        self.falhas = restantes
+        return itens
+
+
+# ---------------------------------------------------------------- contratos -> evidências
+def montar_contrato(item: dict, chave_servico: str, natureza: str, servico: dict) -> dict:
+    url = item.get("item_url") or ""
+    obj = " ".join((item.get("description") or "").split())
+    sub = item.get("fornecedor_subcontratado_ni")
+    return {
+        "id": item.get("numero_controle_pncp"),
+        "servico": chave_servico,
+        "natureza": natureza,
+        "cnpj": so_digitos(item.get("fornecedor_ni")),
+        "nome": item.get("fornecedor_nome"),
+        "subcontratada_cnpj": so_digitos(sub) or None,
+        "subcontratada_nome": item.get("fornecedor_subcontratado_nome") or None,
+        "orgao": item.get("orgao_nome"),
+        "orgao_cnpj": item.get("orgao_cnpj"),
+        "uf": item.get("uf"),
+        "municipio": item.get("municipio_nome"),
+        "objeto": obj[:400],
+        "tipo_contrato": item.get("tipo_contrato_nome"),
+        "numero": item.get("numero_contrato_empenho"),
+        "assinatura": item.get("data_assinatura"),
+        "publicacao": (item.get("data_publicacao_pncp") or "")[:10],
+        "valor": item.get("valor_global"),
+        "porte": extrair_porte(servico, obj),
+        "link": (PORTAL + url) if url.startswith("/") else None,
+    }
+
+
+def processar_itens(itens: list[dict], catalogo: dict, regras: dict, chaves: list[str], restringir: set[str] | None, ini: str, fim: str,
+                    aceitos: dict, descartes: dict, so_cnpj: str | None = None) -> None:
+    for it in itens:
+        if (it.get("document_type") or it.get("doc_type")) not in (None, "contrato"):
+            continue
+        data = (it.get("data_publicacao_pncp") or "")[:10]
+        if data and not (ini <= data <= fim):
+            descartes.setdefault("fora_do_periodo", set()).add(it.get("numero_controle_pncp"))
+            continue
+        if it.get("cancelado"):
+            descartes.setdefault("cancelado", set()).add(it.get("numero_controle_pncp"))
+            continue
+        if so_cnpj and so_digitos(it.get("fornecedor_ni")) != so_cnpj and so_digitos(it.get("fornecedor_subcontratado_ni")) != so_cnpj:
+            continue
+        if restringir and it.get("uf") not in restringir:
+            # fora da região só entra na prova de empresa que já disputa na região (passo de enriquecimento)
+            if not so_cnpj:
+                descartes.setdefault("fora_da_regiao", set()).add(it.get("numero_controle_pncp"))
+                continue
+        for ch in chaves:
+            nat, motivo = classificar_objeto(catalogo[ch], regras, it.get("description") or "")
+            if nat is None:
+                if motivo != "nao_cita_o_servico":
+                    chave = f"{ch}:{motivo}"
+                    descartes.setdefault(chave, set()).add(it.get("numero_controle_pncp"))
+                    amostra = AMOSTRA_DESCARTES.setdefault(chave, [])
+                    if len(amostra) < 6 and (it.get("description") or "")[:200] not in amostra:
+                        amostra.append((it.get("description") or "")[:200])
+                continue
+            c = montar_contrato(it, ch, nat, catalogo[ch])
+            if c["id"] and c["cnpj"]:
+                aceitos[(c["id"], ch)] = c
+
+
+# ---------------------------------------------------------------- cruzamento por CNPJ
+def cruzar(contratos: list[dict], chaves: list[str], regiao: set[str] | None, participantes: list[dict]) -> dict:
+    empresas: dict[str, dict] = {}
+
+    def emp(cnpj: str, nome: str | None) -> dict:
+        e = empresas.setdefault(cnpj, {"cnpj": cnpj, "nome": nome, "servicos": {}, "ufs": {}, "disputas": []})
+        if nome and not e.get("nome"):
+            e["nome"] = nome
+        return e
+
+    for c in contratos:
+        e = emp(c["cnpj"], c["nome"])
+        s = e["servicos"].setdefault(c["servico"], {"contratos": []})
+        s["contratos"].append(c)
+        if c.get("uf"):
+            e["ufs"][c["uf"]] = e["ufs"].get(c["uf"], 0) + 1
+        if c.get("subcontratada_cnpj"):  # quem executa a parte subcontratada também aparece, só como indício
+            e2 = emp(c["subcontratada_cnpj"], c.get("subcontratada_nome"))
+            s2 = e2["servicos"].setdefault(c["servico"], {"contratos": []})
+            s2["contratos"].append(dict(c, cnpj=c["subcontratada_cnpj"], nome=c.get("subcontratada_nome"), como="subcontratada", subcontratada_cnpj=None))
+            if c.get("uf"):
+                e2["ufs"][c["uf"]] = e2["ufs"].get(c["uf"], 0) + 1
+    for p in participantes:
+        cnpj = so_digitos(p.get("cnpj"))
+        if len(cnpj) == 14:
+            e = emp(cnpj, p.get("nome"))
+            e["disputas"].append({k: p.get(k) for k in ("compra", "orgao", "uf", "situacao", "motivo", "servico", "fonte_url", "fonte_rotulo")})
+            if p.get("uf"):
+                e["ufs"].setdefault(p["uf"], 0)
+
+    for e in empresas.values():
+        e["disputa_na_regiao"] = (not regiao) or any((u in regiao) for u in e["ufs"]) or any((d.get("uf") in regiao) for d in e["disputas"])
+        for ch, s in e["servicos"].items():
+            s["n_contratos"] = len(s["contratos"])
+            s["valor_total"] = round(sum(c.get("valor") or 0 for c in s["contratos"]), 2)
+            s["na_regiao"] = (not regiao) or any(c.get("uf") in regiao for c in s["contratos"])
+            s["contratos"].sort(key=lambda c: c.get("publicacao") or "", reverse=True)
+            portes = [c["porte"] for c in s["contratos"] if c.get("porte")]
+            s["maior_porte_no_resumo"] = max(portes, key=lambda p: p["valor"]) if portes else None
+        e["n_servicos"] = len(e["servicos"])
+        e["servicos_cobertos"] = [ch for ch in chaves if ch in e["servicos"]]
+        e["servicos_faltando"] = [ch for ch in chaves if ch not in e["servicos"]]
+        e["valor_total"] = round(sum(s["valor_total"] for s in e["servicos"].values()), 2)
+        e["n_contratos"] = sum(s["n_contratos"] for s in e["servicos"].values())
+    return empresas
+
+
+def ordem(e: dict):
+    return (-e["n_servicos"], -min(e["n_contratos"], 20), -len(e["disputas"]), -e["valor_total"], e["cnpj"])
+
+
+def filtrar_exigencia(empresas: list[dict], exigir: str, total_servicos: int) -> list[dict]:
+    if exigir in ("ordem", "qualquer"):
+        return empresas
+    minimo = total_servicos if exigir == "todos" else int(exigir)
+    return [e for e in empresas if e["n_servicos"] >= minimo]
+
+
+def escolher(empresas: dict, chaves: list[str], regiao: set[str] | None, exigir: str, comparar: list[str], max_matriz: int = 10, max_docs: int = 5) -> dict:
+    candidatas = [e for e in empresas.values() if e["disputa_na_regiao"]]
+    candidatas.sort(key=ordem)
+    qualificadas = filtrar_exigencia(candidatas, exigir, len(chaves))
+    matriz = [e["cnpj"] for e in qualificadas[:max_matriz]]
+    comp = [c for c in comparar if c in empresas and c not in matriz]
+    # leitura de documentos: as mais completas, depois quem completa quem (cobre o que falta às melhores)
+    docs: list[str] = []
+    for c in matriz:
+        if len(docs) >= max_docs:
+            break
+        if c not in docs:
+            docs.append(c)
+            if len(docs) >= max(max_docs - 2, 1):
+                break
+    cobertos = set().union(*(set(empresas[c]["servicos_cobertos"]) for c in docs)) if docs else set()
+    faltam = [ch for ch in chaves if ch not in cobertos]
+    for c in matriz:
+        if len(docs) >= max_docs or not faltam:
+            break
+        if c in docs:
+            continue
+        novos = [ch for ch in faltam if ch in empresas[c]["servicos_cobertos"]]
+        if novos:
+            docs.append(c)
+            faltam = [ch for ch in faltam if ch not in novos]
+    for c in matriz:  # completa as vagas com as próximas da lista
+        if len(docs) >= max_docs:
+            break
+        if c not in docs:
+            docs.append(c)
+    for c in comp:  # empresa citada pela pessoa sempre é lida
+        if c not in docs:
+            docs.append(c)
+    niveis = {c: {ch: ("Indício" if ch in empresas[c]["servicos"] else "Não encontrado") for ch in chaves} for c in matriz + comp}
+    return {"matriz": matriz, "comparadas": comp, "leitura_de_documentos": docs,
+            "completam": provas.completam(niveis, chaves, minimo="Indício"), "total_candidatas_na_regiao": len(candidatas)}
+
+
+# ---------------------------------------------------------------- principal
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--servicos", required=True, help="chaves de references/servicos.json (ou do --catalogo-extra), separadas por vírgula")
+    ap.add_argument("--uf", default="BR", help="BR (nacional) ou UFs separadas por vírgula")
+    ap.add_argument("--anos", type=float, default=5, help="período em anos até hoje (padrão 5)")
+    ap.add_argument("--inicio")
+    ap.add_argument("--fim")
+    ap.add_argument("--saida", required=True)
+    ap.add_argument("--catalogo-extra")
+    ap.add_argument("--comparar", default="", help="CNPJs a comparar (sem empresa padrão)")
+    ap.add_argument("--exigir", default="ordem", help="ordem (mostra todas, da mais completa), todos, ou N (pelo menos N serviços)")
+    ap.add_argument("--participantes", help="JSON com quem disputou e perdeu (cnpj, nome, uf, compra, situacao, motivo, fonte_url)")
+    ap.add_argument("--teto-por-consulta", type=int, default=3000, help="máximo de contratos lidos por consulta (os mais recentes)")
+    ap.add_argument("--enriquecer", type=int, default=40, help="quantas empresas completar com a busca por CNPJ (provas de qualquer estado)")
+    ap.add_argument("--cache-dias", type=float, default=7)
+    ap.add_argument("--trabalhadores", type=int, default=6)
+    a = ap.parse_args(argv)
+
+    catalogo, regras = carregar_catalogo(a.catalogo_extra)
+    chaves = [c.strip() for c in a.servicos.split(",") if c.strip()]
+    desconhecidos = [c for c in chaves if c not in catalogo]
+    if desconhecidos:
+        ap.error(f"serviço fora do catálogo: {', '.join(desconhecidos)}. Disponíveis: {', '.join(catalogo)}")
+    uf = a.uf.strip().upper()
+    if uf in ("BR", "NACIONAL", ""):
+        regiao, ufs_param, regiao_txt = None, None, "nacional"
+    else:
+        lista = [u.strip() for u in re.split(r"[,|;]", uf) if u.strip()]
+        ruins = [u for u in lista if u not in UFS]
+        if ruins:
+            ap.error(f"UF inválida: {', '.join(ruins)}")
+        regiao, ufs_param, regiao_txt = set(lista), "|".join(lista), "UF: " + ", ".join(lista)
+    hoje = dt.date.today()
+    fim = a.fim or hoje.isoformat()
+    ini = a.inicio or (hoje - dt.timedelta(days=int(365.25 * a.anos))).isoformat()
+    comparar = [so_digitos(c) for c in a.comparar.split(",") if so_digitos(c)]
+    os.makedirs(a.saida, exist_ok=True)
+    avisos: list[str] = []
+    log = lambda m: (print(m, file=sys.stderr), None)[1]  # noqa: E731
+
+    def aviso(m):
+        avisos.append(m)
+        log("  aviso: " + m)
+
+    api = Pncp(a.saida, a.cache_dias, trabalhadores=a.trabalhadores)
+    inicio_tempo = time.time()
+    aceitos: dict = {}
+    descartes: dict = {}
+    vistos = 0
+    tarefas = [(ch, q) for ch in chaves for q in catalogo[ch]["consultas"]]
+    log(f"Buscando {len(tarefas)} consultas ({len(chaves)} serviços), região {regiao_txt}, {ini} a {fim}...")
+    with cf.ThreadPoolExecutor(max_workers=a.trabalhadores) as ex:
+        futuros = {ex.submit(api.varrer, q, ini, fim, ufs_param, a.teto_por_consulta, aviso): (ch, q) for ch, q in tarefas}
+        for fu in cf.as_completed(futuros):
+            ch, q = futuros[fu]
+            itens = fu.result()
+            vistos += len(itens)
+            processar_itens(itens, catalogo, regras, [ch], regiao, ini, fim, aceitos, descartes)
+            log(f"  {ch} | {q}: {len(itens)} lidos, {sum(1 for k in aceitos if k[1] == ch)} contratos aceitos no serviço")
+    for q, itens in api.refazer_falhas(aviso):  # segunda passada nas páginas que falharam
+        ch = next((c for c in chaves if q in catalogo[c]["consultas"]), None)
+        processar_itens(itens, catalogo, regras, [ch] if ch else chaves, regiao, ini, fim, aceitos, descartes)
+        vistos += len(itens)
+
+    empresas = cruzar(list(aceitos.values()), chaves, regiao, [])
+    # enriquecimento: provas de qualquer estado para as empresas que já disputam na região (e para a citada)
+    topo = [e["cnpj"] for e in sorted((e for e in empresas.values() if e["disputa_na_regiao"]), key=ordem)[:a.enriquecer]]
+    alvo = list(dict.fromkeys(topo + comparar))
+    if alvo:
+        log(f"Completando {len(alvo)} empresas pela busca por CNPJ (provas de qualquer estado)...")
+
+        def por_cnpj(c):
+            return c, api.varrer(c, ini, fim, None, a.teto_por_consulta, aviso)
+
+        with cf.ThreadPoolExecutor(max_workers=a.trabalhadores) as ex:
+            for c, itens in ex.map(por_cnpj, alvo):
+                vistos += len(itens)
+                processar_itens(itens, catalogo, regras, chaves, None, ini, fim, aceitos, descartes, so_cnpj=c)
+        for q, itens in api.refazer_falhas(aviso):
+            vistos += len(itens)
+            if q.isdigit():
+                processar_itens(itens, catalogo, regras, chaves, None, ini, fim, aceitos, descartes, so_cnpj=q)
+            else:
+                ch = next((c for c in chaves if q in catalogo[c]["consultas"]), None)
+                processar_itens(itens, catalogo, regras, [ch] if ch else chaves, regiao, ini, fim, aceitos, descartes)
+
+    participantes = []
+    if a.participantes:
+        with open(a.participantes, encoding="utf-8") as f:
+            participantes = json.load(f)
+        participantes = participantes.get("participantes", participantes) if isinstance(participantes, dict) else participantes
+    empresas = cruzar(list(aceitos.values()), chaves, regiao, participantes)
+    escolha = escolher(empresas, chaves, regiao, a.exigir, comparar)
+
+    # marca o que é de fora da região (a prova vale, mas o relatório mostra de onde é)
+    for e in empresas.values():
+        for s in e["servicos"].values():
+            for c in s["contratos"]:
+                c["fora_da_regiao"] = bool(regiao) and c.get("uf") not in regiao
+
+    cobertura = {ch: sum(1 for e in empresas.values() if ch in e["servicos"]) for ch in chaves}
+    em_k = {}
+    for e in empresas.values():
+        em_k[e["n_servicos"]] = em_k.get(e["n_servicos"], 0) + 1
+    if api.falhas:
+        aviso(f"{len(api.falhas)} página(s) não vieram depois de todas as tentativas; o resultado pode estar incompleto (veja busca.paginas_falhas).")
+    if ini < "2023-01-01":
+        aviso("A cobertura do PNCP é fraca antes de 2023: contratos mais antigos podem faltar.")
+    contratos = sorted(aceitos.values(), key=lambda c: (c["servico"], c["cnpj"], c.get("publicacao") or ""))
+    saida = {
+        "gerado_em": dt.datetime.now().isoformat(timespec="seconds"),
+        "parametros": {"servicos": chaves, "rotulos": {c: catalogo[c]["rotulo"] for c in chaves},
+                       "regiao": {"tipo": "nacional" if regiao is None else "uf", "ufs": sorted(regiao) if regiao else []},
+                       "periodo": {"inicio": ini, "fim": fim}, "exigir": a.exigir, "comparar": comparar},
+        "busca": {"fonte": "PNCP, busca de texto do portal (contratos)", "consultas_novas": api.consultas, "respostas_do_cache": api.do_cache,
+                  "itens_lidos": vistos, "contratos_aceitos": len(contratos), "descartados": {k: len(v) for k, v in sorted(descartes.items())},
+                  "amostra_dos_descartados": AMOSTRA_DESCARTES, "paginas_falhas": api.falhas, "segundos": round(time.time() - inicio_tempo)},
+        "cruzamento": {"empresas": len(empresas), "por_numero_de_servicos": dict(sorted(em_k.items())), "contratos_por_servico": cobertura},
+        "escolha": escolha,
+        "empresas": {c: {**{k: v for k, v in e.items() if k != "servicos"},
+                         "servicos": {ch: {**{k: v for k, v in s.items() if k != "contratos"}, "contratos": s["contratos"][:5]} for ch, s in e["servicos"].items()}}
+                     for c, e in empresas.items() if c in set(escolha["matriz"] + escolha["comparadas"] + escolha["leitura_de_documentos"]) or e["n_servicos"] >= 2},
+        "avisos": avisos,
+        "lacunas": [
+            {"tema": "Prova dos serviços", "motivo": "O resumo do contrato no PNCP não prova o serviço: tudo aqui vale como Indício.", "como_obter": "Ler atestado, certidão de acervo ou contrato (references/subagentes.md)."},
+            {"tema": "Quem disputou e perdeu", "motivo": "O PNCP não lista participantes." if not participantes else "Só as compras com lista de participantes fornecida.", "como_obter": "Ata e termo de julgamento no portal do órgão; no Compras.gov.br, modo Mac."},
+        ],
+    }
+    with open(os.path.join(a.saida, "contratos.json"), "w", encoding="utf-8") as f:
+        json.dump(contratos, f, ensure_ascii=False, indent=1)
+    arq = os.path.join(a.saida, "combinacao.json")
+    with open(arq, "w", encoding="utf-8") as f:
+        json.dump(saida, f, ensure_ascii=False, indent=1)
+    print(json.dumps({"regiao": regiao_txt, "empresas": len(empresas), "por_numero_de_servicos": dict(sorted(em_k.items())),
+                      "matriz": escolha["matriz"], "leitura_de_documentos": escolha["leitura_de_documentos"],
+                      "paginas_falhas": len(api.falhas), "avisos": len(avisos)}, ensure_ascii=False, indent=1))
+    print(arq)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

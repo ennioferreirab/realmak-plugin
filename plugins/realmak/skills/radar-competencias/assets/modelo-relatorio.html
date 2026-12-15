@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITULO}}</title>
+<style>
+  :root { --tinta:#1b2430; --suave:#5b6675; --linha:#d9dee5; --fundo:#f6f7f9; --ok:#1d6b3a; --okbg:#e3f3e8; --ct:#1f4f8f; --ctbg:#e4edf8; --in:#8a5a00; --inbg:#fdf0d5; --nao:#6b7280; --naobg:#eef0f3; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fundo); color:var(--tinta); font:15px/1.5 Roboto,"Helvetica Neue",Arial,sans-serif; }
+  main { max-width:1120px; margin:0 auto; padding:28px 20px 56px; }
+  header h1 { font-size:22px; margin:0 0 4px; }
+  header p { margin:0; color:var(--suave); font-size:13px; }
+  .uso { display:inline-block; margin-top:8px; padding:2px 8px; border:1px solid var(--linha); border-radius:4px; font-size:12px; color:var(--suave); background:#fff; }
+  section { background:#fff; border:1px solid var(--linha); border-radius:8px; padding:18px 20px; margin-top:18px; }
+  h2 { font-size:15px; margin:0 0 10px; text-transform:none; }
+  .resposta p { margin:0 0 6px; font-size:17px; line-height:1.45; }
+  .tabela { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { border-bottom:1px solid var(--linha); padding:8px 8px; text-align:left; vertical-align:top; }
+  th { color:var(--suave); font-weight:500; font-size:12px; }
+  td.emp { min-width:170px; }
+  td.emp small { display:block; color:var(--suave); }
+  .n { display:inline-block; padding:1px 7px; border-radius:10px; font-size:12px; font-weight:500; white-space:nowrap; }
+  .n-comprovado { color:var(--ok); background:var(--okbg); }
+  .n-contratado { color:var(--ct); background:var(--ctbg); }
+  .n-indicio { color:var(--in); background:var(--inbg); }
+  .n-nao { color:var(--nao); background:var(--naobg); }
+  td.c small { display:block; color:var(--suave); margin-top:2px; }
+  .ref { font-size:11px; vertical-align:super; }
+  .fichas { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px; }
+  .ficha { border:1px solid var(--linha); border-radius:6px; padding:12px 14px; }
+  .ficha h3 { font-size:14px; margin:0 0 6px; }
+  .ficha dl { margin:0; }
+  .ficha dt { color:var(--suave); font-size:12px; margin-top:6px; }
+  .ficha dd { margin:0; }
+  ul { margin:0; padding-left:18px; }
+  li { margin:2px 0; }
+  .aviso { color:var(--in); font-size:13px; }
+  .fontes ol { margin:0; padding-left:22px; font-size:12px; color:var(--suave); word-break:break-word; }
+  a { color:#1f4f8f; }
+  footer { margin-top:18px; color:var(--suave); font-size:12px; }
+  @media print { body { background:#fff; } section { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>{{TITULO}}</h1>
+    <p>{{PEDIDO}}</p>
+    <span class="uso">{{USO}}</span>
+  </header>
+
+  <section class="resposta" id="resposta">
+    <h2>Resposta</h2>
+    {{RESPOSTA}}
+  </section>
+
+  <section id="matriz">
+    <h2>Quem prova o quê</h2>
+    <div class="tabela">{{MATRIZ}}</div>
+    <p class="aviso">{{AVISOS}}</p>
+  </section>
+
+  <section id="fichas">
+    <h2>As empresas que mais se aproximam</h2>
+    <div class="fichas">{{FICHAS}}</div>
+  </section>
+
+  <section id="completam">
+    <h2>Quem completa quem</h2>
+    {{COMPLETAM}}
+  </section>
+
+  <section id="nao-confirmado">
+    <h2>O que não deu para confirmar</h2>
+    {{NAO_CONFIRMADO}}
+  </section>
+
+  <section class="fontes" id="fontes">
+    <h2>Fontes</h2>
+    <ol>{{FONTES}}</ol>
+  </section>
+
+  <footer>{{RODAPE}}</footer>
+</main>
+</body>
+</html>

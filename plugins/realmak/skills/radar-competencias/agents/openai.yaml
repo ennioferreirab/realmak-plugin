@@ -1,0 +1,5 @@
+interface:
+  display_name: "Radar de Competências"
+  short_description: "Quem prova que faz uma combinação de serviços, em que porte e o que falta"
+policy:
+  allow_implicit_invocation: true

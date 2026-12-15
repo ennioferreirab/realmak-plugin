@@ -86,12 +86,13 @@ O plugin `realmak` traz 11 skills e declara o conector do servidor (`https://app
 | `auditar-proposta-concorrente-manutencao` | Auditoria de proposta concorrente e minuta de recurso |
 | `revisar-trabalho-dos-agentes` | Revisão do trabalho dos agentes do card contra o texto do edital |
 | `radar-licitacao-concorrente` | Radar de concorrentes por ramo ou CNPJ: quem ganha, por quanto, como foram as outras propostas, sócios, contratos que vencem. Entrega relatório HTML |
+| `radar-competencias` | Quais concorrentes provam uma combinação de serviços (ex.: autoclave, gases, ar-condicionado, nobreak, gerador), em que porte e o que falta a cada um; região nacional ou por UF. Busca no PNCP cruzada por CNPJ, lê atestados e acervos, entrega relatório HTML curto |
 | `licitacao` | Trabalhar na licitação da plataforma (Odoo) |
 | `cerebro` | Consultar os cérebros das empresas |
 | `conlicitacao` | Buscar no ConLicitação |
 | `compras-publicas` | PNCP, Compras.gov.br e Contratos.gov.br |
 
-Só `licitacao`, `cerebro`, `conlicitacao`, `compras-publicas` e `radar-licitacao-concorrente` (nos textos que ela manda aos subagentes, que não veem outras skills) citam ferramentas do servidor. As demais citam apenas outras skills, para funcionarem igual no Claude, no Codex e dentro da plataforma de licitações. Ao escrever ou alterar uma skill de análise, não cite nome de ferramenta: aponte para a skill que a documenta.
+Só `licitacao`, `cerebro`, `conlicitacao`, `compras-publicas`, `radar-licitacao-concorrente` e `radar-competencias` (nos textos que elas mandam aos subagentes, que não veem outras skills) citam ferramentas do servidor. As demais citam apenas outras skills, para funcionarem igual no Claude, no Codex e dentro da plataforma de licitações. Ao escrever ou alterar uma skill de análise, não cite nome de ferramenta: aponte para a skill que a documenta.
 
 A mesma pasta `plugins/realmak` serve aos dois aplicativos:
 
