@@ -16,12 +16,18 @@ Entradas em PASTA:
   evidencias.json   provas lidas e conferidas: {"<cnpj>": {"<servico>": [prova, ...], "_responsavel_tecnico": {"nome": "...", "registro": "..."}}}
                     prova = {tipo: atestado|cat|parecer_aceite|contrato|resumo_contrato, escopo: empresa|responsavel_tecnico,
                              subcontratado: bool, recusado: {motivo, pagina, trecho}|null, porte: {valor, unidade, pagina, trecho}|null,
+                             porte_texto?: "até 45 letras, para quando o número sozinho engana (ex.: 3 resfriadores de 235 TR)",
                              fonte: {rotulo, url, pagina}, uf_origem, origem?: "cerebro"|"conlicitacao"}
                     O nível NÃO é escrito à mão: sai de provas.py (contrato com subcontratação não vira "Provado").
   conclusao.json    {"resposta": [até 3 frases], "pedido": "texto curto do pedido", "uso": "interno|externo",
+                     "nome_curto": {"<cnpj>": "Lasant"}, "rotulos_curtos": {"<servico>": "Gases medicinais"},   (opcionais; sem eles, o nome sai sem LTDA/EPP/ME/SA e o serviço usa `rotulo_curto` do catálogo)
                      "empresas_comparadas": [{"cnpj": "...", "nome": "...", "nome_informado": "..."}],
                      "fichas": {"<cnpj>": {"o_que_prova": "...", "o_que_falta": "..."}},   (até 5; juntas viram o texto da empresa, até 4 frases)
                      "completam_obs": {"<cnpjA>+<cnpjB>": "texto"}, "nao_confirmado": [{"item": "...", "caminho": "..."}]}  (até 5)
+
+Fontes: cada fonte é identificada por endereço + rótulo (no Compras.gov.br todos os anexos de um pregão têm o mesmo link); páginas diferentes
+do mesmo documento viram uma fonte só, com a lista de páginas; a validação recusa célula cuja fonte não seja a da prova que sustenta o nível.
+Ordem da tabela: quem prova mais (Provado, Contratado, Indício) primeiro, a empresa comparada em seguida, as especialistas de um serviço no fim.
 
 Regras que a validação aplica (erro = o relatório não sai):
   - resposta de 1 a 3 frases; no máximo 10 empresas na matriz, 5 fichas e 5 linhas de "não deu para confirmar";
@@ -54,6 +60,55 @@ def fmt_cnpj(c: str) -> str:
     return f"{c[:2]}.{c[2:5]}.{c[5:8]}/{c[8:12]}-{c[12:]}"
 
 
+ESTADOS = {"AC": "Acre", "AL": "Alagoas", "AM": "Amazonas", "AP": "Amapá", "BA": "Bahia", "CE": "Ceará", "DF": "Distrito Federal", "ES": "Espírito Santo",
+           "GO": "Goiás", "MA": "Maranhão", "MG": "Minas Gerais", "MS": "Mato Grosso do Sul", "MT": "Mato Grosso", "PA": "Pará", "PB": "Paraíba",
+           "PE": "Pernambuco", "PI": "Piauí", "PR": "Paraná", "RJ": "Rio de Janeiro", "RN": "Rio Grande do Norte", "RO": "Rondônia", "RR": "Roraima",
+           "RS": "Rio Grande do Sul", "SC": "Santa Catarina", "SE": "Sergipe", "SP": "São Paulo", "TO": "Tocantins"}
+MINUSCULAS = {"de", "da", "do", "das", "dos", "e", "em", "para", "a", "o"}
+SUFIXO_SOCIETARIO = re.compile(r"[\s,\-–]+(ltda\.?|epp|eireli|mei|me|s\.?\s?a\.?|s/a)\s*$", re.I)
+
+
+def titulo_pt(texto: str) -> str:
+    """Maiúscula só na inicial de cada palavra; sigla (com ponto ou número) fica como está."""
+    palavras = []
+    for i, w in enumerate(texto.split()):
+        if i and w.lower() in MINUSCULAS:
+            palavras.append(w.lower())
+        elif "." in w or any(ch.isdigit() for ch in w) or w == "&":
+            palavras.append(w.upper() if w.isupper() else w)
+        else:
+            palavras.append(w[:1].upper() + w[1:].lower())
+    return " ".join(palavras)
+
+
+def nome_da_empresa(nome: str, curto: str | None = None) -> str:
+    """`nome_curto` da conclusão manda; sem ele, tira LTDA, EPP, ME e SA e usa maiúscula só na inicial."""
+    if curto and curto.strip():
+        return curto.strip()
+    n = (nome or "").strip()
+    while True:
+        novo = SUFIXO_SOCIETARIO.sub("", n)
+        if novo == n:
+            break
+        n = novo
+    return titulo_pt(n) if (n.isupper() or n.islower()) else n
+
+
+def nome_do_orgao(orgao: str | None) -> str:
+    o = (orgao or "").strip()
+    return titulo_pt(o) if (o.isupper() or o.islower()) else o
+
+
+def numero_br(v) -> str:
+    """1350 -> 1.350; 1.5 -> 1,5."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return str(v)
+    t = f"{f:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return t[:-3] if t.endswith(",00") else t.rstrip("0")
+
+
 def ler(pasta: str, nome: str, obrigatorio=True):
     arq = os.path.join(pasta, nome)
     if not os.path.exists(arq):
@@ -73,10 +128,27 @@ def evidencia_do_resumo(c: dict) -> dict:
         "escopo": "empresa",
         "subcontratado": c.get("como") == "subcontratada" or bool(c.get("subcontratada_cnpj")),
         "porte": ({"valor": porte["valor"], "unidade": porte["unidade"], "trecho": porte["trecho"], "origem": "resumo"} if porte else None),
-        "fonte": {"rotulo": f"Contrato {c.get('numero') or ''} do {c.get('orgao') or 'órgão'} ({c.get('uf') or '?'}), resumo no PNCP".replace("  ", " "), "url": c.get("link")},
+        "fonte": {"rotulo": f"Contrato com {nome_do_orgao(c.get('orgao')) or 'órgão público'} ({c.get('uf') or '?'}), só o resumo", "url": c.get("link")},
         "uf_origem": c.get("uf"),
         "fora_da_regiao": bool(c.get("fora_da_regiao")),
     }
+
+
+def catalogo_curto() -> dict:
+    with open(os.path.join(AQUI, "..", "references", "servicos.json"), encoding="utf-8") as f:
+        return {k: v for k, v in json.load(f).items() if isinstance(v, dict) and not k.startswith("_")}
+
+
+def ordenar_linhas(empresas: list[dict], especialistas: set[str]) -> list[dict]:
+    """Depois das provas lidas: quem prova mais primeiro (provado, contratado, indício); a empresa comparada em seguida;
+    as especialistas de um serviço só no fim."""
+    def chave(e):
+        n = [sum(1 for c in e["celulas"].values() if c["nivel"] == nv) for nv in ("Provado", "Contratado", "Indício")]
+        return (-n[0], -n[1], -n[2])
+    frente = sorted([e for e in empresas if e["cnpj"] not in especialistas and not e.get("comparada")], key=chave)
+    comparadas = [e for e in empresas if e.get("comparada")]
+    final = sorted([e for e in empresas if e["cnpj"] in especialistas and not e.get("comparada")], key=chave)
+    return frente + comparadas + final
 
 
 def consolidar(pasta: str, uso: str | None = None) -> dict:
@@ -87,6 +159,10 @@ def consolidar(pasta: str, uso: str | None = None) -> dict:
     chaves = par["servicos"]
     regiao = set(par["regiao"]["ufs"]) if par["regiao"]["tipo"] == "uf" else None
     escolha = comb["escolha"]
+    nomes_curtos = concl.get("nome_curto") or {}
+    curtos = {k: v.get("rotulo_curto") for k, v in catalogo_curto().items()}
+    curtos.update(concl.get("rotulos_curtos") or {})
+    especialistas = {c for v in (escolha.get("especialistas") or {}).values() for c in v}
     ordem = list(dict.fromkeys(escolha["matriz"] + escolha.get("comparadas", [])))
     buscado_em = (comb.get("gerado_em") or "")[:10]
     uso = uso or concl.get("uso") or "interno"
@@ -110,12 +186,14 @@ def consolidar(pasta: str, uso: str | None = None) -> dict:
             celulas[ch] = cel
         niveis_por_empresa[cnpj] = {ch: celulas[ch]["nivel"] for ch in chaves}
         empresas.append({
-            "cnpj": cnpj, "nome": e.get("nome") or cnpj, "celulas": celulas,
+            "cnpj": cnpj, "nome": nome_da_empresa(e.get("nome") or cnpj, nomes_curtos.get(cnpj)), "celulas": celulas,
+            "especialista": cnpj in especialistas,
             "ufs_atuacao": sorted((e.get("ufs") or {}).keys()), "disputa_na_regiao": e.get("disputa_na_regiao", True),
             "responsavel_tecnico": (evid.get(cnpj) or {}).get("_responsavel_tecnico"),
             "comparada": cnpj in escolha.get("comparadas", []) or cnpj in par.get("comparar", []),
             "recusas": [{"servico": ch, "motivo": m} for ch in chaves for m in celulas[ch]["recusas"]],
         })
+    empresas = ordenar_linhas(empresas, especialistas)
     grupos = provas.completam(niveis_por_empresa, chaves, minimo="Contratado")
     forca_minima = "Contratado"
     if not grupos:
@@ -130,10 +208,10 @@ def consolidar(pasta: str, uso: str | None = None) -> dict:
         "titulo": concl.get("titulo") or "Radar de competências",
         "pedido": concl.get("pedido") or "",
         "regiao": par["regiao"], "periodo": par["periodo"], "exigir": par.get("exigir"),
-        "servicos": [{"chave": c, "rotulo": par["rotulos"].get(c, c)} for c in chaves],
+        "servicos": [{"chave": c, "rotulo": curtos.get(c) or par["rotulos"].get(c, c)} for c in chaves],
         "resposta": concl.get("resposta") or [],
         "empresas": empresas, "fichas": fichas, "completam": completam,
-        "empresas_comparadas": concl.get("empresas_comparadas") or [],
+        "empresas_comparadas": [dict(c, nome=nome_da_empresa(c.get("nome") or "", nomes_curtos.get(c.get("cnpj")))) for c in concl.get("empresas_comparadas") or []],
         "nao_confirmado": concl.get("nao_confirmado") or [],
         "avisos": comb.get("avisos", []), "paginas_falhas": len(comb.get("busca", {}).get("paginas_falhas", [])),
     }
@@ -232,19 +310,53 @@ def data_por_extenso(iso: str) -> str:
     return f"{d} de {MESES[m - 1]} de {a}"
 
 
-def para_formato_radar(d: dict) -> dict:
-    """Converte os dados consolidados para o formato de assets/dados-exemplo-rj.json (o do montar_relatorio.py)."""
-    rotulos = [x["rotulo"] for x in d["servicos"]]
-    fontes: list[dict] = []
-    ids: dict[str, str] = {}
+def lista_pt(itens: list[str]) -> str:
+    return itens[0] if len(itens) == 1 else ", ".join(itens[:-1]) + " e " + itens[-1]
 
-    def id_da_fonte(f: dict) -> str:
-        url = f["url"]
-        if url not in ids:
-            ids[url] = f"f{len(ids) + 1}"
-            pg = f", página {f['pagina']}" if f.get("pagina") else ""
-            fontes.append({"id": ids[url], "texto": f"{f.get('rotulo') or url}{pg}", "url": url})
-        return ids[url]
+
+def sustentam(cel: dict) -> list[dict]:
+    """Provas da célula que sustentam o nível dela."""
+    return [x for x in cel["evidencias"] if cel["nivel"] != "Não achado" and provas.nivel_da_evidencia(x) == cel["nivel"]]
+
+
+def para_formato_radar(d: dict) -> tuple[dict, dict]:
+    """Converte para o formato de assets/dados-exemplo-rj.json (o do montar_relatorio.py).
+
+    Devolve (relatório, origem). A fonte é identificada por endereço + rótulo, nunca só pelo endereço: no Compras.gov.br
+    todos os anexos de um pregão têm o mesmo link. Páginas diferentes do mesmo documento viram uma fonte só, com a lista
+    de páginas. `origem` guarda (endereço, rótulo) de cada fonte para a conferência `conferir_fontes`."""
+    rotulos = [x["rotulo"] for x in d["servicos"]]
+    ids: dict[tuple, str] = {}
+    paginas: dict[tuple, set] = {}
+
+    def fontes_da_celula(cel: dict) -> list[tuple]:
+        """Até 3 fontes distintas (endereço + rótulo) das provas que sustentam o nível; as páginas de cada documento se juntam."""
+        escolhidas = []
+        prova = sustentam(cel)
+        if all(x.get("tipo") == "resumo_contrato" for x in prova):
+            prova = prova[:1]  # só resumos: uma fonte basta, as outras só poluem a lista
+        for ev in prova:
+            f = ev.get("fonte") or {}
+            if not f.get("url"):
+                continue
+            k = (f["url"], f.get("rotulo") or f["url"])
+            if k not in escolhidas and len(escolhidas) >= 3:
+                continue
+            if k not in escolhidas:
+                escolhidas.append(k)
+            if f.get("pagina") not in (None, ""):
+                paginas.setdefault(k, set()).add(int(f["pagina"]))
+        for k in escolhidas:
+            ids.setdefault(k, f"f{len(ids) + 1}")
+            paginas.setdefault(k, set())
+        return escolhidas
+
+    por_celula = {(e["cnpj"], sv["chave"]): fontes_da_celula(e["celulas"][sv["chave"]]) for e in d["empresas"] for sv in d["servicos"]}
+    fontes = []
+    for (url, rotulo), fid in ids.items():
+        pgs = sorted(paginas[(url, rotulo)])
+        pg = "" if not pgs else (f", página {pgs[0]}" if len(pgs) == 1 else f", páginas {lista_pt([str(x) for x in pgs])}")
+        fontes.append({"id": fid, "texto": f"{rotulo}{pg}", "url": url})
 
     empresas = []
     for e in d["empresas"]:
@@ -253,32 +365,30 @@ def para_formato_radar(d: dict) -> dict:
             c = e["celulas"][sv["chave"]]
             cel = {"nivel": CHAVE_NIVEL[c["nivel"]]}
             if c["nivel"] != "Não achado":
-                cel["fontes"] = [id_da_fonte(c["fonte"])]
-                p = c.get("porte")
+                cel["fontes"] = [ids[k] for k in por_celula[(e["cnpj"], sv["chave"])]]
+                p = c.get("porte") or {}
                 if c.get("so_rt"):
                     porte = "engenheiro, por outra empresa"
+                elif p.get("porte_texto"):
+                    porte = p["porte_texto"].strip()
                 elif p:
-                    porte = f"{p['valor']:g} {p['unidade']}" if isinstance(p.get("valor"), (int, float)) else f"{p.get('valor')} {p.get('unidade', '')}".strip()
+                    porte = f"{numero_br(p['valor'])} {p.get('unidade', '')}".strip()
                 else:
                     porte = ""
                 if c.get("fora_da_regiao") and c.get("uf_origem"):
-                    porte = f"{porte} ({c['uf_origem']})".strip()
+                    porte = f"{porte} ({c['uf_origem']})" if porte else f"contrato em {c['uf_origem']}"
                 if porte:
                     cel["porte"] = porte
             celulas[sv["rotulo"]] = cel
-        item = {"nome": e["nome"], "cnpj": fmt_cnpj(e["cnpj"]), "servicos": celulas}
-        item["_cnpj_bruto"] = e["cnpj"]
-        empresas.append(item)
+        empresas.append({"nome": e["nome"], "cnpj": fmt_cnpj(e["cnpj"]), "servicos": celulas, "_bruto": e["cnpj"]})
     for f in d["fichas"]:
-        alvo = next((x for x in empresas if x["_cnpj_bruto"] == f["cnpj"]), None)
+        alvo = next((x for x in empresas if x["_bruto"] == f["cnpj"]), None)
         if alvo:
             alvo["texto"] = f"{f['o_que_prova'].strip()} {f['o_que_falta'].strip()}"
-    for x in empresas:
-        del x["_cnpj_bruto"]
-    # fonte que nenhuma célula usa (não há) fica fora; as usadas já estão em `fontes`
+    brutos = [x.pop("_bruto") for x in empresas]
     reg = d["regiao"]
-    onde = "todo o Brasil" if reg["tipo"] == "nacional" else "UF: " + ", ".join(reg["ufs"])
-    linha = [d.get("pedido") or "", f"{onde}.", f"{data_por_extenso(d['gerado_em'])}."]
+    onde = "todo o Brasil" if reg["tipo"] == "nacional" else lista_pt([ESTADOS.get(u, u) for u in reg["ufs"]])
+    linha = [d.get("pedido") or "", f"{onde[:1].upper() + onde[1:]}.", f"{data_por_extenso(d['gerado_em'])}."]
     comp = d.get("empresas_comparadas") or []
     if comp:
         linha.append("Comparada com " + "; ".join(f"{c.get('nome') or c['cnpj']} (CNPJ {fmt_cnpj(c['cnpj'])})" for c in comp) + ".")
@@ -293,12 +403,29 @@ def para_formato_radar(d: dict) -> dict:
     out = {
         "titulo": d["titulo"], "linha_data": " ".join(x for x in linha if x.strip(" .")),
         "resposta": " ".join(d["resposta"]), "servicos": rotulos, "empresas": empresas,
-        "faltou": faltou,
-        "fontes": fontes,
+        "faltou": faltou, "fontes": fontes,
     }
     if completar:
         out["completar"] = completar
-    return out
+    return out, {fid: k for k, fid in ids.items()}
+
+
+def conferir_fontes(d: dict, relatorio: dict, origem: dict) -> list[str]:
+    """Cada fonte de uma célula tem de ser a de uma prova que sustenta o nível dessa célula (mesmo endereço E mesmo rótulo)."""
+    erros = []
+    por_cnpj = {fmt_cnpj(e["cnpj"]): e for e in d["empresas"]}
+    for linha in relatorio["empresas"]:
+        e = por_cnpj[linha["cnpj"]]
+        for sv in d["servicos"]:
+            cel = linha["servicos"][sv["rotulo"]]
+            c = e["celulas"][sv["chave"]]
+            validas = {(x["fonte"]["url"], x["fonte"].get("rotulo") or x["fonte"]["url"]) for x in sustentam(c) if (x.get("fonte") or {}).get("url")}
+            for fid in cel.get("fontes", []):
+                if origem.get(fid) not in validas:
+                    erros.append(f"{linha['nome']} / {sv['rotulo']}: a fonte {fid} não é a da prova que sustenta o nível.")
+            if cel["nivel"] != "nao" and not cel.get("fontes"):
+                erros.append(f"{linha['nome']} / {sv['rotulo']}: célula marcada sem fonte.")
+    return erros
 
 
 def main(argv=None) -> int:
@@ -321,10 +448,10 @@ def main(argv=None) -> int:
         return 1
     import montar_relatorio  # o montador do relatório (recusa frase longa, jargão, célula sem fonte e CPF)
 
-    relatorio = para_formato_radar(dados)
+    relatorio, origem = para_formato_radar(dados)
     with open(os.path.join(a.pasta, "dados-relatorio.json"), "w", encoding="utf-8") as f:
         json.dump(relatorio, f, ensure_ascii=False, indent=1)
-    erros = montar_relatorio.conferir(relatorio)
+    erros = conferir_fontes(dados, relatorio, origem) + montar_relatorio.conferir(relatorio)
     if erros:
         print(f"{len(erros)} erro(s) no texto do relatório:")
         for e in erros:

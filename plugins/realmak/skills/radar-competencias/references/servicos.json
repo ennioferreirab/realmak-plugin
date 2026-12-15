@@ -1,6 +1,7 @@
 {
   "_ajuda": "Catálogo de serviços da busca. Cada chave vira uma coluna da matriz. Para serviço fora da lista, crie um arquivo com o mesmo formato e passe em --catalogo-extra. consultas = textos buscados no PNCP (todas as palavras, qualquer ordem). casa = regex (sem acento, minúscula) que o objeto do contrato precisa ter. neutralizar = trechos que são outra coisa e saem do texto ANTES de testar 'casa' (falso positivo). porte = unidade do porte e regex que lê o valor no texto.",
   "autoclave": {
+    "rotulo_curto": "Autoclave",
     "rotulo": "Autoclave",
     "consultas": ["manutenção autoclave", "assistência técnica autoclave", "instalação autoclave", "qualificação autoclave"],
     "casa": "\\bautoclaves?\\b",
@@ -8,13 +9,19 @@
     "porte": {"unidade": "litros", "regex": "(\\d[\\d.]*)\\s*(?:l|lt|lts|litros)\\b"}
   },
   "gases-medicinais": {
+    "rotulo_curto": "Gases medicinais",
     "rotulo": "Rede de gases medicinais e vácuo clínico",
     "consultas": ["manutenção gases medicinais", "manutenção rede de gases", "manutenção vácuo clínico", "manutenção ar comprimido medicinal", "instalação rede de gases medicinais"],
     "casa": "gas(es)? medicina(l|is)|rede(s)? de gas(es)?|rede(s)? de distribuicao de gas(es)?|central(is)? de gas(es)?|vacuo clinico|vacuo medicinal|ar comprimido medicinal|oxigenio medicinal|usina de oxigenio|central de vacuo",
     "neutralizar": ["bombas? (a |de )?vacuo (da|de|das|para|do) (a )?autoclaves?", "bombas? de vacuo (de )?autoclaves?", "gas(es)? (glp|natural|de cozinha)"],
+    "duvida": {
+      "se": "\\bgas\\b|aprovisionamento|\\brancho\\b|cozinha|\\bglp\\b|quartel|botij",
+      "exigir": "medicina|oxigenio|vacuo|hospital|saude|clinic|ambulatori|ar comprimido|\\bgases\\b|centro cirurgic|\\buti\\b"
+    },
     "porte": {"unidade": "pontos", "regex": "(\\d[\\d.]*)\\s*pontos?\\b"}
   },
   "ar-condicionado": {
+    "rotulo_curto": "Ar-condicionado",
     "rotulo": "Ar-condicionado e climatização",
     "consultas": ["manutenção ar condicionado", "manutenção climatização", "manutenção chiller", "manutenção VRF", "instalação ar condicionado"],
     "casa": "ar[ -]condicionado|climatiza|chillers?|\\bvrf\\b|\\bvrv\\b|fan[ -]?coil|self[ -]?contained|condicionador(es)? de ar|\\bpmoc\\b",
@@ -22,6 +29,7 @@
     "porte": {"unidade": "TR", "regex": "(\\d[\\d.,]*)\\s*(?:tr|tons?|toneladas? de refrigeracao)\\b"}
   },
   "nobreak": {
+    "rotulo_curto": "Nobreak",
     "rotulo": "Nobreak (UPS)",
     "consultas": ["manutenção nobreak", "manutenção no-break", "manutenção UPS", "instalação nobreak"],
     "casa": "\\bno[ -]?breaks?\\b|\\bups\\b|energia ininterrupta|fornecimento ininterrupto de energia",
@@ -29,17 +37,26 @@
     "porte": {"unidade": "kVA", "regex": "(\\d[\\d.,]*)\\s*kva\\b"}
   },
   "gerador": {
+    "rotulo_curto": "Gerador",
     "rotulo": "Grupo gerador",
     "consultas": ["manutenção gerador", "manutenção grupo gerador", "manutenção motogerador", "instalação grupo gerador"],
-    "casa": "gerador(es)?|motogerador(es)?|moto[ -]gerador(es)?",
+    "casa": "\\bgerador(es)?\\b|\\bmotogerador(es)?\\b|\\bmoto[ -]gerador(es)?\\b",
     "neutralizar": [
       "gerador(es)? de (vapor|ozonio|oxigenio|nitrogenio|hidrogenio|fumaca|neblina|pulsos?|raios?|sinal|sinais|funcoes|ondas|ruido|imagem|plasma|gas|gases|aerossol|aerosol|agua quente|cloro|hipoclorito|ultrassom|eletroquimico|co2|dioxido)",
       "(gerador|geradores|usina|sistema|sistemas) (solar|solares|fotovoltaic[oa]s?)",
-      "gerador(es)? de vapor (da|de|das|para) autoclaves?"
+      "gerador(es)? de vapor (da|de|das|para) autoclaves?",
+      "(central|centrais|sistema|sistemas|equipamento|equipamentos|unidade|unidades)? ?geradora?s? (de )?(vacuo|ar|oxigenio|gases?)( clinico| comprimido| medicinal| medicinais)?",
+      "geradores? (de|do|da|para) (vacuo|ar|ar comprimido|ar medicinal|oxigenio)( clinico| medicinal)?",
+      "geradores? (acondicionadores|e distribuidores|de gases)"
     ],
+    "duvida": {
+      "se": "vacuo|ar comprimido|ar medicinal|gases? medicina|gases? clinic|acondicionador|distribuidor(es)? de gas|combustiv|abasteciment|veicul",
+      "exigir": "grupos?[ -]gerador|gerador(es)? de energia|gerador(es)? (a )?diesel|motogerador|moto[ -]gerador|\\bkva\\b|\\bkw\\b"
+    },
     "porte": {"unidade": "kVA", "regex": "(\\d[\\d.,]*)\\s*kva\\b"}
   },
   "elevador": {
+    "rotulo_curto": "Elevador",
     "rotulo": "Elevadores",
     "consultas": ["manutenção elevador", "manutenção elevadores", "instalação elevador"],
     "casa": "elevador(es)?|plataformas? elevatorias?|monta[ -]?cargas?",
@@ -47,6 +64,7 @@
     "porte": {"unidade": "paradas", "regex": "(\\d[\\d.]*)\\s*paradas?\\b"}
   },
   "subestacao": {
+    "rotulo_curto": "Subestação",
     "rotulo": "Subestação e cabine de média tensão",
     "consultas": ["manutenção subestação", "manutenção cabine primária", "manutenção média tensão", "instalação subestação"],
     "casa": "subestac(ao|oes)|cabines? primarias?|cabines? de media tensao|media tensao",
@@ -56,6 +74,7 @@
   "_regras_comuns": {
     "exigir_servico": "manuten|instala|repar|conserv|assistencia tecnica|revisa|calibra|qualifica|valida|opera[cç]|reform|montagem|implanta|retrofit|preventiv|corretiv|suporte tecnico|comissionamento|pmoc|laudo|visita tecnica|verifica[cç]|monitorament|diagnostic|substitui[cç]",
     "servico_forte": "presta[cç][aã]o de servi|servicos? (de|continuad|especializad|tecnic)|empresa especializada (em|para) (a |o )?(realizacao de )?(manuten|instala|repar|assistencia|operacao|servicos)|contratacao de servicos",
+    "excluir_objeto": "\\bfrota\\b|cartao (magnetico|de pagamento|de abastecimento|de combustivel)|veiculos? (oficia|automotor|leve|pesad|da frota)|(manutencao|abastecimento|gerenciamento|administracao) de veiculos|postos? (de combustiv|credenciad)|gerenciamento (e controle )?(de|do) (abastecimento|combustiv)|fornecimento de combustiv",
     "compra": "aquisi[cç]|\\bcompra\\b|fornecimento de (equipamento|pecas|material|materiais|insumos)|pecas e componentes|registro de precos? para (a )?aquisi"
   }
 }

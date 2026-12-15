@@ -3,7 +3,7 @@
   "agente": "revisor",
   "titulo": "Revisor",
   "gerado_de": {
-    "plugin_versao": "0.36.0",
+    "plugin_versao": "0.36.1",
     "fluxo_sha256": null
   },
   "resumo": "Revisa o trabalho que os outros agentes entregaram no card: confronta análise, precificação e documentação com o texto original do edital e aponta o erro, a solução e a causa provável.",
