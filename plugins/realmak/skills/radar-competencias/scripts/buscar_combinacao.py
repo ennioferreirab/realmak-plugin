@@ -15,6 +15,9 @@ Como funciona (ver references/fontes.md e SKILL.md):
  3. Cruza por CNPJ: quem aparece em quantos serviços.
  4. Região: `--uf BR` é o país todo; `--uf DF,GO` só entram concorrentes com contrato nessas UFs.
     A prova dessas empresas vale de qualquer estado (marcada como fora da região).
+ 4b. Pregão em lotes: puxa todos os contratos da mesma compra (`numero_contratacao`) das empresas
+    escolhidas; o vencedor de outro lote aparece mesmo que o resumo dele não cite o serviço
+    (`--compras-vizinhas N`, 0 desliga; contratos marcados `via_mesma_compra`).
  5. Acrescenta quem disputou e perdeu quando há lista de participantes (`--participantes`).
  6. Escolhe até 10 empresas para a matriz e até 5 para leitura de documentos.
 
@@ -269,6 +272,47 @@ def processar_itens(itens: list[dict], catalogo: dict, regras: dict, chaves: lis
                 aceitos[(c["id"], ch)] = c
 
 
+def compras_vizinhas(api: "Pncp", aceitos: dict, catalogo: dict, regras: dict, chaves: list[str], regiao: set[str] | None, ini: str, fim: str,
+                     descartes: dict, aviso, cnpjs: set[str], limite: int, trabalhadores: int) -> tuple[int, list[dict]]:
+    """Puxa todos os contratos da mesma compra (numero_contratacao) das empresas escolhidas.
+
+    Pregão em lotes dá um contrato por vencedor; a busca por texto só acha o lote que cita o serviço.
+    Devolve (quantos contratos novos entraram, marcados com via_mesma_compra; lista das compras com os
+    outros vencedores cujo resumo não cita o serviço, para o subagente ler o contrato completo)."""
+    ranking: dict[str, int] = {}
+    for c in aceitos.values():
+        if c["cnpj"] in cnpjs and c.get("compra_de_origem"):
+            ranking[c["compra_de_origem"]] = ranking.get(c["compra_de_origem"], 0) + 1
+    alvo = [k for k, _ in sorted(ranking.items(), key=lambda kv: -kv[1])[:limite]]
+    antes = set(aceitos)
+
+    def ler(compra):
+        return compra, api.varrer(f'"{compra}"', ini, fim, None, 500, aviso)
+
+    novos: dict = {}
+    resumo: list[dict] = []
+    with cf.ThreadPoolExecutor(max_workers=trabalhadores) as ex:
+        for compra, itens in ex.map(ler, alvo):
+            mesma = [i for i in itens if i.get("numero_contratacao") == compra]
+            processar_itens(mesma, catalogo, regras, chaves, regiao, ini, fim, novos, descartes)
+            conhecidos = {c["cnpj"] for k, c in list(aceitos.items()) + list(novos.items()) if c.get("compra_de_origem") == compra}
+            outros = {}
+            for i in mesma:
+                cnpj = so_digitos(i.get("fornecedor_ni"))
+                if cnpj and cnpj not in conhecidos and cnpj not in outros:
+                    url = i.get("item_url") or ""
+                    outros[cnpj] = {"cnpj": cnpj, "nome": i.get("fornecedor_nome"), "objeto": " ".join((i.get("description") or "").split())[:200],
+                                    "link": (PORTAL + url) if url.startswith("/") else None}
+            resumo.append({"compra": compra, "contratos_na_compra": len(mesma),
+                           "orgao": next((i.get("orgao_nome") for i in mesma), None),
+                           "outros_vencedores": list(outros.values())})
+    for chave, c in novos.items():
+        if chave not in antes:
+            c["via_mesma_compra"] = True
+            aceitos[chave] = c
+    return len(novos.keys() - antes), [r for r in resumo if r["outros_vencedores"]]
+
+
 # ---------------------------------------------------------------- cruzamento por CNPJ
 def cruzar(contratos: list[dict], chaves: list[str], regiao: set[str] | None, participantes: list[dict]) -> dict:
     empresas: dict[str, dict] = {}
@@ -331,8 +375,8 @@ def escolher(empresas: dict, chaves: list[str], regiao: set[str] | None, exigir:
     candidatas = [e for e in empresas.values() if e["disputa_na_regiao"]]
     candidatas.sort(key=ordem)
     qualificadas = filtrar_exigencia(candidatas, exigir, len(chaves))
-    matriz = [e["cnpj"] for e in qualificadas[:max_matriz]]
-    comp = [c for c in comparar if c in empresas and c not in matriz]
+    comp = [c for c in comparar if c in empresas]  # a empresa citada fica à parte, e o relatório cabe em 10 linhas
+    matriz = [e["cnpj"] for e in qualificadas if e["cnpj"] not in comp][:max(max_matriz - len(comp), 1)]
     # leitura de documentos: as mais completas, depois quem completa quem (cobre o que falta às melhores)
     docs: list[str] = []
     for c in matriz:
@@ -381,6 +425,7 @@ def main(argv=None):
     ap.add_argument("--participantes", help="JSON com quem disputou e perdeu (cnpj, nome, uf, compra, situacao, motivo, fonte_url)")
     ap.add_argument("--teto-por-consulta", type=int, default=3000, help="máximo de contratos lidos por consulta (os mais recentes)")
     ap.add_argument("--enriquecer", type=int, default=40, help="quantas empresas completar com a busca por CNPJ (provas de qualquer estado)")
+    ap.add_argument("--compras-vizinhas", type=int, default=30, help="quantas compras das empresas escolhidas têm os outros vencedores puxados (0 desliga)")
     ap.add_argument("--cache-dias", type=float, default=7)
     ap.add_argument("--trabalhadores", type=int, default=6)
     a = ap.parse_args(argv)
@@ -453,6 +498,16 @@ def main(argv=None):
                 ch = next((c for c in chaves if q in catalogo[c]["consultas"]), None)
                 processar_itens(itens, catalogo, regras, [ch] if ch else chaves, regiao, ini, fim, aceitos, descartes)
 
+    if a.compras_vizinhas > 0:
+        parcial = cruzar(list(aceitos.values()), chaves, regiao, [])
+        escolhidas = set(escolher(parcial, chaves, regiao, a.exigir, comparar)["matriz"]) | set(comparar)
+        novos, vizinhas = compras_vizinhas(api, aceitos, catalogo, regras, chaves, regiao, ini, fim, descartes, aviso, escolhidas, a.compras_vizinhas, a.trabalhadores)
+        log(f"Outros vencedores das mesmas compras: {novos} contratos novos.")
+        for q, itens in api.refazer_falhas(aviso):
+            vistos += len(itens)
+    else:
+        vizinhas = []
+
     participantes = []
     if a.participantes:
         with open(a.participantes, encoding="utf-8") as f:
@@ -486,6 +541,7 @@ def main(argv=None):
                   "amostra_dos_descartados": AMOSTRA_DESCARTES, "paginas_falhas": api.falhas, "segundos": round(time.time() - inicio_tempo)},
         "cruzamento": {"empresas": len(empresas), "por_numero_de_servicos": dict(sorted(em_k.items())), "contratos_por_servico": cobertura},
         "escolha": escolha,
+        "compras_vizinhas": vizinhas,
         "empresas": {c: {**{k: v for k, v in e.items() if k != "servicos"},
                          "servicos": {ch: {**{k: v for k, v in s.items() if k != "contratos"}, "contratos": s["contratos"][:5]} for ch, s in e["servicos"].items()}}
                      for c, e in empresas.items() if c in set(escolha["matriz"] + escolha["comparadas"] + escolha["leitura_de_documentos"]) or e["n_servicos"] >= 2},

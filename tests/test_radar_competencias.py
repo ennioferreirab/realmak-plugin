@@ -23,7 +23,8 @@ def carregar(nome: str):
 
 buscar = carregar("buscar_combinacao")
 provas = carregar("provas")
-montar = carregar("montar_relatorio")
+montar = carregar("consolidar_relatorio")
+montador = carregar("montar_relatorio")  # do realmak-radar: recusa frase longa, jargão, célula sem fonte e CPF
 conferir = carregar("conferir_provas")
 
 A, B, C = "11111111000111", "22222222000122", "33333333000133"
@@ -175,7 +176,8 @@ def test_contrato_com_subcontratacao_nao_vira_provado_nem_contratado():
 def test_prova_do_responsavel_tecnico_nao_e_da_empresa():
     ev = [{"tipo": "cat", "escopo": "responsavel_tecnico", "porte": {"valor": 500, "unidade": "kVA"}}]
     cel = provas.celula(ev)
-    assert cel["nivel"] == "Não achado" and cel["rt"] is True
+    assert cel["nivel"] == "Indício" and cel["rt"] is True and cel["so_rt"] is True  # pista, nunca prova da empresa
+    assert provas.celula(ev + [{"tipo": "atestado", "escopo": "empresa"}])["nivel"] == "Provado"
 
 
 def test_atestado_recusado_entra_com_motivo_como_indicio():
@@ -210,7 +212,7 @@ def pasta_relatorio(tmp_path, evid=None, concl=None, regiao=None):
     (tmp_path / "evidencias.json").write_text(json.dumps(evid or {}), encoding="utf-8")
     base = {
         "resposta": ["Uma empresa prova autoclave. Ninguém prova as duas."],
-        "fichas": {A: {"o_que_prova": "Autoclave.", "o_que_falta": "Gerador.", "melhor_prova": {"rotulo": "Contrato 1/2025", "url": "https://pncp.gov.br/app/contratos/1/2025/1"}}},
+        "fichas": {A: {"o_que_prova": "Autoclave.", "o_que_falta": "Gerador."}},
         "nao_confirmado": [{"item": "Atestado do gerador", "caminho": "Pedir ao órgão"}],
     }
     base.update(concl or {})
@@ -224,7 +226,22 @@ def test_relatorio_valido_gera_html_unico_sem_scripts(tmp_path):
     html = (pasta / "radar-competencias.html").read_text(encoding="utf-8")
     assert "<script" not in html and "{{" not in html
     assert "Não achado" in html and "Indício" in html  # contrato achado só no resumo vale Indício
-    assert "Busca:" in html  # célula sem prova diz onde se buscou
+    dados = json.loads((pasta / "dados-relatorio.json").read_text(encoding="utf-8"))
+    assert dados["empresas"][0]["servicos"]["Autoclave"] == {"nivel": "indicio", "fontes": ["f1"]}
+    assert dados["empresas"][1]["servicos"]["Autoclave"] == {"nivel": "nao"}
+
+
+def test_relatorio_de_texto_longo_ou_com_jargao_nao_sai(tmp_path):
+    pasta = pasta_relatorio(tmp_path, concl={"resposta": ["A empresa apresentou atestado de capacidade técnica."]})
+    assert montar.main([str(pasta)]) == 1
+    assert not (pasta / "radar-competencias.html").exists()
+
+
+def test_exemplo_do_rio_monta_sem_erro(tmp_path):
+    dados = json.loads((SKILL / "assets/dados-exemplo-rj.json").read_text(encoding="utf-8"))
+    assert montador.conferir(dados) == []
+    html = montador.montar(dados, (SKILL / "assets/modelo-relatorio.html").read_text(encoding="utf-8"))
+    assert "Lasant" in html and "{{" not in html
 
 
 def test_celula_sem_fonte_e_recusada(tmp_path):
@@ -270,7 +287,7 @@ def test_skill_registrada_com_frontmatter_e_agente():
     texto = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     assert texto.startswith("---\nname: radar-competencias\n")
     assert (SKILL / "agents/openai.yaml").exists()
-    for parte in ("scripts/buscar_combinacao.py", "scripts/montar_relatorio.py", "scripts/modo_mac.mjs", "assets/modelo-relatorio.html", "references/servicos.json"):
+    for parte in ("scripts/buscar_combinacao.py", "scripts/consolidar_relatorio.py", "scripts/montar_relatorio.py", "scripts/modo_mac.mjs", "assets/modelo-relatorio.html", "assets/dados-exemplo-rj.json", "references/instrucoes-de-texto.md", "references/servicos.json"):
         assert (SKILL / parte).exists(), parte
     readme = (RAIZ / "README.md").read_text(encoding="utf-8")
     assert "`radar-competencias`" in readme
@@ -284,8 +301,22 @@ def test_conferencia_acha_o_trecho_na_pagina_indicada_e_so_nela():
     assert not conferir.confere("Sistema Ininterrupto de Energia 100 KVA", paginas, 2)  # trecho de outro documento
 
 
-def test_texto_do_relatorio_recusa_frase_longa_e_jargao():
-    ok = montar.checar_texto("x", "A M3 cuidou de gases no hospital. Falta autoclave.")
-    assert ok == []
-    ruim = montar.checar_texto("x", "Apresentou atestado de capacidade técnica e CAT. " + "palavra " * 26 + ".")
-    assert any("troque" in e for e in ruim) and any("palavras" in e for e in ruim)
+def test_compras_vizinhas_acha_o_vencedor_de_outro_lote():
+    catalogo, regras = buscar.carregar_catalogo()
+    compra = "00000000000191-1-000001/2025"
+
+    def item(cnpj, nome, objeto, n):
+        return {"numero_controle_pncp": f"x-{n}", "numero_contratacao": compra, "fornecedor_ni": cnpj, "fornecedor_nome": nome, "uf": "RJ",
+                "description": objeto, "data_publicacao_pncp": "2025-06-01T00:00:00", "orgao_nome": "Órgão", "item_url": f"/app/contratos/{n}"}
+
+    class Api:
+        def varrer(self, q, ini, fim, ufs, teto, aviso):
+            assert q == f'"{compra}"'  # frase exata: só os contratos desta compra
+            return [item(A, "Alfa", "Manutenção de grupo gerador", 1), item(B, "Beta", "Manutenção de grupo gerador, lote 2", 2),
+                    item(C, "Gama", "Lote 3, serviços diversos", 3), dict(item(C, "Gama", "Outra compra", 4), numero_contratacao="outra")]
+
+    aceitos = {}
+    buscar.processar_itens([item(A, "Alfa", "Manutenção de grupo gerador", 1)], catalogo, regras, ["gerador"], None, "2020-01-01", "2026-12-31", aceitos, {})
+    novos, resumo = buscar.compras_vizinhas(Api(), aceitos, catalogo, regras, ["gerador"], None, "2020-01-01", "2026-12-31", {}, print, {A}, 5, 1)
+    assert novos == 1 and aceitos[("x-2", "gerador")]["via_mesma_compra"] is True
+    assert [o["cnpj"] for o in resumo[0]["outros_vencedores"]] == [C]  # Gama ganhou outro lote: o subagente lê o contrato completo
