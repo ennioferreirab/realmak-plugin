@@ -213,44 +213,51 @@ class Pncp:
         return p
 
     def varrer(self, q: str, ini: str, fim: str, ufs: str | None, teto: int, aviso) -> list[dict]:
-        """Todas as páginas de uma consulta, das mais novas para as mais antigas, até `teto` contratos.
+        """Uma consulta só, inteira (ver `varrer_varias`)."""
+        return self.varrer_varias([q], ini, fim, ufs, teto, aviso)[0]
+
+    def varrer_varias(self, consultas: list[str], ini: str, fim: str, ufs: str | None, teto: int, aviso) -> list[list[dict]]:
+        """Todas as páginas de cada consulta, das mais novas para as mais antigas, até `teto` contratos por consulta.
 
         Serviço comum (ex.: ar-condicionado) passa de 10 mil contratos: lê os `teto` mais recentes e avisa que é amostra.
         A busca por CNPJ completa o que a amostra não pegou para as empresas que importam.
+        A página que falha volta numa segunda passada, depois das outras consultas, com mais tentativas. Só a página 1
+        informa o total: quando ela é recuperada, as páginas seguintes são pedidas então. A que continuar faltando entra
+        em `falhas`. Devolve os itens de cada consulta, na ordem de `consultas`.
         """
-        try:
-            pri = self.buscar(self.parametros(q, ini, fim, ufs, 1))
-        except RuntimeError as e:
-            self.falhas.append({"q": q, "ini": ini, "fim": fim, "ufs": ufs, "pagina": 1, "erro": str(e)[-100:]})
-            return []
-        total = int(pri.get("total") or 0)
-        itens = list(pri.get("items") or [])
-        paginas = min((total + TAM - 1) // TAM, max(teto // TAM, 1))
-        for pg in range(2, paginas + 1):
-            try:
-                itens += self.buscar(self.parametros(q, ini, fim, ufs, pg)).get("items") or []
-            except RuntimeError as e:
-                self.falhas.append({"q": q, "ini": ini, "fim": fim, "ufs": ufs, "pagina": pg, "erro": str(e)[-100:]})
-        self.lidos.update(i.get("numero_controle_pncp") for i in itens)
-        if total > paginas * TAM:
-            self.amostrado = True
-            aviso(f"'{q}': {total} contratos no período; lidos só os {paginas * TAM} mais recentes (amostra). A busca por CNPJ completa as empresas escolhidas.")
-        return itens
+        lidas: list[dict[int, list]] = [{} for _ in consultas]  # por consulta: página -> itens
 
-    def refazer_falhas(self, aviso) -> list[tuple[str, list[dict]]]:
-        """Segunda passada nas páginas que falharam, com mais tentativas e espera maior. Devolve (consulta, itens)."""
-        itens, restantes = [], []
-        for f in self.falhas:
-            time.sleep(2)
+        def ler(i: int, pg: int, tentativas: int | None = None) -> list[tuple[int, int, str]]:
+            """Lê a página (a 1ª puxa as outras) e devolve as que falharam: (consulta, página, erro)."""
             try:
-                dados = self.buscar(self.parametros(f["q"], f["ini"], f["fim"], f["ufs"], f["pagina"]), tentativas=self.tentativas * 2)
-                itens.append((f["q"], dados.get("items") or []))
-                self.lidos.update(i.get("numero_controle_pncp") for i in itens[-1][1])
-                aviso(f"Página recuperada: '{f['q']}' p.{f['pagina']}.")
+                dados = self.buscar(self.parametros(consultas[i], ini, fim, ufs, pg), tentativas=tentativas)
             except RuntimeError as e:
-                restantes.append(dict(f, erro=str(e)[-100:]))
-        self.falhas = restantes
-        return itens
+                return [(i, pg, str(e)[-100:])]
+            lidas[i][pg] = dados.get("items") or []
+            if pg > 1:
+                return []
+            total = int(dados.get("total") or 0)
+            paginas = min((total + TAM - 1) // TAM, max(teto // TAM, 1))
+            if total > paginas * TAM:
+                self.amostrado = True
+                aviso(f"'{consultas[i]}': {total} contratos no período; lidos só os {paginas * TAM} mais recentes (amostra). A busca por CNPJ completa as empresas escolhidas.")
+            return [f for seguinte in range(2, paginas + 1) for f in ler(i, seguinte)]
+
+        with cf.ThreadPoolExecutor(max_workers=self.trabalhadores) as ex:
+            falhas = [f for fs in ex.map(lambda i: ler(i, 1), range(len(consultas))) for f in fs]
+        while falhas:  # segunda passada, uma página por vez
+            i, pg, _ = falhas.pop(0)
+            time.sleep(2)
+            depois = ler(i, pg, self.tentativas * 2)
+            if depois and depois[0][1] == pg:  # a própria página falhou de novo
+                self.falhas.append({"q": consultas[i], "ini": ini, "fim": fim, "ufs": ufs, "pagina": pg, "erro": depois[0][2]})
+                continue
+            aviso(f"Página recuperada: '{consultas[i]}' p.{pg}.")
+            falhas += depois  # página 1 recuperada: as seguintes que falharam também têm segunda chance
+        resultado = [[item for pg in sorted(paginas) for item in paginas[pg]] for paginas in lidas]
+        for itens in resultado:
+            self.lidos.update(i.get("numero_controle_pncp") for i in itens)
+        return resultado
 
 
 # ---------------------------------------------------------------- contratos -> evidências
@@ -595,18 +602,11 @@ def main(argv=None):
     vistos = 0
     tarefas = [(ch, q) for ch in chaves for q in catalogo[ch]["consultas"]]
     log(f"Buscando {len(tarefas)} consultas ({len(chaves)} serviços), região {regiao_txt}, {ini} a {fim}...")
-    with cf.ThreadPoolExecutor(max_workers=a.trabalhadores) as ex:
-        futuros = {ex.submit(api.varrer, q, ini, fim, ufs_param, a.teto_por_consulta, aviso): (ch, q) for ch, q in tarefas}
-        for fu in cf.as_completed(futuros):
-            ch, q = futuros[fu]
-            itens = fu.result()
-            vistos += len(itens)
-            processar_itens(itens, catalogo, regras, [ch], regiao, ini, fim, aceitos, descartes)
-            log(f"  {ch} | {q}: {len(itens)} lidos, {sum(1 for k in aceitos if k[1] == ch)} contratos aceitos no serviço")
-    for q, itens in api.refazer_falhas(aviso):  # segunda passada nas páginas que falharam
-        ch = next((c for c in chaves if q in catalogo[c]["consultas"]), None)
-        processar_itens(itens, catalogo, regras, [ch] if ch else chaves, regiao, ini, fim, aceitos, descartes)
+    lidos_por_consulta = api.varrer_varias([q for _, q in tarefas], ini, fim, ufs_param, a.teto_por_consulta, aviso)
+    for (ch, q), itens in zip(tarefas, lidos_por_consulta, strict=True):
         vistos += len(itens)
+        processar_itens(itens, catalogo, regras, [ch], regiao, ini, fim, aceitos, descartes)
+        log(f"  {ch} | {q}: {len(itens)} lidos, {sum(1 for k in aceitos if k[1] == ch)} contratos aceitos no serviço")
 
     empresas = cruzar(list(aceitos.values()), chaves, regiao, [])
     # enriquecimento: provas de qualquer estado para as empresas que já disputam na região (e para a citada)
@@ -616,28 +616,15 @@ def main(argv=None):
     if alvo:
         log(f"Completando {len(alvo)} empresas pela busca por CNPJ (provas de qualquer estado)...")
 
-        def por_cnpj(c):
-            return c, api.varrer(c, ini, fim, None, a.teto_por_consulta, aviso)
-
-        with cf.ThreadPoolExecutor(max_workers=a.trabalhadores) as ex:
-            for c, itens in ex.map(por_cnpj, alvo):
-                vistos += len(itens)
-                processar_itens(itens, catalogo, regras, chaves, None, ini, fim, aceitos, descartes, so_cnpj=c)
-        for q, itens in api.refazer_falhas(aviso):
+        for c, itens in zip(alvo, api.varrer_varias(alvo, ini, fim, None, a.teto_por_consulta, aviso), strict=True):
             vistos += len(itens)
-            if q.isdigit():
-                processar_itens(itens, catalogo, regras, chaves, None, ini, fim, aceitos, descartes, so_cnpj=q)
-            else:
-                ch = next((c for c in chaves if q in catalogo[c]["consultas"]), None)
-                processar_itens(itens, catalogo, regras, [ch] if ch else chaves, regiao, ini, fim, aceitos, descartes)
+            processar_itens(itens, catalogo, regras, chaves, None, ini, fim, aceitos, descartes, so_cnpj=c)
 
     if a.compras_vizinhas > 0:
         parcial = cruzar(list(aceitos.values()), chaves, regiao, [])
         escolhidas = set(escolher(parcial, chaves, regiao, a.exigir, comparar)["matriz"]) | set(comparar)
         novos, vizinhas = compras_vizinhas(api, aceitos, catalogo, regras, chaves, regiao, ini, fim, descartes, aviso, escolhidas, a.compras_vizinhas, a.trabalhadores)
         log(f"Outros vencedores das mesmas compras: {novos} contratos novos.")
-        for _, itens in api.refazer_falhas(aviso):
-            vistos += len(itens)
     else:
         vizinhas = []
 
@@ -648,8 +635,6 @@ def main(argv=None):
         participantes = participantes.get("participantes", participantes) if isinstance(participantes, dict) else participantes
     confirmados = {x.strip() for x in a.lotes_confirmados.split(",") if x.strip()}
     lotes = marcar_lotes(api, aceitos, catalogo, chaves, regiao, ini, fim, a.exigir, comparar, aviso, a.trabalhadores, confirmados)
-    for _, itens in api.refazer_falhas(aviso):
-        vistos += len(itens)
     empresas = cruzar(list(aceitos.values()), chaves, regiao, participantes)
     escolha = escolher(empresas, chaves, regiao, a.exigir, comparar)
 

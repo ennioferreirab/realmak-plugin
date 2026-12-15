@@ -84,7 +84,8 @@ class FalsoPncp(buscar.Pncp):
         itens = [i for i in BASE if (q.isdigit() and i["fornecedor_ni"] == q) or (not q.isdigit() and all(p in buscar.sem_acento(i["description"]) for p in buscar.sem_acento(q).split()[1:]))]
         if ufs:
             itens = [i for i in itens if i["uf"] in ufs]
-        return {"total": len(itens), "items": itens if params["pagina"] == "1" else []}
+        tam, pg = int(params["tam_pagina"]), int(params["pagina"])
+        return {"total": len(itens), "items": itens[(pg - 1) * tam:pg * tam]}
 
 
 @pytest.fixture
@@ -176,6 +177,93 @@ def test_pagina_que_nao_volta_vira_aviso(tmp_path, monkeypatch):
     assert buscar.main(["--servicos", "gerador", "--uf", "BR", "--saida", str(tmp_path / "q")]) == 0
     r = json.loads((tmp_path / "q/combinacao.json").read_text(encoding="utf-8"))
     assert r["busca"]["paginas_falhas"] and any("não vieram" in a for a in r["avisos"])
+
+
+# ---------------------------------------------------------------- queda do portal no meio da paginação
+def rodada_paginada(tmp_path, monkeypatch, nome, cai=lambda q, pagina, vez: False, extra=()):
+    """Busca inteira com 1 contrato por página (C tem 3 páginas por CNPJ; gerador, 3 por consulta). `cai` derruba pedidos."""
+    pedidos: dict = {}
+
+    class Paginado(FalsoPncp):
+        def buscar(self, params, tentativas=None):
+            if params["tipos_documento"] == "contrato":
+                chave = (params["q"], int(params["pagina"]))
+                pedidos[chave] = pedidos.get(chave, 0) + 1
+                if cai(*chave, pedidos[chave]):
+                    raise RuntimeError("conexão derrubada")
+            return super().buscar(params, tentativas)
+
+    monkeypatch.setattr(buscar, "TAM", 1)
+    monkeypatch.setattr(buscar.time, "sleep", lambda s: None)
+    monkeypatch.setattr(buscar, "Pncp", lambda pasta, cache_dias=7.0, tentativas=8, trabalhadores=3: Paginado(pasta))
+    saida = tmp_path / nome
+    assert buscar.main(["--servicos", "autoclave,gerador,nobreak", "--saida", str(saida), *extra]) == 0
+    r = json.loads((saida / "combinacao.json").read_text(encoding="utf-8"))
+    r["contratos"] = json.loads((saida / "contratos.json").read_text(encoding="utf-8"))
+    return r, pedidos
+
+
+def resultado(r):
+    """O que a busca conclui, sem horário nem contagem de pedidos."""
+    return {**{k: r[k] for k in ("contratos", "empresas", "cruzamento", "escolha", "tamanho")},
+            "itens_lidos": r["busca"]["itens_lidos"], "paginas_falhas": r["busca"]["paginas_falhas"],
+            "avisos": sorted(a for a in r["avisos"] if not a.startswith("Página recuperada"))}
+
+
+@pytest.mark.parametrize("por_cnpj", [False, True], ids=["consulta", "cnpj"])
+def test_pagina_1_recuperada_traz_as_paginas_seguintes(tmp_path, monkeypatch, por_cnpj):
+    limpa, _ = rodada_paginada(tmp_path, monkeypatch, "limpa")
+    caiu, pedidos = rodada_paginada(tmp_path, monkeypatch, "caiu", lambda q, pg, vez: q.isdigit() == por_cnpj and pg == 1 and vez == 1)
+    assert any(q.isdigit() == por_cnpj and pg == 3 for q, pg in pedidos)
+    assert any(a.startswith("Página recuperada") for a in caiu["avisos"])
+    assert resultado(caiu) == resultado(limpa) and caiu["busca"]["paginas_falhas"] == []
+
+
+def test_pagina_3_que_nao_volta_vira_aviso_e_o_resto_fica(tmp_path, monkeypatch):
+    limpa, _ = rodada_paginada(tmp_path, monkeypatch, "limpa")
+    caiu, _ = rodada_paginada(tmp_path, monkeypatch, "caiu", lambda q, pg, vez: pg == 3 or (pg == 1 and vez == 1))
+    perdidas = caiu["busca"]["paginas_falhas"]
+    assert perdidas and {f["pagina"] for f in perdidas} == {3}
+    assert any("não vieram" in a for a in caiu["avisos"])
+    assert caiu["busca"]["itens_lidos"] == limpa["busca"]["itens_lidos"] - len(perdidas)  # só a página perdida falta
+
+
+def test_pagina_1_recuperada_respeita_o_teto_e_avisa_a_amostra(tmp_path, monkeypatch):
+    teto = ["--teto-por-consulta", "2"]
+    limpa, _ = rodada_paginada(tmp_path, monkeypatch, "limpa", extra=teto)
+    caiu, pedidos = rodada_paginada(tmp_path, monkeypatch, "caiu", lambda q, pg, vez: pg == 1 and vez == 1, extra=teto)
+    assert max(pg for _, pg in pedidos) == 2
+    assert any("(amostra)" in a for a in caiu["avisos"]) and caiu["tamanho"]["amostra"] is True
+    assert resultado(caiu) == resultado(limpa)
+
+
+def test_consulta_avulsa_tambem_entrega_o_que_recuperou(tmp_path, monkeypatch):
+    """Compras vizinhas e lotes pedem uma consulta por vez: o que volta na segunda passada tem de vir no retorno."""
+    monkeypatch.setattr(buscar, "TAM", 1)
+    monkeypatch.setattr(buscar.time, "sleep", lambda s: None)
+    api = FalsoPncp(str(tmp_path), falhar_uma_vez=True)
+    itens = api.varrer("manutenção gerador", "2020-01-01", "2026-12-31", None, 500, print)
+    assert [i["fornecedor_ni"] for i in itens] == [A, B, C] and api.falhas == []
+
+
+@pytest.mark.parametrize("quedas,modo", [(2, "contado"), (99, None)], ids=["volta na segunda passada", "não volta"])
+def test_total_de_editais_tem_segunda_passada_so_no_que_falhou(tmp_path, monkeypatch, quedas, modo):
+    esperas, pedidos = [], {}
+
+    class Instavel(FalsoPncp):
+        def buscar(self, params, tentativas=None):
+            q = params.get("q", "")
+            pedidos[q] = pedidos.get(q, 0) + 1
+            if q == "manutenção gerador" and pedidos[q] <= quedas:
+                raise RuntimeError("Remote end closed connection without response")
+            return super().buscar(params, tentativas)
+
+    monkeypatch.setattr(buscar.time, "sleep", esperas.append)
+    medida = buscar.tamanho.medir_total(Instavel(str(tmp_path)), ["manutenção gerador", "manutenção nobreak"],
+                                        lambda obj: True, set(), "DF", "2025-01-01", "2025-12-31", 2)
+    assert esperas == [buscar.tamanho.ESPERA_DA_SEGUNDA_PASSADA]
+    assert medida.get("modo") == modo and ("falha" in medida) == (modo is None)
+    assert pedidos["manutenção nobreak"] == (2 if modo else 1)  # quem veio não é pedido de novo (total e itens)
 
 
 # ---------------------------------------------------------------- regra de prova
