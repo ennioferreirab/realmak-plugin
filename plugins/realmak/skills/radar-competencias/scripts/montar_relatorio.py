@@ -58,6 +58,7 @@ def conferir(d):
     if d.get('completar'): texto('para completar', d['completar'], 4, 420)
     if len(d.get('faltou', [])) > 5: erros.append('faltou: no máximo 5 itens')
     for i, t in enumerate(d.get('faltou', []), 1): texto(f'faltou {i}', t, 2, 220)
+    for titulo, t in d.get('tamanho', {}).get('linhas', []): texto(f'tamanho da pesquisa, {titulo}', t, 5, 420)
     for f in d['fontes']:
         if not f.get('url', '').startswith('https://'): erros.append(f'fonte {f["id"]}: sem link https')
         if f['id'] not in usadas and not f.get('geral'): erros.append(f'fonte {f["id"]}: não é usada em nenhuma célula')
@@ -88,6 +89,10 @@ def montar(d, modelo):
         'faltou': ('<h2>O que falta confirmar</h2>\n<ul>\n' + '\n'.join(f'<li>{e(t)}</li>' for t in d['faltou']) + '\n</ul>') if d.get('faltou') else '',
         'fontes': '\n'.join(f'<li id="fonte-{numero[f["id"]]}">{e(f["texto"])} <a href="{e(f["url"])}">Abrir</a></li>' for f in d['fontes']),
     }
+    tam = d.get('tamanho')
+    partes['tamanho'] = ('<section class="recorte">\n<h2>Tamanho da pesquisa</h2>\n<div class="contador">'
+                        + ''.join(f'<div><strong>{e(v)}</strong><span>{e(r)}</span></div>' for v, r in tam['numeros']) + '</div>\n'
+                        + ''.join(f'<p><strong>{e(a)}:</strong> {e(b)}</p>\n' for a, b in tam['linhas']) + '</section>') if tam else ''
     return re.sub(r'\{\{(\w+)\}\}', lambda m: partes[m.group(1)], modelo)
 
 

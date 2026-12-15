@@ -47,7 +47,7 @@ Trabalhe numa pasta da rodada (`PASTA`, ex.: `radar-competencias-<ramo>-<data>/`
 
 | Passo | Quem faz | Sai |
 | --- | --- | --- |
-| 1. Busca e cruzamento | script | `combinacao.json`, `contratos.json` |
+| 1. Busca, cruzamento e total do portal | script | `combinacao.json`, `contratos.json`, `rodada.json` |
 | 2. Baixar e classificar documentos (até 5 empresas) | subagente pequeno (Haiku) | `fontes/<cnpj>/garimpo.json` |
 | 3. Ler atestados, acervos e contratos | subagente médio (Sonnet) | `fontes/<cnpj>/provas.json` |
 | 4. Conferir e concluir | modelo principal (Opus) | `evidencias.json`, `conclusao.json` |
@@ -114,6 +114,12 @@ python3 scripts/consolidar_relatorio.py PASTA --validar
 ```
 
 `consolidar_relatorio.py` junta `combinacao.json`, `evidencias.json` e `conclusao.json`, confere a origem da prova (região, porte com trecho e página, "Não achado" com o lugar buscado, fonte interna em uso externo, campo de preço ou sócio) e grava `dados-relatorio.json` no formato de `assets/dados-exemplo-rj.json`. As fontes são identificadas por endereço + rótulo (no Compras.gov.br todos os anexos de um pregão têm o mesmo link) e a validação recusa célula cuja fonte não seja a da prova que sustenta o nível. Na conclusão, `nome_curto` por CNPJ ("Lasant") e `porte_texto` na prova (até 45 letras, "3 resfriadores de 235 TR") são opcionais; sem eles o nome sai sem LTDA/EPP/ME/SA e o porte sai como número ("1.350 kVA"). A tabela ordena por prova, com as especialistas no fim. Se a escolha da busca não serve, a conclusão aceita `matriz` (lista de CNPJs de `combinacao.json`) com `matriz_motivo`. Em seguida chama `scripts/montar_relatorio.py` (`python3 montar_relatorio.py dados.json saida.html`), que recusa frase longa, jargão, célula marcada sem fonte e número com formato de CPF, e monta o HTML de `assets/modelo-relatorio.html`: resposta em até 3 frases, tabela empresa por serviço, até 5 textos curtos, quem pode completar, o que falta confirmar e fontes. Não edite o HTML à mão. Modelo, montador e guia de texto vêm do realmak-radar; o exemplo do Rio (`assets/dados-exemplo-rj.json`) monta sem erro. A validação precisa fechar com 0 erros.
+
+O relatório termina com **"Tamanho da pesquisa"**, depois das fontes, e ninguém o escreve à mão (`scripts/tamanho.py`): contratos destes serviços, empresas e tempo; recorte; contratos lidos, dos serviços e abertos para conferir; licitações de origem; quantos editais e avisos destes serviços o portal tem e de que parte deles vimos contrato; e se esse total foi contado ou estimado.
+
+- **Tempo:** da primeira busca até o relatório montado, pelos horários em `PASTA/rodada.json`. Use a mesma `PASTA` do começo ao fim.
+- **Total:** a busca mede sozinha. Com UF, conta todos os editais e avisos; no Brasil, estima por 20 períodos de 4 dias (cerca de 5 minutos a mais). Se o portal não responder, o bloco sai sem a porcentagem e diz isso: não complete à mão.
+- **Contratos abertos:** saem de `fontes/<cnpj>/garimpo.json` (ou, sem ele, dos contratos citados em `evidencias.json`).
 
 Abra o HTML como a pessoa abre e confira por amostra três números e cinco links contra a fonte.
 
