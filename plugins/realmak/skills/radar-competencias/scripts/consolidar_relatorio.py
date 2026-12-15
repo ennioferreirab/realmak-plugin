@@ -50,6 +50,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import dados_pessoais  # noqa: E402
 import provas  # noqa: E402
+import tamanho  # noqa: E402
 
 PROIBIDAS = {"preco", "preço", "margem", "socios", "sócios", "custo", "custo_execucao", "desconto", "lance", "cpf", "endereco", "endereço"}
 CPF = re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b")
@@ -468,6 +469,18 @@ def conferir_fontes(d: dict, relatorio: dict, origem: dict) -> list[str]:
     return erros
 
 
+def tamanho_da_pesquisa(pasta: str, encerrar: bool) -> dict | None:
+    """O bloco final do relatório. `encerrar` grava a hora de fim da rodada (só quando o relatório vai ser montado)."""
+    comb = ler(pasta, "combinacao.json")
+    if not comb.get("tamanho"):
+        return None
+    par = comb["parametros"]
+    onde = None if par["regiao"]["tipo"] == "nacional" else [ESTADOS.get(u, u) for u in par["regiao"]["ufs"]]
+    rodada = tamanho.marcar_fim(pasta) if encerrar else {}
+    abertos = tamanho.documentos_abertos(pasta, ler(pasta, "evidencias.json", obrigatorio=False) or {})
+    return tamanho.bloco(comb["tamanho"], onde, (par["periodo"]["inicio"], par["periodo"]["fim"]), tamanho.duracao(rodada), abertos)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pasta")
@@ -489,6 +502,11 @@ def main(argv=None) -> int:
     import montar_relatorio  # o montador do relatório (recusa frase longa, jargão, célula sem fonte e CPF)
 
     relatorio, origem = para_formato_radar(dados)
+    bloco = tamanho_da_pesquisa(a.pasta, encerrar=not a.validar)
+    if bloco:
+        relatorio["tamanho"] = bloco
+    else:
+        print("aviso: combinacao.json sem contagens (busca antiga): o relatório sai sem \"Tamanho da pesquisa\". Rode a busca de novo.")
     with open(os.path.join(a.pasta, "dados-relatorio.json"), "w", encoding="utf-8") as f:
         json.dump(relatorio, f, ensure_ascii=False, indent=1)
     erros = conferir_fontes(dados, relatorio, origem) + montar_relatorio.conferir(relatorio)

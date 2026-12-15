@@ -48,6 +48,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import dados_pessoais  # noqa: E402
 import provas  # noqa: E402
+import tamanho  # noqa: E402
 
 SEARCH_URL = "https://pncp.gov.br/api/search/"
 PORTAL = "https://pncp.gov.br/app"
@@ -160,6 +161,8 @@ class Pncp:
         self.consultas = 0
         self.do_cache = 0
         self.falhas: list[dict] = []
+        self.lidos: set[str] = set()  # contratos com resumo lido, aceitos ou não
+        self.amostrado = False  # alguma consulta passou do teto e só os mais recentes foram lidos
 
     def _arq(self, url: str) -> str:
         return os.path.join(self.cache, hashlib.sha1(url.encode()).hexdigest() + ".json")
@@ -228,7 +231,9 @@ class Pncp:
                 itens += self.buscar(self.parametros(q, ini, fim, ufs, pg)).get("items") or []
             except RuntimeError as e:
                 self.falhas.append({"q": q, "ini": ini, "fim": fim, "ufs": ufs, "pagina": pg, "erro": str(e)[-100:]})
+        self.lidos.update(i.get("numero_controle_pncp") for i in itens)
         if total > paginas * TAM:
+            self.amostrado = True
             aviso(f"'{q}': {total} contratos no período; lidos só os {paginas * TAM} mais recentes (amostra). A busca por CNPJ completa as empresas escolhidas.")
         return itens
 
@@ -240,6 +245,7 @@ class Pncp:
             try:
                 dados = self.buscar(self.parametros(f["q"], f["ini"], f["fim"], f["ufs"], f["pagina"]), tentativas=self.tentativas * 2)
                 itens.append((f["q"], dados.get("items") or []))
+                self.lidos.update(i.get("numero_controle_pncp") for i in itens[-1][1])
                 aviso(f"Página recuperada: '{f['q']}' p.{f['pagina']}.")
             except RuntimeError as e:
                 restantes.append(dict(f, erro=str(e)[-100:]))
@@ -581,6 +587,7 @@ def main(argv=None):
         avisos.append(m)
         log("  aviso: " + m)
 
+    tamanho.marcar_inicio(a.saida)
     api = Pncp(a.saida, a.cache_dias, trabalhadores=a.trabalhadores)
     inicio_tempo = time.time()
     aceitos: dict = {}
@@ -652,6 +659,21 @@ def main(argv=None):
             for c in s["contratos"]:
                 c["fora_da_regiao"] = bool(regiao) and c.get("uf") not in regiao
 
+    todos = list(aceitos.values()) + list(lotes.values())
+    na_regiao = [c for c in todos if not regiao or c.get("uf") in regiao]
+    log("Contando os editais e avisos destes serviços no portal...")
+    origens = {c["compra_de_origem"] for c in na_regiao if c.get("compra_de_origem")}
+    medidas = {
+        "contratos_lidos": len(api.lidos), "contratos_dos_servicos": len({c["id"] for c in todos}),
+        "contratos_na_regiao": len({c["id"] for c in na_regiao}), "empresas": len(empresas), "amostra": api.amostrado,
+        "licitacoes_de_origem": len(origens),
+        "total_editais": tamanho.medir_total(
+            api, list(dict.fromkeys(q for ch in chaves for q in catalogo[ch]["consultas"])),
+            lambda obj: any(classificar_objeto(catalogo[ch], regras, obj)[0] for ch in chaves), origens, ufs_param, ini, fim, a.trabalhadores),
+    }
+    if medidas["total_editais"].get("falha"):
+        aviso(f"Total de editais não medido ({medidas['total_editais']['falha']}): o relatório sai sem a porcentagem.")
+
     cobertura = {ch: sum(1 for e in empresas.values() if ch in e["servicos"]) for ch in chaves}
     em_k = {}
     for e in empresas.values():
@@ -674,6 +696,7 @@ def main(argv=None):
                   "amostra_dos_descartados": AMOSTRA_DESCARTES, "paginas_falhas": api.falhas, "segundos": round(time.time() - inicio_tempo)},
         "cruzamento": {"empresas": len(empresas), "por_numero_de_servicos": dict(sorted(em_k.items())), "contratos_por_servico": cobertura},
         "escolha": escolha,
+        "tamanho": medidas,
         "compras_vizinhas": vizinhas,
         "lotes_a_confirmar": [{k: c.get(k) for k in ("cnpj", "nome", "servico", "id", "compra_de_origem", "orgao", "uf", "link", "trecho_que_casou", "vencedores_na_compra")}
                               for c in sorted(lotes.values(), key=lambda c: (c["cnpj"], c["servico"]))

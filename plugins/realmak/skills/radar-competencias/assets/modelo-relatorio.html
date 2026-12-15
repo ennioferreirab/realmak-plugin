@@ -34,6 +34,11 @@ ul{padding-left:1.2em;margin:0}
 .fontes{padding-left:1.6em;margin:0}
 .fontes li{font-size:17px;line-height:1.5;margin-bottom:10px;max-width:52em;overflow-wrap:anywhere}
 .fontes li:target{background:#fff3c4}
+.contador{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:8px 56px;margin:8px 0 20px}
+.contador div{display:flex;flex-direction:column}
+.contador strong{font-size:34px;line-height:1.2}
+.contador span{font-size:18px;color:var(--apoio)}
+.recorte p{margin-bottom:10px}
 @media(max-width:760px){
  main{padding:28px 20px 48px}
  h1{font-size:29px}.resposta{font-size:22px}
@@ -42,6 +47,7 @@ ul{padding-left:1.2em;margin:0}
  tbody tr{border-top:2px solid var(--tinta);padding:12px 0 16px}
  tbody th{width:auto;border:0;padding:0 0 4px;font-size:22px}
  td{display:grid;grid-template-columns:8.5em 1fr;column-gap:12px;padding:9px 0}
+ .contador{grid-template-columns:1fr}
  td::before{content:attr(data-servico);grid-row:1/4}
  td>*{grid-column:2}
  tr td:last-child{border-bottom:0}
@@ -51,7 +57,8 @@ ul{padding-left:1.2em;margin:0}
  body{font-size:13pt}main{max-width:none;padding:0}
  h1{font-size:21pt}h2{font-size:16pt;margin-top:20pt;break-after:avoid}.resposta{font-size:15pt}
  table,thead th,.legenda{font-size:11.5pt}tbody th{font-size:12.5pt}.fonte,.fontes li{font-size:10.5pt}
- tr,.empresa,li{break-inside:avoid}
+ .contador strong{font-size:20pt}.contador span{font-size:11.5pt}
+ tr,.empresa,li,.contador{break-inside:avoid}
 }
 </style>
 </head>
@@ -69,6 +76,7 @@ ul{padding-left:1.2em;margin:0}
 <ol class="fontes">
 {{fontes}}
 </ol>
+{{tamanho}}
 </main>
 </body>
 </html>

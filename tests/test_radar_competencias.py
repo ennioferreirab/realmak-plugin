@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 import json
 import sys
@@ -52,8 +53,13 @@ BASE = [
 ]
 
 
+EDITAIS = [{"numero_controle_pncp": f"99999999000199-1-{n:06d}/2025", "description": "Contratação de manutenção de grupo gerador"} for n in range(8)]
+
+
 class FalsoPncp(buscar.Pncp):
     """Responde com os contratos de BASE sem rede; falha na 1ª tentativa de uma página para provar a nova tentativa."""
+
+    edital_fora_do_ar = False
 
     def __init__(self, pasta, falhar_uma_vez=False):
         super().__init__(pasta, cache_dias=0)
@@ -63,6 +69,12 @@ class FalsoPncp(buscar.Pncp):
 
     def buscar(self, params, tentativas=None):
         self.perguntas.append(dict(params))
+        if params["tipos_documento"] == "edital":
+            if self.edital_fora_do_ar:
+                raise RuntimeError("portal fora do ar")
+            q = params.get("q", "")
+            itens = [i for i in EDITAIS if all(p in buscar.sem_acento(i["description"]) for p in buscar.sem_acento(q).split()[1:])]
+            return {"total": len(itens), "items": itens if params["pagina"] == "1" else []}
         chave = (params["q"], params["pagina"])
         if self.falhar_uma_vez and chave not in self.ja_falhou and params["q"].endswith("gerador"):
             self.ja_falhou.add(chave)
@@ -705,3 +717,51 @@ def test_montador_recusa_cpf_colado_no_sufixo(tmp_path):
     dados = json.loads((SKILL / "assets" / "dados-exemplo-rj.json").read_text(encoding="utf-8"))
     dados["empresas"][0]["nome"] = f"FULANO {CPF_FICTICIO}-MEI"
     assert any("CPF" in e for e in montador.conferir(dados))
+
+
+# ---------------------------------------------------------------- tamanho da pesquisa
+tamanho = carregar("tamanho")
+MEDIDAS = {"contratos_lidos": 6597, "contratos_dos_servicos": 1320, "contratos_na_regiao": 990, "empresas": 442,
+           "licitacoes_de_origem": 681, "total_editais": {"modo": "contado", "total": 1847, "base": 1847, "com_contrato": 564,
+                                                          "todos_os_assuntos": 202000}}
+
+
+def linhas(medidas, onde=("Rio de Janeiro",)):
+    b = tamanho.bloco(medidas, list(onde) if onde else None, ("2021-12-15", "2026-12-15"), "cerca de 12 min", (18, 4))
+    return dict(b["linhas"])
+
+
+def test_porcentagem_so_sai_quando_o_total_foi_medido():
+    assert "564 deles, perto de 31%" in linhas(MEDIDAS)["Parte do total"]  # só as licitações que estão no total contado
+    for total in ({"falha": "portal fora do ar"}, {}):
+        assert "%" not in " ".join(linhas({**MEDIDAS, "total_editais": total}).values())
+    estimado = {"modo": "estimado", "total": 41873, "base": 2000, "com_contrato": 290, "periodos": 20, "dias": 4}
+    saiu = linhas({**MEDIDAS, "total_editais": estimado}, onde=None)
+    assert "cerca de 42 mil" in saiu["Parte do total"] and "perto de 15%" in saiu["Parte do total"]
+    assert "estimado" in saiu["Como contamos"]
+
+
+def test_busca_mede_o_total_e_o_relatorio_sai_sem_porcentagem_se_a_medida_falhar(rodar, monkeypatch):
+    medidas = rodar("SP")["tamanho"]
+    assert medidas["total_editais"] == {"modo": "contado", "total": 8, "base": 8, "com_contrato": 0, "todos_os_assuntos": 8}
+    assert medidas["licitacoes_de_origem"] == 0 and medidas["contratos_lidos"] >= medidas["contratos_dos_servicos"] > 0
+    monkeypatch.setattr(FalsoPncp, "edital_fora_do_ar", True)
+    assert "falha" in rodar("DF")["tamanho"]["total_editais"]
+
+
+def test_tempo_vem_dos_horarios_gravados_na_pasta(tmp_path):
+    hora = lambda h, m: dt.datetime(2026, 1, 5, h, m, tzinfo=dt.UTC)  # noqa: E731
+    pasta = str(tmp_path)
+    tamanho.marcar_inicio(pasta, hora(9, 0))
+    tamanho.marcar_inicio(pasta, hora(9, 40))  # busca repetida na mesma rodada não zera o relógio
+    assert tamanho.duracao(tamanho.marcar_fim(pasta, hora(10, 14))) == "cerca de 1h15"
+    assert tamanho.duracao(tamanho.marcar_fim(pasta, hora(9, 0) + dt.timedelta(days=3))) == "cerca de 1h15"
+    assert tamanho.duracao({}) is None
+
+
+def test_bloco_e_a_ultima_secao_e_passa_no_montador(tmp_path):
+    dados = json.loads((SKILL / "assets/dados-exemplo-rj.json").read_text(encoding="utf-8"))
+    dados["tamanho"] = tamanho.bloco(MEDIDAS, ["Rio de Janeiro"], ("2021-12-15", "2026-12-15"), "cerca de 12 min", (18, 4))
+    assert montador.conferir(dados) == []
+    html = montador.montar(dados, (SKILL / "assets/modelo-relatorio.html").read_text(encoding="utf-8"))
+    assert html.index("<h2>Fontes</h2>") < html.index("<h2>Tamanho da pesquisa</h2>") and html.count("<h2>") == html[:html.index("Tamanho da pesquisa")].count("<h2>")
