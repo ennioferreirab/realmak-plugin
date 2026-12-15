@@ -765,3 +765,55 @@ def test_bloco_e_a_ultima_secao_e_passa_no_montador(tmp_path):
     assert montador.conferir(dados) == []
     html = montador.montar(dados, (SKILL / "assets/modelo-relatorio.html").read_text(encoding="utf-8"))
     assert html.index("<h2>Fontes</h2>") < html.index("<h2>Tamanho da pesquisa</h2>") and html.count("<h2>") == html[:html.index("Tamanho da pesquisa")].count("<h2>")
+
+
+# ---------------------------------------------------------------- quem pode completar e resumo da linha
+def dados_de_combinacao(niveis: dict[str, str], piso="Contratado"):
+    """Matriz de teste: uma letra por serviço (P provado, C contratado, I indício, - não achado) e os grupos calculados."""
+    nomes = {"P": "Provado", "C": "Contratado", "I": "Indício", "-": "Não achado"}
+    servicos = [{"chave": f"s{i}", "rotulo": f"Serviço {i}"} for i in range(1, len(next(iter(niveis.values()))) + 1)]
+    empresas = [{"cnpj": c, "nome": c, "celulas": {s["chave"]: {"nivel": nomes[x]} for s, x in zip(servicos, v, strict=True)}} for c, v in niveis.items()]
+    grupos = provas.completam({e["cnpj"]: {k: v["nivel"] for k, v in e["celulas"].items()} for e in empresas},
+                              [s["chave"] for s in servicos], minimo=piso)
+    return {"servicos": servicos, "empresas": empresas, "completam": [{"empresas": g["empresas"], "piso": piso} for g in grupos]}
+
+
+def test_desenho_junta_quem_cumpre_o_mesmo_papel_para_qualquer_quantidade_de_servicos():
+    c = montar.desenho_da_combinacao(dados_de_combinacao({"Alfa": "PP--", "Beta": "PC--", "Gama": "--C-", "Delta": "---C", "Solta": "I---"}))
+    assert [p["empresas"] for p in c["parcelas"]] == [["Alfa", "Beta"], ["Gama"], ["Delta"]]
+    assert [p["servicos"] for p in c["parcelas"]] == [["Serviço 1", "Serviço 2"], ["Serviço 3"], ["Serviço 4"]]
+    html = montador.desenho(c)
+    assert "Alfa ou Beta" in html and "Juntas, cobrem os quatro" in html and "Solta" not in html
+    pistas = montar.desenho_da_combinacao(dados_de_combinacao({"Alfa": "I-", "Beta": "-I"}, piso="Indício"))
+    assert "cobririam" in montador.desenho(pistas)
+
+
+def test_sem_combinacao_nao_ha_desenho_nem_secao():
+    assert montar.desenho_da_combinacao(dados_de_combinacao({"Alfa": "P-", "Beta": "C-"})) is None
+    dados = json.loads((SKILL / "assets/dados-exemplo-rj.json").read_text(encoding="utf-8"))
+    for chave in ("completar", "combinacao"):
+        dados.pop(chave, None)
+    html = montador.montar(dados, (SKILL / "assets/modelo-relatorio.html").read_text(encoding="utf-8"))
+    assert "Quem pode completar" not in html and 'class="soma"' not in html
+
+
+def test_resumo_sob_o_nome_e_contado_da_linha_e_o_nome_leva_a_ficha():
+    dados = json.loads((SKILL / "assets/dados-exemplo-rj.json").read_text(encoding="utf-8"))
+    dados["empresas"][0]["servicos"]["Gerador"] = {"nivel": "nao"}
+    html = montador.montar(dados, (SKILL / "assets/modelo-relatorio.html").read_text(encoding="utf-8"))
+    linha = html[html.index("<tbody>"):html.index("</tr>", html.index("<tbody>"))]
+    assert "3 provados" in linha
+    ancora = linha.split('href="#', 1)[1].split('"', 1)[0]
+    assert f'id="{ancora}"' in html
+
+
+def test_palavras_tecnicas_so_do_recorte_pesquisado():
+    assert [t for t, _ in montar.glossario(["autoclave"])] == ["Autoclave"]
+    assert [t for t, _ in montar.glossario(["nobreak", "gerador"])] == ["Nobreak", "Gerador", "kVA"]
+
+
+def test_sem_porcentagem_nao_ha_barra():
+    bloco = lambda total: tamanho.bloco({**MEDIDAS, "total_editais": total}, None, ("2021-12-15", "2026-12-15"), None, (0, 0))  # noqa: E731
+    assert bloco(MEDIDAS["total_editais"])["parte"] == {"pct": 31, "estimada": False}
+    sem = bloco({"falha": "portal fora do ar"})
+    assert sem["parte"] is None and "barra" not in montador.tamanho_da_pesquisa(sem)

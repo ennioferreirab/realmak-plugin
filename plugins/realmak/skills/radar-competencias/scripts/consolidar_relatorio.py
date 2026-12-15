@@ -355,6 +355,51 @@ def lotes_sem_resposta(d: dict) -> str | None:
     return f"Não sabemos o lote de {lista_pt(quem)}. Ler o contrato e a ata de cada compra."
 
 
+def desenho_da_combinacao(d: dict) -> dict | None:
+    """Os grupos que se completam, no formato do desenho: uma parte por papel, com todas as empresas que servem nele.
+
+    O molde é o primeiro grupo (o mais forte); entram só as empresas de grupos que dividem os serviços do mesmo jeito,
+    então qualquer escolha de uma empresa por parte cobre a combinação. Sem grupo, não há desenho.
+    """
+    grupos = d.get("completam") or []
+    if not grupos:
+        return None
+    chaves = [s["chave"] for s in d["servicos"]]
+    rotulos = {s["chave"]: s["rotulo"] for s in d["servicos"]}
+    piso = provas.FORCA[grupos[0]["piso"]]
+    nomes = {e["cnpj"]: e["nome"] for e in d["empresas"]}
+    posicao = {c: i for i, c in enumerate(nomes)}
+    cobre = {e["cnpj"]: [ch for ch in chaves if provas.FORCA[e["celulas"][ch]["nivel"]] >= piso] for e in d["empresas"]}
+
+    def partes(grupo):
+        feito, saida = set(), []
+        for c in sorted(grupo["empresas"], key=lambda c: (-len(cobre[c]), posicao[c])):
+            saida.append((c, tuple(ch for ch in cobre[c] if ch not in feito)))
+            feito.update(cobre[c])
+        return saida
+
+    molde = [novos for _, novos in partes(grupos[0])]
+    empresas = [{} for _ in molde]
+    for grupo in grupos:
+        p = partes(grupo)
+        if [novos for _, novos in p] == molde:
+            for i, (c, _) in enumerate(p):
+                empresas[i][c] = nomes[c]
+    return {"parcelas": [{"servicos": [rotulos[ch] for ch in novos], "empresas": [empresas[i][c] for c in sorted(empresas[i], key=posicao.get)]}
+                         for i, novos in enumerate(molde)],
+            "total": len(chaves), "so_pistas": grupos[0]["piso"] == "Indício"}
+
+
+def glossario(chaves: list[str]) -> list[list[str]]:
+    """Explicação de cada serviço pesquisado e das unidades que eles usam, na ordem: serviços primeiro."""
+    catalogo = catalogo_curto()
+    termos = [catalogo.get(ch, {}).get("glossario") or [] for ch in chaves]
+    saida = dict(t[0] for t in termos if t)
+    for t in termos:
+        saida.update(t[1:])
+    return [[k, v] for k, v in saida.items()]
+
+
 def para_formato_radar(d: dict) -> tuple[dict, dict]:
     """Converte para o formato de assets/dados-exemplo-rj.json (o do montar_relatorio.py).
 
@@ -448,6 +493,10 @@ def para_formato_radar(d: dict) -> tuple[dict, dict]:
     }
     if completar:
         out["completar"] = completar
+    combinacao = desenho_da_combinacao(d)
+    if combinacao:
+        out["combinacao"] = combinacao
+    out["glossario"] = glossario([s["chave"] for s in d["servicos"]])
     return out, {fid: k for k, fid in ids.items()}
 
 

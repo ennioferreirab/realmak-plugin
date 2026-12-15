@@ -1,7 +1,8 @@
 {
-  "_ajuda": "Catálogo de serviços da busca. Cada chave vira uma coluna da matriz. Para serviço fora da lista, crie um arquivo com o mesmo formato e passe em --catalogo-extra. consultas = textos buscados no PNCP (todas as palavras, qualquer ordem). casa = regex (sem acento, minúscula) que o objeto do contrato precisa ter. neutralizar = trechos que são outra coisa e saem do texto ANTES de testar 'casa' (falso positivo). porte = unidade do porte e regex que lê o valor no texto.",
+  "_ajuda": "Catálogo de serviços da busca. Cada chave vira uma coluna da matriz. Para serviço fora da lista, crie um arquivo com o mesmo formato e passe em --catalogo-extra. consultas = textos buscados no PNCP (todas as palavras, qualquer ordem). casa = regex (sem acento, minúscula) que o objeto do contrato precisa ter. neutralizar = trechos que são outra coisa e saem do texto ANTES de testar 'casa' (falso positivo). porte = unidade do porte e regex que lê o valor no texto. glossario = explicações que saem em Palavras técnicas (a primeira é a do próprio serviço).",
   "autoclave": {
     "rotulo_curto": "Autoclave",
+    "glossario": [["Autoclave", "aparelho que esteriliza instrumentos com vapor sob pressão."]],
     "rotulo": "Autoclave",
     "consultas": ["manutenção autoclave", "assistência técnica autoclave", "instalação autoclave", "qualificação autoclave"],
     "casa": "\\bautoclaves?\\b",
@@ -10,6 +11,7 @@
   },
   "gases-medicinais": {
     "rotulo_curto": "Gases medicinais",
+    "glossario": [["Gases medicinais", "rede que leva oxigênio, ar e vácuo até os leitos."]],
     "rotulo": "Rede de gases medicinais e vácuo clínico",
     "consultas": ["manutenção gases medicinais", "manutenção rede de gases", "manutenção vácuo clínico", "manutenção ar comprimido medicinal", "instalação rede de gases medicinais"],
     "casa": "gas(es)? medicina(l|is)|rede(s)? de gas(es)?|rede(s)? de distribuicao de gas(es)?|central(is)? de gas(es)?|vacuo clinico|vacuo medicinal|ar comprimido medicinal|oxigenio medicinal|usina de oxigenio|central de vacuo",
@@ -22,6 +24,7 @@
   },
   "ar-condicionado": {
     "rotulo_curto": "Ar-condicionado",
+    "glossario": [["Ar-condicionado", "sistema que controla a temperatura e a limpeza do ar."], ["Resfriador", "máquina que gela a água do ar-condicionado de um prédio inteiro."], ["TR", "medida da força do ar-condicionado. Cada TR equivale a 12 mil BTU por hora."]],
     "rotulo": "Ar-condicionado e climatização",
     "consultas": ["manutenção ar condicionado", "manutenção climatização", "manutenção chiller", "manutenção VRF", "instalação ar condicionado"],
     "casa": "ar[ -]condicionado|climatiza|chillers?|\\bvrf\\b|\\bvrv\\b|fan[ -]?coil|self[ -]?contained|condicionador(es)? de ar|\\bpmoc\\b",
@@ -30,6 +33,7 @@
   },
   "nobreak": {
     "rotulo_curto": "Nobreak",
+    "glossario": [["Nobreak", "bateria que segura os aparelhos ligados até o gerador entrar."], ["kVA", "medida da potência de geradores e nobreaks. Quanto maior, mais aparelhos aguenta."]],
     "rotulo": "Nobreak (UPS)",
     "consultas": ["manutenção nobreak", "manutenção no-break", "manutenção UPS", "instalação nobreak"],
     "casa": "\\bno[ -]?breaks?\\b|\\bups\\b|energia ininterrupta|fornecimento ininterrupto de energia",
@@ -38,6 +42,7 @@
   },
   "gerador": {
     "rotulo_curto": "Gerador",
+    "glossario": [["Gerador", "motor que produz energia quando falta luz."], ["kVA", "medida da potência de geradores e nobreaks. Quanto maior, mais aparelhos aguenta."]],
     "rotulo": "Grupo gerador",
     "consultas": ["manutenção gerador", "manutenção grupo gerador", "manutenção motogerador", "instalação grupo gerador"],
     "casa": "\\bgerador(es)?\\b|\\bmotogerador(es)?\\b|\\bmoto[ -]gerador(es)?\\b",
@@ -58,6 +63,7 @@
   },
   "elevador": {
     "rotulo_curto": "Elevador",
+    "glossario": [["Elevador", "equipamento que leva pessoas ou cargas entre os andares."], ["Paradas", "número de andares em que o elevador para."]],
     "rotulo": "Elevadores",
     "consultas": ["manutenção elevador", "manutenção elevadores", "instalação elevador"],
     "casa": "elevador(es)?|plataformas? elevatorias?|monta[ -]?cargas?",
@@ -66,6 +72,7 @@
   },
   "subestacao": {
     "rotulo_curto": "Subestação",
+    "glossario": [["Subestação", "instalação que recebe energia em alta tensão e a reduz para o prédio usar."], ["kVA", "medida da potência de geradores e nobreaks. Quanto maior, mais aparelhos aguenta."]],
     "rotulo": "Subestação e cabine de média tensão",
     "consultas": ["manutenção subestação", "manutenção cabine primária", "manutenção média tensão", "instalação subestação"],
     "casa": "subestac(ao|oes)|cabines? primarias?|cabines? de media tensao|media tensao",

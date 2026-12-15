@@ -344,5 +344,7 @@
    "texto": "Recusa da Lasant no Pregão 90003/2026 do Tribunal Regional do Trabalho da 1ª Região, item 11.4.2 do edital.",
    "url": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=08000905900032026"
   }
- ]
+ ],
+ "combinacao": {"parcelas": [{"servicos": ["Gases medicinais", "Ar-condicionado", "Nobreak", "Gerador"], "empresas": ["Lasant", "M3", "Vivacom"]}, {"servicos": ["Autoclave"], "empresas": ["Seminter", "S.T.T.R."]}], "total": 5, "so_pistas": false},
+ "glossario": [["Autoclave", "aparelho que esteriliza instrumentos com vapor sob pressão."], ["Gases medicinais", "rede que leva oxigênio, ar e vácuo até os leitos."], ["Ar-condicionado", "sistema que controla a temperatura e a limpeza do ar."], ["Nobreak", "bateria que segura os aparelhos ligados até o gerador entrar."], ["Gerador", "motor que produz energia quando falta luz."], ["Resfriador", "máquina que gela a água do ar-condicionado de um prédio inteiro."], ["TR", "medida da força do ar-condicionado. Cada TR equivale a 12 mil BTU por hora."], ["kVA", "medida da potência de geradores e nobreaks. Quanto maior, mais aparelhos aguenta."]]
 }
