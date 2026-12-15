@@ -46,6 +46,7 @@ import urllib.request
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
+import dados_pessoais  # noqa: E402
 import provas  # noqa: E402
 
 SEARCH_URL = "https://pncp.gov.br/api/search/"
@@ -246,9 +247,9 @@ def montar_contrato(item: dict, chave_servico: str, natureza: str, servico: dict
         "servico": chave_servico,
         "natureza": natureza,
         "cnpj": so_digitos(item.get("fornecedor_ni")),
-        "nome": item.get("fornecedor_nome"),
-        "subcontratada_cnpj": so_digitos(sub) or None,
-        "subcontratada_nome": item.get("fornecedor_subcontratado_nome") or None,
+        "nome": dados_pessoais.limpar_nome(item.get("fornecedor_nome")),  # MEI vem com o CPF do titular no fim do nome
+        "subcontratada_cnpj": so_digitos(sub) if sub and not dados_pessoais.eh_cpf(sub) else None,
+        "subcontratada_nome": dados_pessoais.limpar_nome(item.get("fornecedor_subcontratado_nome")) or None,
         "orgao": item.get("orgao_nome"),
         "orgao_cnpj": item.get("orgao_cnpj"),
         "uf": item.get("uf"),
@@ -277,6 +278,9 @@ def processar_itens(itens: list[dict], catalogo: dict, regras: dict, chaves: lis
             continue
         if it.get("cancelado"):
             descartes.setdefault("cancelado", set()).add(it.get("numero_controle_pncp"))
+            continue
+        if dados_pessoais.eh_cpf(it.get("fornecedor_ni")):  # pessoa física: o identificador é o CPF; não é empresa concorrente
+            descartes.setdefault("fornecedor_pessoa_fisica", set()).add(it.get("numero_controle_pncp"))
             continue
         if so_cnpj and so_digitos(it.get("fornecedor_ni")) != so_cnpj and so_digitos(it.get("fornecedor_subcontratado_ni")) != so_cnpj:
             continue
@@ -327,9 +331,9 @@ def compras_vizinhas(api: "Pncp", aceitos: dict, catalogo: dict, regras: dict, c
             outros = {}
             for i in mesma:
                 cnpj = so_digitos(i.get("fornecedor_ni"))
-                if cnpj and cnpj not in conhecidos and cnpj not in outros:
+                if cnpj and not dados_pessoais.eh_cpf(cnpj) and cnpj not in conhecidos and cnpj not in outros:
                     url = i.get("item_url") or ""
-                    outros[cnpj] = {"cnpj": cnpj, "nome": i.get("fornecedor_nome"), "objeto": " ".join((i.get("description") or "").split())[:200],
+                    outros[cnpj] = {"cnpj": cnpj, "nome": dados_pessoais.limpar_nome(i.get("fornecedor_nome")), "objeto": " ".join((i.get("description") or "").split())[:200],
                                     "link": (PORTAL + url) if url.startswith("/") else None}
             resumo.append({"compra": compra, "contratos_na_compra": len(mesma),
                            "orgao": next((i.get("orgao_nome") for i in mesma), None),
@@ -366,7 +370,7 @@ def cruzar(contratos: list[dict], chaves: list[str], regiao: set[str] | None, pa
     for p in participantes:
         cnpj = so_digitos(p.get("cnpj"))
         if len(cnpj) == 14:
-            e = emp(cnpj, p.get("nome"))
+            e = emp(cnpj, dados_pessoais.limpar_nome(p.get("nome")))
             e["disputas"].append({k: p.get(k) for k in ("compra", "orgao", "uf", "situacao", "motivo", "servico", "fonte_url", "fonte_rotulo")})
             if p.get("uf"):
                 e["ufs"].setdefault(p["uf"], 0)

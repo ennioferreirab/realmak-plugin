@@ -24,6 +24,7 @@ def carregar(nome: str):
 buscar = carregar("buscar_combinacao")
 provas = carregar("provas")
 montar = carregar("consolidar_relatorio")
+pessoais = carregar("dados_pessoais")
 montador = carregar("montar_relatorio")  # do realmak-radar: recusa frase longa, jargão, célula sem fonte e CPF
 conferir = carregar("conferir_provas")
 
@@ -495,3 +496,52 @@ def test_tabela_ordena_por_prova_e_deixa_especialista_no_fim(tmp_path):
 def test_gas_de_cozinha_ou_quartel_nao_e_rede_de_gases_medicinais(objeto, entra):
     cat, regras = buscar.carregar_catalogo()
     assert (buscar.classificar_objeto(cat["gases-medicinais"], regras, objeto)[0] is not None) is entra
+
+
+# ---------------------------------------------------------------- CPF e porte livre
+CPF_FICTICIO = "52998224725"  # CPF fictício com dígito verificador válido
+
+
+def test_cpf_so_com_digito_verificador_e_fora_de_cnpj_e_de_endereco():
+    assert pessoais.cpf_valido(CPF_FICTICIO) and not pessoais.cpf_valido("12345678901") and not pessoais.cpf_valido("11111111111")
+    assert pessoais.achar_cpf(f"Titular {CPF_FICTICIO}") == [CPF_FICTICIO]
+    assert pessoais.achar_cpf("Titular 529.982.247-25") == ["529.982.247-25"]
+    assert pessoais.achar_cpf("CNPJ 12345678000195 e 12.345.678/0001-95 e protocolo 12345678901") == []  # CNPJ e número comum não são CPF
+    assert pessoais.achar_cpf(f"https://exemplo.gov.br/arquivo/{CPF_FICTICIO}/1") == []  # dentro de endereço
+    assert pessoais.limpar_nome(f"MARIA DA SILVA {CPF_FICTICIO}") == "MARIA DA SILVA"
+
+
+def test_busca_tira_o_cpf_do_nome_do_mei_e_ignora_pessoa_fisica():
+    cat, regras = buscar.carregar_catalogo()
+    mei = contrato_rj("30000000000130", f"MARIA DA SILVA {CPF_FICTICIO}", OBJ_GERADOR, 1)
+    pf = contrato_rj(CPF_FICTICIO, "JOSE DE SOUSA", OBJ_GERADOR, 2)  # pessoa física: o identificador é o CPF
+    aceitos, descartes = {}, {}
+    buscar.processar_itens([mei, pf], cat, regras, ["gerador"], None, "2020-01-01", "2026-12-31", aceitos, descartes)
+    assert [c["nome"] for c in aceitos.values()] == ["MARIA DA SILVA"]
+    assert descartes["fornecedor_pessoa_fisica"] == {pf["numero_controle_pncp"]}
+    assert CPF_FICTICIO not in json.dumps(list(aceitos.values()))
+
+
+def test_relatorio_recusa_cpf_de_11_digitos_em_qualquer_texto_visivel(tmp_path):
+    ficha = {A: {"o_que_prova": f"Titular {CPF_FICTICIO} provou o gerador.", "o_que_falta": "Falta autoclave."}}
+    pasta = pasta_relatorio(tmp_path, concl={"fichas": ficha})
+    assert montar.main([str(pasta)]) == 1
+    assert not (pasta / "radar-competencias.html").exists()
+    # o mesmo número dentro de um endereço, no CNPJ e em número comum não é CPF
+    ev = {"tipo": "atestado", "escopo": "empresa", "fonte": {"rotulo": "Declaração do hospital", "url": f"https://exemplo.gov.br/doc/{CPF_FICTICIO}", "pagina": 1}}
+    (tmp_path / "ok").mkdir()
+    assert montar.main([str(pasta_relatorio(tmp_path / "ok", evid={A: {"gerador": [ev]}}))]) == 0
+
+
+def test_cpf_no_rotulo_da_fonte_e_no_nome_da_empresa_tambem_e_recusado(tmp_path):
+    ev = {"tipo": "atestado", "escopo": "empresa", "fonte": {"rotulo": f"Declaração para {CPF_FICTICIO}", "url": "https://exemplo.gov.br/a.pdf", "pagina": 1}}
+    pasta = pasta_relatorio(tmp_path, evid={A: {"gerador": [ev]}})
+    assert montar.main([str(pasta)]) == 1  # o rótulo vira texto visível da fonte
+    (tmp_path / "b").mkdir()
+    assert montar.main([str(pasta_relatorio(tmp_path / "b", concl={"nome_curto": {A: f"Alfa {CPF_FICTICIO}"}}))]) == 1
+
+
+def test_porte_texto_vale_sozinho_sem_porte_numerico(tmp_path):
+    ev = atestado("Declaração sobre a Alfa", porte_texto="oxigênio, ar e vácuo")
+    r = relatorio_de(tmp_path, {A: {"gerador": [ev]}})
+    assert r["empresas"][0]["servicos"]["Gerador"]["porte"] == "oxigênio, ar e vácuo"
