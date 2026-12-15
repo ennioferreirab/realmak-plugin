@@ -99,6 +99,7 @@ def test_recusa_quantidade_custo_ou_item_que_nao_fecha_com_o_edital(tmp_path):
         "item repetido como Equipamento": base(equipamentos=somado_por_rotina),
         "somam 10, mas o edital tem 20": base(equipamentos=dados["equipamentos"][:2]),
         "falta valor ou motivo em bases": base(operacao=sem_bases),
+        "administração da empresa fica fora do preço": base(premissas={**dados["premissas"], "administracao": 0.1}),
         "acima do máximo": base(itens_edital=[["1", "Split", "un", 10, 700, 701], ["2", "Chiller", "un", 10, None, 499]]),
         "mas o valor global é 12000.00": base(itens_edital=dados["itens_edital"][:1]),
     }

@@ -139,6 +139,8 @@ def conferir_parque(dados):
 
 def conferir_custos(dados):
     """Custo sem valor precisa de motivo: em branco, a margem parece maior do que é."""
+    if valor_da_premissa(dados, "administracao"):
+        raise ValueError("premissas.administracao: a administração da empresa fica fora do preço (regra do grupo). Use 0.")
     operacao = dados.get("operacao") or {}
     if not operacao and valor_da_premissa(dados, "preco_mensal") is None:
         return

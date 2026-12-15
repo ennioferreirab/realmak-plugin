@@ -194,7 +194,7 @@ Cada cargo da equipe dimensionada vira uma linha da aba Custos MO, com os valore
 - garantia contratual, seguros e capital de giro;
 - tributos pela alíquota efetiva da empresa que vai disputar, tirada da base de custos;
 - contingência ligada aos riscos identificados na análise;
-- administração central fica fora do preço: na planilha, `premissas.administracao` vai com valor `0` e fonte "Fora do preço (regra do grupo, 15/12/2026)";
+- administração central fica fora do preço: na planilha, `premissas.administracao` vai com valor `0` e fonte "Fora do preço (regra do grupo, 15/12/2026)". Não a lance em outra linha (`bases` e `outro` são só o que existe por causa deste contrato) nem a desconte da margem no `resumo`, nos cenários ou nos riscos;
 - margem coerente com a exposição e com a competição;
 - arredondamento e desconto, reconciliados ao preço final.
 
