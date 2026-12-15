@@ -29,6 +29,7 @@ def test_manifestos_e_contexto():
         ("analisador-edital", "Analisador de Edital"),
         ("garimpo", "Garimpo"),
         ("montagem-proposta", "Montagem Proposta"),
+        ("revisor", "Revisor"),
     ):
         pasta = AGENTES / chave
         manifesto = ler_json(pasta / "agente.json")
@@ -80,6 +81,8 @@ def test_manifestos_e_contexto():
     assert not {f"cerebro_{acao}" for acao in ("buscar", "fatos", "esquema", "consulta", "provas")} & set(
         montagem["ferramentas"]
     )
+    revisor = ler_json(AGENTES / "revisor/agente.json")
+    assert (revisor["tier"], revisor["ferramentas"], revisor["funil"]) == ("T3", ["registrar_erro_revisao"], False)
     contexto = AGENTES / "contexto"
     assert set(EMPRESAS) <= ler_json(contexto / "empresas.json")["cerebros"].keys()
     for arquivo in ("prompt_empresa.md", "prompt_sistema.md"):

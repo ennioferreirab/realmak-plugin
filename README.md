@@ -84,6 +84,7 @@ O plugin `realmak` traz 11 skills e declara o conector do servidor (`https://app
 | `precificar-proposta-exequibilidade` | Preço e planilha de exequibilidade de manutenção, com a base de custos do grupo (custo por cargo, encargos e tributos por empresa) |
 | `cotar-pecas-materiais-licitacoes` | Cotação de peças e materiais com link por item |
 | `auditar-proposta-concorrente-manutencao` | Auditoria de proposta concorrente e minuta de recurso |
+| `revisar-trabalho-dos-agentes` | Revisão do trabalho dos agentes do card contra o texto do edital |
 | `radar-licitacao-concorrente` | Radar de concorrentes por ramo ou CNPJ: quem ganha, por quanto, como foram as outras propostas, sócios, contratos que vencem. Entrega relatório HTML |
 | `licitacao` | Trabalhar na licitação da plataforma (Odoo) |
 | `cerebro` | Consultar os cérebros das empresas |
