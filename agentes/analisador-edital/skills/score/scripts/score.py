@@ -24,7 +24,6 @@ caminho; não é um parser YAML geral. Campo ausente usa o padrão abaixo, e o
 fallback aparece no tooltip.
 """
 import argparse
-import datetime as _dt
 import json
 import math
 import os
@@ -58,7 +57,6 @@ DO_PAINEL = {"precificacao.margem_minima_pct", "precificacao.tributos_pct",
 REGRA_PRECO = runpy.run_path(str(arquivo_do_plugin(APLICAR_PEDIDO)))
 
 
-BRT = _dt.timezone(_dt.timedelta(hours=-3))
 PADRAO = {
     "nome_agente": "analisador-edital",
     "pasta_licitacoes": "/data/conlicitacao/licitacoes",
@@ -156,7 +154,6 @@ def parametros(raiz, pasta=None):
 
 ADERENCIA = {"alta": 1.0, "media": 0.75, "baixa": 0.4, "nao_atende": 0.0}
 VIAVEL = {"sim": 1.0, "com_ressalvas": 2 / 3, "nao": 0.0}
-SESSAO = re.compile(r"sess[aã]o|envio\s+de\s+propostas?|encerramento\s+(?:de\s+|das?\s+)?propostas?", re.I)
 CHAVE_SEGURA = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
 
@@ -170,46 +167,6 @@ def ler(pasta, nome):
         return valor if isinstance(valor, dict) else None
     except (OSError, ValueError):
         return None
-
-
-def _interpretar_prazo(texto):
-    texto = str(texto or "").strip()
-    m = re.match(
-        r"(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(Z|[+-]\d{2}:?\d{2})?)?",
-        texto,
-    )
-    if not m:
-        return None
-    ano, mes, dia = int(m[1]), int(m[2]), int(m[3])
-    if m[4] is None:
-        return _dt.date(ano, mes, dia)
-    hora, minuto, segundo = int(m[4]), int(m[5]), int(m[6] or 0)
-    fuso = BRT
-    if m[7]:
-        if m[7] == "Z":
-            fuso = _dt.UTC
-        else:
-            offset = m[7].replace(":", "")
-            sinal = 1 if offset[0] == "+" else -1
-            fuso = _dt.timezone(sinal * _dt.timedelta(hours=int(offset[1:3]), minutes=int(offset[3:5])))
-    return _dt.datetime(ano, mes, dia, hora, minuto, segundo, tzinfo=fuso).astimezone(BRT)
-
-
-def data_sessao(edital):
-    for p in (edital or {}).get("prazos") or []:
-        if isinstance(p, dict) and SESSAO.search(str(p.get("prazo") or "")):
-            valor = _interpretar_prazo(p.get("data"))
-            if valor is not None:
-                return valor, p.get("fonte") or "edital"
-    return None, None
-
-
-def prazo_encerrado(sessao, hoje, agora):
-    if isinstance(sessao, _dt.datetime):
-        if agora is not None:
-            return sessao < agora
-        return sessao.date() < hoje
-    return sessao < hoje
 
 
 def empresa_alvo_habilitacao(hab, tec=None, prec=None):
@@ -238,9 +195,15 @@ def termo_participar(hab, maximo, tec=None, prec=None):
     return round(maximo * fator), f"{escolhida.get('empresa')}: aderência {escolhida.get('aderencia')}"
 
 
+def premissa_motivo(dados):
+    """O que falta confirmar (`premissa_motivo`), em texto que pode ir ao card; None em análise antiga ou texto impróprio."""
+    texto = (dados or {}).get("premissa_motivo")
+    return _curto(texto) if _limpo(texto) else None
+
+
 def termo_executar(tec, maximo):
     if (tec or {}).get("premissa_decisiva") is True:
-        return round(maximo / 3), "Capacidade depende de premissa sem confirmação"
+        return round(maximo / 3), premissa_motivo(tec) or "Capacidade depende de premissa sem confirmação"
     conclusao = (tec or {}).get("conclusao") or {}
     fator = VIAVEL.get(conclusao.get("viavel"))
     if fator is None:
@@ -348,7 +311,7 @@ def termo_lucro(prec, params, maximo, edital=None):
     if melhor is not None:
         return 0, prec.get("margem_pct"), f"Prejuízo até no melhor cenário ({pct(melhor)})"
     if prec.get("premissa_decisiva") is True:
-        return round(maximo / 4), None, "Margem depende de premissa sem confirmação"
+        return round(maximo / 4), None, premissa_motivo(prec) or "Margem depende de premissa sem confirmação"
     margem = prec.get("margem_pct")
     minima = params["precificacao"]["margem_minima_pct"]
     classe = classificar_preco(prec, params, edital)
@@ -468,7 +431,7 @@ def motivos_nota(hab, tec, prec, params, travas=(), avisos=(), edital=None):
     conclusao = (tec or {}).get("conclusao") or {}
     ressalvas = ressalvas_tecnicas(tec)
     if (tec or {}).get("premissa_decisiva") is True:
-        motivos.append(("-", "Execução depende de premissa ainda sem confirmação"))
+        motivos.append(("-", premissa_motivo(tec) or "Execução depende de premissa ainda sem confirmação"))
     elif conclusao.get("viavel") == "sim":
         motivos.append(("+", "Análise técnica indica que dá para executar"))
     elif conclusao.get("viavel") == "com_ressalvas":
@@ -487,7 +450,7 @@ def motivos_nota(hab, tec, prec, params, travas=(), avisos=(), edital=None):
     elif melhor_margem_no_teto(prec, edital) is not None:
         motivos.append(("-", MOTIVO_PREJUIZO))
     elif prec.get("premissa_decisiva") is True:
-        motivos.append(("-", "Margem depende de premissa ainda sem confirmação"))
+        motivos.append(("-", premissa_motivo(prec) or "Margem depende de premissa ainda sem confirmação"))
     elif classe is None:
         motivos.append(("-", "Margem ainda não calculada"))
     elif classe == "nao":
@@ -592,6 +555,18 @@ def validar_motivo_registro(motivos, edital):
     return [f'motivos_nota: inclua o motivo a favor {{"sinal": "+", "texto": "{MOTIVO_REGISTRO_PRECOS}"}}']
 
 
+def validar_premissa(dados, rotulo):
+    """`premissa_decisiva: true` exige `premissa_motivo`: o card precisa dizer o que falta confirmar."""
+    if (dados or {}).get("premissa_decisiva") is not True:
+        return []
+    texto = dados.get("premissa_motivo")
+    if not _limpo(texto):
+        return [f"{rotulo}: premissa_decisiva sem premissa_motivo (o que falta confirmar e o efeito, sem código nem arquivo)"]
+    if len(texto) > MOTIVO_TEXTO_MAX:
+        return [f"{rotulo}: premissa_motivo com {len(texto)} caracteres (máximo {MOTIVO_TEXTO_MAX})"]
+    return []
+
+
 def _checar_texto_tecnico(problemas, rotulo, texto, limite=None):
     if not isinstance(texto, str):
         return
@@ -664,7 +639,7 @@ def nota_de(score, config):
     return 5 if score >= f["alta"] else 4 if score >= f["oportunidade"] else 2 if score >= f["media"] else 1
 
 
-def calcular(pasta, params, fallbacks=(), hoje=None, agora=None):
+def calcular(pasta, params, fallbacks=()):
     edital, hab, tec, prec = (ler(pasta, n) for n in ("edital", "habilitacao", "tecnica", "precificacao"))
     config = params["score"]
     maximos = config["pontos"]
@@ -674,17 +649,6 @@ def calcular(pasta, params, fallbacks=(), hoje=None, agora=None):
     score = pt + pl + pm
 
     travas, avisos = [], []
-    if agora is not None:
-        agora = agora.astimezone(BRT) if agora.tzinfo else agora.replace(tzinfo=BRT)
-        hoje = hoje or agora.date()
-    elif hoje is None:
-        agora = _dt.datetime.now(BRT)
-        hoje = agora.date()
-    sessao, fonte = data_sessao(edital)
-    if sessao is None:
-        avisos.append("Data da sessão não encontrada em edital.json")
-    elif prazo_encerrado(sessao, hoje, agora):
-        travas.append({"motivo": "Prazo da sessão/envio de propostas já encerrado", "escopo": "global", "fonte": fonte})
     avaliadas = [e for e in (hab or {}).get("empresas") or [] if isinstance(e, dict) and e.get("exigencias")]
     if avaliadas and all(e.get("aderencia") == "nao_atende" for e in avaliadas):
         travas.append({"motivo": "Nenhuma empresa do grupo atende à habilitação", "escopo": "global", "fonte": "habilitacao.json"})
@@ -798,6 +762,7 @@ def main():
         tec = ler(pasta, "tecnica")
         topo = topo if isinstance(topo, dict) else {}
         problemas = validar_motivos_nota(topo.get("motivos_nota"), tec) + validar_ressalva_tecnica(tec)
+        problemas += validar_premissa(tec, "tecnica") + validar_premissa(ler(pasta, "precificacao"), "precificacao")
         problemas += validar_motivo_registro(topo.get("motivos_nota"), ler(pasta, "edital"))
         if isinstance(topo.get("sintese"), str) and PADROES_INTERNOS.search(topo["sintese"]):
             problemas.append("sintese: código interno ou nome de arquivo no texto")

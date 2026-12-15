@@ -3,7 +3,7 @@
   "agente": "analisador-edital",
   "titulo": "Analisador de Edital",
   "gerado_de": {
-    "plugin_versao": "0.35.2",
+    "plugin_versao": "0.36.0",
     "fluxo_sha256": "a916f0da53c556b5c250465a3e4a2e723978123fd7b7d1be12e538257901b7d1"
   },
   "resumo": "Analisa o edital, tria as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
@@ -936,7 +936,7 @@
                 "Calcula a régua de participação, execução e lucro e publica nota, trava e avisos."
               ],
               "restricoes": [
-                "Usa tributos e margem da precificação quando disponíveis. Premissa decisiva isolada não aciona nota 1."
+                "Usa tributos e margem da precificação quando disponíveis. Premissa decisiva isolada não aciona nota 1. A data da sessão não entra na nota."
               ],
               "tolera_falha": false,
               "cerebro_apoio": false

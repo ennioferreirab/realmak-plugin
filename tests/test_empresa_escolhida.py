@@ -7,7 +7,6 @@ import json
 import runpy
 import subprocess
 import sys
-from datetime import date
 from pathlib import Path
 
 import pytest
@@ -34,7 +33,7 @@ def _calcular_score(tmp_path: Path, **arquivos):
     analise.mkdir(parents=True, exist_ok=True)
     for nome, dados in arquivos.items():
         (analise / f"{nome}.json").write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")
-    return SCORE["calcular"](tmp_path, SCORE["PADRAO"], hoje=date(2026, 12, 8))
+    return SCORE["calcular"](tmp_path, SCORE["PADRAO"])
 
 
 # --- 1. Contrato e instruções nas skills, fluxo e gestor --------------------------------
