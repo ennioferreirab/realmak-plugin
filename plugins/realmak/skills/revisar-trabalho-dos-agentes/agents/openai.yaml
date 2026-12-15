@@ -1,0 +1,5 @@
+interface:
+  display_name: "Revisar o Trabalho dos Agentes"
+  short_description: "Confronta análise, precificação e documentação com a fonte"
+policy:
+  allow_implicit_invocation: true

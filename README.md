@@ -2,7 +2,7 @@
 
 Servidor MCP remoto (Streamable HTTP, caminho `/mcp`) que dá aos analistas de licitação da Realmak, dentro do Claude e do Codex, quatro grupos de ferramentas, e um plugin com as skills que ensinam a usá-las, instalável nos dois. Só as ferramentas `licitacao_*` escrevem, e só na licitação do Odoo, como a pessoa que entrou.
 
-A versão atual do plugin é **0.31.0**. Veja os [limites](#limites-do-mvp) no fim.
+A versão atual do plugin é **0.32.0**. Veja os [limites](#limites-do-mvp) no fim.
 
 O checkout também fornece os [agentes do CRM](agentes/), fora do pacote do plugin. O Analisador de Edital usa as mesmas [skills publicadas](plugins/realmak/skills/) e mantém [o contrato de saídas do card](agentes/analisador-edital/referencias/card/CONTRATO.md).
 
@@ -84,6 +84,7 @@ O plugin `realmak` traz 11 skills e declara o conector do servidor (`https://app
 | `precificar-proposta-exequibilidade` | Preço e planilha de exequibilidade de manutenção, com a base de custos do grupo (custo por cargo, encargos e tributos por empresa) |
 | `cotar-pecas-materiais-licitacoes` | Cotação de peças e materiais com link por item |
 | `auditar-proposta-concorrente-manutencao` | Auditoria de proposta concorrente e minuta de recurso |
+| `revisar-trabalho-dos-agentes` | Revisão do trabalho dos agentes do card contra o texto do edital |
 | `radar-licitacao-concorrente` | Radar de concorrentes por ramo ou CNPJ: quem ganha, por quanto, como foram as outras propostas, sócios, contratos que vencem. Entrega relatório HTML |
 | `licitacao` | Trabalhar na licitação da plataforma (Odoo) |
 | `cerebro` | Consultar os cérebros das empresas |

@@ -1,0 +1,12 @@
+{
+  "titulo": "Revisor",
+  "acao": "revisor",
+  "depende_de": [],
+  "chat": false,
+  "funil": false,
+  "ferramentas": [
+    "registrar_erro_revisao"
+  ],
+  "thinking": "high",
+  "tier": "T3"
+}
