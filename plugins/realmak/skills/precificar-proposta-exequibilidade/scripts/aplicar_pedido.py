@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import math
 import re
 import sys
 from datetime import datetime
@@ -502,6 +503,23 @@ def calcular(atual, pedido, agora=None, edital=None, margem_minima=None):
     return novo
 
 
+def ajustar_itens(itens, total):
+    """Leva os valores unitários ao novo total, na mesma proporção, sem passar do máximo de cada item."""
+    livres = [i for i in itens if isinstance(i, list) and len(i) == 6 and i[3] and i[5]]
+    fixo = 0.0
+    while livres:
+        fator = (total - fixo) / sum(i[3] * i[5] for i in livres)
+        presos = [i for i in livres if i[4] is not None and i[5] * fator > i[4]]
+        if not presos:
+            for i in livres:
+                i[5] = math.floor(i[5] * fator * 100 + 1e-6) / 100
+            return
+        for i in presos:
+            i[5] = i[4]
+            fixo += i[3] * i[4]
+        livres = [i for i in livres if not any(i is p for p in presos)]
+
+
 def ajustar_dados_planilha(dados, pedido, resultado):
     """Dados da planilha de composição (`dados.json` de preencher_planilha.py) ajustados ao pedido."""
     novo = copy.deepcopy(dados)
@@ -528,6 +546,10 @@ def ajustar_dados_planilha(dados, pedido, resultado):
             grupo = (novo.get("operacao") or {}).get("pecas")
             if isinstance(grupo, dict) and isinstance(grupo.get("mensal"), (int, float)):
                 grupo["mensal"] = round(grupo["mensal"] * k, 2)
+    meses = prem.get("vigencia_meses")
+    meses = meses.get("valor") if isinstance(meses, dict) else meses
+    if novo.get("itens_edital") and meses:
+        ajustar_itens(novo["itens_edital"], resultado["preco_mensal"] * meses)
     return novo
 
 

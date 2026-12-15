@@ -99,7 +99,7 @@ Lance em `requisitos` só o que afeta a execução do serviço, em quatro grupos
 
 Em atestados e qualificação técnica, anote a exigência exata: tipo de sistema ou equipamento (por exemplo VRF, chiller, split, equipamento médico), serviço, quantidade mínima, unidade e período.
 
-Registre os números exatamente como constam das fontes. Quando inventário e texto divergirem, apresente as duas contagens, diga qual adotou e por quê.
+Registre os números exatamente como constam das fontes. Quando inventário e texto divergirem, apresente as duas contagens, diga qual adotou e por quê. Compare também as quantidades do modelo de proposta e da planilha de preços com as do termo de referência, item a item: a divergência vira ponto de atenção com as duas quantidades, a diferença em reais e o pedido de esclarecimento antes da sessão.
 
 Exigência que parece restritiva ou ilegal não é resolvida aqui: registre como pendência do tipo "Levar à análise geral", para a analista avaliar impugnação ou esclarecimento.
 
