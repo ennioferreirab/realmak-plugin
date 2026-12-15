@@ -3,12 +3,12 @@
 
 Dado o conjunto de evidências de uma empresa para um serviço, devolve o nível de prova:
 
-  Comprovado     atestado ou certidão de acervo lido, ou parecer do órgão que aceitou o atestado,
+  Provado     atestado ou certidão de acervo lido, ou parecer do órgão que aceitou o atestado,
                  em nome da EMPRESA e não executado por subcontratada
   Contratado     contrato assinado lido inclui o serviço (sem atestado), sem subcontratação
   Indício        só o resumo do contrato cita o serviço; ou o contrato permite subcontratar essa
                  parte; ou o atestado foi recusado pelo órgão
-  Não encontrado nada público foi achado (não quer dizer que a empresa não faça)
+  Não achado nada público foi achado (não quer dizer que a empresa não faça)
 
 Experiência do responsável técnico não conta como da empresa: vira a marca `rt` na célula.
 
@@ -25,8 +25,8 @@ from __future__ import annotations
 
 import itertools
 
-NIVEIS = ("Comprovado", "Contratado", "Indício", "Não encontrado")
-FORCA = {n: len(NIVEIS) - 1 - i for i, n in enumerate(NIVEIS)}  # Comprovado=3 ... Não encontrado=0
+NIVEIS = ("Provado", "Contratado", "Indício", "Não achado")
+FORCA = {n: len(NIVEIS) - 1 - i for i, n in enumerate(NIVEIS)}  # Provado=3 ... Não achado=0
 TIPOS_PROVA = {"atestado", "cat", "parecer_aceite"}
 
 
@@ -34,23 +34,23 @@ def nivel_da_evidencia(ev: dict) -> str:
     """Nível que UMA evidência sustenta sozinha."""
     tipo = ev.get("tipo")
     if tipo == "disputa":
-        return "Não encontrado"  # disputar não prova que faz o serviço
+        return "Não achado"  # disputar não prova que faz o serviço
     if (ev.get("escopo") or "empresa") != "empresa":
-        return "Não encontrado"  # experiência do responsável técnico não é da empresa
+        return "Não achado"  # experiência do responsável técnico não é da empresa
     if ev.get("recusado"):
         return "Indício"  # atestado recusado entra com o motivo, mas não prova
     sub = bool(ev.get("subcontratado"))
     if tipo in TIPOS_PROVA:
-        return "Indício" if sub else "Comprovado"
+        return "Indício" if sub else "Provado"
     if tipo == "contrato":
         return "Indício" if sub else "Contratado"
     if tipo == "resumo_contrato":
         return "Indício"
-    return "Não encontrado"
+    return "Não achado"
 
 
 def nivel_do_servico(evidencias: list[dict]) -> str:
-    melhor = "Não encontrado"
+    melhor = "Não achado"
     for ev in evidencias or []:
         n = nivel_da_evidencia(ev)
         if FORCA[n] > FORCA[melhor]:
@@ -85,13 +85,13 @@ def celula(evidencias: list[dict], unidade: str | None = None) -> dict:
     nivel = nivel_do_servico(evidencias)
     melhor = None
     for e in evidencias or []:
-        if nivel_da_evidencia(e) == nivel and nivel != "Não encontrado":
+        if nivel_da_evidencia(e) == nivel and nivel != "Não achado":
             melhor = e
             break
     recusas = [e["recusado"]["motivo"] for e in evidencias or [] if e.get("recusado") and e["recusado"].get("motivo")]
     return {
         "nivel": nivel,
-        "porte": maior_porte(evidencias, unidade) if nivel != "Não encontrado" else None,
+        "porte": maior_porte(evidencias, unidade) if nivel != "Não achado" else None,
         "rt": tem_prova_do_responsavel(evidencias),
         "fonte": (melhor or {}).get("fonte"),
         "recusas": recusas,
@@ -105,7 +105,7 @@ def completam(niveis: dict[str, dict[str, str]], servicos: list[str], minimo: st
     entre iguais, os de prova mais forte. Empresa que sozinha cobre tudo não entra em grupo.
     """
     piso = FORCA[minimo]
-    cobre = {c: {s for s in servicos if FORCA.get(niveis[c].get(s, "Não encontrado"), 0) >= piso} for c in niveis}
+    cobre = {c: {s for s in servicos if FORCA.get(niveis[c].get(s, "Não achado"), 0) >= piso} for c in niveis}
     todos = set(servicos)
     if not todos:
         return []
@@ -120,7 +120,7 @@ def completam(niveis: dict[str, dict[str, str]], servicos: list[str], minimo: st
             # minimal: sem as outras, nenhum membro deixa de ser necessário
             if any(set().union(*(cobre[x] for x in grupo if x != c)) >= todos for c in grupo):
                 continue
-            melhor_por_servico = [max(FORCA[niveis[c].get(s, "Não encontrado")] for c in grupo) for s in servicos]
+            melhor_por_servico = [max(FORCA[niveis[c].get(s, "Não achado")] for c in grupo) for s in servicos]
             achados.append({"empresas": list(grupo), "pior_celula": min(melhor_por_servico), "soma": sum(melhor_por_servico)})
         achados.sort(key=lambda g: (-g["pior_celula"], -g["soma"], g["empresas"]))
         saida += achados

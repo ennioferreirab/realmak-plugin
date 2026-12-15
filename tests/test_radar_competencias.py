@@ -165,17 +165,17 @@ def test_pagina_que_nao_volta_vira_aviso(tmp_path, monkeypatch):
 
 
 # ---------------------------------------------------------------- regra de prova
-def test_contrato_com_subcontratacao_nao_vira_comprovado_nem_contratado():
+def test_contrato_com_subcontratacao_nao_vira_provado_nem_contratado():
     assert provas.nivel_do_servico([{"tipo": "contrato", "subcontratado": True}]) == "Indício"
     assert provas.nivel_do_servico([{"tipo": "contrato"}]) == "Contratado"
-    assert provas.nivel_do_servico([{"tipo": "atestado"}]) == "Comprovado"
+    assert provas.nivel_do_servico([{"tipo": "atestado"}]) == "Provado"
     assert provas.nivel_do_servico([{"tipo": "atestado", "subcontratado": True}]) == "Indício"
 
 
 def test_prova_do_responsavel_tecnico_nao_e_da_empresa():
     ev = [{"tipo": "cat", "escopo": "responsavel_tecnico", "porte": {"valor": 500, "unidade": "kVA"}}]
     cel = provas.celula(ev)
-    assert cel["nivel"] == "Não encontrado" and cel["rt"] is True
+    assert cel["nivel"] == "Não achado" and cel["rt"] is True
 
 
 def test_atestado_recusado_entra_com_motivo_como_indicio():
@@ -223,7 +223,7 @@ def test_relatorio_valido_gera_html_unico_sem_scripts(tmp_path):
     assert montar.main([str(pasta)]) == 0
     html = (pasta / "radar-competencias.html").read_text(encoding="utf-8")
     assert "<script" not in html and "{{" not in html
-    assert "Não encontrado" in html and "Indício" in html  # contrato achado só no resumo vale Indício
+    assert "Não achado" in html and "Indício" in html  # contrato achado só no resumo vale Indício
     assert "Busca:" in html  # célula sem prova diz onde se buscou
 
 
@@ -282,3 +282,10 @@ def test_conferencia_acha_o_trecho_na_pagina_indicada_e_so_nela():
     assert conferir.confere("5.5. Grupo Motor Gerador de 500 kVA", paginas, 3)  # vizinha
     assert not conferir.confere("5.5. Grupo Motor Gerador de 500 kVA", paginas, None)
     assert not conferir.confere("Sistema Ininterrupto de Energia 100 KVA", paginas, 2)  # trecho de outro documento
+
+
+def test_texto_do_relatorio_recusa_frase_longa_e_jargao():
+    ok = montar.checar_texto("x", "A M3 cuidou de gases no hospital. Falta autoclave.")
+    assert ok == []
+    ruim = montar.checar_texto("x", "Apresentou atestado de capacidade técnica e CAT. " + "palavra " * 26 + ".")
+    assert any("troque" in e for e in ruim) and any("palavras" in e for e in ruim)

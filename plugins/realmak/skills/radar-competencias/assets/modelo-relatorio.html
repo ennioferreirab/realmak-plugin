@@ -22,7 +22,7 @@
   td.emp { min-width:170px; }
   td.emp small { display:block; color:var(--suave); }
   .n { display:inline-block; padding:1px 7px; border-radius:10px; font-size:12px; font-weight:500; white-space:nowrap; }
-  .n-comprovado { color:var(--ok); background:var(--okbg); }
+  .n-provado { color:var(--ok); background:var(--okbg); }
   .n-contratado { color:var(--ct); background:var(--ctbg); }
   .n-indicio { color:var(--in); background:var(--inbg); }
   .n-nao { color:var(--nao); background:var(--naobg); }
@@ -52,28 +52,26 @@
   </header>
 
   <section class="resposta" id="resposta">
-    <h2>Resposta</h2>
     {{RESPOSTA}}
   </section>
 
-  <section id="matriz">
-    <h2>Quem prova o quê</h2>
+  <section id="matriz" aria-label="Quem prova o quê">
     <div class="tabela">{{MATRIZ}}</div>
     <p class="aviso">{{AVISOS}}</p>
   </section>
 
   <section id="fichas">
-    <h2>As empresas que mais se aproximam</h2>
+    <h2>As empresas</h2>
     <div class="fichas">{{FICHAS}}</div>
   </section>
 
   <section id="completam">
-    <h2>Quem completa quem</h2>
+    <h2>Quem pode completar</h2>
     {{COMPLETAM}}
   </section>
 
   <section id="nao-confirmado">
-    <h2>O que não deu para confirmar</h2>
+    <h2>O que falta confirmar</h2>
     {{NAO_CONFIRMADO}}
   </section>
 
