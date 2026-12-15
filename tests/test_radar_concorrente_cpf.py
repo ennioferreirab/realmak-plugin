@@ -23,6 +23,7 @@ def test_coleta_tira_o_cpf_do_nome_e_troca_o_identificador_de_pessoa_fisica():
     coletar = carregar("coletar")
     assert CPF not in coletar.nome_limpo(f"MARIA DA SILVA {CPF}")
     assert coletar.nome_limpo("12.345.678 MARIA DA SILVA (CPF: 529.982.247-25)") == "12.345.678 Maria da Silva"
+    assert coletar.nome_limpo(f"MARIA DA SILVA {CPF}-MEI") == "Maria da Silva MEI"
     codigo = coletar.documento(CPF)
     assert codigo.startswith("PF") and coletar.documento("529.982.247-25") == codigo  # a mesma pessoa continua junta no ranking
     assert coletar.documento("12.345.678/0001-95") == "12345678000195"
@@ -39,5 +40,6 @@ def test_relatorio_recusa_cpf_em_texto_visivel():
     erros = lambda d: [m for _, m in montar.validar(d).erros if "CPF" in m]
     assert erros({"resumo": {"frases": [f"Titular {CPF} venceu."]}})
     assert erros({"ranking": {"linhas": [{"nome": f"Maria {CPF}"}]}})
+    assert erros({"ranking": {"linhas": [{"nome": f"Maria {CPF}/MEI"}]}})
     assert not erros({"ranking": {"linhas": [{"cnpj": "12345678000195", "nome": "Alfa 12.345.678/0001-95"}]},
                       "fontes": [{"url": f"https://exemplo.gov.br/{CPF}"}]})
