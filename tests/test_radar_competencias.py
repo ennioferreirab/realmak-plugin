@@ -669,3 +669,39 @@ def test_contrato_nao_guarda_cpf_formatado_no_nome_no_objeto_nem_no_trecho():
     c = buscar.montar_contrato(item, "autoclave", "servico", catalogo["autoclave"])
     assert c["nome"] == "12.345.678 FULANA DE TAL"
     assert not pessoais.varrer_cpf(c) and "529" not in json.dumps(c)
+
+
+@pytest.mark.parametrize("escrita", [
+    "FULANO 52998224725-MEI",
+    "FULANO 52998224725-ME",
+    "FULANO 52998224725/MEI",
+    "FULANO-52998224725",
+    "FULANO 529 982 247 25",
+    "FULANO 529.982.247/25",
+])
+def test_cpf_colado_no_sufixo_ou_com_espaco_e_limpo_e_recusado(escrita):
+    assert pessoais.achar_cpf(escrita)
+    for limpo in (pessoais.limpar_nome(escrita), pessoais.limpar_texto(escrita)):
+        assert limpo.startswith("FULANO") and not pessoais.achar_cpf(limpo) and not any(ch.isdigit() for ch in limpo)
+
+
+def test_nome_perde_11_digitos_mesmo_sem_digito_verificador():
+    assert pessoais.limpar_nome("FULANA D. DA R. 12345678901") == "FULANA D. DA R."
+    assert pessoais.limpar_nome("12.345.678 FULANO 52998224725-MEI") == "12.345.678 FULANO MEI"
+    assert pessoais.limpar_texto("Processo 12345678901") == "Processo 12345678901"  # em texto livre vale o dígito verificador
+
+
+@pytest.mark.parametrize("texto", [
+    "CNPJ 12.345.678/0001-95", "CNPJ 12345678000195", "12.345.678 FULANO LTDA",
+    "Processo 23000.012345/2024-11", "Processo 23000012345202411", "Contrato 00012345678/2024", "Contrato 52998224725/2024",
+    "Contrato 2024/52998224725", "Valor de R$ 52.998.224.725,00", "https://exemplo.gov.br/arquivos/52998224725",
+])
+def test_cnpj_processo_contrato_e_endereco_nao_sao_cpf(texto):
+    assert not pessoais.achar_cpf(texto)
+    assert pessoais.limpar_texto(texto) == texto
+
+
+def test_montador_recusa_cpf_colado_no_sufixo(tmp_path):
+    dados = json.loads((SKILL / "assets" / "dados-exemplo-rj.json").read_text(encoding="utf-8"))
+    dados["empresas"][0]["nome"] = f"FULANO {CPF_FICTICIO}-MEI"
+    assert any("CPF" in e for e in montador.conferir(dados))

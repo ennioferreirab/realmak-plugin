@@ -5,6 +5,9 @@ Uso: python3 montar_relatorio.py dados.json saida.html
 """
 import html, json, pathlib, re, sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import dados_pessoais  # noqa: E402
+
 NIVEIS = {'provado': 'Provado', 'contratado': 'Contratado', 'indicio': 'Indício', 'nao': 'Não achado'}
 LEGENDA = {
     'provado': '<strong>Provado</strong>: o cliente declarou por escrito que a empresa fez o serviço.',
@@ -34,8 +37,8 @@ def conferir(d):
             if len(f.split()) > 25: erros.append(f'{onde}: frase com {len(f.split())} palavras (máximo 25): "{f[:60]}..."')
         for j in JARGAO:
             if re.search(j, t, 0 if j.isupper() or r'\b' in j else re.I): erros.append(f'{onde}: troque o termo "{j}"')
-        if re.search(r'\d{3}\.\d{3}\.\d{3}-\d{2}', t): erros.append(f'{onde}: parece conter CPF')
 
+    erros += [f'{c}: parece conter CPF' for c in dados_pessoais.varrer_cpf(d)]  # todo texto visível, em qualquer escrita
     texto('título', d['titulo'], 1, 110)
     texto('resposta', d['resposta'], 3, 420)
     if not 1 <= len(d['empresas']) <= 10: erros.append('empresas: use de 1 a 10')
