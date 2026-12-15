@@ -9,6 +9,7 @@ description: Item `tecnica` (E2). Lê `cabecalho.tipo_objeto` de `analise/edital
 - `analise/edital.json` (item `edital`, E1): `cabecalho.tipo_objeto`, `atencao`, `habilitacao` (grupo `tecnica`).
 - `analise/habilitacao.json` (item `habilitacao`, E2) e, quando necessário, os parciais em `analise/habilitacao/<alias>.json`: atestados, CATs e provas técnicas já validados.
 - Pasta da licitação ([pasta-licitacao](../pasta-licitacao/SKILL.md)).
+- Quando existir `fontes/instrucoes_ia.json`: as instruções do grupo da lista `analise`. Aplique as que alcançam este edital na análise e no texto (ex.: relatar marca e modelo dos aparelhos declarados; avisar quando a CAT precisa vir de parceiro), sem criar fato que o edital ou os documentos não sustentam ([AGENTS.md §7](../../AGENTS.md#skills-do-realmak-plugin)). Sem o arquivo, nada muda.
 - Quando o objeto envolver **ar-condicionado, climatização ou gerador**: [referencias/DIRETRIZES-DIRECAO.md](../../referencias/DIRETRIZES-DIRECAO.md), seções 1 a 6 (lido a partir da pasta de definição do agente).
 - Em toda licitação: `analise/edital.json.registro_precos` (seção 7: registro de preços e adesão à ata) e `analise/edital.json.visao_estrategica` (seção 8: as perguntas da Visão estratégica, já respondidas no item `edital`).
 

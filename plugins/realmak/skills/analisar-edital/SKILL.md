@@ -147,7 +147,11 @@ A seção Habilitação lista o que o edital exige. No JSON do card, separe em `
 
 ## Pontos de atenção
 
-Procure especialmente o que costuma tirar a empresa de disputas:
+Procure especialmente o que costuma tirar a empresa de disputas.
+
+Quando existir `fontes/instrucoes_ia.json`, leia a lista `analise` (instruções do grupo) e aplique o que alcança este edital aos pontos de atenção e ao texto. Sem o arquivo, nada muda.
+
+**Gravidade `"muito_alta"`** (o card mostra "Muito alto", acima de "Alta"): local de execução ou de entrega atendido só por barco ou aeronave, sem estrada até ele, e os casos que uma instrução de análise do grupo mandar marcar assim. Diga no título o local e o meio de acesso, e no `ponto` de onde veio a informação.
 
 - **Fabricante e terceiros (credenciamento, solidariedade, autorização ou certificado):** siga obrigatoriamente a seção [Credenciamento, autorização ou certificado emitido por terceiro](#credenciamento-autorização-ou-certificado-emitido-por-terceiro) abaixo. Identifique quem emite pelo nome, os equipamentos/itens da planilha com quantidade, capacidade e valor quando o edital der, e o efeito concreto da exigência. Em manutenção, distinga marca e modelo dos ativos instalados, marca exigida para peças e aceitação de equivalentes ou exceções. Compare a restrição com a justificativa e alternativas documentadas. Uma marca no inventário, por si só, não comprova direcionamento.
 - **Atestados específicos:** objeto exigido, quantitativo mínimo, parcela de maior relevância e prazo dos atestados. Anote a exigência exata, com as palavras do edital, para a analista e o técnico compararem com os atestados das empresas.

@@ -57,3 +57,14 @@ ACCEPTABLE_USE.md). Em resumo:
    de apresentar saída de IA como dado oficial sem conferir na fonte, e de sugerir oficialidade).
 4. **Aviso aos usuários finais:** os dados podem conter erros, estar desatualizados ou ser
    mal interpretados por modelos de IA. Confira na fonte oficial antes de usar em decisão.
+
+## municipios-brasileiros (licença MIT)
+
+`plugins/realmak/skills/precificar-proposta-exequibilidade/assets/municipios.csv` é um recorte
+(UF, nome, latitude, longitude e indicação de capital) do projeto **municipios-brasileiros**
+(https://github.com/kelvins/municipios-brasileiros), Copyright (c) 2016 Kelvin S. do Prado,
+distribuído sob a licença MIT (mesmo texto de permissão e isenção transcrito acima).
+
+A distância por estrada que `cidades_atendidas.py` calcula vem do serviço público OSRM
+(https://router.project-osrm.org), com dados do OpenStreetMap (ODbL). Só as coordenadas
+dos municípios são enviadas.

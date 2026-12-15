@@ -112,27 +112,18 @@ def test_tributos_e_encargos_por_empresa(base):
     assert any("UNA" in a and "alíquota" in a for a in base["alertas"])
 
 
-def test_faixas_por_cargo_sem_nome(base):
-    tec = next(c for c in base["cargos_por_empresa"]
-               if c["cargo"] == "Técnico de manutenção" and c["empresa"] == "realmak")
-    assert tec["n"] == 2
-    assert tec["custo_mensal"]["min"] == 5000
-    assert tec["custo_mensal"]["max"] == 5600
-    assert tec["custo_mensal"]["med"] == 5300
-    assert tec["custo_hora"]["med"] == round(5300 / 176, 2)
-    grupo = next(c for c in base["cargos_grupo"] if c["cargo"] == "Técnico de manutenção" and c["vinculo"] == "clt")
-    assert grupo["n"] == 3
+def test_cargos_do_grupo_sem_nome_nem_administrativo(base):
+    cargos = {c["cargo"]: c for c in base["cargos"]}
+    assert cargos["Técnico de manutenção"]["salario_base"] == 2000  # mediana de 1900, 2000 e 2200
+    assert cargos["Técnico de manutenção"]["periculosidade"] is True
+    assert cargos["Técnico especializado"]["salario_base"] is None
+    assert "Ajudante geral" not in cargos  # só existe como modelo de proposta
+    assert "Engenheiro mecânico" not in cargos  # prestador não é cargo
+    honorario = next(m for m in base["modelos_proposta"] if m.get("vinculo") == "prestador")
+    assert (honorario["cargo"], honorario["custo_mensal"]) == ("Engenheiro mecânico", 2500)
     texto = json.dumps(base, ensure_ascii=False)
     for nome in ("Pessoa Um", "Pessoa Dois", "Pessoa Quatro", "Pessoa Seis"):
         assert nome not in texto
-
-
-def test_administrativo_e_modelo_ficam_fora_das_faixas(base):
-    cargos = {c["cargo"] for c in base["cargos_grupo"]}
-    assert "Ajudante geral" not in cargos  # só existe como modelo de proposta
-    assert base["modelos_proposta"][0]["cargo"] == "Ajudante geral"
-    assert base["empresas"]["realmak"]["administracao_central"]["pessoas"] == 1
-    assert base["empresas"]["realmak"]["administracao_central"]["custo_mensal"] == 3500
 
 
 def test_markup_e_despesas_do_segmento(base):
@@ -152,12 +143,10 @@ def test_cli_grava_json_e_planilha(tmp_path):
                        capture_output=True, text=True, check=True)
     assert "competência 2026-01" in r.stdout
     base = json.loads((saida / "base-custos.json").read_text(encoding="utf-8"))
-    assert base["competencia"] == "2026-01"
+    assert (base["versao"], base["competencia"]) == (2, "2026-01")
     from openpyxl import load_workbook
 
-    wb = load_workbook(saida / "base-custos.xlsx")
-    assert wb.sheetnames == ["Leia-me", "Tributos", "Encargos", "Cargos por empresa", "Cargos no grupo",
-                             "Modelos de proposta", "Markup e despesas", "Alertas"]
+    load_workbook(saida / "base-custos.xlsx")
 
 
 def consultar(*args):
@@ -171,58 +160,23 @@ def test_exemplo_e_ficticio_e_consultavel():
     assert base["fonte"]["arquivo"].startswith("EXEMPLO")
     out = consultar("--listar")
     assert "realmak" in out["empresas"]
+    sem_salario = consultar("--empresa", "una", "--cargo", "Técnico especializado")["custos_mo"]
+    assert sem_salario["salario_base"] is None and sem_salario["condicao"]
 
 
-def test_linha_custos_mo_fecha_no_custo_de_referencia():
-    out = consultar("--empresa", "realmak", "--cargo", "tecnico de manutencao")
-    mo = out["custos_mo"]
-    c, d, e = mo["C_salario_base"], mo["D_encargos_adicionais"], mo["E_beneficios"]
-    assert d == out["encargos_sociais"]["total"]
-    assert round(c * (1 + d) + e, 2) == pytest.approx(mo["custo_mensal_referencia"], abs=0.02)
-    assert mo["origem"].startswith("faixa da Realmak")
-
-
-def test_cenarios_e_fallback_do_grupo():
-    base = consultar("--empresa", "realmak", "--cargo", "Técnico de manutenção")["custos_mo"]
-    cons = consultar("--empresa", "realmak", "--cargo", "Técnico de manutenção", "--cenario", "conservador")["custos_mo"]
-    assert cons["custo_mensal_referencia"] >= base["custo_mensal_referencia"]
-    fora = consultar("--empresa", "aforca", "--cargo", "Auxiliar técnico")["custos_mo"]
-    assert "grupo" in fora["origem"]
-    assert fora["E_detalhe"]["outros_itens_folha"] == 0
-    assert fora["D_encargos_adicionais"] == 0.7
-
-
-def test_prestador_vai_cheio_em_c():
-    mo = consultar("--empresa", "realmak", "--cargo", "Engenheiro mecânico", "--prestador")["custos_mo"]
-    assert mo["D_encargos_adicionais"] == 0 and mo["E_beneficios"] == 0
-    assert mo["C_salario_base"] == mo["custo_mensal_referencia"]
-
-
-def test_dissidio_na_consulta_com_e_sem_chave(tmp_path):
-    com = consultar("--empresa", "realmak")
-    assert com["dissidio"] == {
-        "percentual_esperado": 6.5,
-        "data_base_mes": 5,
-        "informado_em": "2026-11-26",
+@pytest.mark.parametrize(
+    ("encargos", "periculosidade", "esperado"),
+    [(0.4, False, 3600.0), (0.7, False, 4200.0), (0.4, True, 4440.0), (0.7, True, 5220.0)],
+)
+def test_custo_mensal_do_cargo(encargos, periculosidade, esperado):
+    """Conta do dinheiro: (salário + adicional) × (1 + encargos) + (VR + VT) × dias úteis + uniforme."""
+    base = {
+        "versao": 2,
+        "padroes_grupo": {"vr_dia": 30.0, "vt_dia": 10.0, "uniforme_mes": None, "dias_uteis_mes": 20,
+                          "periculosidade_pct": 30.0, "insalubridade_pct": None},
+        "cargos": [{"cargo": "Técnico de manutenção", "salario_base": 2000.0,
+                    "periculosidade": periculosidade, "insalubridade": False}],
+        "empresas": {"realmak": {"nome": "Realmak", "encargos_sociais": {"total": encargos}}},
     }
-    sem = consultar("--empresa", "aforca")
-    assert sem["dissidio"] == {
-        "percentual_esperado": None,
-        "data_base_mes": None,
-        "informado_em": None,
-    }
-    # Base antiga sem nenhuma chave dissidio continua funcionando sem erro.
-    base_antiga = json.loads(EXEMPLO.read_text(encoding="utf-8"))
-    for emp in base_antiga["empresas"].values():
-        emp.pop("dissidio", None)
-    arquivo = tmp_path / "base-antiga.json"
-    arquivo.write_text(json.dumps(base_antiga, ensure_ascii=False), encoding="utf-8")
-    r = subprocess.run(
-        [sys.executable, str(SCRIPTS / "consultar_base.py"), str(arquivo), "--empresa", "realmak"],
-        capture_output=True, text=True, check=True,
-    )
-    assert json.loads(r.stdout)["dissidio"] == {
-        "percentual_esperado": None,
-        "data_base_mes": None,
-        "informado_em": None,
-    }
+    mo = carregar("consultar_base").linha_custos_mo(base, "realmak", "Técnico de manutenção")
+    assert mo["custo_mensal"] == esperado

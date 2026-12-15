@@ -272,13 +272,6 @@ def _lucro_e_margem(preco, custo, tributos):
     return round(preco * (1 - tributos) - custo, 2), round(margem_do_preco(preco, custo, tributos), 2)
 
 
-def situacao_do_teste(lucro, margem_pct, margem_minima, custo, tributos, teto_mensal):
-    """Regra de `testes_risco[].situacao`. "inviavel": nem o teto do edital cobre o custo do cenário."""
-    if lucro < 0:
-        return "inviavel" if teto_mensal and teto_mensal * (1 - tributos) < custo else "prejuizo"
-    return "apertado" if margem_pct < margem_minima else "confortavel"
-
-
 def recalcular_faixas(faixas, precos, anterior, custo, tributos, meses, teto_mensal):
     """`faixas_lance` no custo e no preço do pedido. O texto de cada faixa fica; o do alvo novo é trocado."""
     novas = []
@@ -297,27 +290,6 @@ def recalcular_faixas(faixas, precos, anterior, custo, tributos, meses, teto_men
             nova["explicacao"] = "Preço definido no pedido de precificação."
         novas.append(nova)
     return novas
-
-
-def recalcular_testes(testes, lances, custo_antes, custo, tributos_antes, tributos, margem_minima, teto_mensal):
-    """`testes_risco` no lance novo, mantendo o custo extra de cada cenário. None se algum não dá para refazer."""
-    novos = []
-    for teste in testes:
-        if not isinstance(teste, dict):
-            return None
-        preco_velho, lucro_velho = teste.get("preco_mensal"), teste.get("lucro_mensal")
-        preco = lances.get(teste.get("lance_base"))
-        if not (_positivo(preco_velho) and _numero_real(lucro_velho) and preco):
-            return None
-        custo_teste = preco_velho * (1 - tributos_antes) - lucro_velho + (custo - custo_antes)
-        lucro, margem = _lucro_e_margem(preco, custo_teste, tributos)
-        situacao = situacao_do_teste(lucro, margem, margem_minima, custo_teste, tributos, teto_mensal)
-        novo = {**teste, "preco_mensal": round(preco, 2), "lucro_mensal": lucro, "margem_pct": margem,
-                "situacao": situacao}
-        if situacao != teste.get("situacao"):
-            novo["explicacao"] = "Mesmas premissas de custo, recalculadas no preço do pedido."
-        novos.append(novo)
-    return novos
 
 
 def calcular(atual, pedido, agora=None, edital=None):
@@ -467,8 +439,8 @@ def calcular(atual, pedido, agora=None, edital=None):
     sens.append({"rotulo": "Preço −5%", "margem_pct": round(margem_do_preco(preco * 0.95, custo, tributos / 100), 2)})
     sens.sort(key=lambda s: abs(s["margem_pct"] - margem), reverse=True)  # maior impacto primeiro
 
-    # Faixas de lance e testes de risco da rodada anterior: preço, lucro e margem valem o pedido, não o que era.
-    faixas, testes = atual.get("faixas_lance"), atual.get("testes_risco")
+    # Faixas de lance da rodada anterior: preço, lucro e margem valem o pedido, não o que era.
+    faixas = atual.get("faixas_lance")
     teto = teto_do_preco(atual, edital)
     teto_mensal = teto / meses if teto else next(
         (f["preco_mensal"] for f in faixas or [] if isinstance(f, dict) and f.get("tipo") == "teto"
@@ -476,19 +448,23 @@ def calcular(atual, pedido, agora=None, edital=None):
     if isinstance(faixas, list):
         precos = {"teto": teto_mensal, "alvo": preco, "piso_seguro": piso, "equilibrio": custo / (1 - tributos / 100)}
         novo["faixas_lance"] = recalcular_faixas(faixas, precos, anterior, custo, tributos / 100, meses, teto_mensal)
-    if isinstance(testes, list):
-        refeitos = recalcular_testes(testes, {"Preço-alvo": preco, "Piso seguro": piso}, float(custo_atual), custo,
-                                     float(tributos_pct) / 100, tributos / 100, margem_minima, teto_mensal)
-        if refeitos is None:
-            novo.pop("testes_risco")
-        else:
-            novo["testes_risco"] = refeitos
-
     for item in novo.get("componentes") or []:
         if item.get("componente") == "tributos":
             item["valor_mensal"] = round(preco * tributos / 100, 2)
+            if tributos != float(tributos_pct):
+                item["resumo"] = f"Tributos de {pct(tributos)} sobre o preço, conforme o pedido."
         elif item.get("componente") == "margem":
             item["valor_mensal"] = round(preco * (1 - tributos / 100) - custo, 2)
+            if item.get("resumo"):
+                item["resumo"] = f"O que sobra do preço pedido. O mínimo do grupo é {pct(margem_minima)}."
+
+    # Saíram do card (15/12/2026): os testes de risco e a linha "Efeito na margem". A rodada nova não os regrava.
+    novo.pop("testes_risco", None)
+    linhas = (novo.get("vigencia_precificacao") or {}).get("linhas")
+    if isinstance(linhas, list):
+        novo["vigencia_precificacao"]["linhas"] = [
+            x for x in linhas if not (isinstance(x, dict) and x.get("rotulo") == "Efeito na margem")
+        ]
 
     novo.update({
         "gerado_em": (agora or datetime.now()).strftime("%Y-%m-%dT%H:%M"),

@@ -319,7 +319,7 @@ async def licitacao_status(
 async def precificacao_base_custos(
     competencia: Annotated[str | None, Field(pattern=COMPETENCIA, description="Mês da folha (AAAA-MM). Sem ele, vem a base mais recente.")] = None,
 ) -> str:
-    """Base de custos do grupo para precificar propostas: faixas de salário e custo por cargo e empresa, tributos, encargos, benefícios e administração central (o base-custos.json da ingestão da folha). Traz competencia, quem enviou, as competências disponíveis e a base em `base`. Dado interno e sigiloso: use na precificação, não copie para documento de terceiros. Só para quem tem a base de custos liberada no Odoo."""
+    """Base de custos do grupo para precificar propostas: cargos do grupo com salário base, padrões do grupo (vale refeição, transporte, uniforme, dias úteis e adicionais), regime tributário, tributos e encargos por empresa e os modelos de proposta (o base-custos.json da ingestão da folha). Traz competencia, quem enviou, as competências disponíveis e a base em `base`. Dado interno e sigiloso: use na precificação, não copie para documento de terceiros. Só para quem tem a base de custos liberada no Odoo."""
     return await _chamar("base_custos", {"competencia": competencia})
 
 

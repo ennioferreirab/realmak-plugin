@@ -401,7 +401,10 @@ def test_prova_em_topicos():
     item = hab["empresas"][0]["exigencias"][-1]
     item["prova_curta"] = "atestado de 2023 sem grupo gerador"
     item["prova"] = "Atestado lido no acervo sem o equipamento pedido. " * 8 + "\nCópias: a.pdf /brain/abrir/aforca/x"
-    erros = lambda h: [e for e in vc.validar_habilitacao(h) if "prova_itens" in e or "Exigido" in e]
+
+    def erros(h):
+        return [e for e in vc.validar_habilitacao(h) if "prova_itens" in e or "Exigido" in e]
+
     assert any("parágrafo" in e for e in erros(hab))
 
     antiga = copy.deepcopy(hab)
@@ -426,7 +429,10 @@ def test_prova_sem_bastidor():
     item = hab["empresas"][0]["exigencias"][-1]
     copias = "\nCópias: atestado - 2015-10-09 - CMB - 16bf8faa.pdf /brain/abrir/aforca/x"
     item["prova"] = "- Comprovado: atestado do Colégio Militar de Brasília (09/10/2015), p. 1." + copias
-    erros = lambda h: [e for e in vc.validar_habilitacao(h) if "linguagem natural" in e]
+
+    def erros(h):
+        return [e for e in vc.validar_habilitacao(h) if "linguagem natural" in e]
+
     assert erros(hab) == []
 
     for campo, texto in (

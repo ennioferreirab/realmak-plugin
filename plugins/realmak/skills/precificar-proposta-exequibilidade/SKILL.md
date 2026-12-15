@@ -20,6 +20,10 @@ Defina também **qual empresa do grupo vai disputar** (`aforca`, `realmak`, `una
 
 Se o trabalho for feito na plataforma de licitações, leia a skill `licitacao` para abrir a licitação, achar a análise, anexar os arquivos e registrar as pendências.
 
+## Instruções do grupo para a Precificação
+
+Se existir `fontes/instrucoes_ia.json`, leia a lista `precificacao`: são orientações do grupo, escritas na tela de automação, e orientam o preço (faixa de desconto esperada, quando considerar a sede ou parceiro local, que cargo usar, o que conferir no edital). Aplique as que dizem respeito a este edital, diga no `resumo` ou em `condicoes[]` o que cada uma mudou no preço e, se uma não puder ser cumprida (por exemplo, o preço aderente ao mercado não cobre o custo), mostre a conta em vez de forçar o número. Instrução não autoriza inventar custo nem esconder prejuízo. Sem o arquivo ou com a lista vazia, nada muda. Fora do fluxo do agente, vale o que o analista pedir na conversa.
+
 ## Pedido de precificação vindo do card
 
 No fluxo do agente, se o prompt do item trouxer a linha `Pedido de precificação do usuário (JSON): {...}` (ou existir `fontes/pedido_precificacao.json`), a rodada é um **pedido do analista** ("Nova precificação" no card): aplique o pedido sobre a precificação atual, sem refazer custos, equipe nem as outras fases. Sem pedido no prompt nem no arquivo, ignore esta seção. Pedido vindo do prompt: grave o JSON em `fontes/pedido_precificacao.json` e use esse arquivo nos passos abaixo.
@@ -38,8 +42,8 @@ O pedido tem `modo` (`preco`, `desconto`, `margem` ou `premissas`), os números 
    - `margem`: preço = custo ÷ (1 − tributos − margem).
    - `premissas`: recalcula o custo (folha, peças, tributos) e acha o preço pela margem.
    - A margem é sempre (preço × (1 − tributos) − custo) ÷ preço.
-3. **O que o script já grava:** o preço do pedido vira o preço-alvo (`preco_mensal`, `preco_global`, `margem_pct`, `exequivel`, componentes de tributos e margem); o cenário do pedido (`origem: "pedido"`); o `Preço-alvo anterior` (`origem: "anterior"`, avaliado com o custo de agora); a margem mínima e o piso sobre o valor orçado (75% em engenharia, 50% nos demais; só quando há disputa de preço e o orçado é do mesmo escopo) como referências; os cenários de risco da rodada anterior (conservador, crítico) reavaliados no preço do pedido (`origem: "ia"`); a sensibilidade refeita (maior impacto primeiro); `faixas_lance` e `testes_risco`, quando já existiam, recalculados no preço e no custo do pedido; `piso_sugerido`; o eco em `pedido`; `avisos_pedido`; e um `resumo` novo. Inexequível não se esconde: preço abaixo de 75% do valor orçado ou margem negativa vira `exequivel: "nao"` com o aviso. O script aceita só o que consegue calcular e recusa o resto com mensagem.
-4. **Depois do script, você:** leia o `recado` (e a linha `Comentário de <nome> (pedido manual): <texto>` do prompt, se houver: vale como o recado, instrução humana da rodada, e a contradição com premissa da análise segue o comentário e vira aviso em `avisos_pedido`) e ajuste só o que ele pedir dentro do cálculo (por exemplo, incluir um cenário conservador com custo comprovado). Confira o `resumo`, a linha de vigência e as `explicacao` de `faixas_lance` e `testes_risco` (o script troca por texto genérico as que o pedido invalidou; reescreva-as curtas). Não toque nas outras saídas da análise.
+3. **O que o script já grava:** o preço do pedido vira o preço-alvo (`preco_mensal`, `preco_global`, `margem_pct`, `exequivel`, componentes de tributos e margem); o cenário do pedido (`origem: "pedido"`); o `Preço-alvo anterior` (`origem: "anterior"`, avaliado com o custo de agora); a margem mínima e o piso sobre o valor orçado (75% em engenharia, 50% nos demais; só quando há disputa de preço e o orçado é do mesmo escopo) como referências; os cenários de risco da rodada anterior (conservador, crítico) reavaliados no preço do pedido (`origem: "ia"`); a sensibilidade refeita (maior impacto primeiro); `faixas_lance`, quando já existiam, recalculadas no preço e no custo do pedido (`testes_risco` e a linha "Efeito na margem" de uma precificação antiga saem); `piso_sugerido`; o eco em `pedido`; `avisos_pedido`; e um `resumo` novo. Inexequível não se esconde: preço abaixo de 75% do valor orçado ou margem negativa vira `exequivel: "nao"` com o aviso. O script aceita só o que consegue calcular e recusa o resto com mensagem.
+4. **Depois do script, você:** leia o `recado` (e a linha `Comentário de <nome> (pedido manual): <texto>` do prompt, se houver: vale como o recado, instrução humana da rodada, e a contradição com premissa da análise segue o comentário e vira aviso em `avisos_pedido`) e ajuste só o que ele pedir dentro do cálculo (por exemplo, incluir um cenário conservador com custo comprovado). Confira o `resumo`, as linhas de vigência, os `componentes[].resumo` e as `explicacao` de `faixas_lance` (o script troca por texto genérico o que o pedido invalidou; reescreva curto). Não toque nas outras saídas da análise.
 5. **Só o que foi marcado:**
    - `atualizar_planilha: true`: ajuste o `dados.json` da planilha com `--dados dados.json --dados-saida dados.json` no mesmo comando do passo 2 e rode `preencher_planilha.py`. Com `false`, não gere nem altere a planilha.
    - `gerar_proposta: true`: refaça a proposta de preços com o novo preço. O documento com preço continua pendente até o lance: `pendente: true`, motivo `Gerada com o preço de referência; refazer com o lance final`. Com `false`, não gere.
@@ -49,7 +53,8 @@ O pedido tem `modo` (`preco`, `desconto`, `margem` ou `premissas`), os números 
 
 | Preciso de | Onde buscar |
 | --- | --- |
-| Custo de mão de obra por cargo, encargos, benefícios e tributos de cada empresa | Base de custos do grupo (seção abaixo) |
+| Salário por cargo, padrões do grupo, regime, encargos e tributos de cada empresa | Base de custos do grupo (seção abaixo) |
+| Distância por estrada até cada cidade atendida | `scripts/cidades_atendidas.py` (seção "Cidades atendidas") |
 | Preço de peças, insumos e materiais em fornecedores | No fluxo do agente, use `fontes/pecas.json`. Na análise manual, use a pesquisa já disponível ou rode `cotar-pecas-materiais-licitacoes` com a Tabela 5 de `analise-manutencao.md` |
 | Preço praticado em compras públicas e valores homologados em certames parecidos | Skill `compras-publicas` |
 | Custos que a base não tem (veículo dedicado, instrumentos, CMMS) | O analista informa; sem o dado, use premissa identificada |
@@ -60,13 +65,18 @@ Preço de referência pública serve para situar a proposta diante do mercado. O
 
 ## Base de custos do grupo
 
-A base de custos sai da planilha de pessoal do grupo e tem, sem nome de ninguém:
+A base de custos (versão 2) não tem nome de ninguém e traz:
 
-- faixa de custo por cargo de execução, por empresa e no grupo: mínimo, mediana e máximo do salário, do custo mensal cheio e do custo-hora;
-- alíquota de tributos sobre o faturamento e retenção típica de cada empresa;
-- encargos sociais por grupo (A a E) e benefícios (VR e VT) de cada empresa;
-- custo mensal da administração central de cada empresa;
-- lucro e impostos que a empresa usa por segmento e as despesas mensais fixas, como referência.
+- **cargos do grupo:** um salário base por cargo, igual para todas as empresas, com periculosidade e insalubridade marcadas;
+- **padrões do grupo:** VR e VT por dia, uniforme por mês, dias úteis e percentuais de periculosidade e de insalubridade;
+- **por empresa:** regime tributário, alíquota de tributos sobre o faturamento, retenção típica e encargos sociais;
+- **referências:** composições de proposta e honorários de prestadores (`modelos_proposta`), lucro e impostos por segmento e despesas mensais fixas.
+
+O custo mensal de uma pessoa sai sempre desta conta, com os encargos da empresa que vai disputar:
+
+`(salário + adicional) × (1 + encargos da empresa) + (VR + VT) × dias úteis + uniforme`
+
+O adicional é o salário vezes o percentual do grupo, só no cargo marcado; periculosidade e insalubridade não se somam. Padrão em branco não entra. **Dissídio e administração central não entram no preço** (regra do grupo, 15/12/2026): não projete reajuste da folha e não rateie pessoal administrativo da empresa.
 
 O esquema completo está em `references/base-custos.md`.
 
@@ -79,7 +89,7 @@ A base real não vem com o plugin, porque traz salários e custos internos.
 
 `assets/base-custos-exemplo.json` tem valores fictícios e serve só para testar os scripts; nunca forme preço com ele.
 
-Antes de usar, confira a `competencia` e a lista `alertas`. Base com mais de 12 meses, empresa sem alíquota ou faixa marcada como larga vira pendência na síntese.
+Antes de usar, confira a `competencia` e a lista `alertas`. Base com mais de 12 meses ou empresa sem alíquota vira pendência na síntese.
 
 ### Como consultar
 
@@ -88,25 +98,27 @@ Rode `scripts/consultar_base.py` (só Python, sem dependência):
 ```bash
 python scripts/consultar_base.py base-custos.json --listar
 python scripts/consultar_base.py base-custos.json --empresa aforca
-python scripts/consultar_base.py base-custos.json --empresa aforca --cargo "Técnico de manutenção" --cenario base
+python scripts/consultar_base.py base-custos.json --empresa aforca --cargo "Técnico de manutenção"
 ```
 
-Sem `--cargo`, sai o resumo da empresa. Com `--cargo`, sai a linha pronta para a aba Custos MO:
+Sem `--cargo`, sai o resumo da empresa (regime, tributos, encargos e padrões). Com `--cargo`, sai o custo mensal de uma pessoa e a linha pronta para a aba Custos MO:
 
 | Campo da consulta | Onde vai no modelo |
 | --- | --- |
-| `C_salario_base` | Custos MO, coluna C (salário com periculosidade) |
+| `C_salario_base` | Custos MO, coluna C (salário com o adicional) |
 | `D_encargos_adicionais` | Custos MO, coluna D (encargos sociais da empresa) |
-| `E_beneficios` | Custos MO, coluna E (VR, VT e demais itens da folha) |
+| `E_beneficios` | Custos MO, coluna E (VR, VT e uniforme) |
 | `aliquota_tributos` | Premissas, B17 (alíquota tributária efetiva) |
 
 Regras da consulta:
 
-- **Cenários.** `base` usa a mediana, `conservador` o máximo e `otimista` o mínimo da faixa. Monte o cenário-base com `base` e o conservador com `conservador`.
-- **Cargo que a empresa não tem.** A consulta usa a faixa do grupo e aplica os encargos da empresa escolhida. Registre isso como premissa.
-- **Prestador de serviço.** Use `--prestador`; o honorário vai inteiro na coluna C, sem encargos.
-- **Avisos.** Leia `avisos` em toda consulta. Custo com mais de 25% fora da composição legal (horas extras, gratificações) só entra se o contrato tiver esses itens.
-- **Encargos sobre custo-hora já carregado:** nunca reaplique encargos sociais ou benefícios sobre o custo-hora ou custo mensal cheio já carregado na `base-custos.json` (use sempre a decomposição `C_salario_base`, `D_encargos_adicionais` e `E_beneficios` de `consultar_base.py`, ou o valor cheio sem multiplicar encargos de novo).
+- **Cargo sem salário** (`salario_base: null`, como "Técnico especializado" até a empresa preencher): escolha o salário como premissa **(P)** com a razão (convenção coletiva, pesquisa de mercado ou o cargo mais próximo da base), repita a consulta com `--salario-premissa <valor>` e **avise em `condicoes[]`** com o texto de `condicao`.
+- **Cargo que a base não tem:** use o cargo mais próximo ou uma premissa identificada e registre a escolha.
+- **Prestador de serviço (PJ)**, como o honorário de um engenheiro: está em `modelos_proposta` (`vinculo: "prestador"`, `custo_mensal`); vai inteiro na coluna C, sem encargos.
+- **Cenários.** Há um salário só por cargo: o cenário conservador vem de premissas (horas, equipe, adicionais, corretivas), não de faixa salarial.
+- **Avisos.** Leia `avisos` em toda consulta.
+- **Encargos uma vez só:** nunca reaplique encargos ou benefícios sobre o `custo_mensal` calculado (use `C`, `D` e `E`, ou o custo cheio sem multiplicar de novo).
+- **Regime tributário.** Vem da base (`regime_tributario`); não presuma o regime pelo nome da empresa.
 - **Alíquota de tributos pendente (ausente ou frágil `n=1`):** quando a empresa precificada (`empresa_precificada`) estiver na `base-custos.json` com `tributos.aliquota == null`, `tributos.pendente` preenchido, ou `tributos.notas == 1` sem `tributos.confirmada == true` (ex.: `una` ausente, `aforca` 12,68% `n=1`, `nortfort` 6% `n=1`):
   - **Não apresente uma margem única como definitiva:** deixe a margem definitiva em aberto (`null` ou condicionada) ou simule explicitamente uma faixa tributária (cenário com a alíquota observada e cenário conservador), sinalizando pendência de confirmação contábil.
   - Grave obrigatoriamente em `analise/precificacao.json`:
@@ -114,7 +126,6 @@ Regras da consulta:
     - `"tributos_pendente_motivo": "<motivo objetivo e curto, ex.: Alíquota tributária da UNA ausente na base de custos; confirmar com a contabilidade>"`
   - Quando a alíquota estiver confirmada (`tributos.aliquota != null` e (`tributos.notas > 1` ou `tributos.confirmada == true`)), grave `"tributos_pendente": false`.
   - **Na plataforma (quando a ferramenta `registrar_nota_urgente` estiver disponível):** chame diretamente `registrar_nota_urgente` ao encontrar alíquota ausente/não confirmada (`n=1`) ou base de custos defasada (> 12 meses), usando `chave` estável (ex.: `chave: "tributos:una"` ou `chave: "base_custos:defasada:<competencia>"`), `empresa`, `titulo`, `detalhe` (motivo + competência + ação de confirmar com a contabilidade e atualizar em Cadastros → Custos) e `link_destino: "/odoo/action-261"`.
-- **Administração central.** O custo mensal da empresa é a base do rateio; o percentual em Premissas B18 sai desse custo dividido pelo faturamento ou pelo número de contratos que o analista informar. Sem esse dado, use premissa identificada.
 - **Markup por segmento.** O lucro e os impostos de cada segmento mostram como a empresa costuma formar preço. Servem de comparação, não substituem a conta de tributos pela alíquota da empresa.
 
 ### Como atualizar
@@ -141,16 +152,11 @@ Se o analista não indicar a pasta do processo, use a pasta onde estão os docum
 - **Prorrogação é bilateral (Lei 14.133/2021, art. 107):** a empresa pode renegociar ou recusar a prorrogação. O preço precisa se sustentar apenas na **vigência inicial** (12 meses ou até 5 anos, art. 106). Nunca embutir inflação de prorrogações no lance.
 - **Unidade do lance e custos únicos:** o lance segue a unidade de julgamento do edital (mensal, unitário ou global de 12/30/60 meses). Custos únicos (mobilização, implantação, ferramentas) amortizam na vigência inicial.
 - **Data-base:** no reajuste por índice, conta da data do orçamento estimado (arts. 25, § 7º e 92, § 3º); na repactuação (serviços contínuos com dedicação exclusiva ou predominância de mão de obra, art. 135), usa a CCT para mão de obra e a data da proposta para os demais custos.
-- **Defasagem (sem projeção ano a ano):** leia `empresas.<slug>.dissidio` na base de custos (`percentual_esperado` em pp/ano e `data_base_mes` de 1 a 12).
-  - *Com `percentual_esperado` informado:* calcule `peso da MO × (dissídio esperado − índice do edital)` apenas sobre os anos da vigência inicial, somada à perda dos meses entre `data_base_mes` e o primeiro aniversário de reajuste ou repactuação, e grave `defasagem_reais` e `defasagem_pp` como o **total da vigência inicial** (nunca por mês), sempre com o **mesmo sinal**: positivo (`> 0`) = perda para a empresa (custo sobe mais que o índice do contrato); negativo (`< 0`) = favorável (índice cobre o dissídio). O índice futuro do edital (IPCA, INCC, INPC) continua como premissa **(P)** com fonte citada.
-  - *Sem valor (ou base sem a chave):* mantenha `defasagem_reais` e `defasagem_pp` em `null`, informe quanto aumento de custo o preço absorve e registre a pendência de informar o dissídio da empresa em Cadastros → Custos; na plataforma, chame `registrar_nota_urgente` com chave estável `dissidio:<empresa>` (mesmo padrão da alíquota ausente, `link_destino: "/odoo/action-261"`).
+- **Sem dissídio no preço:** não projete reajuste da folha, não calcule defasagem (`defasagem_reais` e `defasagem_pp` não são gravados) e não grave a linha "Efeito na margem". Diga só a vigência, o mecanismo de reajuste e a partir de quando ele vale. Quanto o preço aguenta de aumento de custo aparece em `sensibilidade`.
 - **Casos:**
-  - *Até 12 meses:* inclua o dissídio se a data-base da CCT cair dentro do período.
-  - *Vigência inicial acima de 12 meses:* precifique com a defasagem projetada.
   - *Edital omisso ou com vedação:* a cláusula de reajuste é obrigatória por lei — peça esclarecimento ou impugne; enquanto isso, monte cenário-base sem correção e registre alerta.
   - *Ata de registro de preços (ARP):* validade de 1 ano, prorrogável por mais 1 se vantajoso (art. 84); reajuste ou repactuação só se o edital previr (Decreto 11.462/2023, art. 25, III) — sem previsão, cabe apenas revisão; o contrato derivado tem vigência e reajuste próprios e a ata não garante volume. Registre expressamente em `recomendacao` (e no `resumo`) que o contrato derivado tem vigência e reajuste próprios e que a ata não garante volume.
-- **Cenário conservador:** inclua cenário conservador com colchão apenas quando a defasagem empurrar a margem abaixo do piso. Não faça projeção ano a ano.
-- **Saída:** inclua obrigatoriamente vigência, reajuste, prorrogação e defasagem calculada (ou sensibilidade, quando sem dissídio) na síntese executiva e, no card, nas 3 linhas de `vigencia_precificacao.linhas` (ver "Campos opcionais do card"). Exemplo de síntese: `"Preço vale para os 12 meses iniciais; primeiro reajuste pelo INCC em 03/2027; prorrogável até 10 anos, sem efeito no lance; defasagem estimada na vigência inicial de R$ 4.200 (perda de 1,35 pp de margem) ou cada +1% na mão de obra tira 0,55 ponto de margem."` Na planilha (`dados.json`), preencha apenas `premissas.vigencia_meses` e `proposta.reajuste` (sem aba nova).
+- **Saída:** inclua vigência, reajuste e prorrogação na síntese executiva e, no card, nas 2 linhas de `vigencia_precificacao.linhas` (ver "Campos opcionais do card"). Exemplo de síntese: `"Preço vale para os 12 meses iniciais; primeiro reajuste pelo INCC em 03/2027; prorrogável até 10 anos, sem efeito no lance."` Na planilha (`dados.json`), preencha apenas `premissas.vigencia_meses` e `proposta.reajuste` (sem aba nova).
 
 ## Passo 1: custos
 
@@ -168,7 +174,7 @@ Cada cargo da equipe dimensionada vira uma linha da aba Custos MO, com os valore
 
 ### Operação
 
-- veículo, combustível, estacionamento, pedágio, frete e remoção;
+- veículo, combustível, estacionamento, pedágio, frete e remoção (com várias cidades, use as distâncias de `cidades_atendidas.py`);
 - ferramentas, analisadores, padrões, calibrações, manutenção e depreciação;
 - EPIs, uniformes, crachás, comunicação e informática;
 - sistema de gestão da manutenção: licenças, implantação, suporte, armazenamento e contingência;
@@ -178,10 +184,10 @@ Cada cargo da equipe dimensionada vira uma linha da aba Custos MO, com os valore
 
 ### Financeiro e preço
 
-- administração central compatível com o contrato;
 - garantia contratual, seguros e capital de giro;
 - tributos pela alíquota efetiva da empresa que vai disputar, tirada da base de custos;
 - contingência ligada aos riscos identificados na análise;
+- administração central fica fora do preço: na planilha, `premissas.administracao` vai com valor `0` e fonte "Fora do preço (regra do grupo, 15/12/2026)";
 - margem coerente com a exposição e com a competição;
 - arredondamento e desconto, reconciliados ao preço final.
 
@@ -222,6 +228,21 @@ Grave também o que o piso de exequibilidade sobre o valor orçado precisa para 
 - `julgamento_por_preco: false` quando não há disputa de preço (credenciamento, preço fixado pelo órgão).
 - `servico_engenharia`: `true` para obra ou serviço de engenharia (inexequível abaixo de 75% do orçado, Lei 14.133/2021, art. 59, §4º); `false` para bens e serviços em geral (abaixo de 50% é só indício, a confirmar em diligência: vira aviso e não torna o preço inexequível, IN Seges/ME 73/2022, art. 34).
 
+## Cidades atendidas
+
+Quando o serviço é prestado em **duas ou mais cidades**, calcule a distância por estrada de cada uma a partir da capital do estado e grave no card:
+
+```bash
+python scripts/cidades_atendidas.py --uf PR --base base-custos.json --precificacao analise/precificacao.json Curitiba Londrina "Foz do Iguaçu"
+```
+
+- Passe todas as cidades do edital (cidade de outro estado como `Nome/UF`). `--uf` é o estado do serviço.
+- O script grava `cidades_atendidas` em `precificacao.json` (origem, `km` só de ida, total de ida e volta e combustível pelos `parametros` da base). Não edite os números.
+- `km: null` é cidade sem rota por estrada. Confirme no edital: atendida só por barco ou aeronave é risco muito alto e muda o custo de deslocamento. Leia os `avisos`.
+- Sem o serviço de rotas (saída com erro), não grave o campo e registre a falta em `condicoes[]`.
+- Para uma regra que mede a partir da sede (ex.: instrução "cidades a até 500 km de Brasília"), rode de novo com `--origem "Brasília/DF"` e sem `--precificacao`.
+- Fora do fluxo do agente, omita `--precificacao` e use a saída.
+
 ## Passo 3: planilha
 
 Prepare apenas o JSON com os números, premissas e fontes, seguindo [o formato de entrada](references/planilha.md). Execute o preenchimento do modelo:
@@ -252,7 +273,7 @@ Antes de entregar:
 
 ## Pronto quando
 
-- a empresa que vai disputar está definida, e a mão de obra e os tributos vêm da base de custos dela, com a competência informada;
+- a empresa que vai disputar está definida; o salário vem dos cargos do grupo, e os encargos e tributos são os dela, com a competência informada;
 - todos os itens dos três blocos de custo têm valor ou justificativa de não aplicação;
 - a aba Checks não aponta erro e mensal, anual e global fecham entre si;
 - a síntese traz preço, intervalo seguro, premissas críticas e pendências;
@@ -262,19 +283,19 @@ Antes de entregar:
 
 - Informe `piso_sugerido` como valor mensal quando o cálculo o sustentar. Em `sensibilidade`, use `{rotulo, margem_pct}` com margem em pontos percentuais de cada hipótese calculada, ordenada pelo maior impacto absoluto, em pontos percentuais, sobre a margem do preço-alvo. Em `condicoes`, use `{id, texto}` para condições concretas da recomendação, com ID estável. A habilitação não se repete aqui nem no `resumo`: o card já mostra cada pendência uma vez, no Plano. Quando o preço depender dela, use uma única condição sem número e sem nomear as pendências (ex.: "O preço só vale com as pendências que inabilitam resolvidas; ver Plano"), sem código `hab-NNN`. `validar_card.py` acusa frase sobre habilitação com a sigla ou o nome do rótulo da pendência (CBMDF, CAT, Socomec) e código interno no `resumo` e nas `condicoes`.
 - Resuma peças em `pecas_grupos` com `{rotulo, itens, valor_anual, situacao}`. Use `itens` como contagem, `valor_anual` em reais quando calculável e `situacao` como texto curto que indique a base ou a pendência. Não conte os mesmos itens em dois grupos nem use zero para representar valor desconhecido.
+- **Como o preço foi calculado.** Grave `componentes[]` com as cinco parcelas (`mao_de_obra`, `operacao`, `pecas`, `tributos`, `margem`), cada uma com `valor_mensal`, `fonte` e `resumo`: uma frase de até 140 caracteres, em linguagem do usuário, dizendo o que entrou na parcela. Sem código, sigla interna, cláusula nem nome de arquivo. Exemplos: "4 técnicos, 4 auxiliares, preposto, engenheiro, sobreaviso e supervisão."; "Reembolsadas fora do preço, com provisão de R$ 33.825 por mês."; "O que sobra do preço pedido. O mínimo do grupo é 5%." As três primeiras parcelas somam o `custo_mensal`; com tributos e margem, fecham o `preco_mensal`. Parcela zerada também entra, com o motivo no `resumo`.
 - **Texto objetivo do card (especificação v1, 10/12/2026).** `resumo` (até 400 caracteres) traz o fato e o efeito no preço, sem número de cláusula ou de item e sem sigla com nome comum: convenção coletiva (não CCT), serviços especializados ou o nome do serviço (não "item 16"), sem BDI como sigla. Nada se perde: o detalhe vai em `recomendacao`, `condicoes` e na planilha.
-- Em `vigencia_precificacao.linhas`, grave 3 linhas, nesta ordem, só com o que muda o preço: `{"rotulo": "Vigência", "texto": "12 meses, prorrogável até 10 anos."}`, `{"rotulo": "Reajuste", "texto": "Mão de obra pela convenção coletiva do DF (AForça: maio); insumos pelo INCC após 1 ano."}`, `{"rotulo": "Efeito na margem", "destaque": "Sem perda nos primeiros 12 meses.", "texto": "Atraso de 3 meses no repasse custa R$ 31,3 mil (0,6 ponto de margem)."}` (`texto` até 160 caracteres, `destaque` opcional até 50, sem cláusula e sem sigla com nome comum).
+- Em `vigencia_precificacao.linhas`, grave 2 linhas, nesta ordem, só com o que muda o preço: `{"rotulo": "Vigência", "texto": "12 meses, prorrogável até 10 anos."}`, `{"rotulo": "Reajuste", "texto": "Mão de obra pela convenção coletiva do DF; insumos pelo INCC após 1 ano."}` (`texto` até 160 caracteres, `destaque` opcional até 50, sem cláusula e sem sigla com nome comum). Não há linha "Efeito na margem".
 - Em `cenarios[]`, marque `destaque: true` em exatamente 3 cenários: o teto, o piso sugerido e o crítico (com menos de 3 cenários, todos). O card mostra os destacados e abre o resto em "Mostrar mais". `nome` em linguagem comum ("Crítico: serviços especializados +25%, materiais a 100% e mão de obra +5%").
 - **Visão estratégica.** A comparação do valor do edital com o preço de referência da direção está em `analise/edital.json.visao_estrategica`. Só quando o item `edital` a deixou `nao_verificado` porque o valor dependia da precificação, grave em `precificacao.json.visao_estrategica` a pergunta com o mesmo `id`, no formato do contrato: mesmo serviço e mesma unidade, os dois valores com a unidade (o de referência sempre rotulado "Referência desejada: R$ …"), sem multiplicador quando o edital paga um pacote maior. Não repita essa comparação no `resumo`.
-- Em `vigencia_precificacao`, grave um objeto plano opcional com `{meses_iniciais, prorrogavel_ate_meses, mecanismo, indice_ou_cct, data_base, clausula, defasagem_reais, defasagem_pp, base_fechamento, recomendacao}` resumindo o tratamento de vigência, correção e defasagem usado no preço:
+- Em `vigencia_precificacao`, grave um objeto plano opcional com `{meses_iniciais, prorrogavel_ate_meses, mecanismo, indice_ou_cct, data_base, clausula, base_fechamento, recomendacao}` resumindo o tratamento de vigência e correção usado no preço:
   - `mecanismo`: use exatamente os mesmos valores de `vigencia.mecanismo_correcao` (`"reajuste_indice"|"repactuacao"|"ambos"|"omisso"|"vedado"|null`), nunca frase longa.
-  - `defasagem_reais` e `defasagem_pp`: perda total para a empresa na **vigência inicial** (nunca mensal), sempre com o **mesmo sinal** — positivo (`> 0`) quando o custo sobe mais que o índice (perda de margem), negativo (`< 0`) quando o índice cobre o dissídio (favorável).
   - `base_fechamento`: informe apenas para qual período e unidade o preço foi fechado (ex.: `"vigência inicial de 12 meses, valor mensal"`).
-  - `recomendacao`: traga a sensibilidade/defasagem e a orientação prática (em ata, cite também que o contrato derivado tem vigência e reajuste próprios e que a ata não garante volume).
+  - `recomendacao`: traga a sensibilidade e a orientação prática (em ata, cite também que o contrato derivado tem vigência e reajuste próprios e que a ata não garante volume).
 
-## Faixas de lance e testes de risco
+## Faixas de lance
 
-Grave em `analise/precificacao.json`, além de `cenarios[]` (que continua como antes), duas listas que o card mostra separadas. São duas perguntas diferentes: **por quanto ofertar** (`faixas_lance`: o preço muda, o custo é o do cenário-base) e **o que acontece se o custo mudar** (`testes_risco`: o lance fica fixo, o custo muda). Nunca misture desconto de lance com variação de custo na mesma lista. Sem base para calcular (obra sem planilha, preço condicionado), não grave.
+Grave em `analise/precificacao.json`, além de `cenarios[]` (que continua como antes), a lista `faixas_lance`: **por quanto ofertar** (o preço muda, o custo é o do cenário-base). Não grave `testes_risco`: o bloco saiu do card (15/12/2026). Sem base para calcular (obra sem planilha, preço condicionado), não grave.
 
 Valores mensais salvo `preco_global`. `lucro_mensal` = preço × (1 − tributos) − custo; `margem_pct` = lucro ÷ preço × 100.
 
@@ -289,10 +310,4 @@ Valores mensais salvo `preco_global`. `lucro_mensal` = preço × (1 − tributos
 
 Cada item: `{tipo, rotulo, preco_mensal, preco_global, desconto_teto_pct, lucro_mensal, margem_pct, nota_curta, explicacao}`. `desconto_teto_pct` é o percentual abaixo do teto (0 ou mais; omita sem teto ou com preço acima dele). `nota_curta` é opcional, com até 3 palavras (ex.: "cobre IPCA").
 
-`testes_risco`: exatamente 3 itens, `tipo` `otimista`, `conservador` e `critico`, com `rotulo` "Otimista", "Conservador" e "Crítico". Cada item: `{tipo, rotulo, lance_base, preco_mensal, premissas, lucro_mensal, margem_pct, situacao, explicacao}`.
-
-- `lance_base`: `"Preço-alvo"` (padrão) ou `"Piso seguro"`; `preco_mensal` é o dessa faixa.
-- `premissas`: 2 a 4 etiquetas de custo com até 28 caracteres cada (ex.: `["Folha no teto", "Operação +10%", "Corretivas 30%"]`), nunca frases e nunca desconto de lance.
-- `situacao`: `confortavel` (margem na mínima do grupo ou acima), `apertado` (de zero até a mínima), `prejuizo` (lucro negativo) ou `inviavel` (lucro negativo e nem o teto do edital cobre o custo do cenário).
-
-`explicacao` é obrigatória em todo item e aparece no ícone (?): 1 ou 2 frases curtas, até 220 caracteres nas faixas (o que a faixa significa e o motivo) e 240 nos testes (o motivo e quais variações geram o resultado). Não repita preço, lucro ou margem, que já estão nos campos. Rótulos e etiquetas nunca levam frase longa.
+`explicacao` é obrigatória em toda faixa e aparece no ícone (?): 1 ou 2 frases curtas, até 220 caracteres (o que a faixa significa e o motivo). Não repita preço, lucro ou margem, que já estão nos campos. Rótulos nunca levam frase longa.
