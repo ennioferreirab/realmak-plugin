@@ -640,3 +640,32 @@ def test_gerador_de_cortina_de_ar_nao_e_grupo_gerador():
     objeto = "Manutenção preventiva em condicionadores de ar, geradores de cortina de ar, moto-ventiladores e acessórios"
     assert buscar.classificar_objeto(cat["gerador"], regras, objeto)[0] is None
     assert buscar.classificar_objeto(cat["ar-condicionado"], regras, objeto)[0] == "servico"
+
+
+@pytest.mark.parametrize("nome", [
+    "FULANA DE TAL (CPF: 529.982.247-25)",
+    "FULANA DE TAL (CPF 529.982.247-25)",
+    "FULANA DE TAL ( CPF/MF nº 529.982.247-25 )",
+    "FULANA DE TAL - CPF: 529.982.247-25",
+    "FULANA DE TAL 529.982.247-25",
+    "FULANA DE TAL 529982247-25",
+    f"FULANA DE TAL (CPF: {CPF_FICTICIO})",
+])
+def test_nome_sai_sem_cpf_formatado(nome):
+    assert pessoais.limpar_nome(nome) == "FULANA DE TAL"
+
+
+def test_limpeza_de_texto_nao_mexe_em_cnpj_nem_em_texto_sem_cpf():
+    for texto in ("Contrato 12.345.678/0001-95 - lote 2 (dois) -", "Processo 23000.012345/2024-11", "12.345.678 FULANA DE TAL", "Sala ( )"):
+        assert pessoais.limpar_texto(texto) == texto
+    assert pessoais.limpar_texto("Manutenção (fiscal Fulano, CPF: 529.982.247-25) de autoclave") == "Manutenção (fiscal Fulano) de autoclave"
+
+
+def test_contrato_nao_guarda_cpf_formatado_no_nome_no_objeto_nem_no_trecho():
+    catalogo, _ = buscar.carregar_catalogo()
+    item = {"numero_controle_pncp": "x", "fornecedor_ni": "12345678000195", "fornecedor_nome": "12.345.678 FULANA DE TAL (CPF: 529.982.247-25)",
+            # o CPF cai em cima do corte de 400 letras do objeto: cortar antes de limpar deixaria a metade dele
+            "description": "Manutenção de autoclave, fiscal CPF 529.982.247-25. " + "x" * 335 + " CPF: 529.982.247-25 fim"}
+    c = buscar.montar_contrato(item, "autoclave", "servico", catalogo["autoclave"])
+    assert c["nome"] == "12.345.678 FULANA DE TAL"
+    assert not pessoais.varrer_cpf(c) and "529" not in json.dumps(c)

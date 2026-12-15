@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
 """CPF no texto da skill radar-competencias (só biblioteca padrão).
 
-Microempreendedor individual vem no PNCP com o CPF do titular no fim do nome, só com números ("NOME SOBRENOME 12345678909"),
-e pessoa física pode vir com o CPF no lugar do CNPJ. CPF nunca entra em arquivo de busca nem em relatório.
+Microempreendedor individual vem no PNCP com o CPF do titular no nome, só com números ("NOME SOBRENOME 12345678909")
+ou pontuado ("NOME SOBRENOME (CPF: 000.000.000-00)"), e pessoa física pode vir com o CPF no lugar do CNPJ. CPF nunca entra em arquivo de busca nem em relatório.
 """
 from __future__ import annotations
 
 import re
 
-CPF_FORMATADO = re.compile(r"(?<![\d.])\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)")
+# pontuado (000.000.000-00, também com espaços) ou só com o traço (000000000-00)
+CPF_FORMATADO = re.compile(r"(?<![\d.])\d{3}\.\s?\d{3}\.\s?\d{3}\s?-\s?\d{2}(?!\d)")
+CPF_SO_COM_TRACO = re.compile(r"(?<![\d.\-/])\d{9}-\d{2}(?![\d\-/])")
 ONZE_DIGITOS = re.compile(r"(?<![\d.\-/])\d{11}(?![\d\-/])")
+_NUMERO = r"(?:\d{3}\.?\s?\d{3}\.?\s?\d{3}\s?-?\s?\d{2})(?![\d/])"
+_ROTULO = r"\bCPF(?:\s*/\s*MF)?(?:\s+sob)?(?:\s+o)?(?:\s*n[º°o]?\.?)?\s*[:\-–]?\s*"
+# o CPF com o rótulo sai inteiro, junto com o par de parênteses ou o separador que o prende ao nome
+CPF_COM_ROTULO = re.compile(rf"\(\s*{_ROTULO}{_NUMERO}\s*\)|(?:\s*[,;\-–])?\s*{_ROTULO}{_NUMERO}", re.IGNORECASE)
 CHAVES_DE_ENDERECO = {"url", "link", "href", "uri", "cnpj", "id", "numero_controle_pncp", "compra", "compra_de_origem"}
 
 
@@ -25,10 +31,10 @@ def cpf_valido(digitos: str) -> bool:
 
 
 def achar_cpf(texto: str) -> list[str]:
-    """CPF no texto: formatado (000.000.000-00) ou 11 dígitos seguidos com dígito verificador de CPF.
+    """CPF no texto: formatado (000.000.000-00), ou 11 dígitos (seguidos ou só com o traço) com dígito verificador de CPF.
     Não pega CNPJ (14 dígitos, com ou sem pontuação) nem número dentro de endereço."""
     achados = [m.group() for m in CPF_FORMATADO.finditer(texto or "")]
-    achados += [m.group() for m in ONZE_DIGITOS.finditer(texto or "") if cpf_valido(m.group())]
+    achados += [m.group() for p in (CPF_SO_COM_TRACO, ONZE_DIGITOS) for m in p.finditer(texto or "") if cpf_valido(m.group())]
     return achados
 
 
@@ -48,12 +54,26 @@ def varrer_cpf(obj, caminho: str = "") -> list[str]:
     return achados
 
 
+def limpar_texto(texto: str | None) -> str | None:
+    """Tira o CPF de um texto livre (nome, objeto, motivo): pontuado, com ou sem "(CPF: ...)", ou em 11 dígitos.
+    Texto sem CPF volta igual."""
+    if not texto:
+        return texto
+    t = CPF_COM_ROTULO.sub("", texto)
+    t = CPF_FORMATADO.sub("", t)
+    for p in (CPF_SO_COM_TRACO, ONZE_DIGITOS):
+        t = p.sub(lambda m: "" if cpf_valido(m.group()) else m.group(), t)
+    if t == texto:
+        return texto
+    t = re.sub(r"\(\s*\)", "", t)  # parênteses que ficaram vazios
+    return re.sub(r"\s+", " ", t).strip()
+
+
 def limpar_nome(nome: str | None) -> str | None:
-    """Tira do nome os 11 dígitos de CPF (no fim do nome do MEI, ou soltos com dígito verificador válido)."""
+    """limpar_texto para nome de fornecedor: tira também a sobra de separador no fim."""
     if not nome:
         return nome
-    n = re.sub(r"(?<![\d.\-/])\d{11}(?![\d\-/])", lambda m: "" if cpf_valido(m.group()) else m.group(), nome)
-    n = re.sub(r"[\s,\-–]+$", "", n)  # sobra de separador
+    n = re.sub(r"[\s,;\-–]+$", "", limpar_texto(nome))
     return re.sub(r"\s+", " ", n).strip()
 
 

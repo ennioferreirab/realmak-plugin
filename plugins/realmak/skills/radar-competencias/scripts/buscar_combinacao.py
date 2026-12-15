@@ -250,7 +250,7 @@ class Pncp:
 # ---------------------------------------------------------------- contratos -> evidências
 def montar_contrato(item: dict, chave_servico: str, natureza: str, servico: dict) -> dict:
     url = item.get("item_url") or ""
-    obj = " ".join((item.get("description") or "").split())
+    obj = dados_pessoais.limpar_texto(" ".join((item.get("description") or "").split()))  # antes de cortar: CPF pela metade escaparia
     sub = item.get("fornecedor_subcontratado_ni")
     return {
         "id": item.get("numero_controle_pncp"),
@@ -306,8 +306,9 @@ def processar_itens(itens: list[dict], catalogo: dict, regras: dict, chaves: lis
                     chave = f"{ch}:{motivo}"
                     descartes.setdefault(chave, set()).add(it.get("numero_controle_pncp"))
                     amostra = AMOSTRA_DESCARTES.setdefault(chave, [])
-                    if len(amostra) < 6 and (it.get("description") or "")[:200] not in amostra:
-                        amostra.append((it.get("description") or "")[:200])
+                    trecho = (dados_pessoais.limpar_texto(it.get("description")) or "")[:200]
+                    if len(amostra) < 6 and trecho not in amostra:
+                        amostra.append(trecho)
                 continue
             c = montar_contrato(it, ch, nat, catalogo[ch])
             c["varios_servicos"] = cita_varios_servicos(catalogo, regras, it.get("description") or "")
@@ -344,7 +345,7 @@ def compras_vizinhas(api: "Pncp", aceitos: dict, catalogo: dict, regras: dict, c
                 cnpj = so_digitos(i.get("fornecedor_ni"))
                 if cnpj and not dados_pessoais.eh_cpf(cnpj) and cnpj not in conhecidos and cnpj not in outros:
                     url = i.get("item_url") or ""
-                    outros[cnpj] = {"cnpj": cnpj, "nome": dados_pessoais.limpar_nome(i.get("fornecedor_nome")), "objeto": " ".join((i.get("description") or "").split())[:200],
+                    outros[cnpj] = {"cnpj": cnpj, "nome": dados_pessoais.limpar_nome(i.get("fornecedor_nome")), "objeto": dados_pessoais.limpar_texto(" ".join((i.get("description") or "").split()))[:200],
                                     "link": (PORTAL + url) if url.startswith("/") else None}
             resumo.append({"compra": compra, "contratos_na_compra": len(mesma),
                            "orgao": next((i.get("orgao_nome") for i in mesma), None),
@@ -422,7 +423,9 @@ def cruzar(contratos: list[dict], chaves: list[str], regiao: set[str] | None, pa
         cnpj = so_digitos(p.get("cnpj"))
         if len(cnpj) == 14:
             e = emp(cnpj, dados_pessoais.limpar_nome(p.get("nome")))
-            e["disputas"].append({k: p.get(k) for k in ("compra", "orgao", "uf", "situacao", "motivo", "servico", "fonte_url", "fonte_rotulo")})
+            disputa = {k: p.get(k) for k in ("compra", "orgao", "uf", "situacao", "motivo", "servico", "fonte_url", "fonte_rotulo")}
+            disputa["motivo"] = dados_pessoais.limpar_texto(disputa["motivo"])
+            e["disputas"].append(disputa)
             if p.get("uf"):
                 e["ufs"].setdefault(p["uf"], 0)
 
