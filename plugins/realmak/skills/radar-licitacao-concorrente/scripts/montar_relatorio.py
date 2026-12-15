@@ -35,6 +35,9 @@ import sys
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
+sys.path.append(str(Path(__file__).resolve().parents[2] / "radar-competencias" / "scripts"))
+import dados_pessoais  # noqa: E402  (regra de CPF, a mesma da radar-competencias)
+
 # ---------------------------------------------------------------------------
 # Ajustes do relatório
 # ---------------------------------------------------------------------------
@@ -2699,6 +2702,7 @@ class Validacao:
             self.erro("(raiz)", "o arquivo deveria conter um objeto JSON")
             return self
         self.v_fontes()
+        self.v_cpf()
         self.v_lacunas()
         self.v_meta()
         self.v_resumo()
@@ -3321,6 +3325,11 @@ class Validacao:
             self.numero(t, "duracao_min", c)
         if not (tot or x.get("modelos") or x.get("agentes") or x.get("etapas") or eh_num(x.get("duracao_min"))):
             self.aviso("execucao", "bloco sem números: a seção sairá só com a legenda")
+
+    def v_cpf(self):
+        """CPF nunca vai para o relatório: nem com pontos, nem 11 dígitos seguidos com dígito verificador (nome de MEI)."""
+        for caminho in dados_pessoais.varrer_cpf(self.d):
+            self.erro(caminho.strip("/").replace("/", "."), "tem um CPF: tire do texto (CNPJ e número dentro de endereço não contam)")
 
     def v_cnpj_nas_fontes(self):
         """Fonte cuja URL traz o CNPJ de uma empresa, citada na ficha de outra: quase sempre é fonte trocada."""

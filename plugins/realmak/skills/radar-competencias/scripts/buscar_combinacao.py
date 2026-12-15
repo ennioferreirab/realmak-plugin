@@ -111,6 +111,16 @@ def classificar_objeto(servico: dict, regras: dict, objeto: str) -> tuple[str | 
     return ("instalacao" if re.search(r"instala|montagem|implanta|reform|retrofit", t) and not re.search(r"manuten|repar|assistencia|conserv|operac|preventiv|corretiv", t) else "servico"), None
 
 
+def cita_varios_servicos(catalogo: dict, regras: dict, objeto: str) -> bool:
+    """O objeto fala de duas ou mais famílias (serviços do catálogo ou outras, como odontologia e lavanderia) e não é
+    manutenção predial. Em compra com mais de um vencedor, o resumo de cada contrato copia o objeto inteiro e não diz o lote."""
+    t = sem_acento(objeto or "")
+    if regras.get("escopo_por_unidade") and re.search(regras["escopo_por_unidade"], t):
+        return False  # manutenção predial: cada lote é um grupo de unidades com o escopo inteiro, não um tipo de serviço
+    n = sum(1 for sv in catalogo.values() if re.search(sv["casa"], _texto_neutro(sv, objeto)[1]))
+    return n + sum(1 for padrao in regras.get("outras_familias", []) if re.search(padrao, t)) >= 2
+
+
 def trecho_que_casou(servico: dict, objeto: str, antes: int = 100, depois: int = 160) -> str:
     """Pedaço do objeto em volta do termo do serviço que fez o contrato entrar (o objeto inteiro pode passar de 400 letras)."""
     obj, t = _texto_neutro(servico, objeto)
@@ -300,6 +310,7 @@ def processar_itens(itens: list[dict], catalogo: dict, regras: dict, chaves: lis
                         amostra.append((it.get("description") or "")[:200])
                 continue
             c = montar_contrato(it, ch, nat, catalogo[ch])
+            c["varios_servicos"] = cita_varios_servicos(catalogo, regras, it.get("description") or "")
             if c["id"] and c["cnpj"]:
                 aceitos[(c["id"], ch)] = c
 
@@ -343,6 +354,46 @@ def compras_vizinhas(api: "Pncp", aceitos: dict, catalogo: dict, regras: dict, c
             c["via_mesma_compra"] = True
             aceitos[chave] = c
     return len(novos.keys() - antes), [r for r in resumo if r["outros_vencedores"]]
+
+
+def marcar_lotes(api: "Pncp", aceitos: dict, catalogo: dict, chaves: list[str], regiao: set[str] | None, ini: str, fim: str, exigir: str,
+                 comparar: list[str], aviso, trabalhadores: int, confirmados: set[str] = frozenset(), rodadas: int = 12) -> dict:
+    """Tira de `aceitos` os contratos cujo lote não se conhece e os devolve: {(id, serviço): contrato}.
+
+    Pregão por lote: a mesma compra tem mais de um vencedor e o resumo de cada contrato copia o objeto da licitação
+    inteira. Se o objeto cita vários serviços, o serviço não conta no cruzamento até alguém ler o contrato e a ata
+    (`confirmados`: números de controle já lidos, com o serviço no lote da empresa). Consulta as compras das empresas
+    que vão para a tabela; quando um serviço cai, a escolha muda e as novas são consultadas também."""
+    vencedores: dict[str, set[str]] = {}
+    for c in aceitos.values():
+        if c.get("compra_de_origem"):
+            vencedores.setdefault(c["compra_de_origem"], set()).add(c["cnpj"])
+    lotes: dict = {}
+    consultadas: set[str] = set()
+
+    def duvidoso(c):
+        return bool(c.get("varios_servicos")) and c["id"] not in confirmados
+
+    def ler(compra):
+        return compra, api.varrer(f'"{compra}"', ini, fim, None, 500, aviso)
+
+    for _ in range(rodadas):
+        for chave, c in list(aceitos.items()):
+            if duvidoso(c) and len(vencedores.get(c.get("compra_de_origem"), ())) >= 2:
+                lotes[chave] = dict(aceitos.pop(chave), lote_a_confirmar=True, vencedores_na_compra=len(vencedores[c["compra_de_origem"]]))
+        escolha = escolher(cruzar(list(aceitos.values()), chaves, regiao, []), chaves, regiao, exigir, comparar)
+        alvo = set(escolha["matriz"] + escolha["comparadas"] + escolha["leitura_de_documentos"])
+        pendentes = sorted({c["compra_de_origem"] for c in aceitos.values()
+                            if c["cnpj"] in alvo and duvidoso(c) and c.get("compra_de_origem") and c["compra_de_origem"] not in consultadas})
+        if not pendentes:
+            return lotes
+        with cf.ThreadPoolExecutor(max_workers=trabalhadores) as ex:
+            for compra, itens in ex.map(ler, pendentes):
+                consultadas.add(compra)
+                vencedores.setdefault(compra, set()).update(
+                    so_digitos(i.get("fornecedor_ni")) for i in itens if i.get("numero_contratacao") == compra and so_digitos(i.get("fornecedor_ni")))
+    aviso("A conferência de compras divididas em lotes parou antes do fim: confira o lote das empresas da tabela no contrato.")
+    return lotes
 
 
 # ---------------------------------------------------------------- cruzamento por CNPJ
@@ -392,8 +443,14 @@ def cruzar(contratos: list[dict], chaves: list[str], regiao: set[str] | None, pa
     return empresas
 
 
-def ordem(e: dict):
-    return (-e["n_servicos"], -min(e["n_contratos"], 20), -len(e["disputas"]), -e["valor_total"], e["cnpj"])
+def raridade(empresas: dict, chaves: list[str]) -> list[str]:
+    """Serviços do mais raro ao mais comum (quantas empresas têm cada um)."""
+    return sorted(chaves, key=lambda ch: (sum(1 for e in empresas.values() if ch in e["servicos"]), ch))
+
+
+def ordem(e: dict, raros: list[str] = ()):
+    """Mais serviços; no empate, quem cobre os serviços mais raros da combinação e, depois, o valor dos contratos."""
+    return (-e["n_servicos"], tuple(0 if ch in e["servicos"] else 1 for ch in raros), -e["valor_total"], -len(e["disputas"]), -e["n_contratos"], e["cnpj"])
 
 
 def filtrar_exigencia(empresas: list[dict], exigir: str, total_servicos: int) -> list[dict]:
@@ -410,21 +467,25 @@ def contratos_do_servico(e: dict, ch: str, regiao: set[str] | None) -> int:
 
 def escolher(empresas: dict, chaves: list[str], regiao: set[str] | None, exigir: str, comparar: list[str], max_matriz: int = 10, max_docs: int = 5,
              max_especialistas: int = 2) -> dict:
-    """Matriz de até 10 linhas: as mais completas e, para cada serviço que nenhuma delas cobre, até 2 especialistas
+    """Matriz de até 10 linhas: as mais completas e, para cada serviço que nenhuma das mais completas cobre, até 2 especialistas
     (quem tem mais contratos desse serviço na região). Sem eles "quem pode completar" nunca aparece no serviço que falta."""
     candidatas = [e for e in empresas.values() if e["disputa_na_regiao"]]
-    candidatas.sort(key=ordem)
+    raros = raridade(empresas, chaves)
+    candidatas.sort(key=lambda e: ordem(e, raros))
     qualificadas = filtrar_exigencia(candidatas, exigir, len(chaves))
     comp = [c for c in comparar if c in empresas]  # a empresa citada fica à parte, e o relatório cabe em 10 linhas
     sem_comp = [e for e in qualificadas if e["cnpj"] not in comp]
     vagas = max(max_matriz - len(comp), 1)
     frente, especialistas = sem_comp[:vagas], {}
     for _ in range(4):  # cada especialista tira uma vaga da frente, o que pode descobrir outro serviço
-        cobertos = set().union(*(set(e["servicos_cobertos"]) for e in frente + [empresas[c] for c in comp])) if (frente or comp) else set()
+        # o que as MAIS COMPLETAS (e a comparada) cobrem: uma empresa pequena com o serviço raro, mais abaixo, não dispensa o especialista
+        melhor = max((e["n_servicos"] for e in frente), default=0)
+        topo = [e for e in frente if e["n_servicos"] == melhor] + [empresas[c] for c in comp]
+        cobertos = set().union(*(set(e["servicos_cobertos"]) for e in topo)) if topo else set()
         faltam = [ch for ch in chaves if ch not in cobertos]
         por_servico = max_especialistas if len(faltam) <= 2 else 1
         novos: dict[str, list[str]] = {}
-        usados = {e["cnpj"] for e in frente} | set(comp)
+        usados = {e["cnpj"] for e in topo} | set(comp)  # quem está mais abaixo na tabela também pode ser o especialista
         for ch in faltam:
             quem = sorted((e for e in candidatas if ch in e["servicos"] and e["cnpj"] not in usados),
                           key=lambda e: (-contratos_do_servico(e, ch, regiao), -e["n_contratos"], e["cnpj"]))[:por_servico]
@@ -432,7 +493,8 @@ def escolher(empresas: dict, chaves: list[str], regiao: set[str] | None, exigir:
                 novos[ch] = [e["cnpj"] for e in quem]
                 usados |= {e["cnpj"] for e in quem}
         total = sum(len(v) for v in novos.values())
-        nova_frente = sem_comp[:max(vagas - total, 1)]
+        escolhidos = {c for v in novos.values() for c in v}
+        nova_frente = [e for e in sem_comp if e["cnpj"] not in escolhidos][:max(vagas - total, 1)]
         if novos == especialistas and nova_frente == frente:
             break
         especialistas, frente = novos, nova_frente
@@ -486,6 +548,7 @@ def main(argv=None):
     ap.add_argument("--teto-por-consulta", type=int, default=3000, help="máximo de contratos lidos por consulta (os mais recentes)")
     ap.add_argument("--enriquecer", type=int, default=40, help="quantas empresas completar com a busca por CNPJ (provas de qualquer estado)")
     ap.add_argument("--compras-vizinhas", type=int, default=30, help="quantas compras das empresas escolhidas têm os outros vencedores puxados (0 desliga)")
+    ap.add_argument("--lotes-confirmados", default="", help="números de controle de contratos já lidos em que o serviço está no lote da empresa (separados por vírgula)")
     ap.add_argument("--cache-dias", type=float, default=7)
     ap.add_argument("--trabalhadores", type=int, default=6)
     a = ap.parse_args(argv)
@@ -538,7 +601,8 @@ def main(argv=None):
 
     empresas = cruzar(list(aceitos.values()), chaves, regiao, [])
     # enriquecimento: provas de qualquer estado para as empresas que já disputam na região (e para a citada)
-    topo = [e["cnpj"] for e in sorted((e for e in empresas.values() if e["disputa_na_regiao"]), key=ordem)[:a.enriquecer]]
+    topo = [e["cnpj"] for e in sorted((e for e in empresas.values() if e["disputa_na_regiao"]),
+                                      key=lambda e, r=raridade(empresas, chaves): ordem(e, r))[:a.enriquecer]]
     alvo = list(dict.fromkeys(topo + comparar))
     if alvo:
         log(f"Completando {len(alvo)} empresas pela busca por CNPJ (provas de qualquer estado)...")
@@ -573,6 +637,10 @@ def main(argv=None):
         with open(a.participantes, encoding="utf-8") as f:
             participantes = json.load(f)
         participantes = participantes.get("participantes", participantes) if isinstance(participantes, dict) else participantes
+    confirmados = {x.strip() for x in a.lotes_confirmados.split(",") if x.strip()}
+    lotes = marcar_lotes(api, aceitos, catalogo, chaves, regiao, ini, fim, a.exigir, comparar, aviso, a.trabalhadores, confirmados)
+    for q, itens in api.refazer_falhas(aviso):
+        vistos += len(itens)
     empresas = cruzar(list(aceitos.values()), chaves, regiao, participantes)
     escolha = escolher(empresas, chaves, regiao, a.exigir, comparar)
 
@@ -590,7 +658,10 @@ def main(argv=None):
         aviso(f"{len(api.falhas)} página(s) não vieram depois de todas as tentativas; o resultado pode estar incompleto (veja busca.paginas_falhas).")
     if ini < "2023-01-01":
         aviso("A cobertura do PNCP é fraca antes de 2023: contratos mais antigos podem faltar.")
-    contratos = sorted(aceitos.values(), key=lambda c: (c["servico"], c["cnpj"], c.get("publicacao") or ""))
+    # os principais de cada serviço também ficam no arquivo, para a tabela poder ser trocada à mão (conclusao.json: "matriz")
+    principais = {e["cnpj"] for ch in chaves for e in sorted((e for e in empresas.values() if e["disputa_na_regiao"] and ch in e["servicos"]),
+                                                             key=lambda e: (-contratos_do_servico(e, ch, regiao), -e["n_contratos"], e["cnpj"]))[:5]}
+    contratos = sorted(list(aceitos.values()) + list(lotes.values()), key=lambda c: (c["servico"], c["cnpj"], c.get("publicacao") or ""))
     saida = {
         "gerado_em": dt.datetime.now().isoformat(timespec="seconds"),
         "parametros": {"servicos": chaves, "rotulos": {c: catalogo[c]["rotulo"] for c in chaves},
@@ -602,9 +673,12 @@ def main(argv=None):
         "cruzamento": {"empresas": len(empresas), "por_numero_de_servicos": dict(sorted(em_k.items())), "contratos_por_servico": cobertura},
         "escolha": escolha,
         "compras_vizinhas": vizinhas,
+        "lotes_a_confirmar": [{k: c.get(k) for k in ("cnpj", "nome", "servico", "id", "compra_de_origem", "orgao", "uf", "link", "trecho_que_casou", "vencedores_na_compra")}
+                              for c in sorted(lotes.values(), key=lambda c: (c["cnpj"], c["servico"]))
+                              if c["cnpj"] in set(escolha["matriz"] + escolha["comparadas"] + escolha["leitura_de_documentos"]) or c["cnpj"] in empresas],
         "empresas": {c: {**{k: v for k, v in e.items() if k != "servicos"},
                          "servicos": {ch: {**{k: v for k, v in s.items() if k != "contratos"}, "contratos": s["contratos"][:5]} for ch, s in e["servicos"].items()}}
-                     for c, e in empresas.items() if c in set(escolha["matriz"] + escolha["comparadas"] + escolha["leitura_de_documentos"]) or e["n_servicos"] >= 2},
+                     for c, e in empresas.items() if c in set(escolha["matriz"] + escolha["comparadas"] + escolha["leitura_de_documentos"]) or c in principais or c in {x["cnpj"] for x in lotes.values()} or e["n_servicos"] >= 2},
         "avisos": avisos,
         "lacunas": [
             {"tema": "Prova dos serviços", "motivo": "O resumo do contrato no PNCP não prova o serviço: tudo aqui vale como Indício.", "como_obter": "Ler atestado, certidão de acervo ou contrato (references/subagentes.md)."},

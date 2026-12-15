@@ -545,3 +545,98 @@ def test_porte_texto_vale_sozinho_sem_porte_numerico(tmp_path):
     ev = atestado("Declaração sobre a Alfa", porte_texto="oxigênio, ar e vácuo")
     r = relatorio_de(tmp_path, {A: {"gerador": [ev]}})
     assert r["empresas"][0]["servicos"]["Gerador"]["porte"] == "oxigênio, ar e vácuo"
+
+
+# ---------------------------------------------------------------- compra dividida em lotes
+def itens_da_compra(compra, objeto, *donos):
+    return [{"numero_controle_pncp": f"{compra}-{cnpj}", "numero_contratacao": compra, "fornecedor_ni": cnpj, "fornecedor_nome": f"Empresa {i}",
+             "uf": "MG", "description": objeto, "data_publicacao_pncp": "2025-06-01T00:00:00", "item_url": f"/app/contratos/{compra}/{cnpj}"}
+            for i, cnpj in enumerate(donos)]
+
+
+def marcar(itens, chave, confirmados=frozenset()):
+    cat, regras = buscar.carregar_catalogo()
+
+    class Api:
+        def varrer(self, q, ini, fim, ufs, teto, aviso):
+            return [i for i in itens if i["numero_contratacao"] == q.strip('"')]
+
+    aceitos = {}
+    buscar.processar_itens(itens[:1], cat, regras, [chave], None, "2020-01-01", "2026-12-31", aceitos, {})  # a busca só achou o primeiro
+    lotes = buscar.marcar_lotes(Api(), aceitos, cat, [chave], None, "2020-01-01", "2026-12-31", "ordem", [], print, 1, confirmados)
+    return aceitos, lotes
+
+
+@pytest.mark.parametrize("chave,objeto", [
+    ("ar-condicionado", "Manutenção preventiva e corretiva de equipamentos de saúde incluindo equipamentos médicos, odontológicos e sistemas de ar condicionado"),
+    ("gerador", "Manutenção e calibração de equipamentos Médico-Hospitalares, Odontológicos, Máquinas da Lavanderia, Gerador do Hospital e Câmaras de Conservação de Vacinas"),
+    ("ar-condicionado", "Instalação e manutenção em equipamentos odontológicos, hospitalares e sistemas de climatização"),
+])
+def test_resumo_copiado_entre_lotes_nao_conta_o_servico(chave, objeto):
+    aceitos, lotes = marcar(itens_da_compra("compra-1", objeto, A, B), chave)
+    assert aceitos == {} and [c["cnpj"] for c in lotes.values()] == [A]
+    assert lotes[(f"compra-1-{A}", chave)]["lote_a_confirmar"] is True
+    lido, sem_lote = marcar(itens_da_compra("compra-1", objeto, A, B), chave, {f"compra-1-{A}"})  # contrato e ata lidos
+    assert sem_lote == {} and len(lido) == 1
+
+
+@pytest.mark.parametrize("chave,objeto,donos", [
+    ("ar-condicionado", "Manutenção predial das instalações elétricas, de gases e de ar condicionado das unidades de saúde", (A, B)),  # lote por unidade
+    ("gerador", "Manutenção preventiva e corretiva de grupos geradores", (A, B)),  # um serviço só: todo lote é dele
+    ("gerador", "Manutenção de grupo gerador e de equipamentos médicos e odontológicos", (A,)),  # um vencedor só
+])
+def test_quando_o_resumo_vale_o_servico_continua_contando(chave, objeto, donos):
+    aceitos, lotes = marcar(itens_da_compra("compra-1", objeto, *donos), chave)
+    assert lotes == {} and len(aceitos) == 1
+
+
+def test_relatorio_avisa_o_lote_que_falta_saber(tmp_path):
+    pasta = pasta_relatorio(tmp_path)
+    comb = json.loads((pasta / "combinacao.json").read_text(encoding="utf-8"))
+    comb["lotes_a_confirmar"] = [{"cnpj": A, "servico": "gerador", "id": "x"}]
+    (pasta / "combinacao.json").write_text(json.dumps(comb), encoding="utf-8")
+    assert montar.main([str(pasta)]) == 0
+    r = json.loads((pasta / "dados-relatorio.json").read_text(encoding="utf-8"))
+    assert any(f.startswith("Não sabemos o lote de Alfa (gerador)") for f in r["faltou"])
+
+
+# ---------------------------------------------------------------- ordem da tabela da busca e troca à mão
+def empresa(cnpj, servicos, valor):
+    contratos = [{"cnpj": cnpj, "nome": cnpj, "servico": s, "uf": "SP", "valor": valor / len(servicos), "publicacao": "2025-01-01"} for s in servicos]
+    return contratos
+
+
+def test_no_empate_quem_tem_o_servico_raro_vem_antes_do_maior_valor():
+    chaves = ["autoclave", "gases-medicinais", "ar-condicionado", "nobreak", "gerador"]
+    comuns = [c for k in range(12) for c in empresa(f"7000000000{k:04d}", ["ar-condicionado", "nobreak", "gerador"], 1_000_000)]
+    raras = empresa(A, ["autoclave", "gases-medicinais", "gerador"], 1000) + empresa(B, ["gases-medicinais", "ar-condicionado", "gerador"], 2000)
+    empresas = buscar.cruzar(comuns + raras + empresa(C, ["gases-medicinais"], 1) + empresa("44444444000144", ["autoclave"], 1), chaves, None, [])
+    matriz = buscar.escolher(empresas, chaves, None, "ordem", [])["matriz"]
+    assert matriz[:2] == [A, B]  # as duas entram, à frente de doze com mais valor e serviços comuns
+    assert len(matriz) == 10
+    assert buscar.raridade(empresas, chaves)[:2] == ["autoclave", "gases-medicinais"]
+
+
+def test_especialista_continua_quando_so_uma_empresa_menos_completa_tem_o_servico_raro():
+    chaves = ["autoclave", "gases-medicinais", "gerador"]
+    contratos = empresa(A, ["gases-medicinais", "gerador"], 100) + empresa(B, ["autoclave"], 50) + empresa(C, ["autoclave"], 10)
+    empresas = buscar.cruzar(contratos, chaves, None, [])
+    empresas["55555555000155"] = dict(empresas[B], cnpj="55555555000155", servicos={"autoclave": empresas[B]["servicos"]["autoclave"]})
+    assert buscar.escolher(empresas, chaves, None, "ordem", [])["especialistas"]["autoclave"]
+
+
+def test_tabela_pode_ser_trocada_na_conclusao_com_motivo(tmp_path):
+    pasta = pasta_relatorio(tmp_path, concl={"matriz": [B, A], "matriz_motivo": "Beta tem o serviço raro", "fichas": {}})
+    assert montar.consolidar(str(pasta))["matriz_motivo"] == "Beta tem o serviço raro"
+    so_b = pasta_relatorio(tmp_path, concl={"matriz": [B], "matriz_motivo": "só a Beta", "fichas": {}})
+    assert [e["cnpj"] for e in montar.consolidar(str(so_b))["empresas"]] == [B]
+    for ruim in ({"matriz": [B]}, {"matriz": [C], "matriz_motivo": "fora da busca"}):
+        with pytest.raises(SystemExit):
+            montar.consolidar(str(pasta_relatorio(tmp_path, concl=ruim)))
+
+
+def test_gerador_de_cortina_de_ar_nao_e_grupo_gerador():
+    cat, regras = buscar.carregar_catalogo()
+    objeto = "Manutenção preventiva em condicionadores de ar, geradores de cortina de ar, moto-ventiladores e acessórios"
+    assert buscar.classificar_objeto(cat["gerador"], regras, objeto)[0] is None
+    assert buscar.classificar_objeto(cat["ar-condicionado"], regras, objeto)[0] == "servico"

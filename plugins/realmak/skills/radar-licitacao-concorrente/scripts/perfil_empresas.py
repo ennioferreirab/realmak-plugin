@@ -29,6 +29,9 @@ import time
 import urllib.request
 import zipfile
 
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'radar-competencias', 'scripts'))
+import dados_pessoais  # noqa: E402  (regra de CPF, a mesma da radar-competencias)
+
 UA = {'User-Agent': 'Mozilla/5.0 (radar-licitacoes)', 'Accept': '*/*'}
 PT = 'https://portaldatransparencia.gov.br/download-de-dados'
 CADASTROS = {
@@ -109,7 +112,7 @@ def cadastro(cnpj):
         d = json.loads(baixar(url))
         ab = d.get('data_inicio_atividade') or ''
         out['receita'] = dict(
-            razao_social=d.get('razao_social'), nome_fantasia=d.get('nome_fantasia') or None,
+            razao_social=dados_pessoais.limpar_nome(d.get('razao_social')), nome_fantasia=dados_pessoais.limpar_nome(d.get('nome_fantasia')) or None,  # MEI traz o CPF no nome
             situacao=d.get('descricao_situacao_cadastral'), abertura=ab or None,
             idade_anos=(dt.date.today().year - int(ab[:4]) - ((dt.date.today().month, dt.date.today().day) < (int(ab[5:7]), int(ab[8:10])))) if ab else None,
             atividade_principal=d.get('cnae_fiscal_descricao'), cnae_principal=d.get('cnae_fiscal'),
