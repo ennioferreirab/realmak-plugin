@@ -32,7 +32,7 @@ export const CONFIG = {
   abaPropostas: /^\s*propostas?\s*$|participantes|licitantes/i,
   botaoAnexos: /anexos?|documentos?( da proposta)?/i,
   // anexo técnico que vale guardar (pelo nome do arquivo ou do botão)
-  permitido: /atestado|\bcat\b|acervo|crea|\bcft\b|\bcau\b|registro|capacidade|t[eé]cnic|proposta|planilha|contrato|\bart\b|\brrt\b|\btrt\b|certid[aã]o de (acervo|registro)/i,
+  permitido: /habilita[cç]|qualifica[cç]|atestado|\bcat\b|acervo|crea|\bcft\b|\bcau\b|registro|capacidade|t[eé]cnic|proposta|planilha|contrato|\bart\b|\brrt\b|\btrt\b|certid[aã]o de (acervo|registro)/i,
   // documento pessoal ou sem relação: nunca baixa (vence a lista de permitidos)
   proibido: /\brg\b|cpf|\bcnh\b|identidade|carteira (de )?(motorista|nacional)|habilita[cç][aã]o (pessoal|do motorista)|comprovante de resid|t[ií]tulo de eleitor|passaporte|selfie|foto\b|certid[aã]o (de )?(nascimento|casamento)/i,
   situacoes: /inabilitad[ao]|desclassificad[ao]|habilitad[ao]|classificad[ao]|aceit[ao]|recusad[ao]|cancelad[ao]|arrematante|vencedor/i,
@@ -275,7 +275,7 @@ export async function principal(argv) {
           const t = ((e.innerText || '') + ' ' + (e.getAttribute('download') || '') + ' ' + (e.title || '') + ' ' + ((e.getAttribute('href') || '').split('/').pop())).replace(/\\s+/g, ' ').trim();
           const r = e.getBoundingClientRect();
           return { i, nome: t.slice(0, 160), x: r.x + r.width / 2, y: r.y + r.height / 2, v: r.width > 2 && r.height > 2 };
-        }).filter((o) => o.v && /\\.(pdf|jpe?g|png|docx?|xlsx?|zip)\\b|baixar|download|visualizar|anexo/i.test(o.nome)))()`);
+        }).filter((o) => o.v && /\\.(pdf|jpe?g|png|docx?|xlsx?|zip|rar|7z)\\b|baixar|download|visualizar|anexo/i.test(o.nome)))()`);
         const vistos = new Set();
         for (const it of itens) {
           const rotulo = it.nome;

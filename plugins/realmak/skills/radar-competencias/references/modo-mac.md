@@ -14,7 +14,8 @@ Saída em `PASTA/modo-mac/`: `resultado.json` (propostas, baixados, ignorados, f
 
 ## O que combinar antes
 
-- Ennio autorizou o Mac **só** para o teste de 15/12/2026. Cada nova execução precisa de OK dele naquele dia, pedido pelo agente que conduz a rodada. A autorização cobre o Mac ligado, com Tailscale e T3 abertos, e o Chrome separado; não cobre instalar nada nem usar o Chrome dele.
+- Ennio liberou o uso do Mac dele em 15/12/2026, sem pedir nem avisar a cada rodada, **só** para ler e baixar documento público, com o Chrome de perfil separado e nada instalado. A liberação cobre o Mac ligado, com Tailscale e T3 abertos; não cobre instalar nada nem usar o Chrome, as abas, os cookies ou as senhas dele. **Para qualquer outra pessoa, a pergunta continua**: peça OK antes de cada rodada.
+- Os pacotes técnicos de alguns pregões chegam compactados (`.zip`, `.rar`, `.7z`, às vezes em partes: `Qualificacao tecnica.part1.rar`). O script baixa o pacote como veio; abra no servidor, descarte documento pessoal (identidade, CPF, carteira de motorista) e guarde só atestado, CAT, registro e proposta.
 - Não roda em rotina automática.
 - Se o Mac não estiver disponível, ou a pessoa não autorizar: o item fica como lacuna com o link da compra e a opção de pedido pela Lei de Acesso à Informação (número do processo e do pregão, órgão, pedido dos anexos técnicos das licitantes).
 

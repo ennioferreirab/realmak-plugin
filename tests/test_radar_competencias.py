@@ -320,3 +320,74 @@ def test_compras_vizinhas_acha_o_vencedor_de_outro_lote():
     novos, resumo = buscar.compras_vizinhas(Api(), aceitos, catalogo, regras, ["gerador"], None, "2020-01-01", "2026-12-31", {}, print, {A}, 5, 1)
     assert novos == 1 and aceitos[("x-2", "gerador")]["via_mesma_compra"] is True
     assert [o["cnpj"] for o in resumo[0]["outros_vencedores"]] == [C]  # Gama ganhou outro lote: o subagente lê o contrato completo
+
+
+# ---------------------------------------------------------------- rodada em uma UF: quem entra e quem não entra
+OBJ_GERADOR = "Manutenção preventiva e corretiva de grupo gerador de 500 kVA, com peças"
+OBJ_AR = "Manutenção preventiva e corretiva de ar-condicionado e chillers do hospital"
+OBJ_AUTO = "Manutenção preventiva e corretiva de autoclaves do hospital"
+OBJ_GASES = "Manutenção da rede de gases medicinais e vácuo clínico do hospital"
+OBJ_NOBREAK = "Manutenção preventiva de nobreak do hospital"
+
+
+def contrato_rj(cnpj, nome, objeto, n):
+    return {"numero_controle_pncp": f"{cnpj}-{n}", "numero_contratacao": f"compra-{n}", "fornecedor_ni": cnpj, "fornecedor_nome": nome, "uf": "RJ",
+            "description": objeto, "data_publicacao_pncp": "2025-06-01T00:00:00", "orgao_nome": "Hospital", "item_url": f"/app/contratos/{n}"}
+
+
+def rodada_rj():
+    cat, regras = buscar.carregar_catalogo()
+    chaves = ["autoclave", "gases-medicinais", "ar-condicionado", "nobreak", "gerador"]
+    itens, n = [], 0
+    fortes = {"30000000000130": ("Alfa", [OBJ_GASES, OBJ_AR, OBJ_NOBREAK, OBJ_GERADOR]), "30000000000231": ("Beta", [OBJ_GASES, OBJ_AR, OBJ_GERADOR]),
+              "30000000000332": ("Gama", [OBJ_AR, OBJ_NOBREAK, OBJ_GERADOR]), "30000000000433": ("Delta", [OBJ_AR, OBJ_GERADOR, OBJ_NOBREAK])}
+    for cnpj, (nome, objs) in fortes.items():
+        for o in objs:
+            n += 1
+            itens.append(contrato_rj(cnpj, nome, o, n))
+    for k in range(8):  # muitas empresas com dois serviços: sem a reserva, o especialista de autoclave ficaria fora dos 10
+        for o in (OBJ_AR, OBJ_NOBREAK):
+            n += 1
+            itens.append(contrato_rj(f"7000000000{k:04d}", f"Dupla {k}", o, n))
+    for cnpj, nome, qtd in (("40000000000140", "Especialista A", 11), ("40000000000241", "Especialista B", 5), ("40000000000342", "Especialista C", 1)):
+        for _ in range(qtd):
+            n += 1
+            itens.append(contrato_rj(cnpj, nome, OBJ_AUTO, n))
+    # falsos positivos: gestão de frota e gases medicinais descritos como "gerador"
+    for objeto in ("Gerenciamento de frota com cartão de combustível, manutenção de veículos, ar-condicionado e gerador",
+                   "Serviços de gerenciamento do abastecimento de combustíveis, veículos, ar-condicionado e gerador do posto"):
+        n += 1
+        itens.append(contrato_rj("50000000000150", "Empresa de frota", objeto, n))
+    for objeto in ("Locação e manutenção de centrais geradoras de ar comprimido medicinal e de vácuo clínico",
+                   "Locação, instalação e manutenção de equipamentos geradores, acondicionadores e distribuidores de gases medicinais",
+                   "Locação e manutenção do sistema gerador de vácuo clínico"):
+        n += 1
+        itens.append(contrato_rj("60000000000160", "Empresa de gases", objeto, n))
+    aceitos, descartes = {}, {}
+    buscar.processar_itens(itens, cat, regras, chaves, {"RJ"}, "2020-01-01", "2026-12-31", aceitos, descartes)
+    empresas = buscar.cruzar(list(aceitos.values()), chaves, {"RJ"}, [])
+    return chaves, empresas, buscar.escolher(empresas, chaves, {"RJ"}, "ordem", []), aceitos
+
+
+def test_rodada_em_uf_traz_especialista_do_servico_que_falta_e_barra_falso_positivo():
+    chaves, empresas, escolha, aceitos = rodada_rj()
+    matriz = escolha["matriz"]
+    assert {"30000000000130", "30000000000231", "30000000000332"} <= set(matriz)  # as mais completas vêm na frente
+    assert escolha["especialistas"] == {"autoclave": ["40000000000140", "40000000000241"]}  # os 2 com mais contratos de autoclave, não o C
+    assert "40000000000342" not in matriz and len(matriz) <= 10
+    assert "40000000000140" in escolha["leitura_de_documentos"]  # o primeiro especialista é lido
+    assert any("40000000000140" in g["empresas"] for g in escolha["completam"])  # agora "quem pode completar" existe
+    gerador = {c["cnpj"] for c in aceitos.values() if c["servico"] == "gerador"}
+    assert "50000000000150" not in gerador and "60000000000160" not in gerador  # frota e gerador de vácuo ou de ar não são grupo gerador
+    assert "50000000000150" not in empresas  # gestão de frota não entra por serviço nenhum
+    assert "gerador" not in empresas["60000000000160"]["servicos"]  # a empresa de gases entra só no que faz: gases
+
+
+def test_contrato_guarda_o_trecho_que_casou_mesmo_com_objeto_longo():
+    cat, regras = buscar.carregar_catalogo()
+    objeto = "Contratação de empresa " + "para serviços diversos de apoio administrativo, " * 20 + "com manutenção de grupo gerador de 500 kVA no hospital."
+    aceitos = {}
+    buscar.processar_itens([contrato_rj("30000000000130", "Alfa", objeto, 1)], cat, regras, ["gerador"], None, "2020-01-01", "2026-12-31", aceitos, {})
+    c = aceitos[("30000000000130-1", "gerador")]
+    assert "gerador" not in c["objeto"].lower()  # o corte de 400 letras deixou o serviço de fora
+    assert "grupo gerador de 500 kVA" in c["trecho_que_casou"]

@@ -73,13 +73,31 @@ def carregar_catalogo(extra: str | None = None) -> tuple[dict, dict]:
     return {k: v for k, v in cat.items() if not k.startswith("_")}, regras
 
 
+def _apagar(padrao: str, t: str) -> str:
+    """Troca o trecho casado por espaços do mesmo tamanho (as posições continuam valendo no texto original)."""
+    return re.sub(padrao, lambda m: " " * len(m.group()), t)
+
+
+def _texto_neutro(servico: dict, objeto: str) -> tuple[str, str]:
+    obj = " ".join((objeto or "").split())
+    t = sem_acento(obj)
+    if len(t) != len(obj):  # só por segurança: sem acento deve ter o mesmo tamanho
+        t = obj.lower()
+    for padrao in servico.get("neutralizar", []):
+        t = _apagar(padrao, t)
+    return obj, t
+
+
 def classificar_objeto(servico: dict, regras: dict, objeto: str) -> tuple[str | None, str | None]:
     """(natureza, motivo_do_descarte). natureza: servico | instalacao | None quando descartado."""
-    t = " ".join(sem_acento(objeto).split())
-    for padrao in servico.get("neutralizar", []):
-        t = re.sub(padrao, " ", t)
+    _, t = _texto_neutro(servico, objeto)
     if not re.search(servico["casa"], t):
         return None, "nao_cita_o_servico"
+    if regras.get("excluir_objeto") and re.search(regras["excluir_objeto"], sem_acento(objeto or "")):
+        return None, "gestao_de_frota_ou_combustivel"  # o serviço citado é do veículo ou do abastecimento
+    duvida = servico.get("duvida")
+    if duvida and re.search(duvida["se"], t) and not re.search(duvida["exigir"], t):
+        return None, "termo_ambiguo_sem_confirmacao"  # ex.: gerador de vácuo ou de ar comprimido, sem "grupo gerador" nem kVA
     tem_servico = re.search(regras["exigir_servico"], t)
     forte = re.search(regras["servico_forte"], t)
     compra = re.search(regras["compra"], t)
@@ -90,6 +108,15 @@ def classificar_objeto(servico: dict, regras: dict, objeto: str) -> tuple[str | 
     if not tem_servico:
         return None, "sem_manutencao_instalacao_ou_operacao"
     return ("instalacao" if re.search(r"instala|montagem|implanta|reform|retrofit", t) and not re.search(r"manuten|repar|assistencia|conserv|operac|preventiv|corretiv", t) else "servico"), None
+
+
+def trecho_que_casou(servico: dict, objeto: str, antes: int = 100, depois: int = 160) -> str:
+    """Pedaço do objeto em volta do termo do serviço que fez o contrato entrar (o objeto inteiro pode passar de 400 letras)."""
+    obj, t = _texto_neutro(servico, objeto)
+    m = re.search(servico["casa"], t)
+    if not m:
+        return obj[:antes + depois]
+    return ("..." if m.start() > antes else "") + obj[max(0, m.start() - antes): m.end() + depois] + ("..." if m.end() + depois < len(obj) else "")
 
 
 def extrair_porte(servico: dict, objeto: str) -> dict | None:
@@ -227,6 +254,7 @@ def montar_contrato(item: dict, chave_servico: str, natureza: str, servico: dict
         "uf": item.get("uf"),
         "municipio": item.get("municipio_nome"),
         "objeto": obj[:400],
+        "trecho_que_casou": trecho_que_casou(servico, obj),
         "tipo_contrato": item.get("tipo_contrato_nome"),
         "numero": item.get("numero_contrato_empenho"),
         "compra_de_origem": item.get("numero_contratacao"),
@@ -371,25 +399,54 @@ def filtrar_exigencia(empresas: list[dict], exigir: str, total_servicos: int) ->
     return [e for e in empresas if e["n_servicos"] >= minimo]
 
 
-def escolher(empresas: dict, chaves: list[str], regiao: set[str] | None, exigir: str, comparar: list[str], max_matriz: int = 10, max_docs: int = 5) -> dict:
+def contratos_do_servico(e: dict, ch: str, regiao: set[str] | None) -> int:
+    cs = (e["servicos"].get(ch) or {}).get("contratos", [])
+    return sum(1 for c in cs if not regiao or c.get("uf") in regiao)
+
+
+def escolher(empresas: dict, chaves: list[str], regiao: set[str] | None, exigir: str, comparar: list[str], max_matriz: int = 10, max_docs: int = 5,
+             max_especialistas: int = 2) -> dict:
+    """Matriz de até 10 linhas: as mais completas e, para cada serviço que nenhuma delas cobre, até 2 especialistas
+    (quem tem mais contratos desse serviço na região). Sem eles "quem pode completar" nunca aparece no serviço que falta."""
     candidatas = [e for e in empresas.values() if e["disputa_na_regiao"]]
     candidatas.sort(key=ordem)
     qualificadas = filtrar_exigencia(candidatas, exigir, len(chaves))
     comp = [c for c in comparar if c in empresas]  # a empresa citada fica à parte, e o relatório cabe em 10 linhas
-    matriz = [e["cnpj"] for e in qualificadas if e["cnpj"] not in comp][:max(max_matriz - len(comp), 1)]
-    # leitura de documentos: as mais completas, depois quem completa quem (cobre o que falta às melhores)
-    docs: list[str] = []
-    for c in matriz:
-        if len(docs) >= max_docs:
+    sem_comp = [e for e in qualificadas if e["cnpj"] not in comp]
+    vagas = max(max_matriz - len(comp), 1)
+    frente, especialistas = sem_comp[:vagas], {}
+    for _ in range(4):  # cada especialista tira uma vaga da frente, o que pode descobrir outro serviço
+        cobertos = set().union(*(set(e["servicos_cobertos"]) for e in frente + [empresas[c] for c in comp])) if (frente or comp) else set()
+        faltam = [ch for ch in chaves if ch not in cobertos]
+        por_servico = max_especialistas if len(faltam) <= 2 else 1
+        novos: dict[str, list[str]] = {}
+        usados = {e["cnpj"] for e in frente} | set(comp)
+        for ch in faltam:
+            quem = sorted((e for e in candidatas if ch in e["servicos"] and e["cnpj"] not in usados),
+                          key=lambda e: (-contratos_do_servico(e, ch, regiao), -e["n_contratos"], e["cnpj"]))[:por_servico]
+            if quem:
+                novos[ch] = [e["cnpj"] for e in quem]
+                usados |= {e["cnpj"] for e in quem}
+        total = sum(len(v) for v in novos.values())
+        nova_frente = sem_comp[:max(vagas - total, 1)]
+        if novos == especialistas and nova_frente == frente:
             break
-        if c not in docs:
-            docs.append(c)
-            if len(docs) >= max(max_docs - 2, 1):
-                break
+        especialistas, frente = novos, nova_frente
+    espec_cnpjs = [c for v in especialistas.values() for c in v]
+    matriz = [e["cnpj"] for e in frente if e["cnpj"] not in espec_cnpjs] + espec_cnpjs
+    # leitura de documentos: as mais completas, depois quem completa quem; o primeiro especialista de cada serviço que falta sempre entra
+    primeiros = [v[0] for v in especialistas.values()]
+    capacidade = max(max_docs - len(primeiros), 1)
+    docs: list[str] = []
+    frente_cnpjs = [c for c in matriz if c not in espec_cnpjs]
+    for c in frente_cnpjs:
+        if len(docs) >= max(capacidade - 2, 1):
+            break
+        docs.append(c)
     cobertos = set().union(*(set(empresas[c]["servicos_cobertos"]) for c in docs)) if docs else set()
     faltam = [ch for ch in chaves if ch not in cobertos]
-    for c in matriz:
-        if len(docs) >= max_docs or not faltam:
+    for c in frente_cnpjs:
+        if len(docs) >= capacidade or not faltam:
             break
         if c in docs:
             continue
@@ -397,20 +454,19 @@ def escolher(empresas: dict, chaves: list[str], regiao: set[str] | None, exigir:
         if novos:
             docs.append(c)
             faltam = [ch for ch in faltam if ch not in novos]
-    for c in matriz:  # completa as vagas com as próximas da lista
-        if len(docs) >= max_docs:
+    for c in frente_cnpjs:  # completa as vagas com as próximas da lista
+        if len(docs) >= capacidade:
             break
         if c not in docs:
             docs.append(c)
-    for c in comp:  # empresa citada pela pessoa sempre é lida
+    for c in primeiros + comp:  # especialista do serviço que falta e empresa citada pela pessoa sempre são lidos
         if c not in docs:
             docs.append(c)
     niveis = {c: {ch: ("Indício" if ch in empresas[c]["servicos"] else "Não achado") for ch in chaves} for c in matriz + comp}
-    return {"matriz": matriz, "comparadas": comp, "leitura_de_documentos": docs,
+    return {"matriz": matriz, "comparadas": comp, "especialistas": especialistas, "leitura_de_documentos": docs,
             "completam": provas.completam(niveis, chaves, minimo="Indício"), "total_candidatas_na_regiao": len(candidatas)}
 
 
-# ---------------------------------------------------------------- principal
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--servicos", required=True, help="chaves de references/servicos.json (ou do --catalogo-extra), separadas por vírgula")
