@@ -294,11 +294,10 @@ def processar_itens(itens: list[dict], catalogo: dict, regras: dict, chaves: lis
             continue
         if so_cnpj and so_digitos(it.get("fornecedor_ni")) != so_cnpj and so_digitos(it.get("fornecedor_subcontratado_ni")) != so_cnpj:
             continue
-        if restringir and it.get("uf") not in restringir:
-            # fora da região só entra na prova de empresa que já disputa na região (passo de enriquecimento)
-            if not so_cnpj:
-                descartes.setdefault("fora_da_regiao", set()).add(it.get("numero_controle_pncp"))
-                continue
+        # fora da região só entra na prova de empresa que já disputa na região (passo de enriquecimento)
+        if restringir and it.get("uf") not in restringir and not so_cnpj:
+            descartes.setdefault("fora_da_regiao", set()).add(it.get("numero_controle_pncp"))
+            continue
         for ch in chaves:
             nat, motivo = classificar_objeto(catalogo[ch], regras, it.get("description") or "")
             if nat is None:
@@ -316,7 +315,7 @@ def processar_itens(itens: list[dict], catalogo: dict, regras: dict, chaves: lis
                 aceitos[(c["id"], ch)] = c
 
 
-def compras_vizinhas(api: "Pncp", aceitos: dict, catalogo: dict, regras: dict, chaves: list[str], regiao: set[str] | None, ini: str, fim: str,
+def compras_vizinhas(api: Pncp, aceitos: dict, catalogo: dict, regras: dict, chaves: list[str], regiao: set[str] | None, ini: str, fim: str,
                      descartes: dict, aviso, cnpjs: set[str], limite: int, trabalhadores: int) -> tuple[int, list[dict]]:
     """Puxa todos os contratos da mesma compra (numero_contratacao) das empresas escolhidas.
 
@@ -357,7 +356,7 @@ def compras_vizinhas(api: "Pncp", aceitos: dict, catalogo: dict, regras: dict, c
     return len(novos.keys() - antes), [r for r in resumo if r["outros_vencedores"]]
 
 
-def marcar_lotes(api: "Pncp", aceitos: dict, catalogo: dict, chaves: list[str], regiao: set[str] | None, ini: str, fim: str, exigir: str,
+def marcar_lotes(api: Pncp, aceitos: dict, catalogo: dict, chaves: list[str], regiao: set[str] | None, ini: str, fim: str, exigir: str,
                  comparar: list[str], aviso, trabalhadores: int, confirmados: set[str] = frozenset(), rodadas: int = 12) -> dict:
     """Tira de `aceitos` os contratos cujo lote não se conhece e os devolve: {(id, serviço): contrato}.
 
@@ -431,7 +430,7 @@ def cruzar(contratos: list[dict], chaves: list[str], regiao: set[str] | None, pa
 
     for e in empresas.values():
         e["disputa_na_regiao"] = (not regiao) or any((u in regiao) for u in e["ufs"]) or any((d.get("uf") in regiao) for d in e["disputas"])
-        for ch, s in e["servicos"].items():
+        for s in e["servicos"].values():
             s["n_contratos"] = len(s["contratos"])
             s["valor_total"] = round(sum(c.get("valor") or 0 for c in s["contratos"]), 2)
             s["na_regiao"] = (not regiao) or any(c.get("uf") in regiao for c in s["contratos"])
@@ -604,8 +603,8 @@ def main(argv=None):
 
     empresas = cruzar(list(aceitos.values()), chaves, regiao, [])
     # enriquecimento: provas de qualquer estado para as empresas que já disputam na região (e para a citada)
-    topo = [e["cnpj"] for e in sorted((e for e in empresas.values() if e["disputa_na_regiao"]),
-                                      key=lambda e, r=raridade(empresas, chaves): ordem(e, r))[:a.enriquecer]]
+    raros = raridade(empresas, chaves)
+    topo = [e["cnpj"] for e in sorted((e for e in empresas.values() if e["disputa_na_regiao"]), key=lambda e: ordem(e, raros))[:a.enriquecer]]
     alvo = list(dict.fromkeys(topo + comparar))
     if alvo:
         log(f"Completando {len(alvo)} empresas pela busca por CNPJ (provas de qualquer estado)...")
@@ -630,7 +629,7 @@ def main(argv=None):
         escolhidas = set(escolher(parcial, chaves, regiao, a.exigir, comparar)["matriz"]) | set(comparar)
         novos, vizinhas = compras_vizinhas(api, aceitos, catalogo, regras, chaves, regiao, ini, fim, descartes, aviso, escolhidas, a.compras_vizinhas, a.trabalhadores)
         log(f"Outros vencedores das mesmas compras: {novos} contratos novos.")
-        for q, itens in api.refazer_falhas(aviso):
+        for _, itens in api.refazer_falhas(aviso):
             vistos += len(itens)
     else:
         vizinhas = []
@@ -642,7 +641,7 @@ def main(argv=None):
         participantes = participantes.get("participantes", participantes) if isinstance(participantes, dict) else participantes
     confirmados = {x.strip() for x in a.lotes_confirmados.split(",") if x.strip()}
     lotes = marcar_lotes(api, aceitos, catalogo, chaves, regiao, ini, fim, a.exigir, comparar, aviso, a.trabalhadores, confirmados)
-    for q, itens in api.refazer_falhas(aviso):
+    for _, itens in api.refazer_falhas(aviso):
         vistos += len(itens)
     empresas = cruzar(list(aceitos.values()), chaves, regiao, participantes)
     escolha = escolher(empresas, chaves, regiao, a.exigir, comparar)

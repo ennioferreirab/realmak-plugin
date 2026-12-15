@@ -45,6 +45,8 @@ ignore = ["E501", "SIM117"]  # descrições de ferramentas em português são lo
 [tool.ruff.lint.per-file-ignores]
 # scripts do radar: escritos fora do repositório e validados por rodada; só estilo fica de fora
 "plugins/realmak/skills/radar-licitacao-concorrente/scripts/*.py" = ["E741", "E731", "UP031", "B905", "B007", "B023", "B904", "SIM105", "SIM115"]
+# cópia do montador do realmak-radar, mantida no formato de origem
+"plugins/realmak/skills/radar-competencias/scripts/montar_relatorio.py" = ["E401", "E701", "E702", "I001"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
