@@ -1,7 +1,7 @@
 {
  "titulo": "Quem faz autoclave, gases, ar-condicionado, nobreak e gerador no Rio de Janeiro",
  "linha_data": "Manutenção em hospitais públicos, estado do Rio de Janeiro. 15 de dezembro de 2026.",
- "resposta": "Não achamos nenhuma empresa que prove os cinco serviços. Lasant e M3 chegam mais perto: cada uma provou quatro, sempre em hospital. O que falta às duas é autoclave, serviço que fica com empresas especializadas na marca do aparelho.",
+ "resposta": "Não achamos nenhuma empresa que prove os cinco serviços. Lasant e M3 provaram quatro; a Vivacom provou três e tem o quarto em contrato. Falta autoclave às três, serviço que fica com empresas especializadas na marca do aparelho.",
  "servicos": [
   "Autoclave",
   "Gases medicinais",
@@ -90,6 +90,45 @@
      "porte": "3.790 kVA no total",
      "fontes": [
       "m3-hce"
+     ]
+    }
+   }
+  },
+  {
+   "nome": "Vivacom",
+   "cnpj": "10.996.691/0001-89",
+   "texto": "Provou gases, nobreak e gerador no Hospital do Andaraí, de 2020 a 2022. Cuida do ar-condicionado central do Hospital de Ipanema, com contrato renovado até dezembro de 2027. Também cuida dos gases do Instituto de Traumatologia e Ortopedia, até agosto de 2030.",
+   "servicos": {
+    "Autoclave": {
+     "nivel": "nao"
+    },
+    "Gases medicinais": {
+     "nivel": "provado",
+     "porte": "rede de gases do hospital",
+     "fontes": [
+      "vivacom-hfa",
+      "vivacom-into"
+     ]
+    },
+    "Ar-condicionado": {
+     "nivel": "contratado",
+     "porte": "central, com centro cirúrgico",
+     "fontes": [
+      "vivacom-ipanema"
+     ]
+    },
+    "Nobreak": {
+     "nivel": "provado",
+     "porte": "potência não informada",
+     "fontes": [
+      "vivacom-hfa"
+     ]
+    },
+    "Gerador": {
+     "nivel": "provado",
+     "porte": "1.850 kVA",
+     "fontes": [
+      "vivacom-hfa"
      ]
     }
    }
@@ -212,7 +251,7 @@
    }
   }
  ],
- "completar": "Lasant ou M3, junto com uma especialista em autoclave, cobriria os cinco serviços. A escolha depende da marca do aparelho: Seminter para Baumer, S.T.T.R. para Sercon. Antes, confira se o edital aceita consórcio ou repasse de parte do serviço.",
+ "completar": "Lasant, M3 ou Vivacom, junto com uma especialista em autoclave, cobriria os cinco serviços. A escolha depende da marca do aparelho: Seminter para Baumer, S.T.T.R. para Sercon. Antes, confira se o edital aceita consórcio ou repasse de parte do serviço.",
  "faltou": [
   "Procuramos em contratos públicos publicados. Empresa que só atende hospital particular, ou que só tem contrato antigo, pode ter ficado de fora.",
   "Não lemos todas as páginas que Lasant, M3 e Haddad enviaram. Pode haver prova de autoclave nas que faltam.",
@@ -240,6 +279,21 @@
    "id": "m3-hce",
    "texto": "Declaração do Hospital Central do Exército sobre a M3, 03/01/2022 a 02/06/2023, registro 112319/2023 no conselho de engenharia, páginas 3, 5, 6 e 8. Enviada no mesmo pregão, lote 5, anexos da M3.",
    "url": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=98600105903142024"
+  },
+  {
+   "id": "vivacom-hfa",
+   "texto": "Declaração do Hospital Federal do Andaraí sobre a Vivacom, 10/10/2020 a 10/10/2022, páginas 11 e 12. Enviada pela Lasant no mesmo pregão, lote 17.",
+   "url": "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=98600105903142024"
+  },
+  {
+   "id": "vivacom-into",
+   "texto": "Contrato 168/2025 da Vivacom com o Instituto Nacional de Traumatologia e Ortopedia, até 01/08/2030, páginas 1 e 2.",
+   "url": "https://pncp.gov.br/app/contratos/00394544000185/2025/8660"
+  },
+  {
+   "id": "vivacom-ipanema",
+   "texto": "Contrato 53/2024 da Vivacom com o Hospital Federal de Ipanema, página 1, e renovação até 01/12/2027.",
+   "url": "https://pncp.gov.br/app/contratos/00394544000185/2024/2461"
   },
   {
    "id": "haddad-lj",

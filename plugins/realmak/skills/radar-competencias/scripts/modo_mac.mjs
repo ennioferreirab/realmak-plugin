@@ -160,13 +160,27 @@ function pagina(cdp, sessionId) {
 async function desafioVisivel(p) {
   return p.ev(`(() => {
     const q = ${JSON.stringify(CONFIG.desafio.quadros.source)}; const t = ${JSON.stringify(CONFIG.desafio.texto.source)};
-    const quadros = [...document.querySelectorAll('iframe')].some((f) => new RegExp(q, 'i').test(f.src || f.title || '') && f.getBoundingClientRect().height > 30);
+    const quadros = [...document.querySelectorAll('iframe')].some((f) => new RegExp(q, 'i').test((f.src || '') + ' ' + (f.title || '')) && f.getBoundingClientRect().height > 30);
     return quadros || new RegExp(t, 'i').test(document.body ? document.body.innerText : '');
   })()`);
 }
 
-async function esperarPessoa(p, minutos, log) {
+// Dados do quadro do desafio (domínio, tamanho e posição), para quem lê o resultado saber se era real.
+async function infoDesafio(p) {
+  return p.ev(`(() => {
+    const q = ${JSON.stringify(CONFIG.desafio.quadros.source)};
+    const quadros = [...document.querySelectorAll('iframe')].filter((f) => new RegExp(q, 'i').test((f.src || '') + ' ' + (f.title || ''))).map((f) => {
+      const r = f.getBoundingClientRect(); let dominio = '';
+      try { dominio = new URL(f.src).hostname; } catch { /* sem endereço */ }
+      return { dominio, largura: Math.round(r.width), altura: Math.round(r.height), x: Math.round(r.x), y: Math.round(r.y), visivel: r.width > 2 && r.height > 30 };
+    });
+    return { pagina_dominio: location.hostname, quadros, texto_de_desafio_na_pagina: new RegExp(${JSON.stringify(CONFIG.desafio.texto.source)}, 'i').test(document.body ? document.body.innerText : '') };
+  })()`);
+}
+
+async function esperarPessoa(p, minutos, log, aoDetectar) {
   if (!(await desafioVisivel(p))) return true;
+  if (aoDetectar) { try { await aoDetectar(); } catch { /* o registro é só conferência */ } }
   log(`Desafio visível na janela do Chrome separado. Peça à pessoa para resolver; aguardo até ${minutos} min. Não resolvo nem contorno.`);
   const fim = Date.now() + minutos * 60000;
   while (Date.now() < fim) {
@@ -236,17 +250,27 @@ export async function principal(argv) {
       if (m.method === 'Network.responseReceived' && /XHR|Fetch|Document/.test(m.params.type)) { tipos.set(m.params.requestId, 1); rede.write(JSON.stringify({ url: m.params.response.url.slice(0, 300), status: m.params.response.status, tipo: m.params.type }) + '\n'); }
     });
     const p = pagina(cdp, sessionId);
+    let desafioRegistrado = false;
+    const registrarDesafio = async () => {
+      if (desafioRegistrado) return;
+      desafioRegistrado = true;
+      const info = { detectado_em: new Date().toISOString(), pagina: a.pagina, ...(await infoDesafio(p)) };
+      fs.writeFileSync(path.join(saida, 'desafio.json'), JSON.stringify(info, null, 1));
+      const shot = await cdp.send('Page.captureScreenshot', { format: 'png' }, sessionId);
+      fs.writeFileSync(path.join(saida, 'desafio.png'), Buffer.from(shot.data, 'base64'));
+      resultado.desafio_registro = { json: 'desafio.json', imagem: 'desafio.png' };
+    };
     log(`Chrome separado aberto (perfil novo). Abrindo a página do pregão.`);
     await cdp.send('Page.navigate', { url: a.pagina }, sessionId);
     await dormir(5000);
-    if (!(await esperarPessoa(p, Number(a['espera-desafio-min'] || 15), log))) {
+    if (!(await esperarPessoa(p, Number(a['espera-desafio-min'] || 15), log, registrarDesafio))) {
       resultado.desafio = 'nao_resolvido'; resultado.falhas.push('Desafio visível não foi resolvido no prazo: item vira lacuna (link e pedido pela Lei de Acesso à Informação).');
       throw new Error('desafio_nao_resolvido');
     }
     resultado.desafio = (await desafioVisivel(p)) ? 'nao_resolvido' : (resultado.desafio === 'nao_resolvido' ? 'nao_resolvido' : 'sem_desafio_ou_resolvido_pela_pessoa');
     await p.clicarTexto(CONFIG.abaPropostas);
     await dormir(3500);
-    await esperarPessoa(p, Number(a['espera-desafio-min'] || 15), log);
+    await esperarPessoa(p, Number(a['espera-desafio-min'] || 15), log, registrarDesafio);
     let lista = await listarPropostas(p);
     resultado.propostas = lista;
     try {
@@ -294,6 +318,24 @@ export async function principal(argv) {
         }
         await p.ev('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))');
         await dormir(800);
+      }
+    }
+    // pacotes em partes (Nome.part1.rar, Nome.part2.rar...): todas as partes precisam ter vindo
+    const partes = new Map();
+    for (const b of resultado.baixados) {
+      const m = path.basename(b.arquivo).match(/^(.*)\.part0*(\d+)\.(rar|zip|7z)$/i);
+      if (!m) continue;
+      const chave = `${b.cnpj}|${m[1]}`;
+      if (!partes.has(chave)) partes.set(chave, { cnpj: b.cnpj, pacote: m[1], numeros: new Set() });
+      partes.get(chave).numeros.add(Number(m[2]));
+    }
+    resultado.pacotes_incompletos = [];
+    for (const g of partes.values()) {
+      const maior = Math.max(...g.numeros);
+      const faltam = Array.from({ length: maior }, (_, i) => i + 1).filter((n) => !g.numeros.has(n));
+      if (faltam.length) {
+        resultado.pacotes_incompletos.push({ cnpj: g.cnpj, pacote: g.pacote, partes_baixadas: [...g.numeros].sort((x, y) => x - y), partes_faltando: faltam });
+        resultado.falhas.push(`${g.cnpj}: pacote "${g.pacote}" sem a(s) parte(s) ${faltam.join(', ')}: lacuna, não abra o pacote incompleto.`);
       }
     }
     rede.end();
