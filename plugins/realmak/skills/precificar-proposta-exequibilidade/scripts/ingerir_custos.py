@@ -6,11 +6,12 @@ Uso:
 Lê a planilha no formato "TODOS_FUNCIONARIOS" (uma aba de composição por pessoa, abas de
 segmento com lucro/impostos e despesas fixas, aba Faturamento com a alíquota por empresa) e grava:
 
-    base-custos.json   fonte da skill: faixas por cargo, tributos e encargos por empresa
+    base-custos.json   fonte da skill (versão 2): um salário por cargo para o grupo, padrões do grupo,
+                       regime tributário, tributos e encargos por empresa
     base-custos.xlsx   a mesma base para leitura e conferência
 
-A base não leva nome de pessoa. Cargos administrativos e sócios entram só no total de
-administração central de cada empresa.
+A base não leva nome de pessoa. Cargos administrativos e sócios ficam fora. Prestadores (PJ) não são
+cargos: o honorário mediano de cada função vai para `modelos_proposta`.
 """
 
 import argparse
@@ -29,7 +30,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter as L
 
-VERSAO = 1
+VERSAO = 2
 
 EMPRESAS = {
     "realmak": "Realmak",
@@ -38,6 +39,11 @@ EMPRESAS = {
     "una": "UNA",
     "alfa": "Alfa",
 }
+# Regime de cada empresa (15/12/2026). Na plataforma, o seletor de Cadastros › Custos vale.
+REGIMES = {"aforca": "lucro_presumido"}
+REGIME_PADRAO = "simples_nacional"
+# Cargo do grupo que a folha ainda não tem: entra sem salário, para a pessoa preencher.
+CARGOS_SEM_SALARIO = ("Técnico especializado",)
 
 # Ordem importa: o primeiro padrão que casar define o cargo.
 CARGOS = [
@@ -206,21 +212,15 @@ def ler_pessoa(ws):
     }
 
 
-def faixa(valores):
-    v = sorted(x for x in valores if x is not None)
-    if not v:
-        return None
-    return {
-        "min": round(v[0], 2),
-        "med": round(statistics.median(v), 2),
-        "media": round(statistics.fmean(v), 2),
-        "max": round(v[-1], 2),
-    }
-
-
 def moda(valores):
     v = [round(x, 4) for x in valores if x is not None]
     return statistics.mode(v) if v else None
+
+
+def percentual_do_grupo(pessoas, adicional):
+    """Percentual mais usado do adicional, em pontos percentuais; None quando ninguém recebe."""
+    valor = moda([p["adicionais"].get(adicional) for p in pessoas if p["adicionais"].get(adicional)])
+    return round(valor * 100, 2) if valor else None
 
 
 def ler_faturamento(ws):
@@ -297,31 +297,50 @@ def ler_segmento(ws):
     return seg
 
 
-def agrupar_cargos(pessoas, por_empresa):
-    grupos = {}
+def cargos_do_grupo(pessoas):
+    """Uma linha por cargo: salário mediano CLT do grupo e os adicionais marcados (a maioria recebe)."""
+    por_cargo = {}
     for p in pessoas:
-        k = (p["cargo"], p["empresa"] if por_empresa else "grupo", p["vinculo"])
-        grupos.setdefault(k, []).append(p)
+        por_cargo.setdefault(p["cargo"], []).append(p)
     saida = []
-    for (cargo, emp, vinc), ps in sorted(
-        grupos.items(), key=lambda x: (x[0][0], x[0][1] or "", x[0][2])
-    ):
-        horas = moda([p["horas_mes"] for p in ps]) or 176
-        custos = [p["custo_mensal"] for p in ps]
+    for cargo, ps in sorted(por_cargo.items()):
+        salarios = [p["salario"] for p in ps if p["salario"]]
         saida.append(
             {
                 "cargo": cargo,
-                "empresa": emp,
-                "vinculo": vinc,
-                "n": len(ps),
-                "salario_base": faixa([p["salario"] for p in ps if p["salario"]]),
-                "periculosidade": moda([p["adicionais"].get("periculosidade") for p in ps]),
-                "custo_mensal": faixa(custos),
-                "horas_mes": horas,
-                "custo_hora": faixa([c / horas for c in custos]),
+                "salario_base": round(statistics.median(salarios), 2) if salarios else None,
+                **{
+                    nome: sum(bool(p["adicionais"].get(nome)) for p in ps) * 2 > len(ps)
+                    for nome in ("periculosidade", "insalubridade")
+                },
             }
         )
+    saida += [
+        {"cargo": c, "salario_base": None, "periculosidade": False, "insalubridade": False}
+        for c in CARGOS_SEM_SALARIO
+        if c not in por_cargo
+    ]
     return saida
+
+
+def honorarios_prestadores(pessoas):
+    """Honorário mediano por função dos prestadores (PJ), no formato de `modelos_proposta`."""
+    por_cargo = {}
+    for p in pessoas:
+        por_cargo.setdefault(p["cargo"], []).append(p)
+    return [
+        {
+            "cargo": cargo,
+            "empresa": None,
+            "vinculo": "prestador",
+            "salario_base": None,
+            "periculosidade": None,
+            "encargos_pct": None,
+            "custo_mensal": round(statistics.median(p["custo_mensal"] for p in ps), 2),
+            "custo_hora": round(statistics.median(p["custo_mensal"] / (p["horas_mes"] or 176) for p in ps), 2),
+        }
+        for cargo, ps in sorted(por_cargo.items())
+    ]
 
 
 def ingerir(caminho, competencia):
@@ -349,18 +368,21 @@ def ingerir(caminho, competencia):
         if p["cargo"] and p["setor"] in SETORES_EXECUCAO and not p["modelo_proposta"]
     ]
     modelos = [p for p in pessoas if p["modelo_proposta"] and p["cargo"]]
-    administrativos = [p for p in pessoas if p not in execucao and p not in modelos]
+    clt_execucao = [p for p in execucao if p["vinculo"] == "clt"]
+    if not any(p["cargo"].startswith("Engenheiro") for p in clt_execucao):
+        # Sem engenheiro CLT na execução, o salário vem da composição montada para proposta.
+        clt_execucao += [p for p in modelos if p["cargo"].startswith("Engenheiro") and p["vinculo"] == "clt"]
 
     empresas = {}
     for slug, nome in EMPRESAS.items():
         clt = [p for p in execucao + modelos if p["empresa"] == slug and p["vinculo"] == "clt"]
-        adm = [p for p in administrativos if p["empresa"] == slug]
         trib = faturamento.get(slug)
         grupos = {}
         for g in ("grupo_a", "grupo_b", "grupo_c", "grupo_d", "grupo_e"):
             grupos[g] = moda([p["encargos_grupos"].get(g) for p in clt])
         empresas[slug] = {
             "nome": nome,
+            "regime_tributario": REGIMES.get(slug, REGIME_PADRAO),
             "tributos": trib
             or {
                 "aliquota": None,
@@ -369,27 +391,6 @@ def ingerir(caminho, competencia):
             "encargos_sociais": {
                 "total": moda([p["encargos_pct"] for p in clt]),
                 "grupos": grupos,
-                "pessoas_base": len(clt),
-            },
-            "beneficios": {
-                "vr_dia": moda([p["vr_dia"] for p in clt]),
-                "vt_dia": moda([p["vt_dia"] for p in clt]),
-            },
-            "administracao_central": {
-                "pessoas": len(adm),
-                "custo_mensal": round(sum(p["custo_mensal"] for p in adm), 2),
-                "nota": "pessoal administrativo, sócios e apoio; rateio entre os contratos da empresa",
-            },
-        }
-
-    sem_empresa = [p for p in administrativos if not p["empresa"]]
-    if sem_empresa:
-        empresas["_prestadores_e_sem_empresa"] = {
-            "nome": "Prestadores e sem empresa definida",
-            "administracao_central": {
-                "pessoas": len(sem_empresa),
-                "custo_mensal": round(sum(p["custo_mensal"] for p in sem_empresa), 2),
-                "nota": "apoio (jurídico, outros) sem empresa do grupo identificada",
             },
         }
 
@@ -420,7 +421,7 @@ def ingerir(caminho, competencia):
                 f"{e['nome']}: alíquota de tributos não encontrada; confirmar antes de precificar."
             )
         enc = e["encargos_sociais"]
-        if not enc["pessoas_base"]:
+        if enc["total"] is None:
             enc.update(
                 padrao_grupo, origem="padrão do grupo (empresa sem CLT de execução na planilha)"
             )
@@ -428,7 +429,7 @@ def ingerir(caminho, competencia):
                 f"{e['nome']}: sem CLT de execução na planilha; encargos copiados do padrão do grupo."
             )
         else:
-            enc["origem"] = f"{enc['pessoas_base']} composições da empresa"
+            enc["origem"] = "composições da empresa"
     grupo_a = {
         e["nome"]: e["encargos_sociais"]["grupos"]["grupo_a"]
         for k, e in empresas.items()
@@ -442,13 +443,17 @@ def ingerir(caminho, competencia):
             )
             + "): reflete o regime tributário de cada uma. Confirmar o regime com a contabilidade."
         )
-    for c in agrupar_cargos(execucao, True):
-        cm = c["custo_mensal"]
-        if c["n"] > 1 and cm["min"] and cm["max"] / cm["min"] > 2:
-            nome = EMPRESAS.get(c["empresa"], "prestadores")
+    for cargo in sorted({p["cargo"] for p in execucao if p["vinculo"] == "prestador"}):
+        custos = [p["custo_mensal"] for p in execucao if p["cargo"] == cargo and p["vinculo"] == "prestador"]
+        if len(custos) > 1 and max(custos) / min(custos) > 2:
             alertas.append(
-                f"{c['cargo']} ({nome}): faixa larga, de {brl(cm['min'])} a {brl(cm['max'])}. Use a mediana e confira o caso extremo."
+                f"{cargo} (prestadores): honorário varia de {brl(min(custos))} a {brl(max(custos))}. "
+                "Use a mediana e confira o caso extremo."
             )
+    cargos = cargos_do_grupo(clt_execucao)
+    sem_salario = [c["cargo"] for c in cargos if c["salario_base"] is None]
+    if sem_salario:
+        alertas.append("Cargo sem salário (preencher em Cadastros › Custos): " + ", ".join(sem_salario))
     for d in descartadas:
         alertas.append(f"Aba de pessoa sem custo descartada (função: {d['funcao'] or 'vazia'}).")
     sem_funcao = [p for p in pessoas if not p["funcao"] and p["setor"] in SETORES_EXECUCAO]
@@ -468,7 +473,8 @@ def ingerir(caminho, competencia):
             "Funções de execução sem cargo padrão (fora das faixas): " + ", ".join(sem_cargo)
         )
     alertas.append(
-        "Custo mensal por pessoa é o custo cheio da planilha (salário, adicionais, encargos, VR, VT e diferenças), sem lucro nem tributo."
+        "O salário do cargo é a mediana CLT da folha; o custo mensal sai da conta com os encargos da empresa "
+        "e os padrões do grupo, sem lucro nem tributo."
     )
 
     return {
@@ -487,9 +493,18 @@ def ingerir(caminho, competencia):
             "dias_rota_mes": 22,
             "preco_litro": moda(rotas),
         },
+        "padroes_grupo": {
+            "vr_dia": moda([p["vr_dia"] for p in clt_execucao]),
+            "vt_dia": moda([p["vt_dia"] for p in clt_execucao]),
+            "uniforme_mes": None,
+            "dias_uteis_mes": 21,
+            **{
+                f"{nome}_pct": percentual_do_grupo(clt_execucao, nome)
+                for nome in ("periculosidade", "insalubridade")
+            },
+        },
+        "cargos": cargos,
         "empresas": empresas,
-        "cargos_por_empresa": agrupar_cargos(execucao, True),
-        "cargos_grupo": agrupar_cargos(execucao, False),
         "modelos_proposta": [
             {
                 "cargo": p["cargo"],
@@ -501,7 +516,8 @@ def ingerir(caminho, competencia):
                 "custo_hora": round(p["custo_mensal"] / (p["horas_mes"] or 176), 2),
             }
             for p in modelos
-        ],
+        ]
+        + honorarios_prestadores([p for p in execucao if p["vinculo"] == "prestador"]),
         "markup_referencia": markups,
         "despesas_mensais_empresa": despesas,
         "alertas": alertas,
@@ -515,6 +531,19 @@ FONTE = "Aptos"
 _fino = Side(style="thin", color="CBD5E1")
 BORDA = Border(left=_fino, right=_fino, top=_fino, bottom=_fino)
 MOEDA, PCT, NUM = "R$ #,##0.00", "0.00%", "#,##0"
+PADROES_ROTULOS = {
+    "vr_dia": "VR por dia",
+    "vt_dia": "VT por dia",
+    "uniforme_mes": "Uniforme por mês",
+    "dias_uteis_mes": "Dias úteis",
+    "periculosidade_pct": "Periculosidade (%)",
+    "insalubridade_pct": "Insalubridade (%)",
+}
+REGIMES_ROTULOS = {
+    "simples_nacional": "Simples Nacional",
+    "lucro_presumido": "Lucro Presumido",
+    "lucro_real": "Lucro Real",
+}
 
 
 def _aba(wb, nome, titulo, subtitulo, larguras, primeira=False):
@@ -580,27 +609,80 @@ def gravar_xlsx(base, destino):
         4,
         ["Aba", "O que tem"],
         [
-            [
-                "Tributos",
-                "Alíquota sobre o faturamento e retenção típica de cada empresa (aba Faturamento).",
-            ],
-            ["Encargos", "Encargos sociais por grupo (A a E) e benefícios por empresa."],
-            [
-                "Cargos por empresa",
-                "Faixa mínima, mediana e máxima de salário, custo mensal e custo-hora por cargo de execução.",
-            ],
-            [
-                "Cargos no grupo",
-                "As mesmas faixas juntando as empresas; use quando a empresa não tiver o cargo.",
-            ],
-            ["Modelos de proposta", "Composições 'A Pagar' usadas como cargo de proposta."],
-            [
-                "Markup e despesas",
-                "Lucro e impostos usados por segmento e despesas mensais fixas da empresa.",
-            ],
+            ["Cargos", "Um salário base por cargo para o grupo, com periculosidade e insalubridade marcadas."],
+            ["Padrões do grupo", "VR e VT por dia, uniforme por mês, dias úteis e percentuais dos adicionais."],
+            ["Empresas", "Regime tributário e encargos sociais por grupo (A a E) de cada empresa."],
+            ["Tributos", "Alíquota sobre o faturamento e retenção típica de cada empresa (aba Faturamento)."],
+            ["Modelos de proposta", "Composições 'A Pagar' e honorários de prestadores, como referência."],
+            ["Markup e despesas", "Lucro e impostos usados por segmento e despesas mensais fixas da empresa."],
             ["Alertas", "O que falta ou precisa de confirmação antes de usar a base."],
         ],
         [None, None],
+    )
+
+    ws = _aba(
+        wb,
+        "Cargos",
+        "CARGOS DO GRUPO",
+        "Salário em branco = a preencher. Custo mensal = (salário + adicional) × (1 + encargos da empresa) "
+        "+ (VR + VT) × dias úteis + uniforme.",
+        [28, 16, 16, 16],
+    )
+    _tabela(
+        ws,
+        4,
+        ["Cargo", "Salário base", "Periculosidade", "Insalubridade"],
+        [
+            [
+                c["cargo"],
+                c["salario_base"],
+                "Sim" if c["periculosidade"] else "Não",
+                "Sim" if c["insalubridade"] else "Não",
+            ]
+            for c in base["cargos"]
+        ],
+        [None, MOEDA, None, None],
+    )
+
+    ws = _aba(
+        wb,
+        "Padrões do grupo",
+        "PADRÕES DO GRUPO",
+        "Em branco, não entra na conta. Percentuais em pontos percentuais.",
+        [32, 14],
+    )
+    _tabela(
+        ws,
+        4,
+        ["Padrão", "Valor"],
+        [[rotulo, base["padroes_grupo"][campo]] for campo, rotulo in PADROES_ROTULOS.items()],
+        [None, "#,##0.##"],
+    )
+
+    ws = _aba(
+        wb,
+        "Empresas",
+        "REGIME E ENCARGOS SOCIAIS",
+        "Encargos sobre a remuneração (salário + adicionais).",
+        [18, 20, 11, 11, 11, 11, 11, 12],
+    )
+    _tabela(
+        ws,
+        4,
+        ["Empresa", "Regime tributário", "Grupo A", "Grupo B", "Grupo C", "Grupo D", "Grupo E", "Total"],
+        [
+            [
+                e["nome"],
+                REGIMES_ROTULOS.get(e["regime_tributario"], e["regime_tributario"]),
+                *(
+                    e["encargos_sociais"]["grupos"].get(g)
+                    for g in ("grupo_a", "grupo_b", "grupo_c", "grupo_d", "grupo_e")
+                ),
+                e["encargos_sociais"]["total"],
+            ]
+            for e in emp.values()
+        ],
+        [None, None, PCT, PCT, PCT, PCT, PCT, PCT],
     )
 
     ws = _aba(
@@ -613,14 +695,7 @@ def gravar_xlsx(base, destino):
     _tabela(
         ws,
         4,
-        [
-            "Empresa",
-            "Alíquota",
-            "Alíquotas vistas",
-            "Retenção típica",
-            "Notas",
-            "Fonte / pendência",
-        ],
+        ["Empresa", "Alíquota", "Alíquotas vistas", "Retenção típica", "Notas", "Fonte / pendência"],
         [
             [
                 e["nome"],
@@ -637,133 +712,15 @@ def gravar_xlsx(base, destino):
 
     ws = _aba(
         wb,
-        "Encargos",
-        "ENCARGOS SOCIAIS E BENEFÍCIOS",
-        "Percentuais sobre a remuneração (salário + adicionais).",
-        [18, 11, 11, 11, 11, 11, 12, 12, 12, 14, 16],
-    )
-    _tabela(
-        ws,
-        4,
-        [
-            "Empresa",
-            "Grupo A",
-            "Grupo B",
-            "Grupo C",
-            "Grupo D",
-            "Grupo E",
-            "Total",
-            "VR/dia",
-            "VT/dia",
-            "Pessoas base",
-            "Adm. central R$/mês",
-        ],
-        [
-            [
-                e["nome"],
-                *(
-                    e["encargos_sociais"]["grupos"].get(g)
-                    for g in ("grupo_a", "grupo_b", "grupo_c", "grupo_d", "grupo_e")
-                ),
-                e["encargos_sociais"]["total"],
-                e["beneficios"]["vr_dia"],
-                e["beneficios"]["vt_dia"],
-                e["encargos_sociais"]["pessoas_base"],
-                e["administracao_central"]["custo_mensal"],
-            ]
-            for e in emp.values()
-        ],
-        [None, PCT, PCT, PCT, PCT, PCT, PCT, MOEDA, MOEDA, NUM, MOEDA],
-    )
-
-    cab = [
-        "Cargo",
-        "Empresa",
-        "Vínculo",
-        "N",
-        "Salário mín",
-        "Salário med",
-        "Salário máx",
-        "Periculosidade",
-        "Custo mín",
-        "Custo med",
-        "Custo máx",
-        "Horas/mês",
-        "R$/h mín",
-        "R$/h med",
-        "R$/h máx",
-    ]
-    fmt = [
-        None,
-        None,
-        None,
-        NUM,
-        MOEDA,
-        MOEDA,
-        MOEDA,
-        PCT,
-        MOEDA,
-        MOEDA,
-        MOEDA,
-        NUM,
-        MOEDA,
-        MOEDA,
-        MOEDA,
-    ]
-    larg = [24, 14, 11, 6, 13, 13, 13, 13, 13, 13, 13, 10, 11, 11, 11]
-
-    def linhas_cargo(lista):
-        out = []
-        for c in lista:
-            out.append(
-                [
-                    c["cargo"],
-                    EMPRESAS.get(c["empresa"], "Grupo" if c["empresa"] == "grupo" else "—"),
-                    c["vinculo"].upper() if c["vinculo"] == "clt" else "Prestador",
-                    c["n"],
-                    _f(c["salario_base"], "min"),
-                    _f(c["salario_base"], "med"),
-                    _f(c["salario_base"], "max"),
-                    c["periculosidade"],
-                    _f(c["custo_mensal"], "min"),
-                    _f(c["custo_mensal"], "med"),
-                    _f(c["custo_mensal"], "max"),
-                    c["horas_mes"],
-                    _f(c["custo_hora"], "min"),
-                    _f(c["custo_hora"], "med"),
-                    _f(c["custo_hora"], "max"),
-                ]
-            )
-        return out
-
-    ws = _aba(
-        wb,
-        "Cargos por empresa",
-        "FAIXAS DE CUSTO POR CARGO E EMPRESA",
-        "Custo mensal cheio por pessoa, sem lucro e sem tributo. Base = mediana; conservador = máximo.",
-        larg,
-    )
-    _tabela(ws, 4, cab, linhas_cargo(base["cargos_por_empresa"]), fmt)
-    ws = _aba(
-        wb,
-        "Cargos no grupo",
-        "FAIXAS DE CUSTO POR CARGO NO GRUPO",
-        "Todas as empresas juntas. Use quando a empresa escolhida não tiver o cargo.",
-        larg,
-    )
-    _tabela(ws, 4, cab, linhas_cargo(base["cargos_grupo"]), fmt)
-
-    ws = _aba(
-        wb,
         "Modelos de proposta",
-        "COMPOSIÇÕES DE PROPOSTA",
-        "Abas 'A Pagar' da planilha: cargos montados para proposta.",
-        [24, 14, 14, 14, 14, 14, 14],
+        "COMPOSIÇÕES DE PROPOSTA E PRESTADORES",
+        "Abas 'A Pagar' da planilha e honorário mediano dos prestadores (PJ).",
+        [24, 14, 14, 14, 14, 14, 14, 12],
     )
     _tabela(
         ws,
         4,
-        ["Cargo", "Empresa", "Salário base", "Periculosidade", "Encargos", "Custo mensal", "R$/h"],
+        ["Cargo", "Empresa", "Salário base", "Periculosidade", "Encargos", "Custo mensal", "R$/h", "Vínculo"],
         [
             [
                 m["cargo"],
@@ -773,10 +730,11 @@ def gravar_xlsx(base, destino):
                 m["encargos_pct"],
                 m["custo_mensal"],
                 m["custo_hora"],
+                "Prestador" if m.get("vinculo") == "prestador" else "CLT",
             ]
             for m in base["modelos_proposta"]
         ],
-        [None, None, MOEDA, PCT, PCT, MOEDA, MOEDA],
+        [None, None, MOEDA, PCT, PCT, MOEDA, MOEDA, None],
     )
 
     ws = _aba(
@@ -860,7 +818,7 @@ def main():
     gravar_xlsx(base, pasta / "base-custos.xlsx")
     print(
         f"competência {competencia}: {base['fonte']['abas_pessoa']} pessoas, "
-        f"{len(base['cargos_por_empresa'])} faixas por empresa, {len(base['alertas'])} alertas"
+        f"{len(base['cargos'])} cargos, {len(base['alertas'])} alertas"
     )
     for slug, e in base["empresas"].items():
         if not slug.startswith("_"):

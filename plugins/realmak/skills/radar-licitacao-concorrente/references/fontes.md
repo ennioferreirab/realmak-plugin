@@ -74,7 +74,7 @@ Fora do alcance: Senado, Câmara, Ministério Público e Judiciário não usam e
 
 ## 6. Base de custos do grupo
 
-`precificacao_base_custos` traz salários, encargos, benefícios e tributos das empresas do grupo. É interna e sigilosa. Serve para estimar a margem de um concorrente quando a equipe e o preço por posto são conhecidos (compare o preço do posto com o custo que o grupo teria). Nunca copie números da base para o relatório; mostre só a faixa de margem, com `base_interna: true`, e mantenha o relatório como uso interno.
+`precificacao_base_custos` traz os salários por cargo, os padrões do grupo (vale refeição e transporte) e os encargos e tributos de cada empresa. É interna e sigilosa. Serve para estimar a margem de um concorrente quando a equipe e o preço por posto são conhecidos (compare o preço do posto com o custo que o grupo teria). Nunca copie números da base para o relatório; mostre só a faixa de margem, com `base_interna: true`, e mantenha o relatório como uso interno.
 
 ## 7. Registro da sessão (custo da execução)
 

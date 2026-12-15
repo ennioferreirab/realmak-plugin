@@ -32,7 +32,11 @@ Regras (CONTRATO.md):
   Em `itens[]` (`atende`) e `sla[]` (`viavel`), resposta "nao" ou "verificar" exige `motivo` (<= 160) e
   `o_que_fazer` (<= 200): o card mostra os dois no balão da situação.
 - precificacao.json: `empresa_precificada` obrigatória em realmak|aforca|nortfort|una|sublime;
-  `arquivos[]` (quando presente) com caminhos relativos seguros e arquivos existentes não vazios no disco.
+  `arquivos[]` (quando presente) com caminhos relativos seguros e arquivos existentes não vazios no disco;
+  `componentes[].resumo` (opcional) até 140 caracteres; `cidades_atendidas` (opcional) com duas ou mais cidades;
+  `vigencia_precificacao.linhas` com Vigência e Reajuste (card antigo traz também "Efeito na margem");
+  `testes_risco` só em card antigo.
+- edital.json: `atencao[].gravidade` em muito_alta|alta|media|baixa.
 """
 
 from __future__ import annotations
@@ -45,7 +49,7 @@ from pathlib import Path
 
 MODOS_CONVOCACAO = ("separada", "conjunta")
 SITUACOES_ATENCAO = ("aberto", "resolvido")
-GRAVIDADES_ATENCAO = ("alta", "media", "baixa")
+GRAVIDADES_ATENCAO = ("muito_alta", "alta", "media", "baixa")
 PREFIXO_PROPOSTA_LANCE = "proposta e lance:"
 ATENCAO_TITULO_MAX = 80
 TIPOS_DESTINO = ("exigencia", "precificacao", "tecnica", "edital", "etapa")
@@ -266,7 +270,9 @@ LINHAS_TECNICA = {
 }
 LINHA_TECNICA_MAX = 140
 RESUMO_TECNICA_MAX = 600
-LINHAS_VIGENCIA = ("Vigência", "Reajuste", "Efeito na margem")
+LINHAS_VIGENCIA = ("Vigência", "Reajuste")
+LINHAS_VIGENCIA_ANTIGAS = (*LINHAS_VIGENCIA, "Efeito na margem")
+RESUMO_COMPONENTE_MAX = 140
 LINHA_VIGENCIA_MAX = 160
 LINHA_DESTAQUE_MAX = 50
 RESUMO_PRECIFICACAO_MAX = 400
@@ -578,11 +584,12 @@ def validar_texto_precificacao(prec: dict) -> list[str]:
     vig = prec.get("vigencia_precificacao")
     if isinstance(vig, dict) and (novo or vig.get("linhas") is not None):
         linhas = vig.get("linhas")
-        if not isinstance(linhas, list) or [
+        rotulos = tuple(
             linha.get("rotulo") if isinstance(linha, dict) else None for linha in linhas
-        ] != list(LINHAS_VIGENCIA):
+        ) if isinstance(linhas, list) else None
+        if rotulos not in (LINHAS_VIGENCIA, LINHAS_VIGENCIA_ANTIGAS):
             erros.append(
-                "vigencia_precificacao.linhas obrigatória: 3 linhas, nesta ordem, com os rótulos "
+                "vigencia_precificacao.linhas obrigatória: 2 linhas, nesta ordem, com os rótulos "
                 + ", ".join(LINHAS_VIGENCIA)
             )
         for i, linha in enumerate(linhas if isinstance(linhas, list) else []):
@@ -1669,6 +1676,45 @@ def validar_faixas_e_testes(prec: dict) -> list[str]:
     return erros
 
 
+def _numero(valor: object) -> bool:
+    return isinstance(valor, (int, float)) and not isinstance(valor, bool)
+
+
+def validar_composicao_e_cidades(prec: dict) -> list[str]:
+    """`componentes[].resumo` e `cidades_atendidas`, opcionais: card antigo não os traz."""
+    erros: list[str] = []
+    componentes = prec.get("componentes")
+    for i, item in enumerate(componentes if isinstance(componentes, list) else []):
+        if not isinstance(item, dict) or item.get("resumo") is None:
+            continue
+        nome = f"componentes[{i}].resumo"
+        if not isinstance(item["resumo"], str):
+            erros.append(f"{nome} deve ser texto")
+        else:
+            erros += texto_leitura(item["resumo"], nome, RESUMO_COMPONENTE_MAX)
+
+    cidades = prec.get("cidades_atendidas")
+    if cidades is None:
+        return erros
+    if not isinstance(cidades, dict) or not _texto(cidades.get("origem")):
+        return erros + ["cidades_atendidas deve ter origem (capital do estado) e itens"]
+    itens = cidades.get("itens")
+    if not isinstance(itens, list) or len(itens) < 2:
+        return erros + ["cidades_atendidas.itens: só grave com duas ou mais cidades"]
+    for i, item in enumerate(itens):
+        nome = f"cidades_atendidas.itens[{i}]"
+        if not isinstance(item, dict) or not _texto(item.get("cidade")) or not _texto(item.get("uf")):
+            erros.append(f"{nome} precisa de cidade e uf")
+        elif "km" not in item or not (item["km"] is None or (_numero(item["km"]) and item["km"] >= 0)):
+            erros.append(f"{nome}.km deve ser a distância por estrada (número) ou null quando não há rota")
+    if not _numero(cidades.get("km_ida_volta_total")):
+        erros.append("cidades_atendidas.km_ida_volta_total deve ser número")
+    combustivel = cidades.get("combustivel_estimado")
+    if combustivel is not None and not _numero(combustivel):
+        erros.append("cidades_atendidas.combustivel_estimado deve ser número ou null")
+    return erros
+
+
 def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[str]:
     erros: list[str] = []
     if not isinstance(prec, dict):
@@ -1690,6 +1736,7 @@ def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[s
         for i, x in enumerate(prec[campo]) if isinstance(x, dict)
     ]
     erros += validar_faixas_e_testes(prec)
+    erros += validar_composicao_e_cidades(prec)
     erros += textos_com_codigo(prec)
     erros += contagem_na_prosa(textos)
     erros += _checar_pendencia_repetida(textos, pasta_agente, so_com_habilitacao=True)

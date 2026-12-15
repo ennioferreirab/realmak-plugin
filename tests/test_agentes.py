@@ -209,7 +209,7 @@ def test_fluxo_e_referencias():
 def test_visao_fluxo_contrato_canvas():
     visao = ler_json(ANALISADOR / "visao.json")
     assert visao["versao"] == 1
-    assert visao["gerado_de"]["plugin_versao"] == "0.30.1"
+    assert visao["gerado_de"]["plugin_versao"] == "0.31.0"
     destinos_validos = {"proxima", "parar", "humano", "rerodar", "precos"}
     itens_por_id = {}
     for etapa in visao["etapas"]:
@@ -351,7 +351,7 @@ def test_contrato_do_card(arquivo, objetos, listas):
 def test_montagem_proposta_e_assinaturas():
     visao = ler_json(AGENTES / "montagem-proposta/visao.json")
     assert visao["agente"] == "montagem-proposta"
-    assert visao["gerado_de"]["plugin_versao"] == "0.30.1"
+    assert visao["gerado_de"]["plugin_versao"] == "0.31.0"
     for rel in (
         "plugins/realmak/skills/redigir-declaracoes/SKILL.md",
         "plugins/realmak/skills/montar-documentacao-disputa/SKILL.md",
@@ -610,8 +610,6 @@ def _validar_vigencia_precificacao(vp):
         "indice_ou_cct",
         "data_base",
         "clausula",
-        "defasagem_reais",
-        "defasagem_pp",
         "base_fechamento",
         "recomendacao",
     }
@@ -620,11 +618,6 @@ def _validar_vigencia_precificacao(vp):
         valor = vp[campo_int]
         assert valor is None or (type(valor) is int and valor > 0)
     assert vp["mecanismo"] in {"reajuste_indice", "repactuacao", "ambos", "omisso", "vedado", None}
-    for campo_num in ("defasagem_reais", "defasagem_pp"):
-        valor = vp[campo_num]
-        assert valor is None or (isinstance(valor, (int, float)) and type(valor) is not bool)
-    if vp["defasagem_reais"] is not None and vp["defasagem_pp"] is not None:
-        assert vp["defasagem_reais"] * vp["defasagem_pp"] >= 0
     for campo_str in ("indice_ou_cct", "data_base", "clausula", "base_fechamento", "recomendacao"):
         valor = vp[campo_str]
         assert valor is None or isinstance(valor, str)
@@ -645,11 +638,6 @@ def test_contrato_vigencia_precificacao():
         "mecanismo_correcao",
         "base_fechamento",
         "não garante volume",
-        "percentual_esperado",
-        "data_base_mes",
-        "dissidio:<empresa>",
-        "mesmo sinal",
-        "total da vigência inicial",
     ):
         assert termo in skill
 
@@ -660,10 +648,8 @@ def test_contrato_vigencia_precificacao():
         "indice_ou_cct": "CCT + IPCA",
         "data_base": "2026-05-01",
         "clausula": "Minuta 7.2 (p. 38)",
-        "defasagem_reais": 4200.5,
-        "defasagem_pp": 1.35,
         "base_fechamento": "vigência inicial de 30 meses",
-        "recomendacao": "Incluir defasagem na vigência inicial; não embutir prorrogação.",
+        "recomendacao": "Não embutir prorrogação no preço.",
     })
     _validar_vigencia_precificacao({
         "meses_iniciais": 12,
@@ -672,26 +658,10 @@ def test_contrato_vigencia_precificacao():
         "indice_ou_cct": "IPCA",
         "data_base": "2026-05-01",
         "clausula": "TR 5.1",
-        "defasagem_reais": -3024.15,
-        "defasagem_pp": -0.13,
         "base_fechamento": "vigência inicial de 12 meses, valor mensal",
-        "recomendacao": "Índice cobre o dissídio (favorável).",
+        "recomendacao": "Reajuste anual pelo IPCA.",
     })
     _validar_vigencia_precificacao(None)
-
-    with pytest.raises(AssertionError):
-        _validar_vigencia_precificacao({
-            "meses_iniciais": 12,
-            "prorrogavel_ate_meses": 60,
-            "mecanismo": "reajuste_indice",
-            "indice_ou_cct": "IPCA",
-            "data_base": "2026-10-15",
-            "clausula": "TR 5.1",
-            "defasagem_reais": 33566.64,
-            "defasagem_pp": -1.18,
-            "base_fechamento": "vigência inicial de 12 meses",
-            "recomendacao": "sinais trocados devem falhar",
-        })
 
     with pytest.raises(AssertionError):
         _validar_vigencia_precificacao({
@@ -701,8 +671,6 @@ def test_contrato_vigencia_precificacao():
             "indice_ou_cct": "IPCA",
             "data_base": "2026-10-15",
             "clausula": "TR 5.1",
-            "defasagem_reais": 0.0,
-            "defasagem_pp": 0.0,
             "base_fechamento": "12 meses",
             "recomendacao": "ok",
         })
