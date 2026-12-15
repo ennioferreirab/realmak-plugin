@@ -421,7 +421,8 @@ def para_formato_radar(d: dict) -> tuple[dict, dict]:
         alvo = next((x for x in empresas if x["_bruto"] == f["cnpj"]), None)
         if alvo:
             alvo["texto"] = f"{f['o_que_prova'].strip()} {f['o_que_falta'].strip()}"
-    brutos = [x.pop("_bruto") for x in empresas]
+    for x in empresas:
+        del x["_bruto"]
     reg = d["regiao"]
     onde = "todo o Brasil" if reg["tipo"] == "nacional" else lista_pt([ESTADOS.get(u, u) for u in reg["ufs"]])
     linha = [d.get("pedido") or "", f"{onde[:1].upper() + onde[1:]}.", f"{data_por_extenso(d['gerado_em'])}."]

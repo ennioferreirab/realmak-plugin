@@ -37,7 +37,10 @@ def test_perfil_tira_o_cpf_da_razao_social(monkeypatch):
 
 def test_relatorio_recusa_cpf_em_texto_visivel():
     montar = carregar("montar_relatorio")
-    erros = lambda d: [m for _, m in montar.validar(d).erros if "CPF" in m]
+
+    def erros(d):
+        return [m for _, m in montar.validar(d).erros if "CPF" in m]
+
     assert erros({"resumo": {"frases": [f"Titular {CPF} venceu."]}})
     assert erros({"ranking": {"linhas": [{"nome": f"Maria {CPF}"}]}})
     assert erros({"ranking": {"linhas": [{"nome": f"Maria {CPF}/MEI"}]}})
