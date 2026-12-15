@@ -184,7 +184,10 @@ Cada cargo da equipe dimensionada vira uma linha da aba Custos MO, com os valore
 - sistema de gestão da manutenção: licenças, implantação, suporte, armazenamento e contingência;
 - peças, insumos e materiais incluídos no preço, kits preventivos, estoque mínimo, perdas e logística (itens da Tabela 5 da análise marcados como "Incluído no preço");
 - treinamentos, documentação, impressão, etiquetas e descarte;
-- mobilização.
+- bases, escritório, oficina e depósito nos locais de execução;
+- plantão, sobreaviso e acionamento fora do horário (na mão de obra ou em `plantao`, uma vez só);
+- material de consumo e material e obra civil de instalação que o edital põe por conta da contratada;
+- mobilização, inventário inicial e reforço de equipe no começo.
 
 ### Financeiro e preço
 
@@ -198,6 +201,7 @@ Cada cargo da equipe dimensionada vira uma linha da aba Custos MO, com os valore
 Duas regras valem para os três blocos:
 
 - **Sem dedicação exclusiva não quer dizer sem custo.** Toda hora produtiva, responsabilidade técnica, disponibilidade, sobreaviso, deslocamento, retrabalho e gestão tem custo direto, rateado ou de oportunidade. Se o recurso já existe na empresa, demonstre o rateio.
+- **Custo obrigatório não some.** Antes do preço, procure no edital e nos anexos o que fica por conta da contratada ("às expensas", "por conta da contratada", "sem ônus") e ligue cada um a uma linha de custo. Bases, plantão, mobilização, consumo e instalação têm sempre valor ou motivo de não se aplicar. Sem cotação, entra o valor estimado com "A cotar" e a pendência vai para `condicoes[]`; deixar em branco não é opção. Ao refazer uma precificação, compare cada linha com a anterior e explique em `recomendacao` a que saiu ou caiu mais de 30%.
 - **Margem não absorve custo omitido.** Cada custo aparece na sua própria linha. Uma margem que esconde custos parece maior do que é e não resiste a uma diligência.
 
 ## Passo 2: cenários e exequibilidade
@@ -249,7 +253,7 @@ python scripts/cidades_atendidas.py --uf PR --base base-custos.json --precificac
 
 ## Passo 3: planilha
 
-Prepare apenas o JSON com os números, premissas e fontes, seguindo [o formato de entrada](references/planilha.md). Execute o preenchimento do modelo:
+Prepare apenas o JSON com os números, premissas e fontes, seguindo [o formato de entrada](references/planilha.md). Cada equipamento conta uma vez, pelo item do edital; as outras visitas entram como `Rotina` e as corretivas, laudos e gestão como `Serviço`. Quando o edital tem preço por item, preencha `itens_edital` com todos os itens. Feche primeiro os unitários, em centavos: o valor global é a soma dos itens, e o preço mensal é essa soma dividida pela vigência. O desconto informado no `resumo`, nos cenários e na planilha é o mesmo: diga quais itens o recebem e quais ficam sem desconto. Execute o preenchimento do modelo:
 
 ```bash
 python scripts/preencher_planilha.py dados.json proposta-<empresa>.xlsx
@@ -262,7 +266,8 @@ Use o sufixo da empresa no nome da planilha (ex.: `analise/proposta-realmak.xlsx
 
 Antes de entregar:
 
-- corrija todo erro apontado na aba Checks;
+- corrija todo erro apontado na aba Checks; "ATENÇÃO" no primeiro ciclo exige reforço de equipe ou explicação em `condicoes[]`;
+- confira o total de equipamentos e a quantidade de cada item contra o edital, não contra a própria planilha;
 - reconcilie mensal, anual e global;
 - procure custos negativos, células vazias indevidas e erros de fórmula;
 - confira fórmulas e totais por amostragem, refazendo a conta fora da planilha;

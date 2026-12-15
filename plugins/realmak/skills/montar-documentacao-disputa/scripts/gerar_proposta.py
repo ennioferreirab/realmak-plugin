@@ -321,7 +321,7 @@ def cmd_planilha(modelo: Path, saida_dir: Path, preco: str, data: str | None, va
             "lucro_pct": bdi["D12"].value,
             "checks_pendentes_ou_falhos": [
                 f"{v['Checks'][f'A{r}'].value}: {v['Checks'][f'D{r}'].value}"
-                for r in range(6, 12)
+                for r in range(6, v["Checks"].max_row + 1)
                 if v["Checks"][f"D{r}"].value not in ("PASSA", None)
             ],
         }

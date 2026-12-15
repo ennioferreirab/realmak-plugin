@@ -256,3 +256,9 @@ def test_faixas_acompanham_o_preco_do_pedido_e_o_que_saiu_do_card_nao_volta():
     assert [x["rotulo"] for x in res["vigencia_precificacao"]["linhas"]] == ["Vigência", "Reajuste"]
     assert validar_card.validar_faixas_e_testes(res) == []
     assert validar_card.validar_faixas_e_testes(atual()) == []
+
+
+def test_itens_do_edital_acompanham_o_novo_preco_sem_passar_do_maximo():
+    itens = [["1", "Preventiva", "un", 10, 100.0, 90.0], ["2", "Peças", "verba", 1, 500.0, 500.0]]
+    ap.ajustar_itens(itens, 1450.0)
+    assert itens[1][5] == 500.0 and itens[0][5] == 95.0
