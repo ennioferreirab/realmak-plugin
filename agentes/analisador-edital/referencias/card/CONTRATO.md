@@ -241,7 +241,7 @@ Quando o analista pede uma nova precificação no card, o daemon passa o pedido 
 
 Só o campo do `modo` é obrigatório (`premissas` aceita qualquer subconjunto; `folha_pct` é a variação sobre a folha atual e `pecas_fator` é multiplicador). Em `precificacao.json` voltam, além do contrato acima: `pedido` (eco do pedido), `preco_anterior` (`preco_mensal`, `preco_global`, `margem_pct`), `avisos_pedido[]` (textos) e, em `cenarios[]`, `preco_mensal` e `origem` opcionais: `"pedido"` marca o cenário do pedido (o card mostra "pedido seu"), `"anterior"` o `Preço-alvo anterior`; sem `origem` é cenário da IA. Saídas antigas continuam válidas.
 
-Em `tecnica.json` e `precificacao.json`, `premissa_decisiva` (booleano opcional) indica que a conclusão-base ainda depende de hipótese que muda equipe ou recomendação. Marque `true` somente se a hipótese ainda afetar a conclusão publicada. Cite a hipótese e a lacuna no resumo e mantenha o seu efeito em cenário alternativo. O score trata essa dimensão como inconclusiva. Saídas antigas continuam válidas.
+Em `tecnica.json` e `precificacao.json`, `premissa_decisiva` (booleano opcional) indica que a conclusão-base ainda depende de hipótese que muda equipe ou recomendação ou, em `precificacao.json`, de custo ou insumo sem cotação ou comprovação que, sozinho e dentro da faixa testada, leva a margem do cenário-base para abaixo da margem mínima do grupo ou muda a decisão de disputar ou o lance. Marque `true` somente se a hipótese ainda afetar a conclusão publicada. Cite a hipótese, a faixa e a lacuna no resumo e mantenha o seu efeito em cenário alternativo. O score trata essa dimensão como inconclusiva. Saídas antigas continuam válidas.
 
 Acréscimos:
 
