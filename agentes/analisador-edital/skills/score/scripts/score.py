@@ -315,9 +315,38 @@ def classificar_preco(prec, params, edital=None):
     return "sim" if margem >= params["precificacao"]["margem_minima_pct"] else "no_limite"
 
 
+def melhor_margem_no_teto(prec, edital=None):
+    """Margem do cenário mais favorável cobrando o máximo que o órgão paga, quando nem ela dá lucro; senão None.
+
+    Cada cenário é levado ao teto com o custo dele, porque o prejuízo num lance com desconto não prova prejuízo no teto.
+    Só vale se algum cenário foi testado com custo menor que o do principal, com teto conhecido e alíquota confirmada.
+    """
+    prec = prec or {}
+    teto, tributos = REGRA_PRECO["teto_do_preco"](prec, edital), tributos_da_precificacao(prec)
+    if teto is None or tributos is None or prec.get("tributos_pendente") is True:
+        return None
+    liquido = 100 - tributos
+
+    def no_teto(item):
+        margem, preco = item.get("margem_pct"), item.get("preco_global")
+        if not numero(margem) or not numero(preco) or preco <= 0:
+            return None
+        return liquido - (liquido - margem) * preco / teto
+
+    base = no_teto(prec)
+    cenarios = [no_teto(c) for c in prec.get("cenarios") or [] if isinstance(c, dict)]
+    melhor = max((m for m in cenarios if m is not None), default=None)
+    if base is None or melhor is None or melhor < base + 0.5 or melhor >= 0:
+        return None
+    return melhor
+
+
 def termo_lucro(prec, params, maximo, edital=None):
     if not prec:
         return round(maximo / 4), None, "Sem precificação"
+    melhor = melhor_margem_no_teto(prec, edital)
+    if melhor is not None:
+        return 0, prec.get("margem_pct"), f"Prejuízo até no melhor cenário ({pct(melhor)})"
     if prec.get("premissa_decisiva") is True:
         return round(maximo / 4), None, "Margem depende de premissa sem confirmação"
     margem = prec.get("margem_pct")
@@ -335,6 +364,7 @@ def termo_lucro(prec, params, maximo, edital=None):
     return 0, margem, f"Margem negativa ({pct(margem)})"
 
 
+MOTIVO_PREJUIZO = "Prejuízo até no melhor cenário, cobrando o máximo do edital"
 NOMES_EMPRESA = {
     "realmak": "Realmak",
     "nortfort": "Nortfort",
@@ -454,6 +484,8 @@ def motivos_nota(hab, tec, prec, params, travas=(), avisos=(), edital=None):
     classe = classificar_preco(prec, params, edital)
     if not prec:
         motivos.append(("-", "Preço ainda não calculado"))
+    elif melhor_margem_no_teto(prec, edital) is not None:
+        motivos.append(("-", MOTIVO_PREJUIZO))
     elif prec.get("premissa_decisiva") is True:
         motivos.append(("-", "Margem depende de premissa ainda sem confirmação"))
     elif classe is None:
@@ -665,7 +697,9 @@ def calcular(pasta, params, fallbacks=(), hoje=None, agora=None):
     preco_condicionado = (prec or {}).get("premissa_decisiva") is True
     if not tecnica_condicionada and ((tec or {}).get("conclusao") or {}).get("viavel") == "nao":
         travas.append({"motivo": "Análise técnica: não atende", "escopo": "global", "fonte": "tecnica.json"})
-    if not preco_condicionado and classificar_preco(prec, params, edital) == "nao":
+    if melhor_margem_no_teto(prec, edital) is not None:
+        travas.append({"motivo": MOTIVO_PREJUIZO, "escopo": "global", "fonte": "precificacao.json"})
+    elif not preco_condicionado and classificar_preco(prec, params, edital) == "nao":
         travas.append({"motivo": motivo_da_reprovacao(prec, edital), "escopo": "global", "fonte": "precificacao.json"})
     situacao_piso, texto_piso = piso_do_preco(prec, edital)
     if situacao_piso == "aviso":

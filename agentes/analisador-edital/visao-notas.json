@@ -450,7 +450,7 @@
           "destino": "proxima"
         },
         "parar": {
-          "quando": "Trava factual sem solução a tempo, valor abaixo do mínimo (salvo local que o painel dispensa) ou objeto fora do foco sem oportunidade financeira.",
+          "quando": "Trava factual sem solução a tempo, valor abaixo do mínimo (o painel pode dispensar ou mudar o mínimo por local) ou objeto fora do foco sem oportunidade financeira.",
           "destino": "parar"
         },
         "humano": {

@@ -41,6 +41,24 @@ def test_preco_inexequivel_documentado_mantem_trava(tmp_path):
     assert [t["fonte"] for t in result["trava"]] == ["precificacao.json"]
 
 
+@pytest.mark.parametrize(("melhor", "campos", "trava"), [
+    ({"margem_pct": -7.96, "preco_global": 795000}, {}, True),
+    ({"margem_pct": 2.0, "preco_global": 795000}, {}, False),
+    ({"margem_pct": -10.0, "preco_global": 600000}, {}, False),  # com desconto perde; no teto daria lucro
+    ({"margem_pct": -19.98, "preco_global": 795000}, {}, False),  # nenhum cenário mais favorável foi testado
+    ({"margem_pct": -7.96, "preco_global": 795000}, {"tributos_pendente": True}, False),
+])
+def test_prejuizo_ate_no_melhor_cenario_da_nota_1_mesmo_com_premissa(tmp_path, melhor, campos, trava):
+    """Ennio, 15/12/2026 (pregão da USP): -20% no teto e -8% no melhor cenário não é inconclusivo."""
+    result = calcular(tmp_path, tecnica={"conclusao": {"viavel": "sim"}, "premissa_decisiva": True}, precificacao={
+        "premissa_decisiva": True, "valor_estimado": 796992, "preco_global": 795000, "margem_pct": -19.98,
+        "tributos_pct": 20.07, "cenarios": [{"nome": "Otimista", **melhor}], **campos})
+    assert (result["nota"] == 1) is trava
+    assert bool(result["trava"]) is trava
+    if not trava:
+        assert result["nota"] == 3
+
+
 def test_cenario_alternativo_nao_substitui_base(tmp_path):
     result = calcular(tmp_path, precificacao={
         "exequivel": "no_limite", "margem_pct": 3.6, "premissa_decisiva": False,
