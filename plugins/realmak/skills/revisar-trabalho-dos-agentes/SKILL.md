@@ -64,11 +64,36 @@ Chame `registrar_erro_revisao` uma vez por erro:
 | campo | conteúdo |
 |---|---|
 | `secao` | `analise_ia`, `precificacao` ou `documentacao` |
-| `item` | onde está o erro, em palavras simples (ex.: o assunto e a parte da análise) |
-| `erro` | o que está errado, em 1 a 3 frases simples |
+| `item` | título do erro em até 80 caracteres: o assunto e a parte do trabalho |
+| `erro` | o que está errado, em lista (formato abaixo) |
 | `evidencia` | fonte: arquivo, página e trecho literal; agente: arquivo e campo, com o que ele escreveu |
-| `solucao` | o que fazer, simples e acionável |
+| `solucao` | o que fazer, um passo por linha (formato abaixo) |
 | `causa_tipo` / `causa` | como acima, com arquivo e trecho |
+
+`item`, `erro` e `solucao` aparecem no card. A pessoa lê de relance, então não escreva parágrafo corrido:
+
+- `erro`: a primeira linha é a conclusão, numa frase de até 140 caracteres. Abaixo, de 2 a 5 linhas começando com `- `, um fato por linha: o que o edital pede, o que o trabalho traz, o que falta, a consequência.
+- `solucao`: só linhas começando com `- `, um passo por linha, com o verbo no início e na ordem de execução.
+- Lista de valores ou itens dentro de um fato vira uma linha para cada grupo, sem parênteses longos. Sem negrito nem títulos: a tela já os põe.
+- Cada linha tem até 220 caracteres; acima disso a ferramenta recusa o registro e pede a lista.
+
+Exemplo de `erro`:
+
+```
+Falta a planilha no modelo do edital.
+- O edital exige o modelo do anexo, com quantidades e custos unitários.
+- O pacote traz só a planilha interna da empresa.
+- Faltam o preço por periodicidade e o cronograma físico-financeiro.
+- Sem ela, o pregoeiro pode recusar a proposta.
+```
+
+Exemplo de `solucao`:
+
+```
+- Preencher a planilha do modelo antes do lance.
+- Conferir se os preços batem com a proposta.
+- Anexar como planilha de composição de custos.
+```
 
 Um mesmo defeito que aparece na análise e se repete na precificação é um erro na seção onde nasceu; cite a herança na evidência. Erros diferentes viram registros diferentes.
 
