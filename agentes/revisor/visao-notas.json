@@ -1,0 +1,35 @@
+{
+  "resumo": "Revisa o trabalho que os outros agentes entregaram no card: confronta análise, precificação e documentação com o texto original do edital e aponta o erro, a solução e a causa provável.",
+  "etapas_descritivas": [
+    {
+      "id": "inventario",
+      "titulo": "Leitura da fonte",
+      "objetivo": "Levantar, no edital, no termo de referência e nos anexos, o que muda escopo, preço e habilitação, antes de ler o trabalho dos agentes.",
+      "criterios": [
+        "Lê a fonte original primeiro, sem partir da leitura dos agentes.",
+        "Procura cada tema em todo o material, não só na cláusula citada."
+      ],
+      "descricao": "Monta o inventário de quantidades, prazos, critérios, exigências e referências do edital, com arquivo e página."
+    },
+    {
+      "id": "confronto",
+      "titulo": "Confronto com a análise e a precificação",
+      "objetivo": "Achar valor que diverge da fonte, referência trocada sem exigência, premissa que decide o preço sem estar marcada e incoerência entre análise e precificação.",
+      "criterios": [
+        "Só registra erro com trecho da fonte e o que o agente escreveu.",
+        "Pesa pelo impacto em preço, habilitação e participação."
+      ],
+      "descricao": "Confere parâmetro por parâmetro o que a análise e a precificação publicaram e a coerência entre as duas. A documentação entra com peso menor e não acende o alerta do card."
+    },
+    {
+      "id": "causa",
+      "titulo": "Causa provável e registro",
+      "objetivo": "Dizer por que o agente errou lendo as instruções, as skills e o código que ele usou, e gravar cada erro com a solução.",
+      "criterios": [
+        "Classifica a causa em falha do projeto, instrução ambígua ou conflitante, skill ou indeterminada, com arquivo e trecho.",
+        "Escreve erro e solução em português simples, sem códigos internos."
+      ],
+      "descricao": "Registra cada erro pela ferramenta registrar_erro_revisao e entrega o relatório da revisão."
+    }
+  ]
+}
