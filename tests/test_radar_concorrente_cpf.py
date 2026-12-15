@@ -22,6 +22,7 @@ def carregar(nome: str):
 def test_coleta_tira_o_cpf_do_nome_e_troca_o_identificador_de_pessoa_fisica():
     coletar = carregar("coletar")
     assert CPF not in coletar.nome_limpo(f"MARIA DA SILVA {CPF}")
+    assert coletar.nome_limpo("12.345.678 MARIA DA SILVA (CPF: 529.982.247-25)") == "12.345.678 Maria da Silva"
     codigo = coletar.documento(CPF)
     assert codigo.startswith("PF") and coletar.documento("529.982.247-25") == codigo  # a mesma pessoa continua junta no ranking
     assert coletar.documento("12.345.678/0001-95") == "12345678000195"

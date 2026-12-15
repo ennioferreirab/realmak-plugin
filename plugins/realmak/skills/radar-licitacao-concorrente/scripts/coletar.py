@@ -181,7 +181,7 @@ def resumo_compra(h, idc):
         poder=poder_do_orgao(h), esfera=h.get('orgaoEntidadeEsferaId'),
         modalidade=re.sub(r' - (Eletrônic[oa]|Presencial)', lambda m: ' ' + m.group(1).lower(), h.get('modalidadeNome') or '') or None,
         codigo_modalidade=h.get('codigoModalidade'), numero=h.get('numeroCompra'), ano=h.get('anoCompraPncp'),
-        registro_de_precos=bool(h.get('srp')), objeto=re.sub(r'\s+', ' ', h.get('objetoCompra') or '').strip(),
+        registro_de_precos=bool(h.get('srp')), objeto=dados_pessoais.limpar_texto(re.sub(r'\s+', ' ', h.get('objetoCompra') or '').strip()),
         estimado_total_compra=h.get('valorTotalEstimado'), homologado_total_compra=h.get('valorTotalHomologado'),
         orcamento_sigiloso=h.get('orcamentoSigilosoDescricao'), processo=h.get('processo'))
 
@@ -237,7 +237,7 @@ def coletar_ramo(api, a, avisos):
             if so_digitos(it.get('codFornecedor')) == so_digitos(r.get('niFornecedor')) and it.get('valorTotalResultado'):
                 res = it['valorTotalResultado']
         linhas.append(dict(
-            id=idc, item=r.get('numeroItemCompra'), codigo_servico=r.get('codigoItemCatalogo'), descricao=r.get('descricaoItem'),
+            id=idc, item=r.get('numeroItemCompra'), codigo_servico=r.get('codigoItemCatalogo'), descricao=dados_pessoais.limpar_texto(r.get('descricaoItem')),
             cnpj=documento(r.get('niFornecedor')), fornecedor=nome_limpo(r.get('nomeFornecedor')),
             uasg=r.get('codigoUasg'), unidade=nome_limpo(r.get('nomeUasg')), orgao=nome_limpo(r.get('nomeOrgao')),
             uf=r.get('estado'), municipio=(r.get('municipio') or '').title() or None, esfera=r.get('esfera'),
@@ -275,7 +275,7 @@ def coletar_cnpj(api, a, avisos):
         sig = bool(it.get('orcamentoSigiloso'))
         h = cab.get(idc) or {}
         linhas.append(dict(
-            id=idc, item=r.get('numeroItemPncp'), codigo_servico=it.get('codItemCatalogo'), descricao=it.get('descricaoResumida'),
+            id=idc, item=r.get('numeroItemPncp'), codigo_servico=it.get('codItemCatalogo'), descricao=dados_pessoais.limpar_texto(it.get('descricaoResumida')),
             cnpj=documento(r.get('niFornecedor')), fornecedor=nome_limpo(r.get('nomeRazaoSocialFornecedor')),
             uasg=r.get('unidadeOrgaoCodigoUnidade'), unidade=nome_limpo(h.get('unidadeOrgaoNomeUnidade')),
             uf=r.get('unidadeOrgaoUfSigla'), municipio=None, esfera=h.get('orgaoEntidadeEsferaId'),
