@@ -361,7 +361,7 @@ def escolher(empresas: dict, chaves: list[str], regiao: set[str] | None, exigir:
     for c in comp:  # empresa citada pela pessoa sempre é lida
         if c not in docs:
             docs.append(c)
-    niveis = {c: {ch: ("Indício" if ch in empresas[c]["servicos"] else "Não encontrado") for ch in chaves} for c in matriz + comp}
+    niveis = {c: {ch: ("Indício" if ch in empresas[c]["servicos"] else "Não achado") for ch in chaves} for c in matriz + comp}
     return {"matriz": matriz, "comparadas": comp, "leitura_de_documentos": docs,
             "completam": provas.completam(niveis, chaves, minimo="Indício"), "total_candidatas_na_regiao": len(candidatas)}
 

@@ -12,7 +12,7 @@ Entradas em PASTA:
                     prova = {tipo: atestado|cat|parecer_aceite|contrato|resumo_contrato, escopo: empresa|responsavel_tecnico,
                              subcontratado: bool, recusado: {motivo, pagina, trecho}|null, porte: {valor, unidade, pagina, trecho}|null,
                              fonte: {rotulo, url, pagina}, uf_origem, origem?: "cerebro"|"conlicitacao"}
-                    O nível NÃO é escrito à mão: sai de provas.py (contrato com subcontratação não vira "Comprovado").
+                    O nível NÃO é escrito à mão: sai de provas.py (contrato com subcontratação não vira "Provado").
   conclusao.json    {"resposta": [até 3 frases], "pedido": "texto curto do pedido", "uso": "interno|externo",
                      "empresas_comparadas": [{"cnpj": "...", "nome": "...", "nome_informado": "..."}],
                      "fichas": {"<cnpj>": {"o_que_prova": "...", "o_que_falta": "...", "melhor_prova": {"rotulo": "...", "url": "..."}}},   (até 5)
@@ -20,7 +20,7 @@ Entradas em PASTA:
 
 Regras que a validação aplica (erro = o relatório não sai):
   - resposta de 1 a 3 frases; no máximo 10 empresas na matriz, 5 fichas e 5 linhas de "não deu para confirmar";
-  - nenhuma célula da matriz sem fonte: nível acima de "Não encontrado" exige fonte com link; "Não encontrado" diz onde se buscou;
+  - nenhuma célula da matriz sem fonte: nível acima de "Não achado" exige fonte com link; "Não achado" diz onde se buscou;
   - porte sempre com trecho (e página, quando vem de documento lido);
   - com região fechada em UF, só entra empresa que disputa nessas UFs;
   - fora do relatório: preço, margem, sócios, CPF, endereço, custo da execução. Uso externo não aceita fonte interna (Cérebro, ConLicitação).
@@ -42,8 +42,13 @@ import provas  # noqa: E402
 MODELO = os.path.join(AQUI, "..", "assets", "modelo-relatorio.html")
 PROIBIDAS = {"preco", "preço", "margem", "socios", "sócios", "custo", "custo_execucao", "desconto", "lance", "cpf", "endereco", "endereço"}
 CPF = re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b")
-CLASSE = {"Comprovado": "n-comprovado", "Contratado": "n-contratado", "Indício": "n-indicio", "Não encontrado": "n-nao"}
+CLASSE = {"Provado": "n-provado", "Contratado": "n-contratado", "Indício": "n-indicio", "Não achado": "n-nao"}
 FONTES_INTERNAS = {"cerebro", "conlicitacao"}
+# Texto para quem lê o relatório (ver references/guia-de-texto.md): frase de até 25 palavras e sem jargão.
+JARGAO = ["exequib", "diligência", "homologa", "adjudica", "habilitação", "inabilita", "atestado de capacidade", "acervo técnico",
+          r"\bCAT\b", r"\bART\b", r"\bRT\b", "PNCP", r"\bAPI\b", "captcha", r"\bOCR\b", "gargalo", "player", "expertise",
+          "ressalta-se", "supracitad", r"no âmbito d"]
+MAX_PALAVRAS_FRASE = 25
 
 
 def esc(s) -> str:
@@ -103,7 +108,7 @@ def consolidar(pasta: str, uso: str | None = None) -> dict:
             todas = ev + [r for r in resumo if r["fonte"]["url"]]
             cel = provas.celula(todas, None)
             cel["evidencias"] = todas
-            if cel["nivel"] == "Não encontrado":
+            if cel["nivel"] == "Não achado":
                 cel["onde_buscou"] = f"PNCP, contratos, {par['periodo']['inicio']} a {par['periodo']['fim']}, consultado em {buscado_em}"
             origem_fora = next((x for x in todas if provas.nivel_da_evidencia(x) == cel["nivel"] and (x.get("fora_da_regiao"))), None)
             cel["fora_da_regiao"] = bool(origem_fora) and bool(regiao)
@@ -154,9 +159,32 @@ def varrer_chaves(obj, caminho="", achados=None):
     return achados
 
 
+def checar_texto(onde: str, texto: str, max_frases: int | None = None) -> list[str]:
+    erros = []
+    frases = [f for f in re.split(r"(?<=[.!?])\s+", (texto or "").strip()) if f]
+    if max_frases and len(frases) > max_frases:
+        erros.append(f"{onde}: {len(frases)} frases; o máximo é {max_frases}.")
+    for f in frases:
+        if len(f.split()) > MAX_PALAVRAS_FRASE:
+            erros.append(f"{onde}: frase com {len(f.split())} palavras (máximo {MAX_PALAVRAS_FRASE}): \"{f[:50]}...\"")
+    for j in JARGAO:
+        if re.search(j, texto or "", 0 if j.isupper() or r"\b" in j else re.I):
+            erros.append(f"{onde}: troque o termo \"{j.replace(chr(92) + 'b', '')}\" (ver references/guia-de-texto.md).")
+    return erros
+
+
 def validar(d: dict) -> tuple[list[str], list[str]]:
     erros: list[str] = []
     avisos: list[str] = []
+    for i, fr in enumerate(d.get("resposta") or [], 1):
+        erros += checar_texto(f"Resposta, frase {i}", fr)
+    for f in d.get("fichas") or []:
+        for campo in ("o_que_prova", "o_que_falta"):
+            erros += checar_texto(f"Ficha {f.get('cnpj')} ({campo})", f.get(campo), 4)
+    for par in d.get("completam") or []:
+        erros += checar_texto("Quem pode completar", par.get("obs"), 4)
+    for i, x in enumerate(d.get("nao_confirmado") or [], 1):
+        erros += checar_texto(f"Não deu para confirmar {i}", f"{x.get('item', '')}. {x.get('caminho', '')}", 3)
     resp = d.get("resposta") or []
     if not (1 <= len(resp) <= 3) or not all(isinstance(x, str) and x.strip() for x in resp):
         erros.append("A resposta precisa ter de 1 a 3 frases.")
@@ -181,9 +209,9 @@ def validar(d: dict) -> tuple[list[str], list[str]]:
             rot = f"{nome} × {ch}"
             if c["nivel"] not in provas.NIVEIS:
                 erros.append(f"{rot}: nível inválido.")
-            elif c["nivel"] == "Não encontrado":
+            elif c["nivel"] == "Não achado":
                 if not (c.get("onde_buscou") or "").strip():
-                    erros.append(f"{rot}: 'Não encontrado' precisa dizer onde se buscou.")
+                    erros.append(f"{rot}: 'Não achado' precisa dizer onde se buscou.")
             else:
                 f = c.get("fonte") or {}
                 if not str(f.get("url") or "").startswith("http") or not (f.get("rotulo") or "").strip():
@@ -212,7 +240,7 @@ def validar(d: dict) -> tuple[list[str], list[str]]:
             erros.append(f"Ficha {f['cnpj']}: falta o link da melhor prova.")
     nc = d.get("nao_confirmado") or []
     if len(nc) > 5:
-        erros.append("'O que não deu para confirmar' passa de 5 linhas.")
+        erros.append("'O que falta confirmar' passa de 5 linhas.")
     for i, x in enumerate(nc):
         if not (x.get("item") or "").strip() or not (x.get("caminho") or "").strip():
             erros.append(f"'Não deu para confirmar' linha {i + 1}: precisa de item e caminho.")
@@ -270,7 +298,7 @@ def render(d: dict, modelo: str) -> str:
         for s in d["servicos"]:
             c = e["celulas"][s["chave"]]
             extra = []
-            if c["nivel"] == "Não encontrado":
+            if c["nivel"] == "Não achado":
                 extra.append(f"<small>Busca: {esc(c['onde_buscou'])}</small>")
             else:
                 pt = porte_txt(c.get("porte"))
@@ -281,8 +309,8 @@ def render(d: dict, modelo: str) -> str:
                 for m in c.get("recusas") or []:
                     extra.append(f"<small>Atestado recusado: {esc(m)}</small>")
             if c.get("rt"):
-                extra.append("<small>Experiência do responsável técnico, não da empresa</small>" if c["nivel"] == "Não encontrado" else "<small>Também comprovado pelo responsável técnico</small>")
-            ref = fontes.ref(c.get("fonte")) if c["nivel"] != "Não encontrado" else ""
+                extra.append("<small>Experiência do responsável técnico, não da empresa</small>" if c["nivel"] == "Não achado" else "<small>Também comprovado pelo responsável técnico</small>")
+            ref = fontes.ref(c.get("fonte")) if c["nivel"] != "Não achado" else ""
             tds.append(f'<td class="c"><span class="n {CLASSE[c["nivel"]]}">{esc(c["nivel"])}</span>{ref}{"".join(extra)}</td>')
         comp = " · empresa comparada" if e.get("comparada") else ""
         linhas.append(f'<tr><td class="emp"><strong>{esc(e["nome"])}</strong><small>{esc(fmt_cnpj(e["cnpj"]))}{comp}</small></td>{"".join(tds)}</tr>')
@@ -323,7 +351,7 @@ def render(d: dict, modelo: str) -> str:
 
     fontes_html = "".join(f'<li id="f{i + 1}">{esc(rot)} — <a href="{esc(url)}">{esc(url)}</a></li>' for i, (url, rot) in enumerate(fontes.itens))
     avisos = " ".join(esc(a) for a in d["avisos"])
-    rodape = "Nível de prova: Comprovado (atestado ou acervo lido, ou aceite do órgão), Contratado (contrato lido inclui o serviço), Indício (só resumo do contrato, subcontratação ou atestado recusado), Não encontrado (nada público achado; não quer dizer que a empresa não faça). Experiência do responsável técnico não conta como da empresa."
+    rodape = "Nível de prova: Provado (atestado ou acervo lido, ou aceite do órgão), Contratado (contrato lido inclui o serviço), Indício (só resumo do contrato, subcontratação ou atestado recusado), Não achado (nada público achado; não quer dizer que a empresa não faça). Experiência do responsável técnico não conta como da empresa."
     uso = "Uso interno" if d["uso"] == "interno" else "Uso externo"
     out = modelo
     for k, v in {"TITULO": esc(d["titulo"]), "PEDIDO": pedido, "USO": esc(uso), "RESPOSTA": resposta, "MATRIZ": matriz, "AVISOS": avisos,
