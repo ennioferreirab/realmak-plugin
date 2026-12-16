@@ -3,7 +3,7 @@
   "agente": "ocr",
   "titulo": "Leitor de imagens",
   "gerado_de": {
-    "plugin_versao": "0.42.0",
+    "plugin_versao": "0.42.1",
     "fluxo_sha256": null
   },
   "resumo": "Transcreve para texto as páginas de edital e anexos que são só imagem, antes da análise, para os outros agentes lerem.",
