@@ -59,7 +59,7 @@ A precificação é o ponto de partida para a pessoa seguir (Ennio, 15/12/2026).
 
 - a competência ou a idade da base salarial, nem pedido para atualizar a base;
 - confirmação de tributo com a contabilidade quando há alíquota cadastrada (serviço ou venda de peças);
-- salário de cargo que está cadastrado;
+- salário de cargo que está cadastrado, quando o edital não exige piso;
 - pedido para cotar escritório, veículo, material de consumo, instalação ou outro custo estimado;
 - quantas peças ficaram sem cotação. A origem de cada preço vai em `pecas_itens[].origem`, e basta.
 
@@ -72,6 +72,7 @@ A precificação é o ponto de partida para a pessoa seguir (Ennio, 15/12/2026).
 | Preciso de | Onde buscar |
 | --- | --- |
 | Salário por cargo, padrões do grupo, regime, encargos e tributos de cada empresa | Base de custos do grupo (seção abaixo) |
+| Piso salarial, só quando o edital o exige | Edital; sem valor nele, convenção do sindicato da categoria no local do serviço |
 | Distância por estrada até cada cidade atendida | `scripts/cidades_atendidas.py` (seção "Cidades atendidas") |
 | Preço de peças, insumos e materiais em fornecedores | No fluxo do agente, use `fontes/pecas.json`. Na análise manual, use a pesquisa já disponível ou rode `cotar-pecas-materiais-licitacoes` com a Tabela 5 de `analise-manutencao.md` |
 | Preço praticado em compras públicas e valores homologados em certames parecidos | Skill `compras-publicas` |
@@ -117,6 +118,7 @@ Rode `scripts/consultar_base.py` (só Python, sem dependência):
 python scripts/consultar_base.py base-custos.json --listar
 python scripts/consultar_base.py base-custos.json --empresa aforca
 python scripts/consultar_base.py base-custos.json --empresa aforca --cargo "Técnico de manutenção"
+python scripts/consultar_base.py base-custos.json --empresa aforca --cargo "Técnico de manutenção" --salario-piso 2100
 ```
 
 Sem `--cargo`, sai o resumo da empresa (regime, tributos, encargos e padrões). Com `--cargo`, sai o custo mensal de uma pessoa e a linha pronta para a aba Custos MO:
@@ -131,7 +133,14 @@ Sem `--cargo`, sai o resumo da empresa (regime, tributos, encargos e padrões). 
 Regras da consulta:
 
 - **Técnico comum ou especializado.** O padrão é o técnico comum ("Técnico de manutenção"). Use "Técnico especializado" só quando o inventário tiver equipamento da lista de especializado das instruções de `precificacao` do grupo (`fontes/instrucoes_ia.json` ou a ferramenta `regras_grupo`). A lista é fechada: não amplie por semelhança (geladeira, freezer e balcão refrigerado comuns, ou refrigerador grande chamado de "minicâmara", não são câmara fria nem freezer −80; refrigeração comercial, cocção e cozinha industrial são técnico comum). Ao usar, escreva na linha da equipe o equipamento, a quantidade e as horas que justificam, e aloque só essas horas (rateio); tempo integral só se as horas desses equipamentos ocuparem a jornada. Sem equipamento da lista, não há especializado na equipe. Sem a lista do grupo, use o comum e diga isso em `condicoes[]`.
-- **Salário cadastrado não se troca.** Cargo com `salario_base` na base usa esse valor; não o substitua por estimativa nem marque `premissa_decisiva` por causa dele.
+- **Salário: piso do sindicato quando o edital exige; senão, o cadastrado** (Ennio, 16/12/2026). Antes de consultar os cargos, procure a exigência no edital, no TR, na minuta e nas planilhas de custo.
+  - **Há exigência** quando o documento manda o salário respeitar o piso da categoria ou a convenção coletiva, indica a convenção ou o sindicato usado como referência, ou fixa salário mínimo para o cargo. Use o piso nos cargos alcançados pela exigência, no lugar do salário cadastrado, seja ele maior ou menor, com `--salario-piso <valor>`.
+  - **Não é exigência** a cláusula-padrão que só manda cumprir leis trabalhistas e convenções, declarar que a proposta cobre esses custos, conferir a convenção "indicada pela Administração" sem que nenhuma tenha sido indicada, ou tratar de repactuação. Nesse caso vale o salário cadastrado: não pesquise piso, não troque por estimativa e não marque `premissa_decisiva`.
+  - **Havendo exigência, confira sempre no sindicato,** mesmo quando o edital já traz o valor. Comece pela convenção que ele cita; sem citação, use a do sindicato da categoria no município onde o serviço é feito. Se o valor do edital e o da convenção diferem, vale o maior. Se a convenção não for achada, vale o valor do edital.
+  - **Como achar a convenção:** busque pelo número de registro citado ou pelo nome do sindicato patronal do setor no estado (em ar-condicionado, SINDRATAR: "SINDRATAR SP convenção coletiva"), depois pelo sindicato dos trabalhadores e pela cidade. O mesmo sindicato patronal assina convenções diferentes por região: escolha a que cobre a cidade do serviço. O Mediador do Ministério do Trabalho costuma recusar acesso automático: se recusar, não insista; abra o site do sindicato, o anexo de outro edital público ou uma página que reproduza o texto registrado. Só declare que não achou depois de buscar pelos dois sindicatos e abrir as páginas encontradas.
+  - **O que vale como piso:** texto com número de registro, vigência, cidade do serviço na abrangência e o valor do cargo. Sem piso próprio para o cargo, use o piso geral da categoria (salário normativo); se ele variar pelo número de empregados e esse número não for conhecido, use a faixa maior e diga isso na fonte. Use a convenção em vigor; se só achar a vencida, use a última e diga a vigência na fonte. Ajuste pela jornada do contrato e não projete o próximo reajuste. Valor de blog, anúncio de vaga ou média salarial não é piso.
+  - **Registre a origem** na `fonte` de `mao_de_obra` (sindicato, vigência e valor) e na fonte da linha da planilha, com a cláusula do edital que exige.
+  - **Piso exigido e não encontrado** (nem no edital, nem na convenção): use o salário cadastrado e acrescente em `analise/edital.json.atencao[]` o ponto "Edital exige o piso da categoria e ele não foi localizado", com `gravidade: "media"`, `situacao: "aberto"`, `destino: {"tipo": "precificacao", "ref": ""}`, a cláusula na `fonte` e, em `o_que_fazer`, o sindicato, o número de registro e o link da convenção que encontrou, para a pessoa abrir e conferir o valor.
 - **Cargo sem salário** (`salario_base: null`): escolha o salário como premissa **(P)** com a razão (convenção coletiva, pesquisa de mercado ou o cargo mais próximo da base), repita a consulta com `--salario-premissa <valor>` e **avise em `condicoes[]`** com o texto de `condicao`.
 - **Cargo que a base não tem:** use o cargo mais próximo ou uma premissa identificada e registre a escolha.
 - **Prestador de serviço (PJ)**, como o honorário de um engenheiro: está em `modelos_proposta` (`vinculo: "prestador"`, `custo_mensal`); vai inteiro na coluna C, sem encargos.

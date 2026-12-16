@@ -180,3 +180,18 @@ def test_custo_mensal_do_cargo(encargos, periculosidade, esperado):
     }
     mo = carregar("consultar_base").linha_custos_mo(base, "realmak", "Técnico de manutenção")
     assert mo["custo_mensal"] == esperado
+
+
+@pytest.mark.parametrize("piso", [2500.0, 1800.0])
+def test_piso_exigido_substitui_o_salario_cadastrado(piso):
+    """Piso exigido pelo edital vale no lugar do cadastrado, seja maior ou menor, e não é premissa."""
+    base = json.loads(EXEMPLO.read_text(encoding="utf-8"))
+    consultar = carregar("consultar_base")
+    cargo = next(c for c in base["cargos"] if c.get("salario_base"))
+    normal = consultar.linha_custos_mo(base, "realmak", cargo["cargo"])
+    com_piso = consultar.linha_custos_mo(base, "realmak", cargo["cargo"], salario_piso=piso)
+    assert normal["salario_base"] == cargo["salario_base"]
+    assert com_piso["salario_base"] == piso
+    assert com_piso["salario_cadastrado"] == cargo["salario_base"]
+    assert "salario_e_premissa" not in com_piso
+    assert (com_piso["custo_mensal"] > normal["custo_mensal"]) == (piso > cargo["salario_base"])
