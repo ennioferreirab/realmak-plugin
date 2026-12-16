@@ -20,7 +20,7 @@ from fastmcp.exceptions import ToolError
 from fastmcp.server.dependencies import get_access_token
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ..capping import dumps
+from ..capping import cap_text, dumps
 from ..compras.exceptions import HttpClientError
 from ..config import Settings, load_settings
 from ..conlicitacao.errors import ConlicitacaoError
@@ -320,9 +320,29 @@ async def licitacao_status(
 
 async def precificacao_base_custos(
     competencia: Annotated[str | None, Field(pattern=COMPETENCIA, description="Mês da folha (AAAA-MM). Sem ele, vem a base mais recente.")] = None,
+    empresa: Annotated[Literal["realmak", "aforca", "nortfort", "una", "alfa", "sublime"] | None, Field(description="Traz só os custos e os dados dessa empresa (resposta menor). Sem ela, vêm todas.")] = None,
 ) -> str:
-    """Base de custos do grupo para precificar propostas: cargos do grupo com salário base, padrões do grupo (vale refeição, transporte, uniforme, dias úteis e adicionais), regime tributário, tributos e encargos por empresa e os modelos de proposta (o base-custos.json da ingestão da folha). Traz competencia, quem enviou, as competências disponíveis e a base em `base`. Dado interno e sigiloso: use na precificação, não copie para documento de terceiros. Só para quem tem a base de custos liberada no Odoo."""
-    return await _chamar("base_custos", {"competencia": competencia})
+    """Base de custos do grupo para precificar propostas. Em `base`: `custos_cargos`, o custo por pessoa já calculado de cada cargo em cada empresa (remuneração com adicionais, encargos, VR e VT com o desconto do empregado, uniforme, custo mensal e por hora; CLT ou PJ); `cargos` (salário, vínculo, horas_mes, adicionais e grau de insalubridade); padrões do grupo; regime, tributos e encargos (itens, grupos e total) por empresa; e os modelos de proposta. Traz competencia, quem enviou e as competências disponíveis. Não inclui custo de administração da empresa, que nunca entra no preço. Dado interno e sigiloso: use na precificação, não copie para documento de terceiros. Só para quem tem a base de custos liberada no Odoo."""
+    try:
+        resultado = await cliente().chamar("base_custos", {"competencia": competencia})
+    except OdooApiError as exc:
+        raise ToolError(explicar_erro(exc)) from None
+    return _enxugar_base_custos(resultado, empresa)
+
+
+def _enxugar_base_custos(resultado: Any, empresa: str | None) -> str:
+    """Sem histórico de edições nem despesas da empresa, e sem indentação: a base inteira precisa caber na resposta."""
+    if isinstance(resultado, dict) and isinstance(resultado.get("base"), dict):
+        resultado = {k: v for k, v in resultado.items() if k != "historico"}
+        base = {k: v for k, v in resultado["base"].items() if k != "despesas_mensais_empresa"}
+        if empresa:
+            empresas = base.get("empresas") or {}
+            if empresa not in empresas:
+                raise ToolError(f"Licitações: a base de custos não tem a empresa '{empresa}'. Disponíveis: {', '.join(empresas)}.")
+            base["empresas"] = {empresa: empresas[empresa]}
+            base["custos_cargos"] = [c for c in base.get("custos_cargos") or [] if c.get("empresa") == empresa]
+        resultado["base"] = base
+    return cap_text(json.dumps(resultado, ensure_ascii=False, separators=(",", ":"), default=str))
 
 
 async def regras_grupo() -> str:

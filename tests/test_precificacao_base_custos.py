@@ -164,21 +164,21 @@ def test_exemplo_e_ficticio_e_consultavel():
     assert sem_salario["salario_base"] is None and sem_salario["condicao"]
 
 
-@pytest.mark.parametrize(
-    ("encargos", "periculosidade", "esperado"),
-    [(0.4, False, 3600.0), (0.7, False, 4200.0), (0.4, True, 4440.0), (0.7, True, 5220.0)],
-)
-def test_custo_mensal_do_cargo(encargos, periculosidade, esperado):
-    """Conta do dinheiro: (salário + adicional) × (1 + encargos) + (VR + VT) × dias úteis + uniforme."""
+@pytest.mark.parametrize(("vinculo", "esperado"), [("clt", 4990.0), ("pj", 2400.0)])
+def test_custo_recalculado_segue_a_conta_da_plataforma(vinculo, esperado):
+    """Conta do dinheiro quando o salário muda: (salário + adicionais) × (1 + encargos) + VR e VT sem o desconto do
+    empregado + uniforme; PJ é o valor mensal."""
     base = {
-        "versao": 2,
-        "padroes_grupo": {"vr_dia": 30.0, "vt_dia": 10.0, "uniforme_mes": None, "dias_uteis_mes": 20,
-                          "periculosidade_pct": 30.0, "insalubridade_pct": None},
-        "cargos": [{"cargo": "Técnico de manutenção", "salario_base": 2000.0,
-                    "periculosidade": periculosidade, "insalubridade": False}],
-        "empresas": {"realmak": {"nome": "Realmak", "encargos_sociais": {"total": encargos}}},
+        "padroes_grupo": {"vr_dia": 31.0, "vt_dia": 11.0, "dias_uteis_mes": 21, "uniforme_mes": 32.0,
+                          "desconto_vr_mes": 4.0, "desconto_vt_pct": 6.0, "periculosidade_pct": 30.0},
+        "cargos": [{"cargo": "Técnico de manutenção", "salario_base": 1500.0, "vinculo": vinculo, "horas_mes": 160,
+                    "adicionais": {"deslocamento": 20.0 if vinculo == "clt" else 0.0},
+                    "periculosidade": vinculo == "clt", "insalubridade_grau": 0}],
+        "empresas": {"realmak": {"nome": "Realmak", "encargos_sociais": {"total": 0.4}}},
+        "custos_cargos": [],
     }
-    mo = carregar("consultar_base").linha_custos_mo(base, "realmak", "Técnico de manutenção")
+    mo = carregar("consultar_base").linha_custos_mo(base, "realmak", "Técnico de manutenção",
+                                                    salario_piso=2000.0 if vinculo == "clt" else 2400.0)
     assert mo["custo_mensal"] == esperado
 
 

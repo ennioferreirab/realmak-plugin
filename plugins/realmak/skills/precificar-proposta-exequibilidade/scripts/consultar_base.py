@@ -7,23 +7,20 @@ Uso:
     python consultar_base.py base-custos.json --empresa aforca --cargo "Técnico especializado" --salario-premissa 2500
     python consultar_base.py base-custos.json --empresa aforca --cargo "Técnico de manutenção" --salario-piso 2100
 
-Sem --cargo, mostra regime tributário, tributos, encargos e os padrões do grupo.
-Com --cargo, calcula o custo mensal de uma pessoa e a linha pronta para a aba Custos MO do modelo:
+Sem --cargo, mostra regime tributário, tributos, encargos (itens, grupos e total) e os padrões do grupo.
+Com --cargo, devolve o custo mensal de uma pessoa que a base já calculou para a empresa (`custos_cargos`) e a
+linha pronta para a aba Custos MO do modelo: C = remuneração, D = encargos, E = VR, VT e uniforme.
 
-    custo mensal = (salário + adicional) x (1 + encargos da empresa) + (VR + VT) x dias úteis + uniforme
-    adicional    = salário x percentual do grupo, só quando o cargo está marcado; periculosidade e
-                   insalubridade não se somam: entra o maior (CLT, art. 193, § 2º)
-
-C = salário + adicional, D = encargos, E = benefícios e uniforme, de modo que C x (1 + D) + E feche no custo.
-Padrão do grupo em branco não entra na conta.
+Só quando o salário muda (piso do edital ou premissa de cargo sem salário) a conta é refeita aqui, igual à da
+plataforma: CLT = (salário + adicionais) x (1 + encargos) + VR e VT sem o desconto do empregado + uniforme;
+PJ = valor mensal, sem encargos nem benefícios. Não há lucro nem custo de administração da empresa.
 """
 
 import argparse
 import json
 import sys
 import unicodedata
-
-ADICIONAIS = (("periculosidade", "periculosidade_pct"), ("insalubridade", "insalubridade_pct"))
+from decimal import ROUND_HALF_UP, Decimal
 
 
 def chave(t):
@@ -32,10 +29,10 @@ def chave(t):
 
 
 def conferir_versao(base):
-    if not isinstance(base.get("cargos"), list) or not isinstance(base.get("padroes_grupo"), dict):
+    if not isinstance(base.get("custos_cargos"), list):
         sys.exit(
-            "Base de custos no formato antigo (sem `cargos` e `padroes_grupo`). "
-            "Busque a base atual da plataforma ou gere de novo com ingerir_custos.py."
+            "Base de custos sem o custo por cargo (`custos_cargos`). "
+            "Busque a base atual da plataforma (ferramenta precificacao_base_custos)."
         )
 
 
@@ -71,18 +68,65 @@ def resumo_empresa(base, slug):
     }
 
 
-def linha_custos_mo(base, slug, cargo, salario_premissa=None, salario_piso=None):
+def _d(v):
+    return Decimal(str(v or 0))
+
+
+def _centavos(v):
+    return float(v.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+def conta_com_salario(base, slug, cargo, salario):
+    """A conta da plataforma para um salário diferente do cadastrado (piso do edital ou premissa)."""
     empresa = base["empresas"][slug]
+    padroes = base["padroes_grupo"]
+    pj = cargo.get("vinculo") == "pj"
+    total = 0 if pj else encargos_total(empresa)
+    if total is None:
+        sys.exit(f"{empresa.get('nome') or slug}: base sem encargos sociais; não há como calcular o custo do cargo.")
+    s = _d(salario)
+    peric = s * _d(padroes.get("periculosidade_pct")) / 100 if cargo.get("periculosidade") else _d(0)
+    insal = _d(padroes.get("salario_minimo")) * _d(cargo.get("insalubridade_grau")) / 100
+    adicionais = [
+        {"campo": campo, "pct": pct, "valor": s * _d(pct) / 100} for campo, pct in (cargo.get("adicionais") or {}).items()
+    ]
+    remuneracao = s + peric + insal + sum((a["valor"] for a in adicionais), _d(0))
+    dias = _d(0 if pj else padroes.get("dias_uteis_mes"))
+    vr = dias * _d(padroes.get("vr_dia"))
+    vr_desconto = min(_d(padroes.get("desconto_vr_mes")), vr)
+    vt = dias * _d(padroes.get("vt_dia"))
+    vt_desconto = min(s * _d(padroes.get("desconto_vt_pct")) / 100, vt)
+    uniforme = _d(0 if pj else padroes.get("uniforme_mes"))
+    encargos = remuneracao * _d(total)
+    beneficios = vr - vr_desconto + vt - vt_desconto + uniforme
+    custo = remuneracao + encargos + beneficios
+    horas = _d(cargo.get("horas_mes") or padroes.get("horas_mes") or (base.get("parametros") or {}).get("horas_mes"))
+    return {
+        "salario_base": _centavos(s),
+        "periculosidade": _centavos(peric),
+        "insalubridade": _centavos(insal),
+        "adicionais": [{**a, "valor": _centavos(a["valor"])} for a in adicionais],
+        "remuneracao": _centavos(remuneracao),
+        "encargos_pct": float(total),
+        "encargos": _centavos(encargos),
+        "vr": _centavos(vr),
+        "vr_desconto": _centavos(vr_desconto),
+        "vt": _centavos(vt),
+        "vt_desconto": _centavos(vt_desconto),
+        "uniforme": _centavos(uniforme),
+        "beneficios": _centavos(beneficios),
+        "custo_mensal": _centavos(custo),
+        "horas_mes": float(horas) if horas else None,
+        "custo_hora": _centavos(custo / horas) if horas else None,
+    }
+
+
+def linha_custos_mo(base, slug, cargo, salario_premissa=None, salario_piso=None):
     linha = next((c for c in base["cargos"] if chave(c.get("cargo")) == chave(cargo)), None)
     if linha is None:
         disponiveis = ", ".join(c["cargo"] for c in base["cargos"])
-        sys.exit(
-            f"Cargo '{cargo}' não está na base. Disponíveis: {disponiveis}. "
-            "Honorário de prestador (PJ) fica em `modelos_proposta` (veja --listar)."
-        )
+        sys.exit(f"Cargo '{cargo}' não está na base. Disponíveis: {disponiveis}.")
 
-    padroes = base["padroes_grupo"]
-    avisos = []
     cadastrado = linha.get("salario_base")
     # Piso exigido pelo edital só sobe o salário: menor que o cadastrado, vale o cadastrado.
     salario = max((v for v in (cadastrado, salario_piso) if v is not None), default=None)
@@ -98,46 +142,35 @@ def linha_custos_mo(base, slug, cargo, salario_premissa=None, salario_piso=None)
             }
         salario = salario_premissa
 
-    encargos = encargos_total(empresa)
-    if encargos is None:
-        sys.exit(f"{empresa.get('nome') or slug}: base sem encargos sociais; não há como calcular o custo do cargo.")
+    conta = next(
+        (c for c in base["custos_cargos"] if c.get("empresa") == slug and chave(c.get("cargo")) == chave(cargo)), None
+    )
+    if conta is None or salario != cadastrado:
+        conta = conta_com_salario(base, slug, linha, salario)
 
-    valores = {}
-    for marca, campo in ADICIONAIS:
-        if linha.get(marca):
-            if padroes.get(campo) is None:
-                avisos.append(f"cargo marcado com {marca}, mas o percentual do grupo está em branco: não entrou na conta")
-            else:
-                valores[marca] = salario * padroes[campo] / 100
-    adicional = max(valores.values(), default=0.0)
-    if len(valores) > 1:
-        avisos.append("periculosidade e insalubridade não se somam: entrou a maior")
-
-    dias = padroes.get("dias_uteis_mes")
-    diarios = (padroes.get("vr_dia") or 0) + (padroes.get("vt_dia") or 0)
-    if diarios and dias is None:
-        avisos.append("dias úteis em branco nos padrões do grupo: VR e VT não entraram na conta")
-    vr_vt = diarios * (dias or 0)
-    uniforme = padroes.get("uniforme_mes") or 0
-
-    c = salario + adicional
-    e = vr_vt + uniforme
-    custo = c * (1 + encargos) + e
-    horas = (base.get("parametros") or {}).get("horas_mes")
+    vr_desconto, vt_desconto = conta.get("vr_desconto") or 0, conta.get("vt_desconto") or 0
     saida = {
         "cargo": linha["cargo"],
-        "salario_base": salario,
-        "periculosidade": bool(linha.get("periculosidade")),
-        "insalubridade": bool(linha.get("insalubridade")),
-        "adicional": round(adicional, 2),
-        "C_salario_base": round(c, 2),
-        "D_encargos_adicionais": round(encargos, 4),
-        "E_beneficios": round(e, 2),
-        "E_detalhe": {"vr_vt": round(vr_vt, 2), "uniforme": round(uniforme, 2)},
-        "custo_mensal": round(custo, 2),
-        "custo_mensal_sem_adicional": round(salario * (1 + encargos) + e, 2),
-        "custo_hora": round(custo / horas, 2) if horas else None,
-        "avisos": avisos,
+        "vinculo": linha.get("vinculo") or "clt",
+        "salario_base": conta["salario_base"],
+        "periculosidade": conta["periculosidade"],
+        "insalubridade": conta["insalubridade"],
+        "insalubridade_grau": linha.get("insalubridade_grau") or 0,
+        "adicionais": [a for a in conta.get("adicionais") or [] if a.get("valor")],
+        "C_salario_base": conta["remuneracao"],
+        "D_encargos_adicionais": conta["encargos_pct"],
+        "E_beneficios": conta["beneficios"],
+        "E_detalhe": {
+            "vr": round((conta.get("vr") or 0) - vr_desconto, 2),
+            "vr_desconto_empregado": vr_desconto,
+            "vt": round((conta.get("vt") or 0) - vt_desconto, 2),
+            "vt_desconto_empregado": vt_desconto,
+            "uniforme": conta.get("uniforme") or 0,
+        },
+        "encargos_valor": conta["encargos"],
+        "custo_mensal": conta["custo_mensal"],
+        "horas_mes": conta.get("horas_mes"),
+        "custo_hora": conta.get("custo_hora"),
     }
     if premissa:
         saida["salario_e_premissa"] = True
@@ -172,7 +205,6 @@ def main():
             "padroes_grupo": base["padroes_grupo"],
             "modelos_proposta": base.get("modelos_proposta", []),
             "markup_referencia": base.get("markup_referencia", []),
-            "despesas_mensais_empresa": base.get("despesas_mensais_empresa", []),
             "alertas": base.get("alertas", []),
         }
     else:
