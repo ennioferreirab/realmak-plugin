@@ -84,8 +84,8 @@ def linha_custos_mo(base, slug, cargo, salario_premissa=None, salario_piso=None)
     padroes = base["padroes_grupo"]
     avisos = []
     cadastrado = linha.get("salario_base")
-    # Piso exigido pelo edital entra no lugar do salário cadastrado, seja maior ou menor.
-    salario = cadastrado if salario_piso is None else salario_piso
+    # Piso exigido pelo edital só sobe o salário: menor que o cadastrado, vale o cadastrado.
+    salario = max((v for v in (cadastrado, salario_piso) if v is not None), default=None)
     premissa = salario is None
     if premissa:
         condicao = f"{linha['cargo']} está sem salário na base de custos: o preço usa uma premissa a confirmar."
@@ -143,7 +143,8 @@ def linha_custos_mo(base, slug, cargo, salario_premissa=None, salario_piso=None)
         saida["salario_e_premissa"] = True
         saida["condicao"] = condicao
     if salario_piso is not None:
-        saida["salario_e_piso"] = True
+        saida["salario_e_piso"] = salario != cadastrado
+        saida["salario_piso"] = salario_piso
         saida["salario_cadastrado"] = cadastrado
     return saida
 
@@ -154,7 +155,7 @@ def main():
     ap.add_argument("--empresa")
     ap.add_argument("--cargo")
     ap.add_argument("--salario-premissa", type=float, help="salário (P) para cargo sem salário na base")
-    ap.add_argument("--salario-piso", type=float, help="piso do sindicato, só quando o edital exige; substitui o cadastrado")
+    ap.add_argument("--salario-piso", type=float, help="piso do sindicato, só quando o edital exige; vale se for maior que o cadastrado")
     ap.add_argument("--listar", action="store_true", help="lista empresas, cargos e referências da base")
     a = ap.parse_args()
     if a.salario_piso is not None and a.salario_piso <= 0:
