@@ -1,0 +1,23 @@
+{
+  "versao": 1,
+  "agente": "ocr",
+  "titulo": "Leitor de imagens",
+  "gerado_de": {
+    "plugin_versao": "0.42.0",
+    "fluxo_sha256": null
+  },
+  "resumo": "Transcreve para texto as páginas de edital e anexos que são só imagem, antes da análise, para os outros agentes lerem.",
+  "etapas": [
+    {
+      "id": "transcricao",
+      "titulo": "Transcrição das páginas",
+      "objetivo": "Gravar o texto completo de cada página escaneada ou fotografada, como está escrito.",
+      "criterios": [
+        "Copia sem resumir nem corrigir; o que não dá para ler fica marcado como ilegível.",
+        "Foto ou página em branco fica marcada como sem texto."
+      ],
+      "descricao": "Roda sozinho no começo da análise quando o card tem página sem texto, com o modelo do Tier 1.",
+      "grupos": []
+    }
+  ]
+}

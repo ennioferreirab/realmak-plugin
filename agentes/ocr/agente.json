@@ -1,0 +1,10 @@
+{
+  "titulo": "Leitor de imagens",
+  "acao": "ocr",
+  "depende_de": [],
+  "chat": false,
+  "funil": false,
+  "ferramentas": [],
+  "thinking": "low",
+  "tier": "T1"
+}

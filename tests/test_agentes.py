@@ -30,6 +30,7 @@ def test_manifestos_e_contexto():
         ("garimpo", "Garimpo"),
         ("montagem-proposta", "Montagem Proposta"),
         ("revisor", "Revisor"),
+        ("ocr", "Leitor de imagens"),
     ):
         pasta = AGENTES / chave
         manifesto = ler_json(pasta / "agente.json")
@@ -83,6 +84,8 @@ def test_manifestos_e_contexto():
     )
     revisor = ler_json(AGENTES / "revisor/agente.json")
     assert (revisor["tier"], revisor["ferramentas"], revisor["funil"]) == ("T3", ["registrar_erro_revisao"], False)
+    ocr = ler_json(AGENTES / "ocr/agente.json")
+    assert (ocr["tier"], ocr["funil"], ocr["chat"]) == ("T1", False, False)
     contexto = AGENTES / "contexto"
     assert set(EMPRESAS) <= ler_json(contexto / "empresas.json")["cerebros"].keys()
     for arquivo in ("prompt_empresa.md", "prompt_sistema.md"):
@@ -212,7 +215,7 @@ def test_fluxo_e_referencias():
 def test_visao_fluxo_contrato_canvas():
     visao = ler_json(ANALISADOR / "visao.json")
     assert visao["versao"] == 1
-    assert visao["gerado_de"]["plugin_versao"] == "0.41.1"
+    assert visao["gerado_de"]["plugin_versao"] == "0.42.0"
     destinos_validos = {"proxima", "parar", "humano", "rerodar", "precos"}
     itens_por_id = {}
     for etapa in visao["etapas"]:
@@ -354,7 +357,7 @@ def test_contrato_do_card(arquivo, objetos, listas):
 def test_montagem_proposta_e_assinaturas():
     visao = ler_json(AGENTES / "montagem-proposta/visao.json")
     assert visao["agente"] == "montagem-proposta"
-    assert visao["gerado_de"]["plugin_versao"] == "0.41.1"
+    assert visao["gerado_de"]["plugin_versao"] == "0.42.0"
     for rel in (
         "plugins/realmak/skills/redigir-declaracoes/SKILL.md",
         "plugins/realmak/skills/montar-documentacao-disputa/SKILL.md",
