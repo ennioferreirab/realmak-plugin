@@ -81,7 +81,7 @@ def baixado_antes(pasta: Path):
 
 
 def do_site(pasta: Path, licitacao_id: int):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "referencias" / "conlicitacao"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "referencias" / "conlicitacao"))
     from cl import get_json
     try:
         status, data = get_json(
