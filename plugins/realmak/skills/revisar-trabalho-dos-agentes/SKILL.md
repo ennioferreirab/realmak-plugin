@@ -97,6 +97,10 @@ Exemplo de `solucao`:
 
 Um mesmo defeito que aparece na análise e se repete na precificação é um erro na seção onde nasceu; cite a herança na evidência. Erros diferentes viram registros diferentes.
 
+O card mostra só os erros da revisão mais recente. Se um erro de revisão anterior continua valendo, registre-o de novo, no formato acima, mesmo que o texto seja igual; se foi corrigido, diga isso no relatório. Sem esse registro, o card passa a dizer que não há nada a corrigir.
+
 ## 6. Relatório
 
 Grave `revisao.md` na pasta de entrega: o que conferiu em cada seção, os erros registrados (com o mesmo texto simples) e o que não conseguiu conferir (arquivo ilegível, fonte ausente) e por quê. Conclua com `concluir(resumo)`.
+
+Com comentário de quem disparou, o `resumo` é a resposta que a pessoa lê no card: a resposta numa frase e, abaixo, até 4 linhas começando com `- ` com o que foi conferido, em até 700 caracteres, sem nome de arquivo interno nem código.
