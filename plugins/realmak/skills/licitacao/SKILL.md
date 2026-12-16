@@ -72,7 +72,7 @@ Quando a tarefa autorizar atualização de status, marque `trabalhando` ao come�
 
 ## 6. Base de custos da precificação
 
-- `precificacao_base_custos` devolve a base mais recente; com `competencia` (AAAA-MM), a daquele mês. A resposta traz `competencia`, `gerado_em`, quem enviou, `competencias` disponíveis e a base em `base`.
+- `precificacao_base_custos` devolve a base mais recente; com `competencia` (AAAA-MM), a daquele mês. A resposta traz `competencia`, `gerado_em`, quem enviou, `competencias` disponíveis e a base em `base`, com o custo por pessoa já calculado em `base.custos_cargos`. Com `empresa` (`realmak`, `aforca`, `nortfort`, `una` ou `alfa`), vem só o dela, numa resposta menor.
 - Para os scripts da precificação, grave o objeto `base` como `base-custos.json` numa pasta de trabalho fora do plugin e de qualquer repositório.
 - Enviar: `precificacao_enviar_base_custos` devolve um link de 15 minutos, que vale uma vez. Depois da ingestão da folha, rode `comando_json` na pasta do `base-custos.json` (competência nova cria a base; a mesma substitui). Para trocar valores, rode `comando_planilha` com a planilha modelo editada (a baixada na aba Custos da plataforma). Troque `<motivo>` por uma frase do porquê; fica no histórico da base.
 - `regras_grupo` (sem parâmetros, só leitura) devolve as regras do painel do CRM no JSON de `fontes/instrucoes_ia.json` `versao: 2`. Na plataforma, leia o arquivo; fora dela, chame esta ferramenta e, se nenhuma das duas estiver disponível, avise o usuário em uma linha e use os valores de reserva da skill `precificar-proposta-exequibilidade`. Salve o JSON da ferramenta numa pasta de trabalho e passe-o a `scripts/regras_grupo.py` ou a `aplicar_pedido.py --instrucoes`.

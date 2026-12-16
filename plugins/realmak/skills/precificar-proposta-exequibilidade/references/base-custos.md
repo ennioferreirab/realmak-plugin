@@ -20,25 +20,28 @@ Abas sem empresa, sem função ou sem custo ficam fora e aparecem em `alertas`. 
 | `versao`, `competencia`, `gerado_em` | `2`, mês da folha (AAAA-MM) e data da ingestão |
 | `fonte` | Nome do arquivo de origem e quantas abas foram lidas |
 | `parametros` | Horas/mês, dias úteis, km por litro, dias de rota e preço do litro |
-| `padroes_grupo` | `vr_dia`, `vt_dia`, `uniforme_mes`, `dias_uteis_mes`, `periculosidade_pct`, `insalubridade_pct` (pontos percentuais). Em branco (`null`), não entra na conta |
-| `cargos[]` | Lista única do grupo: `cargo`, `salario_base` (mediana CLT; `null` = sem salário definido), `periculosidade`, `insalubridade` (marcações) |
+| `padroes_grupo` | `vr_dia`, `vt_dia`, `desconto_vr_mes` (R$), `desconto_vt_pct` (% do salário base), `uniforme_mes`, `dias_uteis_mes`, `horas_mes`, `salario_minimo`, `periculosidade_pct` (pontos percentuais) |
+| `cargos[]` | Lista única do grupo: `cargo`, `salario_base` (no PJ, o valor mensal; `null` = sem salário definido), `vinculo` (`clt` ou `pj`), `horas_mes`, `adicionais` (`gratificacao`, `hora_extra`, `deslocamento`, `assiduidade`, `dsr`, em % do salário), `periculosidade`, `insalubridade_grau` (% do salário mínimo) |
+| `custos_cargos[]` | Uma linha por cargo e empresa, calculada pela plataforma: `cargo`, `empresa`, `vinculo`, `remuneracao`, `encargos_pct`, `encargos`, `vr`, `vr_desconto`, `vt`, `vt_desconto`, `uniforme`, `beneficios`, `custo_mensal`, `custo_hora` |
 | `empresas.<slug>.regime_tributario` | `simples_nacional`, `lucro_presumido` ou `lucro_real` |
 | `empresas.<slug>.tributos` | `aliquota` (sobre o faturamento), `aliquotas_vistas`, `retencao_tipica`, `notas`; `pendente` quando não há alíquota |
-| `empresas.<slug>.encargos_sociais` | `total` e `grupos` (A a E) sobre a remuneração; `origem` diz se veio da empresa ou do padrão do grupo |
+| `empresas.<slug>.encargos_sociais` | `itens` (cada encargo), `grupos` (A a E, soma dos itens) e `total` sobre a remuneração; `origem` diz se veio da empresa ou do padrão do grupo |
 | `modelos_proposta[]` | Referências: composições das abas "A Pagar" (cargo, empresa, salário, periculosidade, encargos, custo mensal e custo-hora) e honorários de prestadores (`vinculo: "prestador"`, `empresa: null`, `custo_mensal` e `custo_hora` medianos) |
 | `markup_referencia[]` | `segmento`, `aplica_a` (serviço ou peças), `lucro`, `impostos`, `adicionais` |
-| `despesas_mensais_empresa[]` | `segmento`, `item`, `valor_mensal`, `tipo` (`despesa` ou `tributo pago`) |
 | `alertas[]` | O que falta ou precisa de confirmação |
 
-Slugs de empresa: `realmak`, `aforca`, `nortfort` e `una`.
+Slugs de empresa: `realmak`, `aforca`, `nortfort`, `una` e `alfa`.
+
+A ingestão da folha antiga não gera `custos_cargos`, `vinculo`, `adicionais` nem `itens`: quem completa é a plataforma, depois do envio.
 
 ## Conta do custo mensal de um cargo
 
-`(salário + adicional) × (1 + encargos da empresa) + (VR + VT) × dias úteis + uniforme`
+A plataforma entrega a conta pronta em `custos_cargos`. Ela é:
 
-Adicional = salário × percentual do grupo, só no cargo marcado. Com os dois marcados entra o maior (CLT, art. 193, § 2º). Sem lucro e sem tributo. Dissídio e administração central não entram.
+- **CLT:** `(salário + periculosidade + insalubridade + adicionais) × (1 + encargos) + VR + VT + uniforme`, com VR = dias úteis × VR/dia − `desconto_vr_mes` e VT = dias úteis × VT/dia − `desconto_vt_pct` do salário base (nunca abaixo de zero).
+- **PJ:** o valor mensal, sem encargos nem benefícios; valor por hora = mensal ÷ `horas_mes`.
 
-Exemplo (números fictícios): salário R$ 2.000,00, VR 30, VT 10, 20 dias. Com encargos de 40%: R$ 3.600,00 (com periculosidade de 30%, R$ 4.440,00). Com 70%: R$ 4.200,00 (R$ 5.220,00).
+Sem lucro, sem tributo, sem dissídio e sem custo de administração da empresa. `consultar_base.py` só refaz a conta quando o salário muda (piso do edital ou premissa).
 
 ## Cargos padrão
 

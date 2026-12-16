@@ -86,16 +86,15 @@ Preço de referência pública serve para situar a proposta diante do mercado. O
 
 A base de custos (versão 2) não tem nome de ninguém e traz:
 
-- **cargos do grupo:** um salário base por cargo, igual para todas as empresas, com periculosidade e insalubridade marcadas;
-- **padrões do grupo:** VR e VT por dia, uniforme por mês, dias úteis e percentuais de periculosidade e de insalubridade;
-- **por empresa:** regime tributário, alíquota de tributos sobre o faturamento, retenção típica e encargos sociais;
-- **referências:** composições de proposta e honorários de prestadores (`modelos_proposta`), lucro e impostos por segmento e despesas mensais fixas.
+- **cargos do grupo:** salário base, vínculo (CLT ou PJ), horas por mês (`horas_mes`), adicionais em % do salário, periculosidade e grau de insalubridade;
+- **padrões do grupo:** VR e VT por dia, desconto do empregado em cada um, uniforme por mês, dias úteis, salário mínimo e percentual de periculosidade;
+- **por empresa:** regime tributário, alíquota de tributos sobre o faturamento, retenção típica e encargos sociais (itens, grupos A a E e total);
+- **custo por cargo e empresa (`custos_cargos`):** o custo mensal e por hora de uma pessoa, já calculado pela plataforma;
+- **referências:** composições de proposta e honorários de prestadores (`modelos_proposta`) e lucro e impostos por segmento.
 
-O custo mensal de uma pessoa sai sempre desta conta, com os encargos da empresa que vai disputar:
+**Use o custo que a base já entrega** para o cargo e a empresa que vai disputar; não refaça a conta. Ela é: CLT, (salário + adicionais) × (1 + encargos A a E da empresa) + VR e VT sem o desconto do empregado + uniforme; PJ, o valor mensal, sem encargos nem benefícios, e o valor por hora (`horas_mes`).
 
-`(salário + adicional) × (1 + encargos da empresa) + (VR + VT) × dias úteis + uniforme`
-
-O adicional é o salário vezes o percentual do grupo, só no cargo marcado; periculosidade e insalubridade não se somam. Padrão em branco não entra. **Dissídio e administração central não entram no preço** (regra do grupo, 15/12/2026): não projete reajuste da folha e não rateie pessoal administrativo da empresa.
+**Custo de administração da empresa nunca entra** no preço, na margem, em cenário nem em ressalva: não rateie pessoal administrativo, sede ou despesa da empresa. **Dissídio também não entra** (regra do grupo, 15/12/2026): não projete reajuste da folha.
 
 O esquema completo está em `references/base-custos.md`.
 
@@ -121,13 +120,13 @@ python scripts/consultar_base.py base-custos.json --empresa aforca --cargo "Téc
 python scripts/consultar_base.py base-custos.json --empresa aforca --cargo "Técnico de manutenção" --salario-piso 2100
 ```
 
-Sem `--cargo`, sai o resumo da empresa (regime, tributos, encargos e padrões). Com `--cargo`, sai o custo mensal de uma pessoa e a linha pronta para a aba Custos MO:
+Sem `--cargo`, sai o resumo da empresa (regime, tributos, encargos e padrões). Com `--cargo`, sai o custo mensal e por hora de uma pessoa, como a base calculou, e a linha pronta para a aba Custos MO. Só com `--salario-piso` maior que o cadastrado, ou com `--salario-premissa`, o script refaz a conta com o novo salário:
 
 | Campo da consulta | Onde vai no modelo |
 | --- | --- |
-| `C_salario_base` | Custos MO, coluna C (salário com o adicional) |
+| `C_salario_base` | Custos MO, coluna C (salário com periculosidade, insalubridade e adicionais) |
 | `D_encargos_adicionais` | Custos MO, coluna D (encargos sociais da empresa) |
-| `E_beneficios` | Custos MO, coluna E (VR, VT e uniforme) |
+| `E_beneficios` | Custos MO, coluna E (VR e VT sem o desconto do empregado, e uniforme) |
 | `aliquota_tributos` | Premissas, B17 (alíquota tributária efetiva) |
 
 Regras da consulta:
@@ -143,10 +142,9 @@ Regras da consulta:
   - **Piso exigido e não encontrado** (nem no edital, nem na convenção): use o salário cadastrado e acrescente em `analise/edital.json.atencao[]` o ponto "Edital exige o piso da categoria e ele não foi localizado", com `gravidade: "media"`, `situacao: "aberto"`, `destino: {"tipo": "precificacao", "ref": ""}`, a cláusula na `fonte` e, em `o_que_fazer`, o sindicato, o número de registro e o link da convenção que encontrou, para a pessoa abrir e conferir o valor.
 - **Cargo sem salário** (`salario_base: null`): escolha o salário como premissa **(P)** com a razão (convenção coletiva, pesquisa de mercado ou o cargo mais próximo da base), repita a consulta com `--salario-premissa <valor>` e **avise em `condicoes[]`** com o texto de `condicao`.
 - **Cargo que a base não tem:** use o cargo mais próximo ou uma premissa identificada e registre a escolha.
-- **Prestador de serviço (PJ)**, como o honorário de um engenheiro: está em `modelos_proposta` (`vinculo: "prestador"`, `custo_mensal`); vai inteiro na coluna C, sem encargos.
-- **Cenários.** Há um salário só por cargo: o cenário conservador vem de premissas (horas, equipe, adicionais, corretivas), não de faixa salarial.
-- **Avisos.** Leia `avisos` em toda consulta.
-- **Encargos uma vez só:** nunca reaplique encargos ou benefícios sobre o `custo_mensal` calculado (use `C`, `D` e `E`, ou o custo cheio sem multiplicar de novo).
+- **PJ**, como o engenheiro: é um cargo da base com vínculo `pj`. Use a consulta do cargo (valor mensal em `C_salario_base`, D e E zerados; `custo_hora` para horas avulsas). `modelos_proposta` é só referência: não use no lugar de um cargo que está na base.
+- **Cenários.** Há um salário só por cargo: o cenário conservador vem de premissas (horas, equipe, corretivas), não de faixa salarial.
+- **Encargos uma vez só:** nunca reaplique encargos ou benefícios sobre o `custo_mensal` calculado (use `C`, `D` e `E`, ou o custo cheio sem multiplicar de novo). Não some tributo ao custo do cargo: o tributo entra uma vez, na formação do preço.
 - **Regime tributário.** Vem da base (`regime_tributario`); não presuma o regime pelo nome da empresa.
 - **Alíquota cadastrada vale.** Com `tributos.aliquota` preenchida, use-a (e `por_tipo` para venda de peças, quando houver) e grave `"tributos_pendente": false`, sem ressalva, seja qual for o número de notas.
 - **Alíquota ausente:** só quando a empresa precificada (`empresa_precificada`) estiver na `base-custos.json` com `tributos.aliquota == null`:
@@ -159,7 +157,7 @@ Regras da consulta:
 
 ### Como atualizar
 
-Quando chegar a planilha nova de pessoal, rode a ingestão com a planilha original (`.xls` precisa do LibreOffice instalado):
+A base se atualiza na plataforma (Cadastros › Custos). A ingestão abaixo lê a folha no formato antigo, sem vínculo, adicionais nem itens de encargo, e o envio substitui a base inteira: use só quando o analista pedir. Para a folha nesse formato, rode a ingestão com a planilha original (`.xls` precisa do LibreOffice instalado):
 
 ```bash
 uv run --with openpyxl python scripts/ingerir_custos.py TODOS_FUNCIONARIOS_2026.xls pasta-saida --competencia 2026-01
@@ -219,7 +217,7 @@ Cada cargo da equipe dimensionada vira uma linha da aba Custos MO, com os valore
 - garantia contratual, seguros e capital de giro;
 - tributos pela alíquota efetiva da empresa que vai disputar, tirada da base de custos;
 - contingência ligada aos riscos identificados na análise;
-- administração central fica fora do preço: na planilha, `premissas.administracao` vai com valor `0` e fonte "Fora do preço (regra do grupo, 15/12/2026)";
+- custo de administração da empresa fica fora do preço: na planilha, `premissas.administracao` vai com valor `0` e fonte "Fora do preço (regra do grupo, 15/12/2026)";
 - margem coerente com a exposição e com a competição;
 - arredondamento e desconto, reconciliados ao preço final.
 
