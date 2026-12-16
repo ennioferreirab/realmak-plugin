@@ -1,0 +1,39 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"><title>Viabilidade • Manutenção</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f4f6;color:#153048;font:15px/1.48 system-ui}header{background:#102f46;color:white;padding:32px max(5%,(100% - 1160px)/2)}main{width:90%;max-width:1160px;margin:auto;padding-bottom:60px}small,label,summary{font-weight:650}small{letter-spacing:2px;color:#69ddc1}h1{font-size:clamp(23px,3vw,36px);margin:12px 0}h2{font-size:17px;margin:0 0 16px}section,article,details{background:white;border:1px solid #dce5e9;border-radius:12px;padding:20px;margin-top:16px;overflow:auto}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px}.tools{display:flex;gap:20px;align-items:center;flex-wrap:wrap}input,select{display:block;font:inherit;border:1px solid #9db5bc;border-radius:6px;padding:8px;width:185px;color:inherit;background:#f7fbfb}button{padding:10px;border:0;background:#165b59;color:white;border-radius:6px;cursor:pointer}b{display:block;font-size:25px;letter-spacing:-.5px}aside{background:#e1efec;border-left:5px solid #117866;padding:14px;margin-top:16px}.bad{background:#fff0dd;border-color:#c06722;color:#873e12}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;text-align:left;border-bottom:1px solid #dde8ed}th{color:#466076}summary{cursor:pointer}svg{width:100%;height:auto}meter{width:100%;height:18px}p{margin:5px 0;color:#45616b}header p{color:#b9d4da}details p{overflow-wrap:anywhere}</style>
+<header><small>MANUTENÇÃO  /  2.0 &nbsp; • &nbsp; USO INTERNO</small><h1 id="titulo"></h1><p id="rev"></p></header>
+<main><section class="tools"><label>Cenário<select id="cenario"></select></label><label>Lance mensal (R$)<input id="lance" type="number" min=".01" step=".01"></label><label>Desconto sobre o teto<input type="range" id="desconto" min="0" max="99" step=".01"></label><button id="reset">Restaurar base</button></section>
+<aside id="status" aria-live="polite"></aside><div id="cards" class="row"></div><div class="row"><section><h2>Saldo acumulado • R$</h2><div id="graf"></div></section><section><h2>Custo mensal antes de tributos</h2><div id="custos"></div></section></div>
+<section><h2>Disponibilidade da equipe</h2><div id="equipe"></div></section><details><summary>Fluxo por mês</summary><div id="fluxo"></div></details><details><summary>Sensibilidade na proposta original</summary><div id="sens"></div></details><details><summary>Riscos e controles</summary><div id="riscos"></div></details><details><summary>Agenda original por unidade</summary><select id="local"></select><div id="agenda"></div></details><details><summary>Fontes e requisitos</summary><div id="fontes"></div></details></main>
+<script>
+const r=/*BASE*/,d=r.dados,$=id=>document.getElementById(id),br=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),pc=v=>(100*v).toFixed(2).replace('.',',')+'%',num=v=>typeof v==='number'?v.toLocaleString('pt-BR',{maximumFractionDigits:2}):v;
+function el(p,t,v){let a=document.createElement(t);a.textContent=v;p.append(a);return a}
+function table(id,h,rows){let p=$(id);p.replaceChildren();let t=el(p,'table',''),tr=el(t,'tr','');h.forEach(x=>el(tr,'th',x));for(let row of rows){tr=el(t,'tr','');row.forEach(x=>el(tr,'td',num(x)))}}
+$('titulo').textContent=d.processo;$('rev').textContent='Revisão '+r.rev+'   •   '+d.meses+' meses   •   Teto mensal '+br(d.teto);
+r.cen.forEach((x,i)=>$('cenario').add(new Option(x.nome,i)));
+table('sens',['Cenário','Variável','Piso','Margem','Giro','Folga h','Operação','Fonte'],r.sens.map(x=>x.map((v,i)=>i===3?pc(v):v)));
+table('riscos',['Risco','Prob.','Impacto','Controle','Fonte'],d.riscos.map(([a,b,...c])=>[a,pc(b),...c]));
+table('fontes',['ID','Requisito','Vínculo','Situação','Fonte'],d.requisitos);
+Object.entries(d.fontes).forEach(([k,v])=>el($('fontes'),'p',k+' • '+v));
+const unidades=new Map(d.ativos.map(x=>[x[0],x[1]]));$('local').add(new Option('Todas + OS',''));for(const a of new Set(unidades.values()))$('local').add(new Option(a,a));
+function agenda(){table('agenda',['ID','Perfil','Pessoa','Início','Fim','Estado','Fonte'],r.agenda.filter(x=>!$('local').value||unidades.get(x[0])===$('local').value))}
+$('local').onchange=agenda;agenda();
+function sim(){
+ const a=r.cen[+$('cenario').value],p=+$('lance').value,st=$('status');
+ for(let id of ['cards','custos','graf','fluxo','equipe'])$(id).replaceChildren();
+ if(!(p>0)){st.textContent='Informe um lance positivo.';st.className='bad';return}
+ const lucro=p*(1-a.taxa)-a.custo;let saldo=0,giro=0;
+ const fluxo=a.fluxo.map(([m,i,o],j,z)=>{if(j>=z.length-d.meses)i+=p-d.lance;if(j>0&&j<=d.meses)o+=(p-d.lance)*a.taxa;saldo+=i-o;giro=Math.max(giro,-saldo);return [m,i,o,i-o,saldo]});
+ const obs=[...r.pend];if(!a.ok)obs.push('Rever capacidade ou SLA');if(p<a.piso)obs.push('Abaixo do piso');if(p>d.teto)obs.push('Acima do teto');if(giro>d.caixa+.00001)obs.push('Faltam '+br(giro-d.caixa)+' de capital de giro');
+ st.className=obs.length?'bad':'';st.textContent=obs.length?obs.join(' • '):'Dentro dos limites simulados. Confirmar documentação e riscos.';
+ $('desconto').value=100*(1-p/d.teto);
+ for(let [x,v] of [['Margem',pc(lucro/p)],['Lucro mensal',br(lucro)],['Piso econômico',br(a.piso)],['Capital de giro',br(giro)],['Desconto',pc(1-p/d.teto)],['Desconto máximo',pc(a.desconto)],['Equilíbrio',br(a.equilibrio)],['Lucro na vigência',br(saldo)]]){const c=el($('cards'),'article',x);el(c,'b',v)}
+ for(const [k,v] of [['Pessoal',a.mo],['Operação',a.op],['Administração',a.adm],['Riscos',a.risco],['Mobilização',a.mob/d.meses]]){el($('custos'),'p',k+' • '+br(v));let m=el($('custos'),'meter','');m.max=a.custo;m.value=v}
+ const y=fluxo.map(x=>x[4]),hi=Math.max(...y,0),lo=Math.min(...y,0),Y=v=>180-165*(v-lo)/(hi-lo||1);
+ $('graf').innerHTML='<svg viewBox="0 0 500 200"><path stroke="#8ca6ad" d="M8 '+Y(0)+' H492"/><polyline fill="none" stroke="#12776e" stroke-width="4" points="'+y.map((v,i)=>(8+484*i/(y.length-1))+','+Y(v)).join(' ')+'"/></svg>';
+ el($('graf'),'p','Mês 0 a '+(y.length-1)+' • Mínimo '+br(Math.min(...y))+' • Final '+br(saldo));
+ table('fluxo',['Mês','Entradas','Saídas','Líquido','Saldo'],fluxo);table('equipe',['Perfil','Demanda h/mês','Oferta h/mês','Ciclo h','Folga h','Visitas sem vaga'],Object.entries(a.q).map(([k,g])=>[k,g.mensal,g.disp,g.ciclo,g.livre,g.pendentes]))
+}
+function reset(){$('cenario').value=1;$('lance').value=d.lance;sim()}
+$('reset').onclick=reset;$('lance').oninput=sim;$('cenario').onchange=sim;$('desconto').oninput=()=>{$('lance').value=(d.teto*(1-$('desconto').value/100)).toFixed(2);sim()};reset()
+</script></html>

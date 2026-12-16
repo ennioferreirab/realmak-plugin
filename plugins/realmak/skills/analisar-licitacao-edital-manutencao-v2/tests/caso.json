@@ -1,0 +1,238 @@
+{
+  "processo": "DEMONSTRAÇÃO • Parque clínico | Lote 01",
+  "proponente": "Empresa fictícia",
+  "inicio": "2026-03-02",
+  "meses": 12,
+  "teto": 36000,
+  "lance": 32000,
+  "margem": 0.12,
+  "adm": 0.06,
+  "recebimento": 2,
+  "caixa": 55000,
+  "feriados": [
+    "2026-04-03"
+  ],
+  "dias": 30,
+  "semana": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "base": "F1",
+  "fontes": {
+    "F1": "Caso sintético • condições do lote, seção 1",
+    "F2": "Caso sintético • inventário e plano, seção 2",
+    "F3": "Caso sintético • folha, CCT e regime fictícios, seção 3",
+    "F4": "Caso sintético • cotações e riscos, seção 4",
+    "F5": "Caso sintético • hipóteses gerenciais, seção 5"
+  },
+  "requisitos": [
+    [
+      "R1",
+      "Executar primeira visita em 30 dias",
+      "Inventário",
+      "Confirmado",
+      "F1"
+    ],
+    [
+      "R2",
+      "Resposta em 4 h corridas",
+      "Chamados",
+      "Confirmado",
+      "F1"
+    ]
+  ],
+  "equipe": [
+    [
+      "Clínica",
+      2,
+      8,
+      0.8,
+      4200,
+      850,
+      1,
+      "F3"
+    ]
+  ],
+  "encargos": [
+    [
+      "Clínica",
+      "Provisões",
+      0.2,
+      "F3"
+    ],
+    [
+      "Clínica",
+      "Contribuições",
+      0.25,
+      "F3"
+    ]
+  ],
+  "ativos": [
+    [
+      "A1",
+      "Centro",
+      "Clínica",
+      45,
+      4,
+      1.5,
+      0.25,
+      0.5,
+      2,
+      45,
+      "F2"
+    ],
+    [
+      "A2",
+      "Norte",
+      "Clínica",
+      25,
+      2,
+      2,
+      0.5,
+      0.8,
+      3,
+      25,
+      "F2"
+    ]
+  ],
+  "chamados": [
+    [
+      "OS1",
+      "Clínica",
+      "2026-03-03T09:00",
+      2,
+      0.5,
+      4,
+      12,
+      "F2"
+    ]
+  ],
+  "itens": [
+    [
+      "Kit preventivo",
+      "peça",
+      180,
+      45,
+      "ano",
+      "F4"
+    ],
+    [
+      "CMMS",
+      "indireto",
+      1,
+      410,
+      "mês",
+      "F4"
+    ],
+    [
+      "Viaturas",
+      "logística",
+      2,
+      1200,
+      "mês",
+      "F4"
+    ],
+    [
+      "Analisador",
+      "instrumento",
+      1,
+      300,
+      "mês",
+      "F4"
+    ],
+    [
+      "Implantação",
+      "mobilização",
+      1,
+      7200,
+      "início",
+      "F4"
+    ],
+    [
+      "Estoque recuperável",
+      "estoque",
+      1,
+      4000,
+      "caução",
+      "F4"
+    ]
+  ],
+  "tributos": [
+    [
+      "ISS simulado",
+      0.03,
+      "F3"
+    ],
+    [
+      "Demais incidências simuladas",
+      0.07,
+      "F3"
+    ]
+  ],
+  "riscos": [
+    [
+      "Retrabalho externo",
+      0.15,
+      2500,
+      "Revisar laudos",
+      "F4"
+    ]
+  ],
+  "cenarios": [
+    [
+      "Conservador",
+      1.35,
+      1.3,
+      0.9,
+      1,
+      "F5"
+    ],
+    [
+      "Provável",
+      1,
+      1,
+      1,
+      0,
+      "F5"
+    ],
+    [
+      "Otimista",
+      0.85,
+      0.9,
+      1.05,
+      0,
+      "F5"
+    ]
+  ],
+  "auditoria": [
+    [
+      "R2",
+      "Proposta fictícia p. 3",
+      "Escala ausente",
+      "Cobertura incerta",
+      "Pode haver plantonista compartilhado",
+      "Pedir escala e contratos",
+      "F2"
+    ]
+  ],
+  "pendencias": [
+    "Demonstração sintética. Substituir todos os dados antes do uso."
+  ],
+  "cotacoes": [
+    [
+      "Kit preventivo",
+      "Fornecedor simulado",
+      "kit",
+      1,
+      45,
+      0,
+      "2026-03-01",
+      "sem URL • teste",
+      "exata",
+      "F4"
+    ]
+  ]
+}

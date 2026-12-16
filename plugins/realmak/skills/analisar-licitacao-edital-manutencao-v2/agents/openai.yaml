@@ -1,0 +1,6 @@
+interface:
+  display_name: "Licitações de manutenção • V2"
+  short_description: "Engenharia, preço, lances e auditoria técnica"
+  default_prompt: "Use $analisar-licitacao-edital-manutencao-v2 para analisar este certame e fundamentar a decisão."
+policy:
+  allow_implicit_invocation: false
