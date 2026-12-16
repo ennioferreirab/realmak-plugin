@@ -3,11 +3,22 @@
   "agente": "ocr",
   "titulo": "Leitor de imagens",
   "gerado_de": {
-    "plugin_versao": "0.42.1",
+    "plugin_versao": "0.43.0",
     "fluxo_sha256": null
   },
-  "resumo": "Transcreve para texto as páginas de edital e anexos que são só imagem, antes da análise, para os outros agentes lerem.",
+  "resumo": "Antes da análise, olha as primeiras páginas das licitações que são só imagem para ver objeto, valor e compatibilidade; se servir, transcreve tudo para texto.",
   "etapas": [
+    {
+      "id": "previa",
+      "titulo": "Leitura prévia",
+      "objetivo": "Descobrir o objeto e o valor estimado e ver se a licitação cabe nas instruções e no filtro do grupo.",
+      "criterios": [
+        "Olha só as primeiras páginas de cada documento.",
+        "Só reprova com prova no documento; valor não encontrado ou dúvida segue para a transcrição."
+      ],
+      "descricao": "Incompatível vai para Descartadas com o motivo, sem gastar a transcrição.",
+      "grupos": []
+    },
     {
       "id": "transcricao",
       "titulo": "Transcrição das páginas",
