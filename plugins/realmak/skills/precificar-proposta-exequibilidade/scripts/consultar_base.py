@@ -5,6 +5,7 @@ Uso:
     python consultar_base.py base-custos.json --empresa aforca
     python consultar_base.py base-custos.json --empresa aforca --cargo "Técnico de manutenção"
     python consultar_base.py base-custos.json --empresa aforca --cargo "Técnico especializado" --salario-premissa 2500
+    python consultar_base.py base-custos.json --empresa aforca --cargo "Técnico de manutenção" --salario-piso 2100
 
 Sem --cargo, mostra regime tributário, tributos, encargos e os padrões do grupo.
 Com --cargo, calcula o custo mensal de uma pessoa e a linha pronta para a aba Custos MO do modelo:
@@ -70,7 +71,7 @@ def resumo_empresa(base, slug):
     }
 
 
-def linha_custos_mo(base, slug, cargo, salario_premissa=None):
+def linha_custos_mo(base, slug, cargo, salario_premissa=None, salario_piso=None):
     empresa = base["empresas"][slug]
     linha = next((c for c in base["cargos"] if chave(c.get("cargo")) == chave(cargo)), None)
     if linha is None:
@@ -82,7 +83,9 @@ def linha_custos_mo(base, slug, cargo, salario_premissa=None):
 
     padroes = base["padroes_grupo"]
     avisos = []
-    salario = linha.get("salario_base")
+    cadastrado = linha.get("salario_base")
+    # Piso exigido pelo edital entra no lugar do salário cadastrado, seja maior ou menor.
+    salario = cadastrado if salario_piso is None else salario_piso
     premissa = salario is None
     if premissa:
         condicao = f"{linha['cargo']} está sem salário na base de custos: o preço usa uma premissa a confirmar."
@@ -139,6 +142,9 @@ def linha_custos_mo(base, slug, cargo, salario_premissa=None):
     if premissa:
         saida["salario_e_premissa"] = True
         saida["condicao"] = condicao
+    if salario_piso is not None:
+        saida["salario_e_piso"] = True
+        saida["salario_cadastrado"] = cadastrado
     return saida
 
 
@@ -148,8 +154,11 @@ def main():
     ap.add_argument("--empresa")
     ap.add_argument("--cargo")
     ap.add_argument("--salario-premissa", type=float, help="salário (P) para cargo sem salário na base")
+    ap.add_argument("--salario-piso", type=float, help="piso do sindicato, só quando o edital exige; substitui o cadastrado")
     ap.add_argument("--listar", action="store_true", help="lista empresas, cargos e referências da base")
     a = ap.parse_args()
+    if a.salario_piso is not None and a.salario_piso <= 0:
+        ap.error("--salario-piso precisa ser maior que zero")
     with open(a.base, encoding="utf-8") as f:
         base = json.load(f)
     conferir_versao(base)
@@ -169,7 +178,7 @@ def main():
         slug = empresa_slug(base, a.empresa)
         saida = resumo_empresa(base, slug)
         if a.cargo:
-            saida["custos_mo"] = linha_custos_mo(base, slug, a.cargo, a.salario_premissa)
+            saida["custos_mo"] = linha_custos_mo(base, slug, a.cargo, a.salario_premissa, a.salario_piso)
     print(json.dumps(saida, ensure_ascii=False, indent=2))
 
 
