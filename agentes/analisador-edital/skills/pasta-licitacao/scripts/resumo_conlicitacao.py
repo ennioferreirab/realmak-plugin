@@ -81,7 +81,7 @@ def baixado_antes(pasta: Path):
 
 
 def do_site(pasta: Path, licitacao_id: int):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "referencias" / "conlicitacao"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "referencias" / "conlicitacao"))
     from cl import get_json
     try:
         status, data = get_json(
@@ -122,8 +122,12 @@ def main():
         return
 
     lid = int(chave)
-    achado = (da_pasta(pasta) or do_banco_transitorio(pasta, lid)
-              or baixado_antes(pasta) or do_site(pasta, lid))
+    try:
+        achado = (da_pasta(pasta) or do_banco_transitorio(pasta, lid)
+                  or baixado_antes(pasta) or do_site(pasta, lid))
+    except (Exception, SystemExit) as erro:  # o resumo é só sugestão: falha aqui não pode pular a leitura do edital, que depende deste item
+        print(f"resumo do ConLicitação indisponível: {type(erro).__name__}: {erro}", file=sys.stderr)
+        achado = None
     if achado is None:
         print(json.dumps({"licitacao_id": lid, "arquivo": None,
                           "pendencia": "falha ao consultar o resumo no ConLicitação; seguir pelo edital"}, ensure_ascii=False))

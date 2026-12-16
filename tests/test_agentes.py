@@ -215,7 +215,7 @@ def test_fluxo_e_referencias():
 def test_visao_fluxo_contrato_canvas():
     visao = ler_json(ANALISADOR / "visao.json")
     assert visao["versao"] == 1
-    assert visao["gerado_de"]["plugin_versao"] == "0.43.0"
+    assert visao["gerado_de"]["plugin_versao"] == "0.43.1"
     destinos_validos = {"proxima", "parar", "humano", "rerodar", "precos"}
     itens_por_id = {}
     for etapa in visao["etapas"]:
@@ -269,6 +269,14 @@ def test_scripts_aceitam_chave_externa_e_rejeitam_caminho_inseguro(tmp_path):
     assert dados_resumo["situacao"] == "sem_resumo"
     assert dados_resumo["licitacao_id"] == chave
     assert "pendencia" not in dados_resumo
+
+    # O resumo é só sugestão: sem arquivo e sem consulta ao site, o item conclui com pendência e não pula a leitura do edital.
+    numerica = tmp_path / "123"
+    numerica.mkdir()
+    (numerica / "manifesto.json").write_text("{}", encoding="utf-8")
+    env_sem_site = {k: v for k, v in env.items() if not k.startswith("CONLICITACAO_")} | {"HOME": str(tmp_path), "REALMAK_CRM_ENV": ""}
+    r_falha = subprocess.run([sys.executable, resumo_py, "123"], env=env_sem_site, capture_output=True, text=True, check=True)
+    assert "pendencia" in json.loads(r_falha.stdout)
 
     r_mapa = subprocess.run([sys.executable, localizar_py, chave], env=env, capture_output=True, text=True, check=True)
     assert "mapa:" in r_mapa.stdout
@@ -357,7 +365,7 @@ def test_contrato_do_card(arquivo, objetos, listas):
 def test_montagem_proposta_e_assinaturas():
     visao = ler_json(AGENTES / "montagem-proposta/visao.json")
     assert visao["agente"] == "montagem-proposta"
-    assert visao["gerado_de"]["plugin_versao"] == "0.43.0"
+    assert visao["gerado_de"]["plugin_versao"] == "0.43.1"
     for rel in (
         "plugins/realmak/skills/redigir-declaracoes/SKILL.md",
         "plugins/realmak/skills/montar-documentacao-disputa/SKILL.md",
