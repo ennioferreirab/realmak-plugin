@@ -1064,6 +1064,16 @@ def validar_precificacao_v3(prec: dict) -> list[str]:
             erros.append("decisao_preco.codigo deve ser disputar ou nao_disputar_neste_preco")
         elif decisao["codigo"] == "nao_disputar_neste_preco" and decisao.get("lance_recomendado") is not None:
             erros.append("decisao_preco: com prejuízo no teto nenhum lance é recomendado (lance_recomendado null)")
+    custo, preco = prec.get("custo_mensal"), prec.get("preco_mensal")
+    trib, margem = prec.get("tributos_pct"), prec.get("margem_pct")
+    if all(_numero_edital(v) is not None for v in (custo, preco, trib, margem)) and custo > 0 and preco > 0:
+        # custo_mensal é sem tributos: a margem gravada tem de bater com (preço × (1 − tributos) − custo) ÷ preço
+        esperada = (preco * (1 - trib / 100) - custo) / preco * 100
+        if abs(esperada - margem) > 0.5:
+            erros.append(
+                f"custo_mensal deve ser o custo sem tributos: com custo {custo:,.0f}, preço {preco:,.0f} e tributos {trib}% a margem seria "
+                f"{esperada:.1f}%, mas margem_pct é {margem}. Tire os tributos (e a margem) do custo_mensal; eles entram uma vez, no preço"
+            )
     for i, f in enumerate(prec.get("falta_confirmar") or []):
         n = f"falta_confirmar[{i}]"
         if not isinstance(f, dict):
