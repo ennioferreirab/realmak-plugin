@@ -10,6 +10,18 @@ Só Python da biblioteca padrão. Coordenadas em `assets/municipios.csv`; a rota
 `--uf` é o estado onde o serviço é prestado (a origem é a capital dele); cidade de outro estado vai como Nome/UF.
 `km` é a distância só de ida; null quando não há rota por estrada. Com menos de duas cidades nada é gravado.
 `--origem "Brasília/DF"` mede a partir de outra cidade, só para conferência (não grava no card).
+
+Conta básica de viabilidade por local, antes do preço (vale também para um local só):
+
+    python cidades_atendidas.py --viabilidade locais.json --base base-custos.json [--uf RN] [--saida viabilidade.json]
+
+`locais.json`: {"locais": [{"nome": "Natal/RN", "aparelhos": [{"tipo": "cassete", "quantidade": 237,
+"capacidade_tr_total": 450, "capacidade": "7 a 48 mil BTU/h"}], "horas_mes": 376.1, "pessoas": 3,
+"km_mes": 660, "viagens_mes": 1, "pedagio_viagem": 0, "diaria_dia": 0, "dias_diaria_mes": 0}]}.
+Cada local sai com aparelhos, capacidade em TR, horas, pessoas, km de ida e volta por mês, litros (km por litro da base,
+12 sem ela), gasolina, horas de estrada, pedágio, diária e, se `desgaste_por_km` (R$ por km, pneu e óleo) vier no local
+ou na base, o desgaste. `km_mes` informado vale; sem ele, o km sai da rota até o
+local (origem = capital do estado), ida e volta, `viagens_mes` vezes (padrão 1).
 """
 
 from __future__ import annotations
@@ -31,6 +43,9 @@ AGENTE = "cidades-atendidas/1.0"
 LOTE = 90  # destinos por consulta (o serviço aceita até 100 coordenadas)
 LONGE_DA_ESTRADA_M = 5000  # sede a mais que isto da malha viária ligada: não há estrada até ela
 VOLTA_SUSPEITA, VOLTA_SEM_ESTRADA = 2.5, 3.0  # distância por estrada sobre a distância em linha reta
+KM_POR_LITRO_PADRAO = 12  # Ennio, 17/12/2026; vale quando a base não traz `km_por_litro`
+VELOCIDADE_KMH = 70  # média de estrada, só para estimar as horas de viagem
+BTU_POR_TR = 12000
 
 
 class Erro(ValueError):
@@ -154,9 +169,149 @@ def montar(cidades, uf=None, origem=None, parametros=None, consulta=consultar):
     return saida, avisos
 
 
+def _numero(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0
+
+
+def _tr_do_tipo(aparelho):
+    """Capacidade total do tipo em TR: total informado, ou unitária (TR ou BTU/h) vezes a quantidade."""
+    qtd = aparelho.get("quantidade")
+    if _numero(aparelho.get("capacidade_tr_total")):
+        return aparelho["capacidade_tr_total"]
+    if _numero(qtd) and _numero(aparelho.get("capacidade_unitaria_tr")):
+        return qtd * aparelho["capacidade_unitaria_tr"]
+    if _numero(qtd) and _numero(aparelho.get("capacidade_unitaria_btu")):
+        return qtd * aparelho["capacidade_unitaria_btu"] / BTU_POR_TR
+    return None
+
+
+def viabilidade(locais, parametros=None, uf=None, origem=None, consulta=consultar):
+    """Conta básica por local. `parametros` é o `parametros` da base de custos (km_por_litro, preco_litro).
+
+    Devolve {parametros, locais, total, avisos, dados_servico}. Nada aqui é preço: é o que o local pede de gente,
+    estrada e gasolina, para decidir antes da precificação se o serviço cabe."""
+    parametros = parametros or {}
+    avisos = []
+    consumo = parametros.get("km_por_litro")
+    consumo_de = "base"
+    if not (_numero(consumo) and consumo > 0):
+        consumo, consumo_de = KM_POR_LITRO_PADRAO, "padrão do grupo"
+    litro = parametros.get("preco_litro") if _numero(parametros.get("preco_litro")) else None
+    if litro is None:
+        avisos.append("Sem preco_litro na base: a gasolina fica sem valor (litros calculados).")
+    municipios = carregar_municipios()
+    partida = None
+    saida = []
+    for local in locais:
+        nome = str(local.get("nome") or "").strip()
+        if not nome:
+            raise Erro("local sem nome")
+        tipos, tr_total, qtd_total = [], 0.0, 0
+        for ap_ in local.get("aparelhos") or []:
+            qtd, tr = ap_.get("quantidade"), _tr_do_tipo(ap_)
+            if not _numero(qtd):
+                avisos.append(f"{nome}: aparelho '{ap_.get('tipo', '?')}' sem quantidade numérica.")
+                continue
+            tipos.append({"tipo": ap_.get("tipo", ""), "quantidade": qtd, "capacidade": ap_.get("capacidade", ""),
+                          "capacidade_tr": tr})
+            qtd_total += qtd
+            if tr is None:
+                avisos.append(f"{nome}: capacidade em TR de '{ap_.get('tipo', '?')}' não informada; total em TR parcial.")
+            else:
+                tr_total += tr
+        viagens = local.get("viagens_mes") if _numero(local.get("viagens_mes")) else 1
+        km_ida, km_fonte = None, ""
+        if _numero(local.get("km_mes")):
+            km_mes, km_fonte = local["km_mes"], "informado"
+        else:
+            if partida is None:
+                estado = (uf or separar(nome, None)[1]).upper() if (uf or "/" in nome) else None
+                if origem:
+                    partida = achar(municipios, origem, estado)
+                elif estado:
+                    partida = next((m for (u, _), m in municipios.items() if u == estado and m["capital"] == "1"), None)
+                if partida is None:
+                    raise Erro(f"{nome}: informe km_mes, --uf ou --origem para medir a rota")
+            destino = achar(municipios, nome, uf)
+            if destino == partida:
+                km_mes, km_fonte = 0, "mesma cidade da origem"
+                avisos.append(f"{nome}: é a cidade de partida; informe km_mes (rodagem dentro da cidade) se houver.")
+            else:
+                kms, aviso_rota = distancias(partida, [destino], consulta)
+                avisos += aviso_rota
+                km_ida = kms[0]
+                km_mes, km_fonte = (round(2 * km_ida * viagens) if km_ida is not None else None), "rota"
+                if km_mes is None:
+                    avisos.append(f"{nome}: sem rota por estrada; km do mês em aberto.")
+        litros = km_mes / consumo if km_mes is not None else None
+        gasolina = litros * litro if litros is not None and litro is not None else None
+        horas_estrada = km_mes / VELOCIDADE_KMH if km_mes is not None else None
+        pedagio = local["pedagio_viagem"] * viagens if _numero(local.get("pedagio_viagem")) else None
+        desgaste_km = local.get("desgaste_por_km", parametros.get("desgaste_por_km"))
+        desgaste = km_mes * desgaste_km if km_mes is not None and _numero(desgaste_km) else None
+        diaria = local["diaria_dia"] * local["dias_diaria_mes"] if (
+            _numero(local.get("diaria_dia")) and _numero(local.get("dias_diaria_mes"))) else None
+        saida.append({
+            "local": nome, "aparelhos": qtd_total, "tipos": tipos,
+            "capacidade_tr": round(tr_total, 1) if tr_total or tipos else None,
+            "horas_mes": local.get("horas_mes") if _numero(local.get("horas_mes")) else None,
+            "pessoas": local.get("pessoas") if _numero(local.get("pessoas")) else None,
+            "km_ida": km_ida, "km_mes": km_mes, "km_fonte": km_fonte,
+            "litros_mes": round(litros, 1) if litros is not None else None,
+            "gasolina_mes": round(gasolina, 2) if gasolina is not None else None,
+            "horas_estrada_mes": round(horas_estrada, 1) if horas_estrada is not None else None,
+            "pedagio_mes": pedagio, "diaria_mes": diaria, "desgaste_mes": round(desgaste, 2) if desgaste is not None else None,
+        })
+
+    def soma(campo):
+        valores = [x[campo] for x in saida if x[campo] is not None]
+        return round(sum(valores), 2) if valores else None
+
+    total = {c: soma(c) for c in ("aparelhos", "capacidade_tr", "horas_mes", "km_mes", "litros_mes",
+                                  "gasolina_mes", "horas_estrada_mes", "pedagio_mes", "diaria_mes", "desgaste_mes")}
+    return {
+        "parametros": {"km_por_litro": consumo, "km_por_litro_fonte": consumo_de, "preco_litro": litro,
+                       "velocidade_kmh": VELOCIDADE_KMH},
+        "locais": saida, "total": total, "avisos": avisos, "dados_servico": _linhas_dados_servico(saida),
+    }
+
+
+def _fmt(v, casas=0):
+    return f"{v:,.{casas}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _linhas_dados_servico(locais):
+    """Uma linha `[campo, informação, onde consta]` por local, pronta para o `dados_servico` do relatório."""
+    linhas = []
+    for x in locais:
+        partes = [f"{_fmt(x['aparelhos'])} aparelhos"]
+        if x["capacidade_tr"] is not None:
+            partes[0] += f" ({_fmt(x['capacidade_tr'])} TR)"
+        if x["horas_mes"] is not None:
+            partes.append(f"{_fmt(x['horas_mes'], 1)} h por mês")
+        if x["pessoas"] is not None:
+            partes.append(f"{_fmt(x['pessoas'])} pessoas")
+        if x["km_mes"] is not None:
+            viagem = f"{_fmt(x['km_mes'])} km por mês (ida e volta)"
+            if x["litros_mes"] is not None:
+                viagem += f", {_fmt(x['litros_mes'])} litros"
+            if x["gasolina_mes"] is not None:
+                viagem += f", R$ {_fmt(x['gasolina_mes'])} de gasolina"
+            partes.append(viagem)
+        if x["horas_estrada_mes"]:
+            partes.append(f"{_fmt(x['horas_estrada_mes'], 1)} h de estrada")
+        for rotulo, campo in (("pedágio", "pedagio_mes"), ("diária", "diaria_mes"), ("desgaste do veículo", "desgaste_mes")):
+            if x[campo]:
+                partes.append(f"{rotulo} R$ {_fmt(x[campo])} por mês")
+        linhas.append([f"Viabilidade: {x['local']}", "; ".join(partes), "(C) cálculo"])
+    return linhas
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cidades", nargs="+", help="Nome ou Nome/UF")
+    ap.add_argument("cidades", nargs="*", help="Nome ou Nome/UF")
+    ap.add_argument("--viabilidade", help="locais.json: conta básica por local (aceita um local só)")
+    ap.add_argument("--saida", help="com --viabilidade, grava o resultado neste JSON")
     ap.add_argument("--uf", help="estado onde o serviço é prestado")
     ap.add_argument("--origem", help="outra cidade de partida, só para conferência")
     ap.add_argument("--base", help="base-custos.json, para o combustível")
@@ -164,8 +319,17 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.origem and a.precificacao:
         ap.error("--origem é só para conferência: no card a origem é a capital do estado")
+    if not a.cidades and not a.viabilidade:
+        ap.error("informe as cidades ou --viabilidade locais.json")
     try:
         parametros = json.loads(Path(a.base).read_text(encoding="utf-8")).get("parametros") if a.base else None
+        if a.viabilidade:
+            locais = json.loads(Path(a.viabilidade).read_text(encoding="utf-8")).get("locais") or []
+            resultado = viabilidade(locais, parametros, a.uf, a.origem)
+            if a.saida:
+                Path(a.saida).write_text(json.dumps(resultado, ensure_ascii=False, indent=1), encoding="utf-8")
+            print(json.dumps(resultado, ensure_ascii=False, indent=2))
+            return 0
         saida, avisos = montar(a.cidades, a.uf, a.origem, parametros)
         if a.precificacao:
             arquivo = Path(a.precificacao)

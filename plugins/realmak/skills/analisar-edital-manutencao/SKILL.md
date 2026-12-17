@@ -71,6 +71,11 @@ Sem Python disponível, entregue o Markdown com as mesmas seções e as contas d
 | `nobreaks`, `geradores`, `limites` | Campos legados para esses dois tipos de equipamento quando realmente constarem do objeto. Só informe limite em kVA se documentado; não reutilize as listas para outros equipamentos. |
 | `requisitos`, `escopo`, `pecas`, `premissas`, `equipe`, `testes`, `conclusao_equipe`, `base_carga`, `escopo_na` | Conteúdo dos passos 1 a 4 abaixo |
 | `pontos`, `documentos`, `kpis_extras` | Pontos de atenção, documentos lidos com a origem de cada um, e indicadores extras do resumo (por exemplo, tetos de peças) |
+| `aparelhos`, `tipo_servico` | Ar-condicionado de pequeno e médio porte: cada família de aparelhos com `grupo`, `quantidade` e `frequencias` (as que o edital pede). O script monta as linhas de preventiva e de corretiva no escopo (ver "Ar-condicionado" no passo 4) |
+| `parametros_edital`, `parametros_card` | O que o edital fixa ou o pedido do card ajusta, por chave: `{"preventiva.semestral_min": {"valor": 60, "fonte": "TR 5.2"}}`. Valem mais que o painel |
+| `equipe_edital` | Resultado da busca da equipe mínima: `busca` (onde procurou, obrigatório), `fixada` (true/false), `minimo` (`{"Técnico": 2}`) e `fonte` |
+| `calendario`, `agenda` | `calendario`: `inicio` (AAAA-MM-DD do início do serviço), `semana`, `feriados_extras`, `jornada_h`. `agenda`: `plantao` (`{"Técnico": 1}`) e `inicio_expediente` (horário do edital, padrão 08:00) |
+| `exigencias_sem_atividade` | `{"R-08": "motivo"}`: exigência de execução que não vira hora e por quê |
 
 **Cardinalidades do JSON.** Use pares em `leitura_rapida` ([rótulo, texto]) e `condicoes` ([condição, fonte]). Em `conclusao_equipe`, informe três textos na ordem [mínimo do edital, equipe calculada, observação]. Em `testes.ciclo`, informe ao menos três campos [descrição, carga, capacidade]; em `testes.sla`, ao menos cinco [descrição, carga/condição, capacidade, resultado, justificativa], na ordem do modelo. `dados_servico` aceita títulos em texto e linhas com três campos. Em `inventario[].linhas`, cada linha tem cinco campos.
 
@@ -78,7 +83,8 @@ As demais linhas têm o mínimo do modelo: `riscos` 4, `decisoes` 2, `prazos` 3,
 
 Regras do conteúdo:
 
-- Não escreva número calculado à mão: horas, carga, cobertura e folga saem do script. Nos textos, use os campos entre chaves.
+- Não escreva número calculado à mão: horas, carga, cobertura, folga, horas por função, mês mais pesado e agenda saem do script (o resumo que ele imprime traz todos). Nos textos, use os campos entre chaves; o que o resumo traz sem marcador (função, mês mais pesado, agenda) você copia do resumo.
+- Número que não é número (texto, vazio, ausente) nunca vira zero: a atividade fica sem duração, o script avisa "horas PARCIAIS" e o Check "Atividades sem duração" fica em ALERTA. Preencha a duração ou registre ponto de atenção. "Atende" só sai com dois números de verdade.
 - Dado que não existe nos documentos vira ponto de atenção, e o campo recebe o ID dele.
 - Use IDs para uma parte citar outra: `D-01` para documentos, `R-01` para requisitos, `P-01` para pendências.
 - Marque cada número relevante com **(D)** dado do documento, **(C)** cálculo, **(P)** premissa ou **(R)** recomendação.
@@ -100,6 +106,10 @@ Lance em `requisitos` só o que afeta a execução do serviço, em quatro grupos
 Em atestados e qualificação técnica, anote a exigência exata: tipo de sistema ou equipamento (por exemplo VRF, chiller, split, equipamento médico), serviço, quantidade mínima, unidade e período.
 
 Registre os números exatamente como constam das fontes. Quando inventário e texto divergirem, apresente as duas contagens, diga qual adotou e por quê. Compare também as quantidades do modelo de proposta e da planilha de preços com as do termo de referência, item a item: a divergência vira ponto de atenção com as duas quantidades, a diferença em reais e o pedido de esclarecimento antes da sessão.
+
+Periodicidade é uma lista de tipos de visita por aparelho (mensal, bimestral, trimestral, semestral, anual), não uma linha por tipo somada às outras. Em cada prazo de SLA do edital, classifique o que ele mede (chegada, diagnóstico remoto, restauração provisória ou solução definitiva) e se conta em horas corridas ou úteis; se o texto não diz, é pedido de esclarecimento, e a conta usa a leitura mais rigorosa só como sensibilidade.
+
+Cada exigência de **Execução** vira atividade no `escopo` (campo "requisito de origem") ou entra em `exigencias_sem_atividade` com o motivo. O script lista as que ficaram sem uma coisa nem outra (Check "Exigências de execução sem atividade").
 
 Exigência que parece restritiva ou ilegal não é resolvida aqui: registre como pendência do tipo "Levar à análise geral", para a analista avaliar impugnação ou esclarecimento.
 
@@ -139,13 +149,38 @@ Comece pela memória de dimensionamento do órgão. Leia o TR, o ETP e suas plan
 
 **Preventiva sem frequência declarada é mensal.** Quando nenhum documento diz a frequência da preventiva de um equipamento, a base é uma passada por mês em cada equipamento (12 por ano), o mais comum nos contratos de manutenção. É a rotina do mês: limpeza, inspeção, medição, ajuste e teste. Desmontagem e limpeza profunda entram como tarefa semestral à parte, sem repetir o tempo cheio todo mês. Marque como **(P)** "preventiva mensal, padrão do grupo", mostre a trimestral só como sensibilidade e não troque a base por outra frequência para fechar a equipe. Não é premissa decisiva. Antes de aplicar, confira o que vence o padrão, nesta ordem: frequência escrita em qualquer anexo; frequência deduzida da quantidade (4 serviços por ano por equipamento é trimestral, 2 é semestral); exigência de norma ou do fabricante citada no edital.
 
+**Ar-condicionado de pequeno e médio porte (`aparelhos`).** Não digite horas de preventiva nem de corretiva dessas famílias no `escopo`. Informe só `grupo`, `quantidade`, `frequencias`, `requisito` (e, se houver, `capacidade_tr_total`, `local`, `perfil`). O script lê os parâmetros do painel (`preventiva.*`, `corretiva.*`, `equipe.dupla_pessoas`) e monta as linhas:
+
+- Cada aparelho tem 12 visitas por ano, uma por mês: a visita maior **entra no lugar** da mensal (anual no mês 12, semestral nos meses 6 e 12, trimestral em 3, 6, 9 e 12). Somar as duas é erro.
+- A conta usa **aparelhos por dia por pessoa** (16 na mensal, bimestral e trimestral; 7 na semestral; 4 na anual): horas de jornada por aparelho = 8 ÷ aparelhos por dia. Os minutos (25, 55 e 90) mostram só o serviço. Uma dupla são duas pessoas e cada uma faz um aparelho: 110 aparelhos na semestral levam 110 ÷ (2 × 7) = 7,9 dias.
+- Falha vem da taxa: 5% dos aparelhos por mês, com 8 h de trabalho cada (110 aparelhos dão 5 a 6 corretivas por mês). Se o edital traz a reserva de horas do órgão, use-a e marque `"corretiva": false` na família.
+- Se o edital ou o card fixar o tempo por aparelho, a taxa de falha ou o ritmo, grave em `parametros_edital` ou `parametros_card` com a fonte: vale mais que o painel, e o resumo mostra a origem de cada parâmetro. Origem "reserva" é aviso: o painel do CRM não trouxe o parâmetro.
+- Condensadora, ventilador, VRF de grande porte e o que não é pequeno ou médio porte continuam no `escopo`, com o tempo do órgão ou premissa **(P)**.
+
+**Equipe fixada pelo edital: a busca é obrigatória.** Antes de estimar, procure no edital, no TR, na minuta e nos anexos (modelo de proposta, planilha de custos, ETP) qualquer equipe ou posto que o contrato obrigue na execução: postos, funções, horas por posto, equipe por turno ou local. Registre onde procurou em `equipe_edital.busca`, mesmo quando não achou.
+
+- Se existir, essa é a equipe do cenário-base no lugar da estimada: `fixada: true`, `minimo` por função (`Técnico`, `Ajudante`, `Engenheiro`) e `fonte`. O script usa o mínimo na oferta e mostra, por função, se o mínimo dá conta das horas (REVER quando não dá).
+- Mínimo menor que a carga: a conta usa a equipe do edital, mostra cobertura e folga, e a conclusão é "Atende com condições"; as pessoas que a carga pede (`pessoas_necessarias`) vão como cenário alternativo com a diferença de custo.
+- Mínimo maior que a carga: vale o mínimo (piso contratual); registre a folga e o custo da ociosidade.
+- Mínimo só de alguns perfis: fixe esses e estime os demais pela carga restante, por função. Mínimo ambíguo (TR e minuta divergem): use o maior e peça esclarecimento.
+- Profissional exigido só na habilitação (responsável técnico, engenheiro com atestado) não define a equipe de campo.
+- Equipe pedida pelo usuário no card vale como cenário escolhido e fica marcada.
+
+**Horas e pessoas por função.** O script separa técnico, ajudante e engenheiro: cada hora cai na função de quem faz (dupla divide por igual; "técnico ou ajudante" vai para quem tem folga). Feche função a função: as pessoas que a carga pede saem de demanda ÷ horas de uma pessoa, arredondadas para cima, e o aumento vai só para a função que limita. Cada hora aparece em **demanda ou em desconto**, nunca nos dois: não ponha "reserva para picos" nos descontos da equipe quando o teste do mês mais pesado já a cobre. Horas brutas vazias na linha da `equipe` vêm do `calendario` (jornada × dias úteis do ano ÷ 12, sem os feriados nacionais e os de `feriados_extras`).
+
+**Mês mais pesado.** A média mensal esconde o pico. O script monta os 12 meses pelo calendário de visitas e testa o pior (visita maior de todas as famílias no mesmo mês). Se não cabe, é ponto de atenção com a saída (espalhar a visita maior pelos meses) e o Check "Mês mais pesado" fica em ALERTA até haver ponto de atenção.
+
+**Primeiro ciclo e agenda.** Com `aparelhos` ou `calendario`, o primeiro ciclo (carga e capacidade) é calculado: não digite os números em `testes.ciclo`, só a descrição e a observação. A agenda por profissional encaixa as tarefas do mês 1 dia a dia (visita, hora e quem trava) com cinco cuidados: o expediente tem a jornada inteira (a produtividade já está nas horas), plantão e corretiva reservam gente, serviço de mais de um dia é partido, a dupla só anda quando as duas pessoas estão livres e o expediente começa no horário do edital. Falha na agenda é **ponto a verificar**, não prova de inviabilidade.
+
+**Prazo não se prova com a média.** Tempo médio de visita não é promessa de prazo máximo: o prazo de SLA se prova com agenda e fila (pior caso), não com a média de horas.
+
 Calcule três blocos de carga:
 
 1. **Programada:** quantidade por classe de ativo × frequência anual × tempo padrão.
 2. **Não programada:** corretivas, retornos, emergências e retrabalho. Use a reserva de horas do órgão, se houver. Na falta de reserva do órgão, consulte primeiro o Cérebro da empresa (sempre com `empresa` explícita, sem assumir `realmak`) por ordens de serviço e contratos comparáveis — usando **exclusivamente** as ferramentas **v2** (`cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_provar`, `cerebro_documentos_ligados`), sem recorrer ao v1 (se a v2 não cobrir algo, registre a lacuna). Nos documentos e registros de OS, confira categoria e descrição, unidade de medida, período, horas de execução e escopo. Use histórico com horas e cobertura comparáveis como referência marcada **(Histórico)**, com fonte e método. Se a primeira consulta não trouxer horas comparáveis, refine por categoria ou descrição e consulte contratos e anexos disponíveis. Se as vias aplicáveis falharem ou a base não for comparável, registre a lacuna e siga com **(P)** explícita. Não trate o saldo entre unidade de contratação indefinida e eventos preventivos como número comprovado de corretivas.
 3. **Indireta:** deslocamentos, liberação de equipamento, documentação, reuniões, gestão, estoque, sistema de gestão, treinamento e mobilização.
 
-Faça a conta pelo arquivo de dados: lance as atividades em `escopo` e a equipe em `equipe`. O script converte a carga anual em horas mensais e compara com as horas produtivas reais da equipe. Nos descontos, considere férias, feriados, pausas, deslocamentos, indisponibilidades e reserva para pico. Informe cobertura e folga.
+Faça a conta pelo arquivo de dados: lance as atividades em `escopo` e a equipe em `equipe`. O script converte a carga anual em horas mensais e compara com as horas produtivas reais da equipe. Nos descontos, considere férias, feriados, pausas, deslocamentos e indisponibilidades; o pico é testado à parte (mês mais pesado) e não entra como desconto. Informe cobertura e folga.
 
 **Técnico comum é o padrão.** Escreva "técnico especializado" na equipe só quando o inventário tiver equipamento da lista de especializado das instruções de `precificacao` do grupo, citando o equipamento, a quantidade e as horas dele; o resto da carga fica com o técnico comum. A lista é fechada: "geladeira ou freezer −80" é só o ultrafreezer de laboratório, a −80 °C. Geladeira, freezer, balcão refrigerado e minicâmara comuns, cocção e cozinha industrial são de técnico comum, por maior que seja a quantidade.
 
@@ -157,7 +192,7 @@ A equipe de referência do órgão (TR, ETP ou planilha) é a equipe do cenário
 
 Faça dois testes à parte, porque é neles que a equipe costuma faltar: o **primeiro ciclo** (todo o inventário passa por preventiva e cadastro ao mesmo tempo) e o **pior SLA** do edital.
 
-A equipe mínima citada na qualificação técnica é requisito de habilitação. Ela não prova que essa equipe dá conta do serviço: a conclusão sobre equipe vem do cálculo de carga.
+Equipe mínima de execução (postos, funções, horas) vale mais que a estimativa: a conta usa a do edital e mostra se ela dá conta das horas. O profissional exigido só na habilitação (responsável técnico, engenheiro com atestado) é requisito de habilitação e não prova que a equipe de campo dá conta do serviço: a conclusão sobre equipe vem do cálculo de carga.
 
 ## Passo 5: conclusão
 
@@ -186,7 +221,9 @@ Diga quais obrigações concentram o risco e quais pontos a analista precisa dec
 
 - cada obrigação do escopo tem frequência, volume e tempo, ou está listada como pendência;
 - cada peça, insumo ou material exigido tem a forma de pagamento indicada, ou virou pendência;
-- o dimensionamento mostra cobertura mensal, primeiro ciclo e pior SLA;
+- o dimensionamento mostra cobertura mensal, horas e pessoas por função, mês mais pesado, primeiro ciclo e pior SLA;
+- a busca da equipe mínima do edital está registrada em `equipe_edital`;
+- cada exigência de execução tem atividade no escopo ou motivo em `exigencias_sem_atividade`;
 - a conclusão é uma das três opções, com as condições quando houver;
 - os cinco arquivos foram gerados pelo script a partir de `dados-analise.json`;
 - os Checks estão em OK, ou cada ALERTA restante tem ponto de atenção registrado;

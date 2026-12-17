@@ -346,7 +346,7 @@ def _enxugar_base_custos(resultado: Any, empresa: str | None) -> str:
 
 
 async def regras_grupo() -> str:
-    """Regras de negócio do grupo definidas no painel do CRM ("Instruções para IA" e "Parâmetros do grupo"), no mesmo JSON de `fontes/instrucoes_ia.json` `versao: 2`: `triagem`, `analise` e `precificacao` (frases ativas, na ordem da tela), `empresas_disputam` e `parametros` (margem mínima, tributos padrão, valor mínimo da disputa, janela de preços, pesos da nota, preços de referência e produtividade). Só leitura. Use fora da plataforma, quando não houver `fontes/instrucoes_ia.json`; as skills usam o arquivo primeiro e esta ferramenta depois. Só para quem tem a base de custos liberada no Odoo, como `precificacao_base_custos`."""
+    """Regras de negócio do grupo definidas no painel do CRM ("Instruções para IA" e "Parâmetros do grupo"), no mesmo JSON de `fontes/instrucoes_ia.json` `versao: 2`: `triagem`, `analise` e `precificacao` (frases ativas, na ordem da tela), `empresas_disputam` e `parametros` (margem mínima, tributos padrão, valor mínimo da disputa, janela de preços, pesos da nota, preços de referência, produtividade e `negocio`, os parâmetros de negócio com chave estável por tipo de serviço, como minutos e aparelhos por dia por pessoa de cada visita e taxa de falha). Só leitura. Use fora da plataforma, quando não houver `fontes/instrucoes_ia.json`; as skills usam o arquivo primeiro e esta ferramenta depois. Só para quem tem a base de custos liberada no Odoo, como `precificacao_base_custos`."""
     return await _chamar(ROTA_REGRAS_GRUPO, {})
 
 

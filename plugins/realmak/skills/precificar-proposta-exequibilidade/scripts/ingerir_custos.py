@@ -1,7 +1,8 @@
 """Ingere a planilha de custos de pessoal do grupo e grava a base de custos da precificação.
 
 Uso:
-    uv run --with openpyxl python ingerir_custos.py PLANILHA.xls[x] PASTA_SAIDA [--competencia AAAA-MM]
+    uv run --with openpyxl python ingerir_custos.py PLANILHA.xls[x] PASTA_SAIDA [--competencia AAAA-MM] \
+        [--base-atual base-custos.json]
 
 Lê a planilha no formato "TODOS_FUNCIONARIOS" (uma aba de composição por pessoa, abas de
 segmento com lucro/impostos e despesas fixas, aba Faturamento com a alíquota por empresa) e grava:
@@ -9,6 +10,9 @@ segmento com lucro/impostos e despesas fixas, aba Faturamento com a alíquota po
     base-custos.json   fonte da skill (versão 2): um salário por cargo para o grupo, padrões do grupo,
                        regime tributário, tributos e encargos por empresa
     base-custos.xlsx   a mesma base para leitura e conferência
+
+`km_por_litro` nasce em 12 (padrão do grupo). Com `--base-atual` (a base que já está na plataforma), o valor que
+ela traz para `km_por_litro` é mantido: a ingestão não regrava o que alguém já ajustou em Cadastros › Custos.
 
 A base não leva nome de pessoa. Cargos administrativos e sócios ficam fora. Prestadores (PJ) não são
 cargos: o honorário mediano de cada função vai para `modelos_proposta`.
@@ -31,6 +35,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter as L
 
 VERSAO = 2
+KM_POR_LITRO_PADRAO = 12  # Ennio, 17/12/2026
 
 EMPRESAS = {
     "realmak": "Realmak",
@@ -342,7 +347,8 @@ def honorarios_prestadores(pessoas):
     ]
 
 
-def ingerir(caminho, competencia):
+def ingerir(caminho, competencia, km_por_litro=None):
+    """`km_por_litro`: valor que a base atual já tem; sem ele vale o padrão do grupo (12)."""
     wb = abrir(caminho)
     pessoas, descartadas, segmentos, faturamento = [], [], [], {}
     for ws in wb.worksheets:
@@ -488,7 +494,7 @@ def ingerir(caminho, competencia):
         "parametros": {
             "horas_mes": moda([p["horas_mes"] for p in pessoas]) or 176,
             "dias_uteis_mes": 21,
-            "km_por_litro": 10,
+            "km_por_litro": km_por_litro or KM_POR_LITRO_PADRAO,
             "dias_rota_mes": 22,
             "preco_litro": moda(rotas),
         },
@@ -786,6 +792,10 @@ def main():
     ap.add_argument(
         "--competencia", help="AAAA-MM da folha (padrão: tenta ler do nome do arquivo)"
     )
+    ap.add_argument(
+        "--base-atual",
+        help="base-custos.json que já está na plataforma: o km_por_litro dela é mantido (padrão 12 sem ela)",
+    )
     a = ap.parse_args()
     competencia = a.competencia
     if not competencia:
@@ -808,7 +818,12 @@ def main():
             "dez",
         ]
         competencia = f"{m.group(1)}-{meses.index(m.group(2)) + 1:02d}" if m else "nao-informada"
-    base = ingerir(a.planilha, competencia)
+    km_atual = None
+    if a.base_atual:
+        atual = json.loads(Path(a.base_atual).read_text(encoding="utf-8")).get("parametros") or {}
+        valor = atual.get("km_por_litro")
+        km_atual = valor if isinstance(valor, (int, float)) and not isinstance(valor, bool) and valor > 0 else None
+    base = ingerir(a.planilha, competencia, km_atual)
     pasta = Path(a.pasta)
     pasta.mkdir(parents=True, exist_ok=True)
     (pasta / "base-custos.json").write_text(

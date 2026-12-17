@@ -19,7 +19,7 @@ Abas sem empresa, sem função ou sem custo ficam fora e aparecem em `alertas`. 
 | --- | --- |
 | `versao`, `competencia`, `gerado_em` | `2`, mês da folha (AAAA-MM) e data da ingestão |
 | `fonte` | Nome do arquivo de origem e quantas abas foram lidas |
-| `parametros` | Horas/mês, dias úteis, km por litro, dias de rota e preço do litro |
+| `parametros` | Horas/mês, dias úteis, km por litro (padrão 12; `--base-atual` na ingestão mantém o valor que a base já tem), dias de rota e preço do litro |
 | `padroes_grupo` | `vr_dia`, `vt_dia`, `desconto_vr_mes` (R$), `desconto_vt_pct` (% do salário base), `uniforme_mes`, `dias_uteis_mes`, `horas_mes`, `salario_minimo`, `periculosidade_pct` (pontos percentuais) |
 | `cargos[]` | Lista única do grupo: `cargo`, `salario_base` (no PJ, o valor mensal; `null` = sem salário definido), `vinculo` (`clt` ou `pj`), `horas_mes`, `adicionais` (`gratificacao`, `hora_extra`, `deslocamento`, `assiduidade`, `dsr`, em % do salário), `periculosidade`, `insalubridade_grau` (% do salário mínimo) |
 | `custos_cargos[]` | Uma linha por cargo e empresa, calculada pela plataforma: `cargo`, `empresa`, `vinculo`, `remuneracao`, `encargos_pct`, `encargos`, `vr`, `vr_desconto`, `vt`, `vt_desconto`, `uniforme`, `beneficios`, `custo_mensal`, `custo_hora` |

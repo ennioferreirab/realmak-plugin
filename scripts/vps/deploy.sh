@@ -7,6 +7,9 @@
 set -Eeuo pipefail
 cd "$(dirname "$0")/../.."
 [ "${1:-}" = "--sem-git" ] || git pull --ff-only -q
+# Commit curto do plugin: o daemon (realmak-crm-agentes-1) lê plugins/realmak/.commit, montado em /plugin-realmak,
+# e grava junto da versão em cada análise. Fora de agentes/ e skills/, no .gitignore. Sem o arquivo, o daemon grava null.
+git rev-parse --short HEAD > plugins/realmak/.commit
 docker compose -f compose.yaml -f compose.vps.yaml up -d --build --wait
 redes="$(docker inspect mcp-realmak --format '{{json .NetworkSettings.Networks}}')"
 for rede in mcp-realmak realmak-previa; do
@@ -21,4 +24,5 @@ if docker ps --format '{{.Names}}' | grep -qx 'realmak-crm-agentes-1'; then
     exit 1
   }
 fi
-echo "==> mcp-realmak implantado: $(git log --oneline -1) · $publico/mcp ok (401 sem credencial) · catalogo ok"
+[ "$(cat plugins/realmak/.commit)" = "$(git rev-parse --short HEAD)" ] || { echo "ERRO: plugins/realmak/.commit fora do commit implantado" >&2; exit 1; }
+echo "==> mcp-realmak implantado: $(git log --oneline -1) · .commit $(cat plugins/realmak/.commit) · $publico/mcp ok (401 sem credencial) · catalogo ok"

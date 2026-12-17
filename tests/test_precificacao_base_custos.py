@@ -98,6 +98,13 @@ def base(tmp_path):
     return ingerir.ingerir(planilha_sintetica(tmp_path / "func.xlsx"), "2026-01")
 
 
+def test_km_por_litro_nasce_em_12_e_nao_regrava_o_que_a_base_ja_tem(base, tmp_path):
+    assert base["parametros"]["km_por_litro"] == 12
+    ingerir = carregar("ingerir_custos")
+    ajustado = ingerir.ingerir(tmp_path / "func.xlsx", "2026-01", km_por_litro=11)
+    assert ajustado["parametros"]["km_por_litro"] == 11
+
+
 def test_tributos_e_encargos_por_empresa(base):
     emp = base["empresas"]
     assert emp["realmak"]["tributos"]["aliquota"] == 0.15
