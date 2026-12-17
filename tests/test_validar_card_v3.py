@@ -66,3 +66,10 @@ def test_decisao_do_preco_sem_lance_quando_nao_disputa():
     prec = exemplo("precificacao")
     prec["decisao_preco"]["lance_recomendado"] = 34980
     assert any("nenhum lance é recomendado" in e for e in VC["validar_precificacao_v3"](prec))
+
+
+def test_custo_mensal_com_tributos_dentro_e_acusado():
+    prec = exemplo("precificacao")
+    assert not any("custo_mensal" in e for e in VC["validar_precificacao_v3"](prec))
+    prec["custo_mensal"] += 7020  # custo somado aos tributos: a margem gravada deixa de bater
+    assert any("sem tributos" in e for e in VC["validar_precificacao_v3"](prec))
