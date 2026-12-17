@@ -248,6 +248,7 @@ VEZES_RE = re.compile(r"\bvezes\b|\b\d+(?:,\d+)?\s*x\b", re.IGNORECASE)
 PERGUNTAS_VISAO = {
     "registro_precos": "É registro de preços?",
     "local_execucao": "Onde o serviço é executado?",
+    "especialidades": "Quais profissionais o edital exige?",
     "preventiva_pecas": "A preventiva inclui peças?",
     "pecas_caras": "Quem paga a troca de peças caras (compressor, bateria)?",
     "preco_": "Quanto o edital paga p",
@@ -466,6 +467,8 @@ def validar_visao_estrategica(lista: object, obrigatoria: bool) -> list[str]:
                 f"{nome}.destaque: a preventiva responde pela cláusula geral do preço (inclui, não inclui ou o edital "
                 "não diz); a divergência com o pagamento à parte vai só em 'Quem paga a troca de peças caras?'"
             )
+        if chave == "especialidades":
+            erros += validar_profissionais(item.get("profissionais"), nome)
         if chave == "preco_" and REFERENCIA_SEM_ROTULO_RE.search(f"{item.get('destaque')} {item.get('resposta')}"):
             erros.append(f"{nome}: escreva 'Referência desejada', nunca só 'referência'")
         if chave == "preco_" and situacao != "nao_verificado":
@@ -761,10 +764,320 @@ def validar_edital(edital: dict) -> list[str]:
     erros += validar_registro_precos(edital.get("registro_precos"))
     erros += validar_visao_estrategica(edital.get("visao_estrategica"), obrigatoria=analise_nova(edital))
     erros += validar_objeto_blocos(edital.get("objeto_blocos"))
+    erros += validar_edital_v3(edital)
     if analise_nova(edital):
         for i, req in enumerate(edital.get("habilitacao") or []):
             if isinstance(req, dict):
                 erros += texto_leitura(req.get("rotulo"), f"habilitacao[{i}].rotulo")
+    return erros
+
+
+V3_DESDE = "2026-12-17T20:00"  # análise de edital v3: campos novos obrigatórios a partir daqui
+FASES_EXIGENCIA = ("participacao", "habilitacao", "proposta", "assinatura", "implantacao", "execucao", "medicao", "encerramento")
+CRITERIOS_JULGAMENTO = ("menor_preco", "maior_desconto", "melhor_tecnica", "tecnica_e_preco", "maior_lance", "outro")
+UNIDADES_LANCE = ("mensal", "unitario", "global", "lote", "item", "desconto", "outro")
+TEMAS_TERMO_CONTRATO = (
+    "frequencia_preventiva", "prazo_atendimento", "plantao_horario", "dano_bem_orgao", "pecas", "garantia_servico",
+    "recebimento", "medicao", "descontos_desempenho", "reajuste", "repactuacao", "multas", "saida_contrato",
+    "transicao_preposto",
+)
+SITUACOES_TEMA = ("igual", "diverge", "so_um_fala", "nenhum_fala", "nao_se_aplica")
+NIVEIS_FALTA = ("emitir", "terceiro", "sem_saida")
+NIVEL_LEGADO = {"emitir": "rotina", "terceiro": "atencao", "sem_saida": "inabilita"}
+FUNCOES_PROFISSIONAL = ("engenheiro", "tecnico")
+ESPECIALIDADES = ("mecanica", "eletrica", "industrial", "outra")
+QUANDO_COBRA = ("habilitacao", "proposta", "assinatura", "execucao")
+ARQUIVO_RE = re.compile(r"\b[\w./-]+\.(?:json|html|xlsx|md|pdf|docx?)\b", re.IGNORECASE)
+
+
+def analise_v3(dados: object) -> bool:
+    gerado = dados.get("gerado_em") if isinstance(dados, dict) else None
+    return isinstance(gerado, str) and gerado >= V3_DESDE
+
+
+def _nivel_falta(item: dict) -> str | None:
+    just = item.get("justificativa")
+    nivel = just.get("nivel_falta") if isinstance(just, dict) else None
+    return nivel if nivel in NIVEIS_FALTA else None
+
+
+def _texto_simples(valor: object, nome: str, limite: int | None = None) -> list[str]:
+    """Texto de leitura da v3: sem código interno, sem nome de arquivo."""
+    if not _texto(valor):
+        return [f"{nome}: texto obrigatório"]
+    erros = []
+    if CODIGO_PENDENCIA_RE.search(valor):
+        erros.append(f"{nome}: código interno no texto (hab-NNN); cite a exigência pelo nome")
+    if ARQUIVO_RE.search(valor):
+        erros.append(f"{nome}: nome de arquivo no texto")
+    if limite and len(valor) > limite:
+        erros.append(f"{nome}: {len(valor)} caracteres (máximo {limite})")
+    return erros
+
+
+def _validar_justificativas(empresa: dict, e: int, obrigatoria: bool) -> list[str]:
+    """`exigencias[].justificativa`: o edital pede, nível mínimo, temos, falta, como resolver e efeito na nota."""
+    erros: list[str] = []
+    for i, item in enumerate(empresa.get("exigencias") or []):
+        if not isinstance(item, dict):
+            continue
+        nome = f"empresas[{e}].exigencias[{i}].justificativa"
+        just = item.get("justificativa")
+        if just is None:
+            if obrigatoria and a_fazer(item) and item.get("nivel") is not None:
+                erros.append(
+                    f"empresas[{e}].exigencias[{i}] ({item.get('rotulo')}): exigência a fazer sem justificativa em campos "
+                    "(nivel_falta, edital_pede, nivel_minimo, temos, falta, como_resolver, efeito_pontos, efeito_nota)"
+                )
+            continue
+        if not isinstance(just, dict):
+            erros.append(f"{nome} deve ser um objeto")
+            continue
+        nivel = just.get("nivel_falta")
+        if nivel not in NIVEIS_FALTA:
+            erros.append(f"{nome}.nivel_falta deve ser um de {', '.join(NIVEIS_FALTA)}")
+            continue
+        if item.get("nivel") is not None and item["nivel"] != NIVEL_LEGADO[nivel]:
+            erros.append(
+                f"empresas[{e}].exigencias[{i}].nivel '{item['nivel']}' não combina com nivel_falta '{nivel}' "
+                f"(use '{NIVEL_LEGADO[nivel]}')"
+            )
+        for campo in ("edital_pede", "nivel_minimo", "temos"):
+            erros += _texto_simples(just.get(campo), f"{nome}.{campo}")
+        if nivel != "emitir" or _texto(just.get("falta")):
+            erros += _texto_simples(just.get("falta"), f"{nome}.falta", 200)
+        passos = just.get("como_resolver")
+        if not isinstance(passos, list) or not passos or not all(_texto(p) for p in passos):
+            erros.append(f"{nome}.como_resolver deve ser uma lista de passos curtos")
+        else:
+            for k, passo in enumerate(passos):
+                erros += _texto_simples(passo, f"{nome}.como_resolver[{k}]", 240)
+        erros += _texto_simples(just.get("efeito_nota"), f"{nome}.efeito_nota", 240)
+        efeito = just.get("efeito_pontos")
+        if not isinstance(efeito, int) or isinstance(efeito, bool) or efeito > 0:
+            erros.append(f"{nome}.efeito_pontos deve ser inteiro, 0 ou negativo")
+        elif nivel == "emitir" and efeito != 0:
+            erros.append(f"{nome}: falta que é só emitir ou juntar não tira ponto (efeito_pontos 0)")
+        elif nivel == "terceiro" and efeito == 0 and item.get("justificativa", {}).get("efeito_nota", "").strip() == "":
+            erros.append(f"{nome}: falta que depende de terceiro tira pontos de 'Podemos participar?'")
+        if re.search(r"\bnota\s+[1-5]\s+de\s+5\b", str(just.get("efeito_nota") or ""), re.IGNORECASE):
+            erros.append(f"{nome}.efeito_nota: a nota de 1 a 5 não existe mais")
+    return erros
+
+
+def validar_profissionais(lista: object, nome: str) -> list[str]:
+    if not isinstance(lista, list):
+        return [f"{nome}.profissionais deve ser uma lista (vazia quando o edital não exige profissional)"]
+    erros: list[str] = []
+    for i, p in enumerate(lista):
+        n = f"{nome}.profissionais[{i}]"
+        if not isinstance(p, dict):
+            erros.append(f"{n} deve ser um objeto")
+            continue
+        if p.get("funcao") not in FUNCOES_PROFISSIONAL:
+            erros.append(f"{n}.funcao deve ser engenheiro ou tecnico")
+        if p.get("especialidade") not in ESPECIALIDADES:
+            erros.append(f"{n}.especialidade deve ser um de {', '.join(ESPECIALIDADES)}")
+        if p.get("quando_cobra") not in QUANDO_COBRA:
+            erros.append(f"{n}.quando_cobra deve ser um de {', '.join(QUANDO_COBRA)}")
+        if p.get("participa_do_servico") not in (True, False, None):
+            erros.append(f"{n}.participa_do_servico deve ser true, false ou null")
+        for campo in ("conselho", "temos", "falta", "fonte"):
+            erros += _texto_simples(p.get(campo), f"{n}.{campo}")
+    return erros
+
+
+def _clausula_ok(bloco: object, nome: str) -> list[str]:
+    if not isinstance(bloco, dict):
+        return [f"{nome} deve ser um objeto com texto e fonte"]
+    return [] if _texto(bloco.get("texto")) and _texto(bloco.get("fonte")) else [f"{nome}: texto e fonte obrigatórios"]
+
+
+def validar_cruzamento(edital: dict) -> list[str]:
+    lista = edital.get("cruzamento_termo_contrato")
+    if lista is None:
+        return [] if _texto(edital.get("cruzamento_motivo")) else [
+            "cruzamento_termo_contrato ausente: cruze os 14 temas, ou grave null com cruzamento_motivo (qual documento falta)"
+        ]
+    if not isinstance(lista, list):
+        return ["cruzamento_termo_contrato deve ser uma lista"]
+    erros: list[str] = []
+    ids = [x.get("id") if isinstance(x, dict) else None for x in lista]
+    if ids != list(TEMAS_TERMO_CONTRATO):
+        erros.append("cruzamento_termo_contrato deve trazer os 14 temas fixos, na ordem: " + ", ".join(TEMAS_TERMO_CONTRATO))
+    for i, x in enumerate(lista):
+        if not isinstance(x, dict):
+            continue
+        n = f"cruzamento_termo_contrato[{i}]"
+        if x.get("situacao") not in SITUACOES_TEMA:
+            erros.append(f"{n}.situacao deve ser um de {', '.join(SITUACOES_TEMA)}")
+            continue
+        if x["situacao"] == "nao_se_aplica":
+            continue
+        erros += _texto_simples(x.get("tema"), f"{n}.tema")
+        erros += _texto_simples(x.get("efeito"), f"{n}.efeito", 240)
+        erros += _texto_simples(x.get("leitura_usada"), f"{n}.leitura_usada", 240)
+        for lado in ("termo", "contrato"):
+            bloco = x.get(lado)
+            if x["situacao"] in ("so_um_fala", "nenhum_fala") and isinstance(bloco, dict) and not _texto(bloco.get("texto")):
+                continue  # quem não fala: texto vazio ou "não fala"
+            erros += _clausula_ok(bloco, f"{n}.{lado}") if _texto((bloco or {}).get("texto") if isinstance(bloco, dict) else None) else []
+        if x["situacao"] == "diverge":
+            for campo in ("custo_mes_termo", "custo_mes_contrato"):
+                if campo not in x:
+                    erros.append(f"{n}.{campo}: divergência mostra o custo de cada leitura (número em reais por mês, ou null)")
+    return erros
+
+
+def validar_divergencias(lista: object) -> list[str]:
+    if lista is None:
+        return []
+    if not isinstance(lista, list):
+        return ["divergencias deve ser uma lista"]
+    erros: list[str] = []
+    for i, d in enumerate(lista):
+        n = f"divergencias[{i}]"
+        if not isinstance(d, dict):
+            erros.append(f"{n} deve ser um objeto")
+            continue
+        erros += _texto_simples(d.get("titulo"), f"{n}.titulo", 120)
+        for lado in ("leitura_a", "leitura_b"):
+            erros += _clausula_ok(d.get(lado), f"{n}.{lado}")
+            if isinstance(d.get(lado), dict) and "custo_mes" not in d[lado]:
+                erros.append(f"{n}.{lado}.custo_mes: mostre o custo de cada leitura (reais por mês, ou null se não muda custo)")
+        if d.get("usada") not in ("a", "b"):
+            erros.append(f"{n}.usada deve ser 'a' ou 'b'")
+        erros += _texto_simples(d.get("motivo_da_escolha"), f"{n}.motivo_da_escolha", 240)
+        erros += _texto_simples(d.get("explicacao_alternativa"), f"{n}.explicacao_alternativa", 240)
+        pergunta = d.get("pergunta_orgao")
+        if pergunta is not None:
+            if not isinstance(pergunta, dict) or not _texto(pergunta.get("texto")):
+                erros.append(f"{n}.pergunta_orgao: texto obrigatório (ou null)")
+            elif pergunta.get("prazo_aberto") is not True:
+                erros.append(f"{n}.pergunta_orgao: só com o prazo de esclarecimento aberto; com o prazo encerrado grave null")
+    return erros
+
+
+def _numero_edital(valor: object) -> float | None:
+    return float(valor) if isinstance(valor, (int, float)) and not isinstance(valor, bool) else None
+
+
+def validar_ordem_de_grandeza(edital: dict) -> list[str]:
+    """Valor estimado contra a soma dos blocos do objeto: fator 10, 100 ou 1.000 é vírgula ou ponto trocado."""
+    cab = edital.get("cabecalho") if isinstance(edital.get("cabecalho"), dict) else {}
+    estimado = _numero_edital(cab.get("valor_estimado"))
+    blocos = [b for b in edital.get("objeto_blocos") or [] if isinstance(b, dict) and _numero_edital(b.get("valor_anual"))]
+    if not estimado or not blocos:
+        return []
+    soma = sum(_numero_edital(b["valor_anual"]) for b in blocos)
+    razao = soma / estimado
+    for fator in (10, 100, 1000):
+        if abs(razao / fator - 1) < 0.02 or abs(razao * fator - 1) < 0.02:
+            return [
+                f"valor_estimado (R$ {estimado:,.2f}) e a soma dos blocos do objeto (R$ {soma:,.2f}) diferem por um fator "
+                f"{fator}: confira o separador decimal (1.234,56 contra 1,234.56) no edital antes de seguir"
+            ]
+    return []
+
+
+def validar_edital_v3(edital: dict) -> list[str]:
+    """Campos da leitura da v3 (CONTRATO.md, seção 5). Presença exigida só em análise de 17/12/2026 em diante."""
+    nova = analise_v3(edital)
+    erros: list[str] = []
+    cab = edital.get("cabecalho") if isinstance(edital.get("cabecalho"), dict) else {}
+
+    def campo(nome: str, valor: object, obrigatorio: bool = True) -> object:
+        if valor is None and nova and obrigatorio:
+            erros.append(f"{nome} obrigatório (grave o que o edital diz, ou o objeto com o texto 'o edital não diz')")
+        return valor
+
+    crit = campo("cabecalho.criterio_julgamento", cab.get("criterio_julgamento"))
+    if isinstance(crit, dict) and crit.get("tipo") not in CRITERIOS_JULGAMENTO:
+        erros.append(f"cabecalho.criterio_julgamento.tipo deve ser um de {', '.join(CRITERIOS_JULGAMENTO)}")
+    ve = campo("cabecalho.valor_e_teto", cab.get("valor_e_teto"))
+    if isinstance(ve, dict):
+        if ve.get("e_limite") not in (True, False, None):
+            erros.append("cabecalho.valor_e_teto.e_limite deve ser true, false ou null")
+        if ve.get("e_limite") is not None and not _texto(ve.get("fonte")):
+            erros.append("cabecalho.valor_e_teto.fonte obrigatória quando o edital diz")
+    ul = campo("cabecalho.unidade_lance", cab.get("unidade_lance"))
+    if isinstance(ul, dict) and ul.get("unidade") not in UNIDADES_LANCE:
+        erros.append(f"cabecalho.unidade_lance.unidade deve ser um de {', '.join(UNIDADES_LANCE)}")
+    ac = cab.get("aceitabilidade")
+    if ac is not None and (not isinstance(ac, dict) or not _texto(ac.get("fonte"))):
+        erros.append("cabecalho.aceitabilidade: objeto com preco_maximo, inexequivel, desclassifica e fonte (ou ausente)")
+    dl = cab.get("diferenca_entre_lances")
+    if dl is not None and (not isinstance(dl, dict) or _numero_edital(dl.get("valor")) is None):
+        erros.append("cabecalho.diferenca_entre_lances: {valor (número), unidade, fonte} ou null")
+    consorcio = campo("consorcio", edital.get("consorcio"))
+    if isinstance(consorcio, dict) and consorcio.get("permitido") not in ("sim", "nao", "edital_nao_diz"):
+        erros.append("consorcio.permitido deve ser sim, nao ou edital_nao_diz")
+    sub = campo("subcontratacao", edital.get("subcontratacao"))
+    if isinstance(sub, dict) and sub.get("permitido") not in ("sim", "nao", "parcial", "edital_nao_diz"):
+        erros.append("subcontratacao.permitido deve ser sim, nao, parcial ou edital_nao_diz")
+    reg = edital.get("registro_precos")
+    if isinstance(reg, dict) and reg.get("e_registro_precos") is True:
+        garantia = campo("registro_precos.quantidade_garantida", reg.get("quantidade_garantida"))
+        if isinstance(garantia, dict) and garantia.get("ha_garantia") not in (True, False, None):
+            erros.append("registro_precos.quantidade_garantida.ha_garantia deve ser true, false ou null")
+    for i, req in enumerate(edital.get("habilitacao") or []):
+        if not isinstance(req, dict):
+            continue
+        fase = req.get("fase")
+        if fase is None and nova:
+            erros.append(f"habilitacao[{i}].fase obrigatória: {', '.join(FASES_EXIGENCIA)}")
+        elif fase is not None and fase not in FASES_EXIGENCIA:
+            erros.append(f"habilitacao[{i}].fase deve ser um de {', '.join(FASES_EXIGENCIA)}")
+    if nova:
+        for i, doc in enumerate(edital.get("documentos") or []):
+            if isinstance(doc, dict) and doc.get("paginas_lidas") is None:
+                erros.append(f"documentos[{i}].paginas_lidas obrigatório (ex.: \"1-56\"; \"todas\" quando leu tudo)")
+        conf = campo("conferencias_leitura", edital.get("conferencias_leitura"))
+        if isinstance(conf, dict):
+            if conf.get("modelo_local") not in ("ok", "divergente", "nao_conferido"):
+                erros.append("conferencias_leitura.modelo_local deve ser ok, divergente ou nao_conferido")
+            if conf.get("ordem_de_grandeza") not in ("ok", "suspeito", "nao_conferido"):
+                erros.append("conferencias_leitura.ordem_de_grandeza deve ser ok, suspeito ou nao_conferido")
+            if conf.get("formulas_planilha_orgao") not in ("lidas", "sem_formulas", "nao_aplica"):
+                erros.append("conferencias_leitura.formulas_planilha_orgao deve ser lidas, sem_formulas ou nao_aplica")
+            for k, obs in enumerate(conf.get("observacoes") or []):
+                if not isinstance(obs, dict) or obs.get("resultado") not in ("ok", "problema"):
+                    erros.append(f"conferencias_leitura.observacoes[{k}].resultado deve ser ok ou problema")
+                elif obs["resultado"] == "problema":
+                    erros += _texto_simples(obs.get("explicacao_simples"), f"conferencias_leitura.observacoes[{k}].explicacao_simples")
+        erros += validar_cruzamento(edital)
+        visao = edital.get("visao_estrategica")
+        if isinstance(visao, list) and cab.get("tipo_objeto") in ("manutencao", "misto") and not any(
+            isinstance(v, dict) and v.get("id") == "especialidades" for v in visao
+        ):
+            erros.append("visao_estrategica sem 'Quais profissionais o edital exige?' (id especialidades)")
+    erros += validar_divergencias(edital.get("divergencias"))
+    erros += validar_ordem_de_grandeza(edital)
+    return erros
+
+
+def validar_precificacao_v3(prec: dict) -> list[str]:
+    erros: list[str] = []
+    decisao = prec.get("decisao_preco")
+    if decisao is not None:
+        if not isinstance(decisao, dict) or decisao.get("codigo") not in ("disputar", "nao_disputar_neste_preco"):
+            erros.append("decisao_preco.codigo deve ser disputar ou nao_disputar_neste_preco")
+        elif decisao["codigo"] == "nao_disputar_neste_preco" and decisao.get("lance_recomendado") is not None:
+            erros.append("decisao_preco: com prejuízo no teto nenhum lance é recomendado (lance_recomendado null)")
+    for i, f in enumerate(prec.get("falta_confirmar") or []):
+        n = f"falta_confirmar[{i}]"
+        if not isinstance(f, dict):
+            erros.append(f"{n} deve ser um objeto")
+            continue
+        erros += _texto_simples(f.get("pergunta"), f"{n}.pergunta", 120)
+        erros += _texto_simples(f.get("detalhe"), f"{n}.detalhe", 240)
+        if _numero_edital(f.get("custo_cai_mes")) is None or f["custo_cai_mes"] < 0:
+            erros.append(f"{n}.custo_cai_mes deve ser um valor em reais por mês (positivo)")
+        if _numero_edital(f.get("margem_de_pct")) is None:
+            erros.append(f"{n}.margem_de_pct obrigatório (margem do teto antes, em pontos percentuais)")
+    juntas = prec.get("falta_confirmar_juntas")
+    if juntas is not None and (not isinstance(juntas, dict) or _numero_edital(juntas.get("custo_cai_mes")) is None):
+        erros.append("falta_confirmar_juntas: {custo_cai_mes, margem_de_pct, margem_para_pct, texto}")
     return erros
 
 
@@ -844,7 +1157,8 @@ def _validar_niveis(empresa: dict, e: int) -> list[str]:
             rotulo_txt = str(item.get("rotulo") or item.get("exigencia") or "")
             declaracao = bool(DECLARACAO_RE.search(rotulo_txt))
             sicaf = bool(SICAF_RE.search(rotulo_txt))
-            if not declaracao and not sicaf and NUNCA_ROTINA_RE.search(rotulo_txt):
+            so_emitir = _nivel_falta(item) == "emitir"  # atestado já provado na pasta: só juntar (v3)
+            if not declaracao and not sicaf and not so_emitir and NUNCA_ROTINA_RE.search(rotulo_txt):
                 erros.append(
                     f"{nome} ({rotulo}): atestado, CAT, registro no conselho, ato societário, balanço, capital, "
                     "credenciamento ou documento de terceiro não é rotina; use 'inabilita' ou 'atencao'"
@@ -1203,6 +1517,7 @@ def validar_habilitacao(hab: dict) -> list[str]:
         exigencias = empresa.get("exigencias") or []
         erros += _validar_itens(exigencias, f"empresas[{e}].exigencias")
         erros += _validar_niveis(empresa, e)
+        erros += _validar_justificativas(empresa, e, analise_v3(hab))
         for i, item in enumerate(exigencias):
             if not isinstance(item, dict):
                 continue
@@ -1799,6 +2114,7 @@ def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[s
     erros += _checar_pendencia_repetida(textos, pasta_agente, so_com_habilitacao=True)
     erros += validar_texto_precificacao(prec)
     erros += validar_visao_estrategica(prec.get("visao_estrategica"), obrigatoria=False)
+    erros += validar_precificacao_v3(prec)
     return erros
 
 
@@ -1877,6 +2193,11 @@ def validar_pasta(pasta: Path) -> dict[str, list[str]]:
             [("sintese", dados_topo.get("sintese"))]
             + [(f"motivos_nota[{i}].texto", m.get("texto")) for i, m in enumerate(dados_topo.get("motivos_nota") or [])
                if isinstance(m, dict)]
+            + [("limitou", dados_topo.get("limitou"))]
+            + [(f"contas[{c}].justificativas[{j}].{campo}", item.get(campo))
+               for c, conta in enumerate(dados_topo.get("contas") or []) if isinstance(conta, dict)
+               for j, item in enumerate(conta.get("justificativas") or []) if isinstance(item, dict)
+               for campo in ("titulo", "causa")]
         )
     if "edital.json" in saida:
         saida["edital.json"] += validar_preco_na_planilha(

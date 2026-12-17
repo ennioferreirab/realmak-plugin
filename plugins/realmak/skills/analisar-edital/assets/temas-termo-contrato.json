@@ -1,0 +1,76 @@
+{
+ "versao": 1,
+ "descricao": "14 temas fixos do cruzamento termo de referência x minuta de contrato (edital.json.cruzamento_termo_contrato). A ordem e os ids são fixos.",
+ "temas": [
+  {
+   "id": "frequencia_preventiva",
+   "tema": "Frequência da preventiva",
+   "olhar": "Tabelas de rotinas (mensal, trimestral, semestral, anual) no termo; o que a minuta remete ao termo; se a visita maior inclui a menor."
+  },
+  {
+   "id": "prazo_atendimento",
+   "tema": "Prazo de atendimento",
+   "olhar": "Prazo de chegada e de conserto para emergência e chamado comum; horas corridas ou úteis; peça sob autorização."
+  },
+  {
+   "id": "plantao_horario",
+   "tema": "Plantão e horário",
+   "olhar": "Horário do serviço, plantão, sobreaviso, serviço à noite e fim de semana; hora extra com preço próprio."
+  },
+  {
+   "id": "dano_bem_orgao",
+   "tema": "Dano a bem do órgão",
+   "olhar": "Quem paga dano ou perda de bem do órgão e se o desconto vem direto da fatura, com ou sem teto."
+  },
+  {
+   "id": "pecas",
+   "tema": "Peças",
+   "olhar": "Quem compra a peça, verba à parte, orçamento aprovado, marca original ou equivalente, o que fica na mensalidade (gás, filtro)."
+  },
+  {
+   "id": "garantia_servico",
+   "tema": "Garantia do serviço",
+   "olhar": "Prazo de garantia do serviço e da peça trocada; garantia contratual de execução (caução, seguro)."
+  },
+  {
+   "id": "recebimento",
+   "tema": "Recebimento",
+   "olhar": "Prazos de recebimento provisório e definitivo e quando a nota pode ser emitida."
+  },
+  {
+   "id": "medicao",
+   "tema": "Medição",
+   "olhar": "Como o serviço é medido e pago: valor fixo mensal, por quantidade fornecida, por indicadores."
+  },
+  {
+   "id": "descontos_desempenho",
+   "tema": "Descontos por desempenho",
+   "olhar": "Glosas e descontos por indicador de desempenho: percentual, teto e se somam."
+  },
+  {
+   "id": "reajuste",
+   "tema": "Reajuste",
+   "olhar": "Índice, data-base e anualidade; o que o termo e a minuta dizem e onde remetem um ao outro."
+  },
+  {
+   "id": "repactuacao",
+   "tema": "Repactuação",
+   "olhar": "Critérios de repactuação, dissídio, reequilíbrio e prazo de resposta."
+  },
+  {
+   "id": "multas",
+   "tema": "Multas",
+   "olhar": "Multa moratória e compensatória, percentuais e teto sobre o valor do contrato."
+  },
+  {
+   "id": "saida_contrato",
+   "tema": "Saída do contrato",
+   "olhar": "Rescisão, saída sem multa, aviso prévio, quem pode sair e quando."
+  },
+  {
+   "id": "transicao_preposto",
+   "tema": "Transição e preposto",
+   "olhar": "Transição contratual, capacitação, preposto no local, local de execução."
+  }
+ ]
+}

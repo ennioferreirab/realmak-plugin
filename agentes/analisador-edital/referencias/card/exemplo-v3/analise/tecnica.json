@@ -1,0 +1,51 @@
+{
+  "versao": 1,
+  "gerado_em": "2026-12-17T21:00",
+  "tipo": "manutencao",
+  "empresa_avaliada": "realmak",
+  "conclusao": {
+    "viavel": "com_ressalvas",
+    "resumo": "A equipe de 3 pessoas dá conta do serviço e sobram horas.",
+    "linhas": [
+      {
+        "rotulo": "Equipe",
+        "texto": "Dois técnicos e um ajudante em Natal."
+      }
+    ],
+    "ressalvas": [],
+    "no_preco": [
+      "Equipe própria em Natal, sem subcontratar"
+    ],
+    "atencao": []
+  },
+  "dimensionamento": {
+    "carga_horas_mes": 376,
+    "horas_disponiveis_mes": 429,
+    "cobertura_pct": 114,
+    "folga_pct": 14,
+    "primeiro_ciclo": "",
+    "pior_sla": ""
+  },
+  "itens": [],
+  "cotacoes_online": [],
+  "escopo": [],
+  "equipe": [],
+  "sla": [],
+  "entrega": {
+    "prazo": "",
+    "local": "Natal/RN",
+    "fonte": "Termo 5.2.1",
+    "vigencia": "12 meses",
+    "vigencia_fonte": "Ata 5.1"
+  },
+  "arquivos": [
+    {
+      "rotulo": "Painel",
+      "caminho": "analise/analise-manutencao.html"
+    },
+    {
+      "rotulo": "Relatório",
+      "caminho": "analise/analise-manutencao-relatorio.html"
+    }
+  ]
+}

@@ -1,0 +1,487 @@
+{
+  "versao": 1,
+  "gerado_em": "2026-12-17T21:00",
+  "cabecalho": {
+    "modalidade": "Pregão eletrônico 12/2026 (registro de preços)",
+    "orgao": "Universidade Exemplo",
+    "uasg": "000000",
+    "objeto": "Manutenção de central de ar-condicionado VRF",
+    "tipo_objeto": "manutencao",
+    "valor_estimado": 558493.91,
+    "valor_sigiloso": false,
+    "valor_estimado_fonte": "Edital 6.2",
+    "valor_estimado_escopo": "global",
+    "criterio": "Menor preço por grupo",
+    "modo_disputa": "Aberto",
+    "portal": "Compras.gov.br",
+    "link": "",
+    "portal_sessao": {
+      "nome": "Compras.gov.br",
+      "url": "https://www.gov.br/compras",
+      "id_no_portal": "12/2026",
+      "fonte": "Edital 1.1"
+    },
+    "criterio_julgamento": {
+      "tipo": "menor_preco",
+      "texto": "Menor preço por grupo.",
+      "fonte": "Edital 6.1"
+    },
+    "valor_e_teto": {
+      "e_limite": true,
+      "texto": "O edital chama o estimado de valor máximo da proposta aceitável.",
+      "fonte": "Edital 6.2"
+    },
+    "unidade_lance": {
+      "unidade": "mensal",
+      "texto": "O lance é dado sobre o valor mensal do item de serviço.",
+      "fonte": "Edital 7.5"
+    },
+    "diferenca_entre_lances": {
+      "valor": 200,
+      "unidade": "reais na mensalidade",
+      "fonte": "Edital 7.8"
+    }
+  },
+  "convocacao": {
+    "modo": "separada",
+    "fonte": "Edital 10.1"
+  },
+  "consorcio": {
+    "permitido": "nao",
+    "limite": "",
+    "fonte": "Edital 3.4"
+  },
+  "subcontratacao": {
+    "permitido": "nao",
+    "limite": "Vedada para o objeto principal.",
+    "parcela": "",
+    "fonte": "Termo 4.2"
+  },
+  "atencao": [],
+  "prazos": [
+    {
+      "prazo": "Sessão pública",
+      "data": "2026-12-18T09:00",
+      "fonte": "Edital 1.1",
+      "observacao": "",
+      "grupo": "sessao",
+      "momento": ""
+    }
+  ],
+  "registro_precos": {
+    "e_registro_precos": true,
+    "fonte": "Edital preâmbulo (p. 1)",
+    "adesao": "nao",
+    "adesao_fonte": "Ata 3.2 (p. 44)",
+    "limite_adesao": null,
+    "limite_adesao_fonte": null,
+    "vigencia_ata": "1 ano, prorrogável",
+    "vigencia_ata_fonte": "Ata 5.1",
+    "resumo": "Registro de preços sem adesão de outros órgãos; ata de 1 ano.",
+    "quantidade_maxima": {
+      "texto": "1 unidade de verba e 12 meses de serviço.",
+      "fonte": "Termo 1.1"
+    },
+    "quantidade_garantida": {
+      "ha_garantia": null,
+      "texto": "O edital não diz.",
+      "fonte": "Ata 2.1"
+    }
+  },
+  "visao_estrategica": [
+    {
+      "id": "registro_precos",
+      "pergunta": "É registro de preços?",
+      "situacao": "sem_alerta",
+      "destaque": "Sim, sem adesão.",
+      "resposta": "Ata de 1 ano, prorrogável por mais 1 ano.",
+      "fonte": "Edital preâmbulo; Ata 3.2",
+      "exibir": true
+    },
+    {
+      "id": "local_execucao",
+      "pergunta": "Onde o serviço é executado?",
+      "situacao": "sem_alerta",
+      "destaque": "Natal/RN.",
+      "resposta": "Um único prédio do campus.",
+      "fonte": "Termo 5.2.1",
+      "exibir": true
+    },
+    {
+      "id": "especialidades",
+      "pergunta": "Quais profissionais o edital exige?",
+      "situacao": "atencao",
+      "destaque": "Engenheiro e técnico.",
+      "resposta": "Mecânico e industrial, com atestado de VRF, no serviço.",
+      "fonte": "Termo 9.6.31",
+      "exibir": true,
+      "profissionais": [
+        {
+          "funcao": "engenheiro",
+          "especialidade": "mecanica",
+          "especialidade_texto": "Engenheiro mecânico",
+          "quantidade": 1,
+          "conselho": "CREA",
+          "quando_cobra": "habilitacao",
+          "participa_do_servico": true,
+          "temos": "Um engenheiro mecânico com certidão de acervo de 1.140 TR de VRF.",
+          "falta": "Nada: o atestado e o registro estão comprovados.",
+          "fonte": "Termo 9.6.31.1"
+        },
+        {
+          "funcao": "tecnico",
+          "especialidade": "industrial",
+          "especialidade_texto": "Técnico industrial",
+          "quantidade": 1,
+          "conselho": "CRT",
+          "quando_cobra": "habilitacao",
+          "participa_do_servico": true,
+          "temos": "Dois técnicos registrados; nenhum com atestado de VRF.",
+          "falta": "Atestado de VRF em nome de um técnico industrial.",
+          "fonte": "Termo 9.6.31.2"
+        }
+      ]
+    }
+  ],
+  "objeto_blocos": [
+    {
+      "texto": "Verba de peças sob demanda",
+      "valor_anual": 138735.59,
+      "ate": true,
+      "fonte": "Termo 1.1"
+    },
+    {
+      "texto": "Serviço mensal de manutenção",
+      "valor_anual": 419758.32,
+      "ate": false,
+      "fonte": "Termo 1.1"
+    }
+  ],
+  "vigencia": {
+    "tipo": "ata",
+    "meses": 12,
+    "prorrogavel_ate_meses": 24,
+    "conta_a_partir_de": "assinatura",
+    "texto": "Ata de 1 ano, prorrogável por mais 1 ano.",
+    "fonte": "Ata 5.1",
+    "mecanismo_correcao": "omisso",
+    "indice": null,
+    "data_base_orcamento": null
+  },
+  "habilitacao": [
+    {
+      "id": "hab-001",
+      "rotulo": "Atestado de manutenção de VRF (132,35 TR)",
+      "grupo": "tecnica",
+      "exigencia": "Atestado da empresa em manutenção de VRF, mínimo de 132,35 TR e 1 ano.",
+      "fonte": "Termo 9.6.28",
+      "observacao": "",
+      "fase": "habilitacao"
+    },
+    {
+      "id": "hab-002",
+      "rotulo": "Técnico industrial com atestado de VRF",
+      "grupo": "tecnica",
+      "exigencia": "Técnico industrial com registro no conselho e atestado de VRF, que participe do contrato.",
+      "fonte": "Termo 9.6.31",
+      "observacao": "",
+      "fase": "habilitacao"
+    },
+    {
+      "id": "hab-003",
+      "rotulo": "Certidão do FGTS",
+      "grupo": "fiscal",
+      "exigencia": "Certificado de regularidade do FGTS.",
+      "fonte": "Edital 9.2",
+      "observacao": "",
+      "fase": "habilitacao"
+    }
+  ],
+  "declaracoes": [],
+  "proposta": [],
+  "impugnacao": [],
+  "perguntas_tecnico": [],
+  "avisos": [],
+  "avisos_consultados": true,
+  "nao_lido": [
+    {
+      "arquivo": "Anexo de instalações",
+      "motivo": "O edital cita, mas não publicou.",
+      "paginas": "todas"
+    }
+  ],
+  "documentos": [
+    {
+      "arquivo": "edital.pdf",
+      "origem": "plataforma",
+      "paginas_total": 65,
+      "paginas_lidas": "1-65"
+    }
+  ],
+  "cruzamento_termo_contrato": [
+    {
+      "id": "frequencia_preventiva",
+      "tema": "Frequência da preventiva",
+      "termo": {
+        "texto": "Tabelas mensal, trimestral, semestral e anual no termo.",
+        "fonte": "Termo de referência"
+      },
+      "contrato": {
+        "texto": "Remete ao termo.",
+        "fonte": "Minuta do contrato"
+      },
+      "situacao": "diverge",
+      "efeito": "A carga muda de 300 para 376 horas por mês conforme a visita maior inclua a menor.",
+      "leitura_usada": "A visita maior entra no lugar da mensal: o termo não diz, é leitura nossa.",
+      "explicacao_alternativa": "Modelo de contrato reaproveitado de outro órgão.",
+      "custo_mes_termo": null,
+      "custo_mes_contrato": null
+    },
+    {
+      "id": "prazo_atendimento",
+      "tema": "Prazo de atendimento",
+      "termo": {
+        "texto": "Emergência em 4 horas e comum em 24 horas.",
+        "fonte": "Termo de referência"
+      },
+      "contrato": {
+        "texto": "Fala em prazo fixado pelo fiscal.",
+        "fonte": "Minuta do contrato"
+      },
+      "situacao": "diverge",
+      "efeito": "Quatro horas exigem equipe na cidade; o termo não diz se mede chegada ou conserto.",
+      "leitura_usada": "Quatro horas até chegar.",
+      "explicacao_alternativa": "Modelo de contrato reaproveitado de outro órgão.",
+      "custo_mes_termo": null,
+      "custo_mes_contrato": null
+    },
+    {
+      "id": "plantao_horario",
+      "tema": "Plantão e horário",
+      "termo": {
+        "texto": "Expediente preferencial, corretiva a qualquer tempo.",
+        "fonte": "Termo de referência"
+      },
+      "contrato": {
+        "texto": "Não fala.",
+        "fonte": "Minuta do contrato"
+      },
+      "situacao": "so_um_fala",
+      "efeito": "Hora extra e sobreaviso sem preço próprio.",
+      "leitura_usada": "Expediente; plantão aparece sem valor.",
+      "explicacao_alternativa": "Modelo de contrato reaproveitado de outro órgão."
+    },
+    {
+      "id": "dano_bem_orgao",
+      "tema": "Dano a bem do órgão",
+      "termo": {
+        "texto": "Só reparação geral.",
+        "fonte": "Termo de referência"
+      },
+      "contrato": {
+        "texto": "Todo dano pode ser descontado da fatura.",
+        "fonte": "Minuta do contrato"
+      },
+      "situacao": "so_um_fala",
+      "efeito": "Sem limite de valor.",
+      "leitura_usada": "Contrato, com vistoria inicial e fotos.",
+      "explicacao_alternativa": "Modelo de contrato reaproveitado de outro órgão."
+    },
+    {
+      "id": "pecas",
+      "tema": "Peças",
+      "termo": {
+        "texto": "Verba à parte, com orçamento aprovado.",
+        "fonte": "Termo de referência"
+      },
+      "contrato": {
+        "texto": "Remete ao termo.",
+        "fonte": "Minuta do contrato"
+      },
+      "situacao": "igual",
+      "efeito": "Compra adiantada; gás e filtro lavável ficam na mensalidade.",
+      "leitura_usada": "Termo.",
+      "explicacao_alternativa": "Modelo de contrato reaproveitado de outro órgão."
+    },
+    {
+      "id": "garantia_servico",
+      "tema": "Garantia do serviço",
+      "termo": {
+        "texto": "Código do Consumidor, sem prazo em dias.",
+        "fonte": "Termo de referência"
+      },
+      "contrato": {
+        "texto": "Sem garantia de execução.",
+        "fonte": "Minuta do contrato"
+      },
+      "situacao": "igual",
+      "efeito": "Retrabalho sem limite escrito.",
+      "leitura_usada": "Garantia do fabricante para a peça.",
+      "explicacao_alternativa": "Modelo de contrato reaproveitado de outro órgão."
+    },
+    {
+      "id": "recebimento",
+      "tema": "Recebimento",
+      "termo": {
+        "texto": "Provisório em 1 dia e definitivo em 5 dias.",
+        "fonte": "Termo de referência"
+      },
+      "contrato": {
+        "texto": "Remete ao termo.",
+        "fonte": "Minuta do contrato"
+      },
+      "situacao": "igual",
+      "efeito": "A nota só sai depois do definitivo.",
+      "leitura_usada": "Entra no prazo para receber.",
+      "explicacao_alternativa": "Modelo de contrato reaproveitado de outro órgão."
+    },
+    {
+      "id": "medicao",
+      "tema": "Medição",
+      "termo": {
+        "texto": "Valor fixo por mês, com indicadores.",
+        "fonte": "Termo de referência"
+      },
+      "contrato": {
+        "texto": "Paga o que for fornecido.",
+        "fonte": "Minuta do contrato"
+      },
+      "situacao": "diverge",
+      "efeito": "Poderia virar pagamento por quantidade.",
+      "leitura_usada": "Mensalidade fixa, como no termo.",
+      "explicacao_alternativa": "Modelo de contrato reaproveitado de outro órgão.",
+      "custo_mes_termo": null,
+      "custo_mes_contrato": null
+    },
+    {
+      "id": "descontos_desempenho",
+      "tema": "Descontos por desempenho",
+      "termo": {
+        "texto": "Cada indicador tira até 3% da fatura.",
+        "fonte": "Termo de referência"
+      },
+      "contrato": {
+        "texto": "Não fala.",
+        "fonte": "Minuta do contrato"
+      },
+      "situacao": "so_um_fala",
+      "efeito": "Cinco indicadores no pior caso somam 15%.",
+      "leitura_usada": "3% na conta, 15% como risco.",
+      "explicacao_alternativa": "Modelo de contrato reaproveitado de outro órgão."
+    },
+    {
+      "id": "reajuste",
+      "tema": "Reajuste",
+      "termo": {
+        "texto": "Cita um índice que não existe.",
+        "fonte": "Termo de referência"
+      },
+      "contrato": {
+        "texto": "Remete ao termo.",
+        "fonte": "Minuta do contrato"
+      },
+      "situacao": "nenhum_fala",
+      "efeito": "Contrato longo sem índice escrito.",
+      "leitura_usada": "Sem reajuste em 12 meses.",
+      "explicacao_alternativa": "Modelo de contrato reaproveitado de outro órgão."
+    },
+    {
+      "id": "repactuacao",
+      "tema": "Repactuação",
+      "termo": {
+        "texto": "Critérios que não foram escritos.",
+        "fonte": "Termo de referência"
+      },
+      "contrato": {
+        "texto": "Não fala.",
+        "fonte": "Minuta do contrato"
+      },
+      "situacao": "so_um_fala",
+      "efeito": "Aumento de salário pode não ser repassado.",
+      "leitura_usada": "Só reequilíbrio.",
+      "explicacao_alternativa": "Modelo de contrato reaproveitado de outro órgão."
+    },
+    {
+      "id": "multas",
+      "tema": "Multas",
+      "termo": {
+        "texto": "0,5% ao dia de atraso e até 30% do valor.",
+        "fonte": "Termo de referência"
+      },
+      "contrato": {
+        "texto": "Remete ao termo.",
+        "fonte": "Minuta do contrato"
+      },
+      "situacao": "igual",
+      "efeito": "Pior caso perto de R$ 167 mil.",
+      "leitura_usada": "Termo.",
+      "explicacao_alternativa": "Modelo de contrato reaproveitado de outro órgão."
+    },
+    {
+      "id": "saida_contrato",
+      "tema": "Saída do contrato",
+      "termo": {
+        "texto": "Não trata.",
+        "fonte": "Termo de referência"
+      },
+      "contrato": {
+        "texto": "O órgão pode sair no aniversário, com 2 meses de aviso.",
+        "fonte": "Minuta do contrato"
+      },
+      "situacao": "so_um_fala",
+      "efeito": "Ferramenta comprada tem de se pagar em 12 meses.",
+      "leitura_usada": "Custo inicial dividido por 12.",
+      "explicacao_alternativa": "Modelo de contrato reaproveitado de outro órgão."
+    },
+    {
+      "id": "transicao_preposto",
+      "tema": "Transição e preposto",
+      "termo": {
+        "texto": "Sem transição e sem preposto no local.",
+        "fonte": "Termo de referência"
+      },
+      "contrato": {
+        "texto": "Exige transição, capacitação e preposto no local.",
+        "fonte": "Minuta do contrato"
+      },
+      "situacao": "diverge",
+      "efeito": "Um preposto fixo custa cerca de R$ 3.400 por mês.",
+      "leitura_usada": "Termo; mostrar o custo da outra leitura.",
+      "explicacao_alternativa": "Modelo de contrato reaproveitado de outro órgão.",
+      "custo_mes_termo": 0,
+      "custo_mes_contrato": 3427
+    }
+  ],
+  "divergencias": [
+    {
+      "id": "div-001",
+      "titulo": "Preposto no local",
+      "leitura_a": {
+        "texto": "Sem preposto no local.",
+        "fonte": "Termo 6.7",
+        "custo_mes": 0
+      },
+      "leitura_b": {
+        "texto": "Preposto no local do serviço.",
+        "fonte": "Minuta 9.25",
+        "custo_mes": 3427
+      },
+      "usada": "a",
+      "motivo_da_escolha": "O termo é o documento específico do objeto; a minuta é modelo geral.",
+      "explicacao_alternativa": "A minuta é modelo reaproveitado e a cláusula do preposto não foi adaptada.",
+      "pergunta_orgao": null
+    }
+  ],
+  "conferencias_leitura": {
+    "modelo_local": "ok",
+    "ordem_de_grandeza": "ok",
+    "formulas_planilha_orgao": "lidas",
+    "observacoes": [
+      {
+        "tema": "Soma da planilha do órgão",
+        "resultado": "ok",
+        "explicacao_simples": "A soma das linhas bate com o valor estimado."
+      }
+    ]
+  }
+}

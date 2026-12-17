@@ -209,7 +209,8 @@ Diga quais obrigações concentram o risco e quais pontos a analista precisa dec
 ## Regras
 
 - **Rastreabilidade.** Toda exigência citada aponta para arquivo e seção, item, página ou aba.
-- **Divergências.** Resolva pela hierarquia documental que o próprio certame indicar. Se não houver regra clara, exponha a inconsistência nas pendências em vez de escolher uma interpretação em silêncio.
+- **Divergências, com os dois custos.** Resolva pela hierarquia documental que o próprio certame indicar. Se não houver regra clara, não escolha em silêncio nem adote o rigor por padrão: mostre as duas leituras (A e B), com a fonte e o **custo mensal de cada uma** (horas, equipe ou reais), diga qual a conta usa e por quê, e escreva a explicação simples que testou antes de apontar problema (modelo de contrato reaproveitado, equipe compartilhada). A leitura que a conta não usa vira cenário, não ressalva. O conflito de prazo, frequência, quantidade, equipe ou local também vai para `edital.json.divergencias[]` (formato em `analisar-edital`); a pergunta ao órgão só sai com o prazo de esclarecimento ainda aberto, e leva os dois trechos e a base que vale. Em `pontos` do painel, o tipo Divergência traz as colunas "se A" e "se B" (efeito em horas, equipe e R$ por mês).
+- **Termo contra contrato.** Os 14 temas fixos de `edital.json.cruzamento_termo_contrato[]` (skill `analisar-edital`) são insumo desta análise: a leitura que a conta usa (`leitura_usada`) é a que `escopo`, `equipe`, `pecas` e `premissas` seguem, e o custo da outra leitura entra como cenário.
 - **Tipos de afirmação.** Marque o que é dado do documento, cálculo, premissa ou recomendação. Para cada premissa relevante, diga o que muda se ela estiver errada.
 - **Tema normativo.** Confirme a redação vigente da norma em fonte oficial na data do trabalho. Não prometa resultado do certame.
 - **Originais.** Não altere os documentos recebidos. Trabalhe em cópias.

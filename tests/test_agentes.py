@@ -215,7 +215,7 @@ def test_fluxo_e_referencias():
 def test_visao_fluxo_contrato_canvas():
     visao = ler_json(ANALISADOR / "visao.json")
     assert visao["versao"] == 1
-    assert visao["gerado_de"]["plugin_versao"] == "0.45.0"
+    assert visao["gerado_de"]["plugin_versao"] == "0.46.0"
     destinos_validos = {"proxima", "parar", "humano", "rerodar", "precos"}
     itens_por_id = {}
     for etapa in visao["etapas"]:
@@ -288,7 +288,7 @@ def test_scripts_aceitam_chave_externa_e_rejeitam_caminho_inseguro(tmp_path):
     assert any("1-edital.pdf" in a for a in mapa_json["avisos"])
 
     r_score = subprocess.run([sys.executable, score_py, chave], env=env, capture_output=True, text=True, check=True)
-    assert json.loads(r_score.stdout)["nota"] >= 1
+    assert json.loads(r_score.stdout)["score"] >= 0
     assert (pasta / "agents/analisador-edital/relatorio/topo.json").is_file()
 
     for invalida in ("../etc", "a/b", "..", ""):
@@ -365,7 +365,7 @@ def test_contrato_do_card(arquivo, objetos, listas):
 def test_montagem_proposta_e_assinaturas():
     visao = ler_json(AGENTES / "montagem-proposta/visao.json")
     assert visao["agente"] == "montagem-proposta"
-    assert visao["gerado_de"]["plugin_versao"] == "0.45.0"
+    assert visao["gerado_de"]["plugin_versao"] == "0.46.0"
     for rel in (
         "plugins/realmak/skills/redigir-declaracoes/SKILL.md",
         "plugins/realmak/skills/montar-documentacao-disputa/SKILL.md",

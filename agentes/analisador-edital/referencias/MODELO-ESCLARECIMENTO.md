@@ -27,3 +27,20 @@ Agradecemos a atenção.
 **Notas para quem aprova:**
 - Prazo-limite: <data>.
 - Se a resposta for negativa e a exigência parecer restritiva, avaliar impugnação (pedido de alteração do edital).
+
+---
+
+## Variante: o edital se contradiz (divergência entre dois trechos)
+
+Para `edital.json.divergencias[].pergunta_orgao`. Só vale com o prazo de esclarecimento **ainda aberto**; com o prazo encerrado não se escreve a pergunta, e o fato fica em `motivo_da_escolha`.
+
+> A <empresa> (CNPJ <cnpj>), interessada no <modalidade e número>, identificou duas disposições que se contradizem sobre <tema, ex.: o prazo de atendimento de emergência>:
+>
+> - **Trecho A** (<documento e item>): "<trecho literal>".
+> - **Trecho B** (<documento e item>): "<trecho literal>".
+>
+> **Pergunta:** Qual das duas disposições vale para a execução do contrato e para a formação do preço: a do trecho A ou a do trecho B?
+>
+> **Fundamento:** <o que muda no preço ou na execução, sem número interno; ex.: a primeira exige equipe na cidade, a segunda não>. Pedimos a indicação da base vinculante (item do edital que fixe a precedência entre os documentos).
+
+Notas para quem aprova: dizer, na própria divergência, qual leitura a conta adota até a resposta e quanto custa a outra (`custo_mes`).
