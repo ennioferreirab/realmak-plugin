@@ -10,7 +10,8 @@ O preço vem de `planilha-modelo.json` (escrito pela precificação). Sem `--pre
 
 Saídas na pasta: analise-manutencao.html (painel com abas e filtros),
 analise-manutencao-relatorio.html (relatório para impressão), analise-manutencao.pdf
-(se houver Chrome ou Chromium) e analise-manutencao.md.
+(se houver Chrome ou Chromium), analise-manutencao.md e carga.json (horas por função e por mês, aparelhos,
+exigências e parâmetros: a precificação lê este arquivo).
 Requer Python 3.10+, só a biblioteca padrão. O formato do JSON está em assets/exemplo-dados.json.
 """
 
@@ -29,6 +30,7 @@ import entrada  # noqa: E402
 import fontes  # noqa: E402
 import painel  # noqa: E402
 import relatorio  # noqa: E402
+import visao_carga  # noqa: E402
 
 NAVEGADORES = [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -184,6 +186,7 @@ def main(argv):
         if dados.get("aparelhos"):
             parametros, versoes = carga.resolver_parametros(dados, pasta_agente, instrucoes)
         calc = calculo.calcular(dados, parametros, versoes)
+        dados.setdefault("base_analise", {}).setdefault("versao_plugin", visao_carga.versao_plugin())
         html_rel, md_rel = com_preco(relatorio.render, dados, calc, rota=rota, preco=preco)
         html_painel = com_preco(painel.render, dados, calc, rota=rota, preco=preco)
     except ValueError as exc:
@@ -192,6 +195,7 @@ def main(argv):
     saida.mkdir(parents=True, exist_ok=True)
     (saida / "analise-manutencao-relatorio.html").write_text(html_rel, encoding="utf-8")
     (saida / "analise-manutencao.md").write_text(md_rel, encoding="utf-8")
+    (saida / "carga.json").write_text(json.dumps(visao_carga.carga_para_planilha(dados, calc), ensure_ascii=False, indent=1), encoding="utf-8")
     (saida / "analise-manutencao.html").write_text(html_painel, encoding="utf-8")
     pdf = gerar_pdf(saida / "analise-manutencao-relatorio.html", saida / "analise-manutencao.pdf")
     n = calc["num"]

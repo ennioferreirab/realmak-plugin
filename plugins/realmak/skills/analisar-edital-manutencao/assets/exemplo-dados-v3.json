@@ -444,18 +444,6 @@
   [
    "Preventiva",
    "Programada",
-   "Preventiva mensal das 237 unidades internas LG: limpeza geral, drenos e bandejas, filtro, isolamento, tensões e correntes",
-   "R-01",
-   8,
-   237,
-   "unidade interna",
-   0.5,
-   "Técnico ou ajudante",
-   "Multímetro, alicate amperímetro, termômetro, kit de limpeza"
-  ],
-  [
-   "Preventiva",
-   "Programada",
    "Preventiva mensal das 16 condensadoras: 17 medições (tensões, correntes, pressões, superaquecimento, subresfriamento) e limpeza",
    "R-02",
    12,
@@ -492,30 +480,6 @@
   [
    "Preventiva",
    "Programada",
-   "Preventiva trimestral, no lugar da mensal, das unidades internas: reaperto de mancais e suportes, limpeza do quadro de comando",
-   "R-01",
-   2,
-   237,
-   "unidade interna",
-   0.5,
-   "Técnico ou ajudante",
-   "Ferramentas manuais"
-  ],
-  [
-   "Preventiva",
-   "Programada",
-   "Preventiva semestral, no lugar da mensal, das unidades internas: serpentina, rotores, placas, bomba de dreno, vazamentos",
-   "R-01",
-   1,
-   237,
-   "unidade interna",
-   1.1428571428571428,
-   "Técnico ou ajudante",
-   "Lavadora, escada, produtos de limpeza"
-  ],
-  [
-   "Preventiva",
-   "Programada",
    "Ventiladores Sicflux: teste mensal e limpeza de grelhas e difusores",
    "R-03",
    12,
@@ -536,54 +500,6 @@
    0.5,
    "Ajudante",
    "Filtros G3 de reposição"
-  ],
-  [
-   "Corretiva",
-   "Não programada",
-   "Corretivas sob demanda: diagnóstico, reparo, laudo técnico e relatório (dupla por 4 h)",
-   "R-06",
-   76,
-   1,
-   "chamado",
-   8.0,
-   "Técnico de VRF e ajudante (dupla)",
-   "Instrumentos, peças da verba"
-  ],
-  [
-   "Corretiva",
-   "Não programada",
-   "Emergências com chegada em 4 h (dupla por 4 h)",
-   "R-08",
-   19,
-   1,
-   "chamado",
-   8.0,
-   "Técnico de VRF e ajudante (dupla)",
-   "Veículo, instrumentos"
-  ],
-  [
-   "Corretiva",
-   "Não programada",
-   "Troca de peças autorizadas pela verba (orçamento, instalação, teste, descarte)",
-   "R-11",
-   19,
-   1,
-   "ocorrência",
-   8.0,
-   "Técnico de VRF e ajudante (dupla)",
-   "Peças originais LG, vácuo, nitrogênio"
-  ],
-  [
-   "Corretiva",
-   "Não programada",
-   "Localização de vazamentos e recarga de gás refrigerante",
-   "R-12",
-   28.2,
-   1,
-   "ocorrência",
-   8.0,
-   "Técnico de VRF e ajudante (dupla)",
-   "Gás R410A, balança, bomba de vácuo, detector"
   ],
   [
    "Documentação",
@@ -656,18 +572,6 @@
    80.0,
    "Técnico de VRF e ajudante (dupla)",
    "Peças da verba, gás"
-  ],
-  [
-   "Preventiva",
-   "Programada",
-   "Preventiva anual, no lugar da mensal, das unidades internas: todas as rotinas e sensores de temperatura",
-   "R-01",
-   1,
-   237,
-   "unidade interna",
-   2.0,
-   "Técnico ou ajudante",
-   "Lavadora, escada, termômetro"
   ]
  ],
  "escopo_na": "Sistema de gestão da manutenção e treinamento de técnicos da UFRN: o termo não exige. A minuta fala em transição com capacitação, e o termo diz que não há transição (ver P-05).",
@@ -3101,5 +3005,59 @@
    }
   ],
   "nota": "As quantidades são um exemplo, o edital não traz histórico de trocas."
+ },
+ "aparelhos": [
+  {
+   "grupo": "unidades internas",
+   "quantidade": 237,
+   "frequencias": [
+    "mensal",
+    "trimestral",
+    "semestral",
+    "anual"
+   ],
+   "requisito": "R-01",
+   "requisito_corretiva": [
+    "R-06",
+    "R-08",
+    "R-11",
+    "R-12"
+   ],
+   "unidade": "unidade interna",
+   "criticidade": "alta",
+   "local": "Natal/RN",
+   "instrumentos": "Multímetro, alicate amperímetro, termômetro, kit de limpeza e lavadora"
+  }
+ ],
+ "calendario": {
+  "inicio": "2027-01-04"
+ },
+ "equipe_edital": {
+  "busca": "Termo de referência e anexos lidos: o edital não fixa a equipe mínima",
+  "fonte": "Termo, 4.2 e 5.1.2.5",
+  "fixada": false
+ },
+ "base_analise": {
+  "data_base": "2026-12-15",
+  "processo": "23077.159442/2026-11",
+  "lote": "Item único",
+  "validade": {
+   "sessao": "2026-12-18",
+   "proposta_dias": 60
+  },
+  "mudou_desde_anterior": [
+   "Corretivas agora saem da taxa de falha (5% dos aparelhos por mês), no lugar de uma contagem fixa de chamados."
+  ],
+  "adaptacoes_manuais": [
+   "Horas do engenheiro lançadas à mão: visita trimestral de 4 h e laudos."
+  ]
+ },
+ "exigencias_sem_atividade": {
+  "R-17": "Condição de contratação (equipe própria em Natal): já está no custo da equipe",
+  "R-19": "Regra de pagamento e glosa: não gera atividade de campo",
+  "R-21": "Só vale se um equipamento da lista for trocado",
+  "R-22": "O descarte entra na gestão do contrato",
+  "R-23": "Vistoria facultativa antes da proposta: custo de ir a Natal, não é atividade do contrato",
+  "R-24": "Prazo, prorrogação e reajuste: regra de contrato"
  }
 }

@@ -1,7 +1,9 @@
 """Gera a planilha de proposta e exequibilidade (14 abas, com fórmulas) a partir de `dados.json`.
 
 Uso:
-    python preencher_planilha.py dados.json proposta-<empresa>.xlsx
+    python preencher_planilha.py dados.json proposta-<empresa>.xlsx [--carga carga.json]
+
+`carga.json` é o que `gerar_analise.py` grava na pasta da análise; sem `--carga`, o script procura na pasta da planilha e na dos dados.
 
 Saem, na mesma pasta:
   - o `.xlsx` com as 14 abas, as fórmulas e o valor de cada fórmula já calculado;
@@ -47,11 +49,11 @@ OPERACAO = (
 )
 PROPOSTA = {"preco", "pecas", "atendimento", "mobilizacao", "reajuste", "observacoes"}
 TABELAS = {  # nome: (colunas mínimas, colunas máximas)
-    "equipamentos": (8, 13), "itens_edital": (6, 8), "mao_de_obra": (6, 9), "pecas": (6, 13), "obrigacoes": (7, 9), "fontes": (6, 6),
+    "equipamentos": (8, 14), "itens_edital": (6, 8), "mao_de_obra": (6, 10), "pecas": (6, 13), "obrigacoes": (7, 9), "fontes": (6, 6),
     "pendencias": (6, 6),
 }
 OUTROS = {"premissas", "proposta", "operacao", "parametros", "ferramentas", "especialidades", "cenarios", "temas", "cotacoes", "verba_pecas",
-          "capacidade_por_local", "rastreio"}
+          "capacidade_por_local", "rastreio", "carga", "custo_ref"}
 TIPOS_DE_LINHA = xl_modelo.TIPOS_LINHA
 
 
@@ -192,6 +194,18 @@ def validar(dados):
             raise ValueError("Com peças detalhadas, o custo mensal de peças vem da reserva da planilha.")
     for chave in TABELAS:
         validar_tabela(dados, chave)
+    for chave, linha in (("mao_de_obra", (8, 9)),):
+        for n, x in enumerate(dados.get(chave) or [], 1):
+            for i in linha:
+                if len(x) > i and x[i] is not None:
+                    numero(x[i], f"{chave} linha {n}", percentual=i == 9)
+                    if i == 8 and not 0 < x[i] <= 16:
+                        raise ValueError(f"mao_de_obra linha {n}: a jornada própria deve ter de 0 a 16 horas.")
+    if dados.get("carga") is not None and not isinstance(dados["carga"], dict):
+        raise ValueError("carga: esperado o objeto de carga.json (gerar_analise.py).")
+    custo_ref = dados.get("custo_ref")
+    if custo_ref is not None and (not isinstance(custo_ref, dict) or not all(isinstance(v, list) for v in custo_ref.values())):
+        raise ValueError("custo_ref: esperado {exigência: [linha de custo, ...]}.")
     conferir_parque(dados)
     conferir_custos(dados)
     conferir_itens(dados)
@@ -201,6 +215,38 @@ def validar(dados):
         for campo, v in ferr.items():
             if campo != "fonte":
                 numero(v, f"ferramentas.{campo}")
+
+
+def versao_do_plugin():
+    for pasta in Path(__file__).resolve().parents:
+        arq = pasta / ".claude-plugin" / "plugin.json"
+        if arq.is_file():
+            try:
+                return str(json.loads(arq.read_text(encoding="utf-8")).get("version") or "")
+            except (OSError, ValueError):
+                return ""
+    return ""
+
+
+def completar_com_a_analise(dados, *pastas):
+    """Põe `carga` (de `carga.json`, escrito por gerar_analise.py) e os números de versão que a análise já sabe.
+
+    A carga vem do próprio dado, ou do primeiro `carga.json` achado nas pastas dadas. Nada do que o autor já informou é trocado."""
+    if dados.get("carga") is None:
+        for pasta in pastas:
+            arq = Path(pasta) / "carga.json"
+            if arq.is_file():
+                dados["carga"] = json.loads(arq.read_text(encoding="utf-8"))
+                break
+    r = dados.setdefault("rastreio", {})
+    carga = dados.get("carga") or {}
+    if not r.get("skills") and (v := (carga.get("base_analise") or {}).get("versao_plugin") or versao_do_plugin()):
+        r["skills"] = f"plugin Realmak {v}"
+    versoes = carga.get("versoes") or {}
+    for chave in ("instrucoes", "parametros"):
+        if not r.get(chave) and versoes.get(chave) is not None:
+            r[chave] = f"versão {versoes[chave]}"
+    return dados
 
 
 def plano(dados):
@@ -302,8 +348,21 @@ def modelo_json(dados, abas, nomes, entradas, valores):
         "equipe": equipe,
         "parametros": parametros,
         "versoes": versoes,
+        "elo": elo_exigencia_atividade_custo(dados),
         "verificacao": {"estado": "pendente", "formulas": sum(isinstance(d["v"], str) and d["v"][:1] == "=" for a in abas for d in a.c.values()), "erros": 0},
     }
+
+
+def elo_exigencia_atividade_custo(dados):
+    """Cada exigência de execução, peça ou prazo tem atividade e linha de custo? (A-48, A-87, A-90)"""
+    exigencias = [x for x in ((dados.get("carga") or {}).get("exigencias") or []) if x.get("precisa_de_custo")]
+    custo_ref = dados.get("custo_ref") if isinstance(dados.get("custo_ref"), dict) else None
+    if not exigencias:
+        return {"informado": False, "sem_atividade": [], "sem_custo": [], "exigencias": 0}
+    return {"informado": True, "exigencias": len(exigencias),
+            "sem_atividade": [x["id"] for x in exigencias if x["situacao"] == "sem atividade"],
+            "sem_custo": [x["id"] for x in exigencias if custo_ref is not None and not custo_ref.get(x["id"])],
+            "custo_ligado": custo_ref is not None}
 
 
 def gravar_proposta_externa(abas, valores, saida, empresa):
@@ -363,9 +422,14 @@ def main():
     parser.add_argument("saida", type=Path)
     parser.add_argument("--modelo", type=Path, help="onde gravar planilha-modelo.json (padrão: ao lado da planilha)")
     parser.add_argument("--proposta", type=Path, help="onde gravar a proposta comercial separada (padrão: ao lado da planilha)")
+    parser.add_argument("--carga", type=Path, help="carga.json de gerar_analise.py (padrão: o da pasta da planilha ou o da pasta dos dados)")
     args = parser.parse_args()
     try:
-        r = preencher(json.loads(args.dados.read_text(encoding="utf-8")), args.saida, modelo=args.modelo, proposta=args.proposta)
+        dados = json.loads(args.dados.read_text(encoding="utf-8"))
+        if args.carga:
+            dados["carga"] = json.loads(args.carga.read_text(encoding="utf-8"))
+        completar_com_a_analise(dados, args.saida.parent, args.dados.parent)
+        r = preencher(dados, args.saida, modelo=args.modelo, proposta=args.proposta)
     except (OSError, TypeError, ValueError, KeyError) as exc:
         parser.exit(2, f"Erro ao preencher planilha: {exc}\n")
     print(f"planilha: {r['planilha']} ({r['formulas']} fórmulas)\nmodelo: {r['modelo']}\nproposta para o órgão: {r['proposta']}\n"

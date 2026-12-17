@@ -1,0 +1,644 @@
+{
+ "versao": 1,
+ "revisao_entrada": "61a851d875ab",
+ "por_funcao": [
+  {
+   "funcao": "Técnico",
+   "demanda_h_mes": 247.97,
+   "oferta_h_mes": 286.0,
+   "h_por_pessoa": 143.0,
+   "pessoas_equipe": 2,
+   "pessoas_usadas": 2,
+   "pessoas_necessarias": 2,
+   "fte": 1.73,
+   "minimo_edital": null,
+   "status": "OK"
+  },
+  {
+   "funcao": "Ajudante",
+   "demanda_h_mes": 123.98,
+   "oferta_h_mes": 143.0,
+   "h_por_pessoa": 143.0,
+   "pessoas_equipe": 1,
+   "pessoas_usadas": 1,
+   "pessoas_necessarias": 1,
+   "fte": 0.87,
+   "minimo_edital": null,
+   "status": "OK"
+  },
+  {
+   "funcao": "Engenheiro",
+   "demanda_h_mes": 4.17,
+   "oferta_h_mes": 0.0,
+   "h_por_pessoa": 0.0,
+   "pessoas_equipe": 1,
+   "pessoas_usadas": 1,
+   "pessoas_necessarias": null,
+   "fte": null,
+   "minimo_edital": null,
+   "status": "fora da capacidade"
+  },
+  {
+   "funcao": "Outros",
+   "demanda_h_mes": 0,
+   "oferta_h_mes": 0.0,
+   "h_por_pessoa": 0.0,
+   "pessoas_equipe": 1,
+   "pessoas_usadas": 1,
+   "pessoas_necessarias": null,
+   "fte": null,
+   "minimo_edital": null,
+   "status": "OK"
+  }
+ ],
+ "meses": [
+  {
+   "mes": 1,
+   "visitas": [
+    "mensal"
+   ],
+   "preventiva_h": 118.5,
+   "horas": 333.8
+  },
+  {
+   "mes": 2,
+   "visitas": [
+    "mensal"
+   ],
+   "preventiva_h": 118.5,
+   "horas": 333.8
+  },
+  {
+   "mes": 3,
+   "visitas": [
+    "trimestral"
+   ],
+   "preventiva_h": 118.5,
+   "horas": 333.8
+  },
+  {
+   "mes": 4,
+   "visitas": [
+    "mensal"
+   ],
+   "preventiva_h": 118.5,
+   "horas": 333.8
+  },
+  {
+   "mes": 5,
+   "visitas": [
+    "mensal"
+   ],
+   "preventiva_h": 118.5,
+   "horas": 333.8
+  },
+  {
+   "mes": 6,
+   "visitas": [
+    "semestral"
+   ],
+   "preventiva_h": 270.86,
+   "horas": 486.16
+  },
+  {
+   "mes": 7,
+   "visitas": [
+    "mensal"
+   ],
+   "preventiva_h": 118.5,
+   "horas": 333.8
+  },
+  {
+   "mes": 8,
+   "visitas": [
+    "mensal"
+   ],
+   "preventiva_h": 118.5,
+   "horas": 333.8
+  },
+  {
+   "mes": 9,
+   "visitas": [
+    "trimestral"
+   ],
+   "preventiva_h": 118.5,
+   "horas": 333.8
+  },
+  {
+   "mes": 10,
+   "visitas": [
+    "mensal"
+   ],
+   "preventiva_h": 118.5,
+   "horas": 333.8
+  },
+  {
+   "mes": 11,
+   "visitas": [
+    "mensal"
+   ],
+   "preventiva_h": 118.5,
+   "horas": 333.8
+  },
+  {
+   "mes": 12,
+   "visitas": [
+    "anual"
+   ],
+   "preventiva_h": 474.0,
+   "horas": 689.3
+  }
+ ],
+ "mes_pesado": {
+  "mes": 12,
+  "visitas": [
+   "anual"
+  ],
+  "horas": 689.3,
+  "capacidade": 429.0,
+  "cabe": false,
+  "media": 376.1,
+  "pessoas_necessarias": 5
+ },
+ "primeiro_ciclo": {
+  "carga": 388.8,
+  "capacidade": 429.0,
+  "folga": 40.2,
+  "resultado": "Atende"
+ },
+ "disponivel_h_mes": 429.0,
+ "necessario_h_mes": 376.12142857142857,
+ "familias": [
+  {
+   "grupo": "unidades internas",
+   "quantidade": 237,
+   "criticidade": "alta",
+   "local": "Natal/RN",
+   "quem": "Técnico ou ajudante",
+   "pessoas": 2,
+   "preventiva_ano": 1929.857142857143,
+   "corretiva_ano": 1137.6,
+   "falhas_mes": 11.85,
+   "falhas_faixa": [
+    11,
+    12
+   ]
+  }
+ ],
+ "tipos_de_visita": [
+  {
+   "familia": "unidades internas",
+   "quem": "Técnico ou ajudante",
+   "visita": "Mensal",
+   "quantidade": 237,
+   "vezes": 8,
+   "por_dia": 16,
+   "minutos": 25,
+   "tempo": 0.5,
+   "extra": 0,
+   "horas_aparelho": 0.5,
+   "horas_ano": 948.0,
+   "dias_equipe": 7.41,
+   "corretiva": false
+  },
+  {
+   "familia": "unidades internas",
+   "quem": "Técnico ou ajudante",
+   "visita": "Trimestral",
+   "quantidade": 237,
+   "vezes": 2,
+   "por_dia": 16,
+   "minutos": 25,
+   "tempo": 0.5,
+   "extra": 0,
+   "horas_aparelho": 0.5,
+   "horas_ano": 237.0,
+   "dias_equipe": 7.41,
+   "corretiva": false
+  },
+  {
+   "familia": "unidades internas",
+   "quem": "Técnico ou ajudante",
+   "visita": "Semestral",
+   "quantidade": 237,
+   "vezes": 1,
+   "por_dia": 7,
+   "minutos": 55,
+   "tempo": 1.1428571428571428,
+   "extra": 0,
+   "horas_aparelho": 1.1428571428571428,
+   "horas_ano": 270.85714285714283,
+   "dias_equipe": 16.93,
+   "corretiva": false
+  },
+  {
+   "familia": "unidades internas",
+   "quem": "Técnico ou ajudante",
+   "visita": "Anual",
+   "quantidade": 237,
+   "vezes": 1,
+   "por_dia": 4,
+   "minutos": 90,
+   "tempo": 2.0,
+   "extra": 0,
+   "horas_aparelho": 2.0,
+   "horas_ano": 474.0,
+   "dias_equipe": 29.62,
+   "corretiva": false
+  },
+  {
+   "familia": "unidades internas",
+   "quem": "Técnico e ajudante (dupla)",
+   "visita": "Corretiva por falha",
+   "quantidade": 237,
+   "vezes": 0.6,
+   "por_dia": null,
+   "minutos": null,
+   "tempo": 8,
+   "extra": 0,
+   "horas_aparelho": 8,
+   "horas_ano": 1137.6,
+   "dias_equipe": null,
+   "corretiva": true
+  }
+ ],
+ "exigencias": [
+  {
+   "id": "R-01",
+   "grupo": "Execução",
+   "texto": "Preventiva das 237 unidades internas: rotinas mensais, trimestrais, semestrais e anuais (limpeza, drenos, filtros, tensões, correntes, serpentina, rotores, placas)",
+   "situacao": "na conta",
+   "horas_mes": 160.82,
+   "atividades": [
+    "Preventiva mensal de unidades internas",
+    "Preventiva trimestral de unidades internas, no lugar da mensal",
+    "Preventiva semestral de unidades internas, no lugar da mensal",
+    "Preventiva anual de unidades internas, no lugar da mensal"
+   ],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-02",
+   "grupo": "Execução",
+   "texto": "Preventiva das 16 condensadoras: 17 medições mensais (inclui pressões, superaquecimento e subresfriamento) e rotinas trimestrais e semestrais",
+   "situacao": "na conta",
+   "horas_mes": 48.0,
+   "atividades": [
+    "Preventiva mensal das 16 condensadoras: 17 medições (tensões, correntes, pressões, superaquecimento, subresfriamento) e limpeza",
+    "Rotinas trimestrais das condensadoras: placas, ventilador do condensador, sensores, reaperto de terminais",
+    "Rotinas semestrais das condensadoras: serpentina, válvulas, compressores inverter e standard, aquecedor de óleo"
+   ],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-03",
+   "grupo": "Execução",
+   "texto": "Ventiladores e filtros: teste e limpeza mensais e troca trimestral dos filtros G3",
+   "situacao": "na conta",
+   "horas_mes": 31.5,
+   "atividades": [
+    "Ventiladores Sicflux: teste mensal e limpeza de grelhas e difusores",
+    "Troca trimestral dos filtros G3 (37 filtros e 5 caixas de filtragem)"
+   ],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-04",
+   "grupo": "Execução",
+   "texto": "Vistoria técnica inicial até o 5º dia útil, relatório em 30 dias e intervenções em 30 dias da aprovação",
+   "situacao": "na conta",
+   "horas_mes": 11.67,
+   "atividades": [
+    "Vistoria técnica inicial (até o 5º dia útil) e Relatório de Avaliação Técnica Inicial (até 30 dias)",
+    "Intervenções corretivas do relatório inicial (até 30 dias da aprovação)"
+   ],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-05",
+   "grupo": "Execução",
+   "texto": "Visita do responsável técnico supervisor: trimestral, mínimo de 4 h, e sempre que a equipe não resolver",
+   "situacao": "na conta",
+   "horas_mes": 1.33,
+   "atividades": [
+    "Visita trimestral do responsável técnico supervisor (mínimo de 4 h)"
+   ],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-06",
+   "grupo": "Execução",
+   "texto": "Corretiva sob demanda a qualquer tempo, com laudo técnico assinado pelo engenheiro responsável e discriminação do defeito",
+   "situacao": "na conta",
+   "horas_mes": 94.8,
+   "atividades": [
+    "Corretivas por falha de unidades internas: 5% dos 237 aparelhos por mês"
+   ],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-07",
+   "grupo": "SLA e penalidades",
+   "texto": "Chamado comum sem troca de peça: até 24 h consecutivas da requisição",
+   "situacao": "outra etapa",
+   "horas_mes": 0.0,
+   "atividades": [],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-08",
+   "grupo": "SLA e penalidades",
+   "texto": "Emergência: até 4 h; o termo também fala em equipe em 24 h após o chamado e relatório em 72 horas úteis",
+   "situacao": "na conta",
+   "horas_mes": 94.8,
+   "atividades": [
+    "Corretivas por falha de unidades internas: 5% dos 237 aparelhos por mês"
+   ],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-09",
+   "grupo": "SLA e penalidades",
+   "texto": "Troca de peça em até 5 dias úteis da autorização, salvo peça indisponível no mercado local com justificativa",
+   "situacao": "outra etapa",
+   "horas_mes": 0.0,
+   "atividades": [],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-10",
+   "grupo": "Execução",
+   "texto": "Relatório mensal de Controle Individual de Manutenção de Aparelhos: local, marca, tipo, tombamento, valor, serviço, orçamento e requisição",
+   "situacao": "na conta",
+   "horas_mes": 6.0,
+   "atividades": [
+    "Relatório mensal de Controle Individual de Manutenção de Aparelhos"
+   ],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-11",
+   "grupo": "Peças e materiais",
+   "texto": "Peças pela verba de R$ 138.735,59: orçamento escrito, aprovação, preço de mercado pesquisado pelo órgão, pagamento contra nota fiscal",
+   "situacao": "na conta",
+   "horas_mes": 94.8,
+   "atividades": [
+    "Corretivas por falha de unidades internas: 5% dos 237 aparelhos por mês"
+   ],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-12",
+   "grupo": "Peças e materiais",
+   "texto": "Gás refrigerante e filtros laváveis, com instalação, ficam na mensalidade e fora da verba de peças",
+   "situacao": "na conta",
+   "horas_mes": 94.8,
+   "atividades": [
+    "Corretivas por falha de unidades internas: 5% dos 237 aparelhos por mês"
+   ],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-13",
+   "grupo": "Peças e materiais",
+   "texto": "Peças da marca existente; equivalente só com testes e ensaios aceitos antes pelo fiscal e nota fiscal que prove o fabricante",
+   "situacao": "outra etapa",
+   "horas_mes": 0.0,
+   "atividades": [],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-14",
+   "grupo": "Peças e materiais",
+   "texto": "Materiais de consumo, ferramentas e instrumentos sem ônus para a UFRN; declaração de posse da lista de ferramentas em 60 dias",
+   "situacao": "outra etapa",
+   "horas_mes": 0.0,
+   "atividades": [],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-15",
+   "grupo": "Qualificação técnica",
+   "texto": "Atestado de manutenção de VRF com no mínimo 132,35 TR (30% de 441,17 TR), experiência mínima de 1 ano, somatório aceito",
+   "situacao": "outra etapa",
+   "horas_mes": 0.0,
+   "atividades": [],
+   "motivo": "",
+   "precisa_de_custo": false
+  },
+  {
+   "id": "R-16",
+   "grupo": "Qualificação técnica",
+   "texto": "Engenheiro mecânico e técnico industrial com atestado de responsabilidade técnica em manutenção de VRF, participando da execução",
+   "situacao": "outra etapa",
+   "horas_mes": 0.0,
+   "atividades": [],
+   "motivo": "",
+   "precisa_de_custo": false
+  },
+  {
+   "id": "R-17",
+   "grupo": "Execução",
+   "texto": "Equipe do quadro da contratada e subcontratação do objeto vedada",
+   "situacao": "justificada",
+   "horas_mes": 0.0,
+   "atividades": [],
+   "motivo": "Condição de contratação (equipe própria em Natal): já está no custo da equipe",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-18",
+   "grupo": "Execução",
+   "texto": "PMOC, normas de climatização e segurança (Lei 13.589/2018, NBR 16401, NR-10) e relatório de cada intervenção",
+   "situacao": "na conta",
+   "horas_mes": 2.0,
+   "atividades": [
+    "Atualização do PMOC, laudos e ART do contrato"
+   ],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-19",
+   "grupo": "Execução",
+   "texto": "Pagamento mensal com redução de até 3% por indicador do instrumento de medição (5 indicadores)",
+   "situacao": "justificada",
+   "horas_mes": 0.0,
+   "atividades": [],
+   "motivo": "Regra de pagamento e glosa: não gera atividade de campo",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-20",
+   "grupo": "Execução",
+   "texto": "Local único, atendimento de segunda a sexta (7h30 às 11h30 e 13h30 às 17h30); fora do expediente só para pendências que prejudiquem atividades essenciais",
+   "situacao": "na conta",
+   "horas_mes": 20.0,
+   "atividades": [
+    "Gestão do contrato: agenda com fiscal, liberação de acesso, trabalho em altura e segurança no teto, deslocamento interno"
+   ],
+   "motivo": "",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-21",
+   "grupo": "Execução",
+   "texto": "Equipamentos novos que substituírem os da lista passam a fazer parte do contrato sem novo preço",
+   "situacao": "justificada",
+   "horas_mes": 0.0,
+   "atividades": [],
+   "motivo": "Só vale se um equipamento da lista for trocado",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-22",
+   "grupo": "Execução",
+   "texto": "Descarte de óleo, baterias e resíduos; práticas de sustentabilidade e treinamento da equipe nos 3 primeiros meses",
+   "situacao": "justificada",
+   "horas_mes": 0.0,
+   "atividades": [],
+   "motivo": "O descarte entra na gestão do contrato",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-23",
+   "grupo": "Execução",
+   "texto": "Vistoria facultativa, de segunda a sexta com agendamento; sem ela, declaração formal do responsável técnico",
+   "situacao": "justificada",
+   "horas_mes": 0.0,
+   "atividades": [],
+   "motivo": "Vistoria facultativa antes da proposta: custo de ir a Natal, não é atividade do contrato",
+   "precisa_de_custo": true
+  },
+  {
+   "id": "R-24",
+   "grupo": "Execução",
+   "texto": "Contrato de 12 meses prorrogável até 10 anos; reajuste sem índice nem data-base definidos",
+   "situacao": "justificada",
+   "horas_mes": 0.0,
+   "atividades": [],
+   "motivo": "Prazo, prorrogação e reajuste: regra de contrato",
+   "precisa_de_custo": true
+  }
+ ],
+ "parametros": {
+  "corretiva.falha_mensal_pct": {
+   "valor": 5,
+   "origem": "reserva",
+   "unidade": "% dos aparelhos por mês",
+   "rotulo": "Corretiva: aparelhos com falha por mês"
+  },
+  "corretiva.horas": {
+   "valor": 8,
+   "origem": "reserva",
+   "unidade": "horas de trabalho por corretiva",
+   "rotulo": "Corretiva: horas de trabalho por falha"
+  },
+  "equipe.dupla": {
+   "valor": 2,
+   "origem": "reserva",
+   "unidade": "pessoas",
+   "rotulo": "Dupla (cada pessoa faz um aparelho)"
+  },
+  "preventiva.anual_dia_pessoa": {
+   "valor": 4,
+   "origem": "reserva",
+   "unidade": "aparelhos por dia por pessoa",
+   "rotulo": "Preventiva anual: aparelhos por dia por pessoa"
+  },
+  "preventiva.anual_min": {
+   "valor": 90,
+   "origem": "reserva",
+   "unidade": "minutos por aparelho",
+   "rotulo": "Preventiva anual: minutos por aparelho"
+  },
+  "preventiva.bimestral_dia_pessoa": {
+   "valor": 16,
+   "origem": "reserva",
+   "unidade": "aparelhos por dia por pessoa",
+   "rotulo": "Preventiva bimestral: aparelhos por dia por pessoa"
+  },
+  "preventiva.bimestral_min": {
+   "valor": 25,
+   "origem": "reserva",
+   "unidade": "minutos por aparelho",
+   "rotulo": "Preventiva bimestral: minutos por aparelho"
+  },
+  "preventiva.mensal_dia_pessoa": {
+   "valor": 16,
+   "origem": "reserva",
+   "unidade": "aparelhos por dia por pessoa",
+   "rotulo": "Preventiva mensal: aparelhos por dia por pessoa"
+  },
+  "preventiva.mensal_min": {
+   "valor": 25,
+   "origem": "reserva",
+   "unidade": "minutos por aparelho",
+   "rotulo": "Preventiva mensal: minutos por aparelho"
+  },
+  "preventiva.semestral_dia_pessoa": {
+   "valor": 7,
+   "origem": "reserva",
+   "unidade": "aparelhos por dia por pessoa",
+   "rotulo": "Preventiva semestral: aparelhos por dia por pessoa"
+  },
+  "preventiva.semestral_min": {
+   "valor": 55,
+   "origem": "reserva",
+   "unidade": "minutos por aparelho",
+   "rotulo": "Preventiva semestral: minutos por aparelho"
+  },
+  "preventiva.trimestral_dia_pessoa": {
+   "valor": 16,
+   "origem": "reserva",
+   "unidade": "aparelhos por dia por pessoa",
+   "rotulo": "Preventiva trimestral: aparelhos por dia por pessoa"
+  },
+  "preventiva.trimestral_min": {
+   "valor": 25,
+   "origem": "reserva",
+   "unidade": "minutos por aparelho",
+   "rotulo": "Preventiva trimestral: minutos por aparelho"
+  },
+  "preventiva.visita_maior_substitui_mensal": {
+   "valor": "sim",
+   "origem": "reserva",
+   "unidade": "",
+   "rotulo": "Visita maior entra no lugar da mensal"
+  }
+ },
+ "versoes": {
+  "instrucoes": null,
+  "parametros": null
+ },
+ "base_analise": {
+  "versao_plugin": "0.47.0",
+  "data_base": "2026-12-15",
+  "processo": "23077.159442/2026-11",
+  "lote": "Item único",
+  "validade": {
+   "sessao": "2026-12-18",
+   "proposta_dias": 60
+  },
+  "mudou_desde_anterior": [
+   "Corretivas agora saem da taxa de falha (5% dos aparelhos por mês), no lugar de uma contagem fixa de chamados."
+  ],
+  "adaptacoes_manuais": [
+   "Horas do engenheiro lançadas à mão: visita trimestral de 4 h e laudos."
+  ]
+ }
+}

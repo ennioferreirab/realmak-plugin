@@ -199,7 +199,8 @@ def expandir_aparelhos(D, P, jornada=JORNADA_H):
                "visitas_ano": {t: n for t, n in vezes.items() if n}, "horas_visita": {}, "minutos": {},
                "servico_h_dia": {}, "dias_equipe": {}, "base": {}, "local": g.get("local", ""),
                "capacidade_tr_total": num(g.get("capacidade_tr_total")), "capacidade": g.get("capacidade", ""),
-               "criticidade": g.get("criticidade", ""), "perfil": perfil}
+               "criticidade": g.get("criticidade", ""), "perfil": perfil, "extra_h": num(g.get("extra_h_visita")) or 0,
+               "unidade": g.get("unidade", "aparelho"), "requisito": req}
         for tipo in INTERVALO:
             if not vezes[tipo]:
                 continue
@@ -219,6 +220,7 @@ def expandir_aparelhos(D, P, jornada=JORNADA_H):
                            g.get("unidade", "aparelho"), horas, perfil, g.get("instrumentos", "")])
         if g.get("corretiva", True) and qtd is not None and pct is not None and horas_corretiva is not None:
             falhas = qtd * pct / 100
+            det["corretiva"] = {"pct": pct, "horas": horas_corretiva, "perfil": g.get("perfil_corretiva") or PERFIL_CORRETIVA}
             det["falhas_mes"] = round(falhas, 2)
             det["falhas_faixa"] = [math.floor(falhas), math.ceil(falhas)]
             linhas.append(["Corretiva", "Não programada",

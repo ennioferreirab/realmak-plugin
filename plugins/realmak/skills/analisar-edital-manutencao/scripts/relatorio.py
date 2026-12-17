@@ -10,6 +10,8 @@ import json
 import re
 from html.parser import HTMLParser
 
+import visao_carga as vc
+
 MARCADOR_RE = re.compile(r"\{([a-zA-ZÀ-ÿ_][a-zA-ZÀ-ÿ0-9_.-]{0,40})\}")
 DADOS_SCRIPT_RE = re.compile(r"\bconst\s+DADOS\s*=\s*")
 
@@ -690,8 +692,22 @@ def s_deslocamento(D):
 def s_equipamentos(D, calc):
     s = Secao("Equipamentos")
     inv = formatar_estrutura(calc.get("inventarios") or [], calc)
-    if not inv:
+    familias, tipos = vc.aparelhos(calc)
+    if not inv and not familias:
         return s.vazio("Sem inventário de equipamentos registrado.")
+    f = lambda v, d=1: fmt_num(v, d) if isinstance(v, (int, float)) else ""  # noqa: E731
+    if familias:
+        s.add("h3", "Aparelhos por família")
+        s.add("table", ["Família", "Quantidade", "Criticidade", "Quem faz", "Preventiva, h por ano", "Corretiva, h por ano", "Falhas por mês"],
+              [[x["grupo"], f(x["quantidade"], 0), (x["criticidade"] or "").capitalize(), x["quem"], f(x["preventiva_ano"], 0), f(x["corretiva_ano"], 0),
+                (f"{fmt_num(x['falhas_mes'], 1)} ({x['falhas_faixa'][0]} a {x['falhas_faixa'][1]})" if x.get("falhas_mes") is not None else "")] for x in familias],
+              {"num": [1, 4, 5, 6]})
+        s.add("h3", "Horas por tipo de visita")
+        s.add("table", ["Família", "Visita", "Vezes por ano", "Tempo, h por vez", "Extra, h por vez", "Horas por ano", "Dias de uma dupla"],
+              [[x["familia"], x["visita"], f(x["vezes"], 1 if x["corretiva"] else 0), f(x["tempo"], 2), f(x["extra"], 2), f(x["horas_ano"], 0), f(x["dias_equipe"], 1)]
+               for x in tipos], {"num": [2, 3, 4, 5, 6]})
+        s.add("nota", "Horas por ano = quantidade × vezes por ano × (tempo + extra). Na corretiva, as vezes por ano são as falhas por aparelho. "
+                      "A visita maior entra no lugar da mensal daquele mês.")
     for t in inv:
         s.add("h3", t["titulo"])
         resumo = f"Total: {t['total']}." + (f" {t['resumo']}." if t["resumo"] else "")
@@ -724,7 +740,33 @@ def s_escopo(D, calc):
 
 def s_equipe(D, calc):
     s = Secao("Equipe")
-    cf = D.get("carga_funcao") or []
+    funcoes = vc.por_funcao(calc)
+    cf = [] if funcoes else (D.get("carga_funcao") or [])
+    if funcoes:
+        g = lambda v, d=1: fmt_num(v, d) if isinstance(v, (int, float)) else ""  # noqa: E731
+        s.add("table", ["Função", "Pessoas", "Precisa por mês, h", "Tem por mês, h", "Uso", "Pessoas que a carga pede", "Situação"], [
+            [f["funcao"], g(f["pessoas"], 0 if float(f["pessoas"]).is_integer() else 1), g(f["precisa"]), g(f["tem"]),
+             (f"{fmt_num(f['precisa'] / f['tem'] * 100, 0)}%" if f["tem"] else ""), g(f["pessoas_pede"], 0), chip(f["texto"], f["classe"])] for f in funcoes],
+            {"num": [1, 2, 3, 4, 5]})
+        if vc.limita(calc):
+            s.add("nota", vc.limita(calc))
+    mes_lin, mes_txt = vc.meses(calc)
+    if mes_lin:
+        s.add("h3", "Mês a mês")
+        s.add("table", ["Mês", "Visita do mês", "Preventiva, h", "Horas do mês", "Horas da equipe", "Folga, h", "Situação"], [
+            [("Mês " + str(m["mes"])) + (" (o mais pesado)" if m["pesado"] else ""), ", ".join(m["visitas"]) or "só a rotina", fmt_num(m["preventiva"], 0),
+             fmt_num(m["horas"], 0), fmt_num(m["tem"], 0), fmt_num(m["folga"], 0), chip(m["texto"], m["classe"])] for m in mes_lin], {"num": [2, 3, 4, 5]})
+        s.add("nota", mes_txt)
+    if vc.primeiro_ciclo(calc):
+        s.add("nota", vc.primeiro_ciclo(calc))
+    ag_lin, ag_txt = vc.agenda(calc)
+    if ag_lin:
+        s.add("h3", "Agenda por profissional, primeiro mês")
+        s.add("table", ["Profissional", "Função", "Horas no mês", "Dias com serviço", "Último dia", "Obs."], [
+            [p["profissional"], p["funcao"], fmt_num(p["horas"], 0), fmt_num(p["dias"], 0), p["ultimo"], "trava a agenda" if p["trava"] else ("plantão" if p["plantao"] else "")]
+            for p in ag_lin], {"num": [2, 3]})
+        for frase in ag_txt:
+            s.add("nota", frase)
     if cf:
         def uso(f):
             n, t = f.get("horas_necessarias"), f.get("horas_tem")
@@ -732,10 +774,10 @@ def s_equipe(D, calc):
         s.add("table", ["Função", "Pessoas", "Horas necessárias", "Horas que tem", "Uso", "Papel"], [
             [f.get("funcao"), fmt_num(f.get("pessoas"), 0), (fmt_num(f["horas_necessarias"]) + " h") if f.get("horas_necessarias") is not None else "",
              (fmt_num(f["horas_tem"], 0) + " h") if f.get("horas_tem") else "", uso(f), f.get("papel")] for f in cf], {"num": [1, 2, 3, 4]})
-    elif D.get("equipe"):
+    elif D.get("equipe") and not funcoes:
         s.add("table", ["Função", "Pessoas", "Horas úteis por mês, cada", "Observação"], [
             [q[0], fmt_num(q[1], 0), fmt_num((q[2] or 0) - (q[3] or 0), 0) + " h", q[4] if len(q) > 4 else ""] for q in D["equipe"]], {"num": [1, 2]})
-    else:
+    elif not funcoes:
         return s.vazio("Sem equipe registrada.")
     ce = D.get("conclusao_equipe") or []
     if len(ce) == 3 and any(ce):
@@ -817,18 +859,22 @@ def s_pecas(D, preco):
     return s
 
 
-def s_requisitos(D):
+def s_requisitos(D, calc):
     s = Secao("Requisitos")
     reqs = D.get("requisitos") or []
     if not reqs:
         return s.vazio("Sem requisitos registrados.")
     linhas = []
+    ex = vc.exigencias_por_id(calc)
     for g in dict.fromkeys(r[1] for r in reqs):
         linhas.append(g)
         for r in reqs:
             if r[1] == g:
-                linhas.append([r[2], r[6], r[7], r[3], chip(r[8]) if r[8] else ""])
-    s.add("table", ["O que o edital pede", "Quando", "Precisa de", "Onde está", "Risco"], linhas, {"larguras": [42, 12, 18, 16, 12]})
+                x = ex.get(r[0])
+                sit = vc.exigencia(x) if x else ("", "nt")
+                linhas.append([r[2], r[6], r[7], chip(sit[0], sit[1]) if sit[0] else "", r[3], chip(r[8]) if r[8] else ""])
+    s.add("table", ["O que o edital pede", "Quando", "Precisa de", "Na conta?", "Onde está", "Risco"], linhas, {"larguras": [34, 10, 15, 19, 12, 10]})
+    s.add("nota", "Exigência de execução sem atividade e sem linha de custo está em vermelho: margem positiva não prova que ela está paga.")
     return s
 
 
@@ -890,11 +936,14 @@ def s_parametros(D, preco):
     return s
 
 
-def s_versoes(D, preco):
+def s_versoes(D, preco, calc=None):
     s = Secao("Versões para refazer a análise")
+    s.add("h3", "Base desta análise")
+    s.add("table", ["Item", "Valor"], [[k, v] for k, v in vc.base_analise(D, calc or {}, preco)], {"larguras": [28, 72]})
     vs = (preco or {}).get("versoes") or []
     if not vs:
-        return s.vazio("Sem registro das versões nesta análise. Aparecem depois da precificação.")
+        s.add("nota", "Sem registro das versões da planilha. Aparecem depois da precificação.")
+        return s
     s.add("table", ["O que foi usado", "Versão nesta análise", "Dá para refazer?"], [
         [v.get("o_que"), v.get("versao") or "sem registro",
          chip({"ok": "rastreável", "al": "parcial", "ru": "sem registro"}.get(v.get("situacao"), "sem registro"), v.get("situacao") or "ru")] for v in vs])
@@ -928,8 +977,8 @@ def montar_secoes(D, calc, preco):
         s_leitura(D), s_preco(D, calc, preco), s_cenarios(D, calc, preco), s_caixa(D, calc, preco), s_horas(D, calc),
         s_condicoes(D), s_riscos(D), s_prazos(D), s_quem_paga(D, preco), s_dados_servico(D), s_deslocamento(D),
         s_equipamentos(D, calc), s_escopo(D, calc), s_equipe(D, calc), s_aguenta(D, calc), s_consideradas(D),
-        s_pecas(D, preco), s_requisitos(D), s_pontos(D), s_temas(D), s_passos(D), s_parametros(D, preco),
-        s_versoes(D, preco), s_documentos(D),
+        s_pecas(D, preco), s_requisitos(D, calc), s_pontos(D), s_temas(D), s_passos(D), s_parametros(D, preco),
+        s_versoes(D, preco, calc), s_documentos(D),
     ]
 
 

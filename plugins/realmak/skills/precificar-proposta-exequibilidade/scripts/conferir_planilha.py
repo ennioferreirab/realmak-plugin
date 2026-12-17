@@ -210,14 +210,15 @@ def conferir(path: Path, card=None, proposta=None, tolerancia=0.01):
             metodo = "calculador da própria planilha"
     independente = metodo in ("LibreOffice", "biblioteca formulas")
     # resultados do card
-    valores, empresa_modelo = {}, None
+    valores, empresa_modelo, elo = {}, None, {}
     modelo_dir = path.with_name("planilha-modelo.json")
     if modelo_dir.exists():
         modelo = json.loads(modelo_dir.read_text(encoding="utf-8"))
-        valores, empresa_modelo = modelo.get("valores", {}), modelo.get("empresa")
+        valores, empresa_modelo, elo = modelo.get("valores", {}), modelo.get("empresa"), modelo.get("elo") or {}
     comparacao = comparar_card(valores, card, empresa_modelo, tolerancia) if card else []
     divergencias_card = [c for c in comparacao if c["ok"] is False]
     proposta_achados = conferir_proposta(proposta) if proposta else []
+    cobertura = cobertura_das_exigencias(elo, valores)
     erro_de_conta = erros or diferencas or divergencias_card or administracao or proposta_achados or ausentes
     estado = "divergente" if erro_de_conta else ("conferida" if independente else "pendente")
     return {
@@ -232,8 +233,27 @@ def conferir(path: Path, card=None, proposta=None, tolerancia=0.01):
         "card": comparacao,
         "custo_de_administracao": administracao,
         "proposta": proposta_achados,
+        "cobertura_das_exigencias": cobertura,
         "conferido_em": date.today().isoformat(),
     }
+
+
+def cobertura_das_exigencias(elo, valores):
+    """Toda exigência de execução tem atividade e linha de custo? Margem positiva não prova que sim (A-87, A-90).
+
+    Não é erro de conta: o estado da planilha não muda, mas a lacuna sai no resumo e em `validacao.json`."""
+    if not elo or not elo.get("informado"):
+        return {"estado": "sem dado", "aviso": "A análise de carga não chegou à planilha (falta carga.json): não dá para conferir se cada exigência tem atividade e custo."}
+    sem_atividade, sem_custo = elo.get("sem_atividade") or [], elo.get("sem_custo") or []
+    if not elo.get("custo_ligado"):
+        return {"estado": "falta ligar ao custo", "sem_atividade": sem_atividade, "sem_custo": [],
+                "aviso": "A planilha ainda não liga cada exigência a uma linha de custo (custo_ref). Margem positiva não prova que o custo cobre todas."}
+    if sem_atividade or sem_custo:
+        margem = valores.get("margem")
+        positiva = isinstance(margem, (int, float)) and margem > 0
+        return {"estado": "lacunas", "sem_atividade": sem_atividade, "sem_custo": sem_custo,
+                "aviso": "Há exigência sem atividade ou sem linha de custo" + (": a margem positiva não prova que o preço cobre tudo." if positiva else ".")}
+    return {"estado": "completa", "sem_atividade": [], "sem_custo": [], "aviso": ""}
 
 
 def resumo(r):
@@ -251,6 +271,11 @@ def resumo(r):
             linhas.append(f"planilha e card divergem em {c['campo']}: planilha {c['planilha']}, card {c['card']}")
     for a in r["custo_de_administracao"] + r["proposta"]:
         linhas.append(f"proibido: {a}")
+    cob = r.get("cobertura_das_exigencias") or {}
+    if cob.get("estado") not in (None, "completa"):
+        linhas.append(f"cobertura das exigências ({cob['estado']}): {cob['aviso']}"
+                      + (f" Sem atividade: {', '.join(cob['sem_atividade'])}." if cob.get("sem_atividade") else "")
+                      + (f" Sem custo: {', '.join(cob['sem_custo'])}." if cob.get("sem_custo") else ""))
     return "\n".join(linhas)
 
 

@@ -190,3 +190,73 @@ def test_composicao_de_custos_sai_so_com_valores_e_acompanha_o_lance(tmp_path):
     assert valores[aba.strip("'")][cel] == pytest.approx(800 * 0.9 - 100)
     bdi = load_workbook(destino)["BDI e Preço"]
     assert any(c.value == 800 for linha in bdi.iter_rows() for c in linha)
+
+
+# ---------------------------------------------------------------- carga da análise na planilha (B-74 a B-82, A-48, A-87, A-90)
+CARGA = json.loads((SKILL / "assets/exemplo-carga.json").read_text(encoding="utf-8"))
+
+
+def exemplo_com_carga(**mudancas):
+    dados = json.loads((SKILL / "assets/exemplo-planilha-dados.json").read_text(encoding="utf-8"))
+    dados["carga"] = copy.deepcopy(CARGA)
+    dados.update(mudancas)
+    return dados
+
+
+def textos(arquivo, aba):
+    return [str(c.value) for linha in load_workbook(arquivo, data_only=True)[aba].iter_rows() for c in linha if c.value is not None]
+
+
+def test_carga_vira_capacidade_por_funcao_mes_a_mes_e_elo_exigencia_custo(tmp_path):
+    resultado, modelo = gerar(exemplo_com_carga(), tmp_path, "proposta-realmak.xlsx")
+    tempo = " | ".join(textos(resultado["planilha"], "Tempo Parque e Carga"))
+    assert "Equipe por função: jornada, produtividade e pessoas que a carga pede" in tempo
+    assert "Horas mês a mês" in tempo and "Horas do mês mais pesado" in tempo
+    assert "689.3" in tempo  # o mês 12 (visita anual de todos os aparelhos) passa das 429 h da equipe
+    obrig = " | ".join(textos(resultado["planilha"], "Obrigações e SLA"))
+    assert "✓ tem linha de custo" in obrig and "✕ sem linha de custo" not in obrig
+    assert modelo["elo"]["custo_ligado"] and not modelo["elo"]["sem_custo"]
+    # o preço não muda por trazer a carga
+    assert modelo["valores"]["margem"] == pytest.approx(-0.0211, abs=1e-4)
+
+
+def test_exigencia_sem_linha_de_custo_aparece_no_elo_no_check_e_na_conferencia(tmp_path):
+    custo_ref = json.loads((SKILL / "assets/exemplo-planilha-dados.json").read_text(encoding="utf-8"))["custo_ref"]
+    custo_ref["R-14"] = []
+    resultado, modelo = gerar(exemplo_com_carga(custo_ref=custo_ref), tmp_path, "proposta-realmak.xlsx")
+    assert modelo["elo"]["sem_custo"] == ["R-14"]
+    assert "✕ sem linha de custo" in " | ".join(textos(resultado["planilha"], "Obrigações e SLA"))
+    checks = textos(resultado["planilha"], "Checks")
+    assert "Exigências sem linha de custo" in checks
+    r = conferir_planilha.conferir(resultado["planilha"])
+    cobertura = r["cobertura_das_exigencias"]
+    assert cobertura["estado"] == "lacunas" and cobertura["sem_custo"] == ["R-14"]
+    assert r["estado"] != "divergente"  # lacuna de cobertura avisa, não é erro de conta
+
+
+def test_exigencia_sem_atividade_nao_passa_como_coberta_so_porque_a_margem_e_positiva(tmp_path):
+    carga = copy.deepcopy(CARGA)
+    carga["exigencias"][0]["situacao"] = "sem atividade"
+    dados = exemplo_com_carga(carga=carga)
+    for x in dados["mao_de_obra"]:
+        x[2] = round(x[2] / 4, 2)  # equipe mais barata: margem positiva no teto
+    resultado, modelo = gerar(dados, tmp_path, "proposta-realmak.xlsx")
+    assert modelo["valores"]["margem"] > 0
+    cobertura = conferir_planilha.conferir(resultado["planilha"])["cobertura_das_exigencias"]
+    assert cobertura["estado"] == "lacunas" and cobertura["sem_atividade"] == [carga["exigencias"][0]["id"]]
+    assert "margem positiva não prova" in cobertura["aviso"]
+
+
+def test_extra_e_jornada_propria_entram_nas_horas_e_na_capacidade(tmp_path):
+    _, base0 = gerar(exemplo_com_carga(), tmp_path, "proposta-sem.xlsx")
+    dados = exemplo_com_carga()
+    for linha in dados["equipamentos"]:
+        if linha[1] == "Preventiva mensal":
+            linha += [None] * (14 - len(linha))
+            linha[13] = 0.25  # extra de acesso por aparelho, além do tempo que o ritmo por dia dá
+    _, com_extra = gerar(dados, tmp_path, "proposta-com.xlsx")
+    assert com_extra["valores"]["h.tot"] == pytest.approx(base0["valores"]["h.tot"] + 237 * 8 * 0.25 / 12, abs=0.01)
+    dados = exemplo_com_carga()
+    dados["mao_de_obra"][0] = [*dados["mao_de_obra"][0], "campo", 7.0, 0.9]  # técnico com jornada de 7 h e 90% de aproveitamento
+    _, jornada = gerar(dados, tmp_path, "proposta-jornada.xlsx")
+    assert jornada["valores"]["h.tem"] < base0["valores"]["h.tem"]  # a jornada própria reduz as horas dos dois técnicos

@@ -9,6 +9,7 @@ import html as _html
 import json
 import re
 
+import visao_carga as vc
 from painel_app import CSS, JS_APP, JS_CALC
 
 html_esc = _html.escape
@@ -315,7 +316,16 @@ def aba_resumo(D, calc, preco):
              [[limpa(a), limpa(b), limpa(c, True)] for a, b, c in prazos], busca=False, mw=460)) if prazos else ""
     if esq or dir_:
         corpo += f'<div class="dois meio"><div>{esq}</div><div>{dir_}</div></div>'
-    return corpo
+    return corpo + rodape_base(D, calc, preco)
+
+
+def rodape_base(D, calc, preco):
+    """Linha curta com a base da análise (data-base, versões, validade). O quadro completo fica em Parâmetros e versões."""
+    b = dict(vc.base_analise(D, calc, preco))
+    partes = [f"data-base {b['Data-base']}", f"regras do plugin {b['Regras do plugin']}", b["Dados desta análise"].replace("Dados", "dados"),
+              "vale: " + b["Vale até"]]
+    return (f'<p class="lg">Base desta análise: {limpa(" · ".join(partes))}. Refeito nesta rodada: {limpa(b["Refeito nesta rodada"])}. '
+            'O quadro completo está em Parâmetros e versões.</p>')
 
 
 def entradas_html(preco):
@@ -466,12 +476,39 @@ def deslocamento(ds, via):
     return H("Deslocamento e gasolina", calc_) + dist
 
 
+def aparelhos_html(calc):
+    """Famílias de aparelhos (quantidade, criticidade, quem faz) e, por tipo de visita, tempo, extra e horas por ano."""
+    familias, tipos = vc.aparelhos(calc)
+    if not familias:
+        return ""
+    h = lambda v, d=1: n_(v, d) if num(v) else ("", 0)  # noqa: E731
+    lin = [[f"<b>{limpa(f['grupo'])}</b>", h(f["quantidade"], 0), limpa(f["criticidade"]).capitalize(), limpa(f["local"]), limpa(f["quem"]),
+            h(f["preventiva_ano"], 0), h(f["corretiva_ano"], 0),
+            (f"{br(f['falhas_mes'], 1)} ({f['falhas_faixa'][0]} a {f['falhas_faixa'][1]})", f["falhas_mes"]) if f.get("falhas_mes") is not None else ("", 0)]
+           for f in familias]
+    corpo = H("Aparelhos por família", pl("famílias de aparelhos", (("Família", 18, 0), ("Quantidade", 9, 1), ("Criticidade", 10, 0), ("Local", 13, 0),
+              ("Quem faz", 18, 0), ("Preventiva, h por ano", 11, 1), ("Corretiva, h por ano", 11, 1), ("Falhas por mês", 10, 1)), lin, busca=False, mw=980),
+              "Criticidade vem do edital e ajuda a priorizar o prazo de atendimento.")
+    lin = []
+    for x in tipos:
+        lin.append([limpa(x["familia"]), limpa(x["quem"]), f"<b>{x['visita']}</b>", h(x["quantidade"], 0), h(x["vezes"], 1 if x["corretiva"] else 0),
+                    h(x["por_dia"], 0), h(x["tempo"], 2), h(x["extra"], 2), h(x["horas_aparelho"], 2), h(x["horas_ano"], 0), h(x["dias_equipe"], 1)])
+    corpo += H("Horas por tipo de visita", pl("tipos de visita", (("Família", 13, 0), ("Quem faz", 14, 0), ("Visita", 12, 0), ("Quantidade", 8, 1),
+               ("Vezes por ano", 8, 1), ("Aparelhos por dia, por pessoa", 9, 1), ("Tempo, h por vez", 8, 1), ("Extra, h por vez", 8, 1),
+               ("Horas por aparelho", 8, 1), ("Horas por ano", 7, 1), ("Dias de uma dupla", 8, 1)), lin, busca=False, mw=1180),
+               "Horas por ano = quantidade × vezes por ano × (tempo + extra). Na corretiva, as vezes por ano são as falhas por aparelho. "
+               "A visita maior entra no lugar da mensal daquele mês.")
+    return corpo
+
+
 def aba_equipamentos(calc):
     inv = calc["inventarios"]
+    extra = aparelhos_html(calc)
     if not inv:
-        return vazio("Nenhum equipamento foi listado nesta análise.")
+        return extra or vazio("Nenhum equipamento foi listado nesta análise.")
     corpo = fita([(br(t["total"]), html_esc(t["titulo"].partition(" (")[0]), html_esc(t.get("resumo") or t["titulo"].partition(" (")[2].rstrip(")")),
                    mi([(t["total"], "p1")], t["total"])) for t in inv[:4]])
+    corpo += extra
     for t in inv:
         cols, n = t["cols"], len(t["cols"])
         pesos = [8 if tp == "num" else 14 if tp in ("chip", "filtro") else 30 for _, tp in cols]
@@ -510,11 +547,19 @@ def aba_requisitos(D, calc):
     hr = horas_por_requisito(D, calc)
     nr = {"Alto": 3, "Médio": 2, "Baixo": 1}
     cl = {"Alto": "ru", "Médio": "al", "Baixo": "ok"}
-    lin = [[limpa(r[1]), limpa(r[2]), limpa(r[6]), limpa(r[7]), (br(hr[r[0]], 1), round(hr[r[0]], 2)) if r[0] in hr else ("", 0),
-            limpa(r[3], True), (est(cl.get(r[8], "nt"), r[8]), nr.get(r[8], 0))] for r in req]
-    return H("Requisitos", pl("requisitos", (("Grupo", 10, 0), ("O que o edital pede", 34, 0), ("Quando", 10, 0), ("Precisa de", 14, 0),
-             ("Horas por mês", 8, 1), ("Onde está", 16, 0), ("Risco", 8, 0)), lin, filtros=(0, 6), soma=4, mw=1200, dec=1),
-             "Cada exigência ligada às horas por mês das atividades que a cumprem.")
+    ex = vc.exigencias_por_id(calc)
+    lin = []
+    for r in req:
+        x = ex.get(r[0])
+        sit = vc.exigencia(x) if x else ("", "nt")
+        custos = ", ".join(limpa(c) for c in (x or {}).get("custos") or [])
+        lin.append([limpa(r[1]), limpa(r[2]), limpa(r[6]), limpa(r[7]), (br(hr[r[0]], 1), round(hr[r[0]], 2)) if r[0] in hr else ("", 0),
+                    (est(sit[1], sit[0]) if sit[0] else "") + (f'<br><small>{custos}</small>' if custos else ""),
+                    limpa(r[3], True), (est(cl.get(r[8], "nt"), r[8]), nr.get(r[8], 0))])
+    return H("Requisitos", pl("requisitos", (("Grupo", 9, 0), ("O que o edital pede", 28, 0), ("Quando", 9, 0), ("Precisa de", 12, 0),
+             ("Horas por mês", 7, 1), ("Na conta?", 17, 0), ("Onde está", 12, 0), ("Risco", 6, 0)), lin, filtros=(0, 7), soma=4, mw=1300, dec=1),
+             "Cada exigência ligada às horas por mês das atividades que a cumprem. "
+             "Exigência de execução sem atividade e sem linha de custo aparece em vermelho: margem positiva não prova que ela está paga.")
 
 
 def aba_escopo(D, calc):
@@ -550,7 +595,40 @@ def aba_dimensionamento(D, calc):
              + "".join(f'<i class="{c}" style="width:{v / total * 100:.2f}%"></i>' for _, v, c in partes)
              + '</div><ul class="le">' + "".join(f'<li><i class="{c}"></i>{a} <b>{br(v, 1)} h</b></li>' for a, v, c in partes) + "</ul></div>")
     corpo = H("Horas por mês", barra)
-    cf = D.get("carga_funcao") or []
+    funcoes = vc.por_funcao(calc)
+    cf = [] if funcoes else (D.get("carga_funcao") or [])
+    if funcoes:
+        lin = []
+        for f in funcoes:
+            uso = (f'<i class="uso"><u class="p1" style="width:{min(100, f["precisa"] / f["tem"] * 100):.0f}%"></u></i>{f["precisa"] / f["tem"] * 100:.0f}%',
+                   round(f["precisa"] / f["tem"], 3)) if f["tem"] else ("", 0)
+            lin.append([f"<b>{limpa(f['funcao'])}</b>", n_(f["pessoas"], 0 if float(f["pessoas"]).is_integer() else 1), n_(f["precisa"], 1), n_(f["tem"], 1), uso,
+                        n_(f["pessoas_pede"], 0) if f["pessoas_pede"] is not None else ("", 0),
+                        n_(f["minimo"], 0) if f["minimo"] is not None else ("", 0), est(f["classe"], f["texto"])])
+        corpo += H("Horas por função", pl("horas por função", (("Função", 14, 0), ("Pessoas", 8, 1), ("Precisa por mês, h", 12, 1), ("Tem por mês, h", 12, 1),
+                   ("Uso", 18, 0), ("Pessoas que a carga pede", 10, 1), ("Mínimo do edital", 8, 1), ("Situação", 18, 0)), lin, busca=False, mw=860),
+                   "Horas que cada função faz por mês contra o que a equipe dá. O trabalho de 'técnico ou ajudante' se divide entre os dois, "
+                   "e tarefa em dupla conta as horas das duas pessoas. " + vc.limita(calc))
+    mes_lin, mes_txt = vc.meses(calc)
+    if mes_lin:
+        mx = max(m["horas"] for m in mes_lin) or 1
+        lin = []
+        for m in mes_lin:
+            barra_h = f'<i class="hb" style="width:{m["horas"] / mx * 54:.0f}px"></i>{br(m["horas"])}'
+            lin.append([(f"<b>Mês {m['mes']}</b>" if m["pesado"] else f"Mês {m['mes']}", m["mes"]), ", ".join(m["visitas"]) or "só a rotina",
+                        n_(m["preventiva"], 0), (barra_h, m["horas"]), n_(m["tem"], 0), n_(m["folga"], 0), est(m["classe"], m["texto"])])
+        corpo += H("Mês a mês", pl("meses do ano", (("Mês", 9, 1), ("Visita do mês", 18, 0), ("Preventiva, h", 13, 1), ("Horas do mês", 20, 1),
+                   ("Horas da equipe", 14, 1), ("Folga, h", 12, 1), ("Situação", 14, 0)), lin, busca=False, mw=720),
+                   limpa(mes_txt) + " " + limpa(vc.primeiro_ciclo(calc)))
+    elif vc.primeiro_ciclo(calc):
+        corpo += f'<p class="lg">{limpa(vc.primeiro_ciclo(calc))}</p>'
+    ag_lin, ag_txt = vc.agenda(calc)
+    if ag_lin:
+        lin = [[f"<b>{limpa(p['profissional'])}</b>", limpa(p["funcao"]), n_(p["horas"], 0), n_(p["dias"], 0), p["ultimo"],
+                est("al", "trava a agenda") if p["trava"] else (est("nt", "plantão") if p["plantao"] else "")] for p in ag_lin]
+        corpo += H("Agenda por profissional, primeiro mês", pl("agenda do primeiro mês", (("Profissional", 22, 0), ("Função", 16, 0), ("Horas no mês", 14, 1),
+                   ("Dias com serviço", 14, 1), ("Último dia", 16, 0), ("Obs.", 18, 0)), lin, busca=False, mw=640),
+                   " ".join(limpa(f) for f in ag_txt))
     if cf:
         lin = []
         for x in cf:
@@ -736,7 +814,16 @@ def aba_documentos(D):
 
 
 def aba_parametros(D, calc, preco):
-    corpo = ""
+    base = vc.base_analise(D, calc, preco)
+    corpo = H("Base desta análise", pl("base da análise", (("Item", 26, 0), ("Valor", 74, 0)), [[f"<b>{limpa(k)}</b>", limpa(v)] for k, v in base],
+              busca=False, mw=560), "Até quando a análise vale, com que versões foi feita, o que foi refeito e o que mudou desde a rodada anterior.")
+    pcarga = calc.get("parametros") or {}
+    if pcarga:
+        lin = [[limpa(p.get("rotulo") or c), n_(p["valor"], 2 if isinstance(p["valor"], float) and p["valor"] % 1 else 0) if num(p["valor"]) else limpa(p["valor"]),
+                limpa(p.get("unidade", "")), limpa({"edital": "edital", "card": "ajuste neste card", "tipo_servico": "tipo de serviço", "grupo": "padrão do grupo",
+                                                     "reserva": "reserva da skill (a confirmar)"}.get(p.get("origem"), p.get("origem", "")))] for c, p in sorted(pcarga.items()) if c.startswith(("preventiva.", "corretiva.", "equipe."))]
+        corpo += H("Parâmetros da conta de carga", pl("parâmetros da carga", (("Parâmetro", 44, 0), ("Valor", 14, 1), ("Unidade", 24, 0), ("De onde veio", 18, 0)),
+                   lin, filtros=(3,), mw=760), "Ordem de quem vale mais: edital, ajuste neste card, tipo de serviço, padrão do grupo e, por último, a reserva da skill.")
     par = (preco or {}).get("parametros") or []
     if par:
         corpo += H("Parâmetros usados", pl("parâmetros", (("Grupo", 14, 0), ("Parâmetro", 30, 0), ("Valor usado", 16, 1), ("Unidade", 20, 0), ("De onde veio", 20, 0)),

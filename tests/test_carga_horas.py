@@ -191,3 +191,30 @@ def test_viabilidade_mede_a_rota_do_local_a_partir_da_capital():
                                {"preco_litro": 6.0}, uf="RN", consulta=rota)
     assert r["locais"][0]["km_ida"] == 150 and r["locais"][0]["km_mes"] == 300  # ida e volta, uma viagem por mês
     assert r["locais"][0]["litros_mes"] == 25.0
+
+
+def test_divisor_de_aparelhos_por_dia_que_nao_bate_com_as_horas_gera_alerta():
+    """A-86: dias da equipe, pessoas e unidade de tempo conferem com as horas da visita."""
+    d = card_6822()
+    assert calcular(d)["divisores"] == []
+    d = card_6822()
+    d["aparelhos"][0]["pessoas"] = 3
+    d["aparelhos"][0]["perfil"] = "Técnico e ajudante (dupla)"  # a conta diz dupla e usa três pessoas
+    c = calcular(d)
+    assert any("dupla" in x for x in c["divisores"])
+    assert ("Divisor de aparelhos por dia, pessoas ou unidade de tempo que não batem com as horas", 1, "ALERTA") in c["checks"]
+
+
+def test_exigencia_de_execucao_sem_linha_de_custo_so_aparece_quando_a_precificacao_ligou_os_custos():
+    """A-87: o sentido inverso (exigência sem custo) só vale depois que a precificação informou `custo_ref`."""
+    d = card_6822()
+    d["requisitos"] = [["R-01", "Execução", "Preventiva dos cassetes", "Termo, 4.1", "", "", "mensal", "Mão de obra", "Alto", ""],
+                       ["R-02", "Execução", "Vistoria inicial", "Termo, 5.1", "", "", "início", "Mão de obra", "Médio", ""],
+                       ["R-03", "Qualificação técnica", "Atestado de VRF", "Edital, 9", "", "", "habilitação", "—", "Médio", ""]]
+    antes = {x["id"]: x for x in calcular(d)["exigencias"]}
+    assert not any(x["sem_custo"] for x in antes.values())
+    d["custo_ref"] = {"R-01": ["Equipe"]}
+    depois = {x["id"]: x for x in calcular(d)["exigencias"]}
+    assert depois["R-01"]["custos"] == ["Equipe"] and not depois["R-01"]["sem_custo"]
+    assert depois["R-02"]["sem_custo"]  # execução sem linha de custo
+    assert not depois["R-03"]["sem_custo"]  # habilitação não precisa de linha de custo

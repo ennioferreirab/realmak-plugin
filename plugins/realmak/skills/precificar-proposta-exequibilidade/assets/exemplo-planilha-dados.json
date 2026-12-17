@@ -2314,5 +2314,82 @@
    "alias": "realmak",
    "nome": "Realmak Serviços e Comércio Ltda."
   }
+ },
+ "custo_ref": {
+  "R-01": [
+   "Equipe (Custos MO)",
+   "Ferramentas e consumíveis (Custos Operacionais)"
+  ],
+  "R-02": [
+   "Equipe (Custos MO)",
+   "Ferramentas e consumíveis (Custos Operacionais)"
+  ],
+  "R-03": [
+   "Equipe (Custos MO)",
+   "Peças Preventiva (filtros)"
+  ],
+  "R-04": [
+   "Equipe (Custos MO)",
+   "Mobilização (Custos Operacionais)"
+  ],
+  "R-05": [
+   "Equipe (Custos MO)",
+   "Deslocamentos (Custos Operacionais)"
+  ],
+  "R-06": [
+   "Equipe (Custos MO)",
+   "Peças Preventiva (reserva)"
+  ],
+  "R-07": [
+   "Equipe (Custos MO)",
+   "Plantão (Custos Operacionais)"
+  ],
+  "R-08": [
+   "Equipe (Custos MO)",
+   "Deslocamentos (Custos Operacionais)"
+  ],
+  "R-09": [
+   "Peças Preventiva (reserva)"
+  ],
+  "R-10": [
+   "Equipe (Custos MO)"
+  ],
+  "R-11": [
+   "Peças Preventiva (verba do órgão)"
+  ],
+  "R-12": [
+   "Peças Preventiva (gás e filtros)"
+  ],
+  "R-13": [
+   "Peças Preventiva (peças originais)"
+  ],
+  "R-14": [
+   "Ferramentas e consumíveis (Custos Operacionais)"
+  ],
+  "R-17": [
+   "Equipe (Custos MO)"
+  ],
+  "R-18": [
+   "Equipe (Custos MO)",
+   "Garantias (Custos Operacionais)"
+  ],
+  "R-19": [
+   "Glosa máxima (Premissas)"
+  ],
+  "R-20": [
+   "Equipe (Custos MO)"
+  ],
+  "R-21": [
+   "Sem custo: só vale se um equipamento da lista for trocado"
+  ],
+  "R-22": [
+   "Resíduos (Custos Operacionais)"
+  ],
+  "R-23": [
+   "Sem custo: a vistoria é anterior à proposta"
+  ],
+  "R-24": [
+   "Reajuste (Proposta Comercial)"
+  ]
  }
 }

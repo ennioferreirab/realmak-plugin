@@ -118,8 +118,13 @@ def montar(dados):
     teto = P("teto_mensal")
     lance0 = P("preco_mensal", teto if teto is not None else 0)
     titulo = " · ".join(x for x in (P("contratante"), P("edital"), P("objeto")) if x) or "Proposta de manutenção"
-    eqs = [list(x) + [None] * (13 - len(x)) for x in (D.get("equipamentos") or [])]
-    mo_rows = [list(x) + [None] * (9 - len(x)) for x in (D.get("mao_de_obra") or [])]
+    carga = D.get("carga") if isinstance(D.get("carga"), dict) else {}
+    familias_carga = carga.get("familias") or []
+    eqs = [list(x) + [None] * (14 - len(x)) for x in (D.get("equipamentos") or [])]
+    mo_rows = [list(x) + [None] * (10 - len(x)) for x in (D.get("mao_de_obra") or [])]
+    campo = [i for i, x in enumerate(mo_rows) if papel_mo(x) == "campo"]
+    funcoes = [(i, x) for i, x in enumerate(mo_rows) if (x[1] or 0)]
+    com_jornada = {j for j, (_i, x) in enumerate(funcoes) if x[8] is not None or x[9] is not None}  # jornada ou aproveitamento próprios (B-80)
     ops = D.get("operacao") or {}
     pecas = [list(x) + [None] * (12 - len(x)) for x in (D.get("pecas") or [])]
     itens = [list(x) + [None] * (8 - len(x)) for x in (D.get("itens_edital") or [])]
@@ -346,7 +351,7 @@ def montar(dados):
         ], False)
 
     # ------------------------------------------------------------------ 5 Tempo Parque e Carga
-    r5 = nova("Tempo Parque e Carga", "con", [42, 17, 17, 17, 17, 17, 24], "As horas do serviço cabem na equipe?",
+    r5 = nova("Tempo Parque e Carga", "con", [42, 17, 17, 17, 17, 17, 24, 26], "As horas do serviço cabem na equipe?",
               '=IF(«cob»>=1,"Cabem: com ","Não cabem: com ")&«pessoas»&" pessoas em campo, "&IF(«cob»>=1,"sobram ","faltam ")&FIXED(ABS(«h.tem»-«h.tot»),0)&" horas por mês"')
     r5.secao("Horas por tipo de trabalho")
     a, z, t = r5.tab(["Trabalho", "Horas por mês", "No primeiro mês", "Parte do total"], "t11p", [
@@ -362,7 +367,8 @@ def montar(dados):
     r5.r -= 1
     pc_h = "«pc.h»" if P("primeiro_ciclo_horas") is not None else None
     a, z, _ = r5.tab(None, "t11s", [
-        ["Disponível", "=«pessoas»*«h.pes»", "=B{r}" if P("primeiro_ciclo_capacidade") is None else "=«pc.cap»", ""],
+        ["Disponível", "=«pessoas»*«h.pes»" if not com_jornada else "=" + "+".join(f"«mo.n{j}»*«hp.{j}»" for j, (_i, x) in enumerate(funcoes) if papel_mo(x) == "campo"),
+         "=B{r}" if P("primeiro_ciclo_capacidade") is None else "=«pc.cap»", ""],
         ["Folga", "=B%d-«h.tot»" % r5.r, "=C%d-%s" % (r5.r, pc_h or "«h.1»"), '=IF(AND(B{r}>=0,C{r}>=0),"✓ cabe",IF(B{r}>=0,"! aperta no início","✕ falta gente"))']])
     nm(r5, "h.tem", f"B{a}")
     nm(r5, "h.folga1", f"C{z}")
@@ -371,13 +377,12 @@ def montar(dados):
     nm(r5, "cob", f"B{a}")
     nm(r5, "cob1", f"C{a}")
     r5.secao("Por função")
-    campo = [i for i, x in enumerate(mo_rows) if papel_mo(x) == "campo"]
-    funcoes = [(i, x) for i, x in enumerate(mo_rows) if (x[1] or 0)]
     rows5 = []
     for j, (i, x) in enumerate(funcoes):
         if papel_mo(x) == "campo":
             dupla = f'+SUMIF(«eq.quem»,"Dupla",«eq.hm»)/{min(len(campo), 2)}' if campo.index(i) < 2 else ""
-            rows5.append([x[0], f"=«mo.n{j}»", f"=«mo.min{j}»", f'=SUMIF(«eq.quem»,"{x[0]}",«eq.hm»){dupla}', "=B{r}*«h.pes»", "=E{r}-D{r}",
+            hp = f"«hp.{j}»" if j in com_jornada else "«h.pes»"
+            rows5.append([x[0], f"=«mo.n{j}»", f"=«mo.min{j}»", f'=SUMIF(«eq.quem»,"{x[0]}",«eq.hm»){dupla}', f"=B{{r}}*{hp}", "=E{r}-D{r}",
                           sit("AND(F{r}>=0,B{r}>=C{r})", tru="falta gente")])
         else:
             rows5.append([x[0], f"=«mo.n{j}»", f"=«mo.min{j}»", f'=SUMIF(«eq.quem»,"{x[0]}",«eq.hm»)', None, None, "fora da equipe de campo"])
@@ -394,6 +399,38 @@ def montar(dados):
         a, z, _ = r5.tab(["Função", "Pessoas", "Mínimo do edital", "Horas que só ela faz", "Horas que tem", "Livre para a preventiva", "Situação"], "t00111s",
                          [["Nenhuma função informada em mao_de_obra", None, None, None, None, None, None]])
         nm(r5, "perf.sit", f"G{a}:G{z}")
+    if funcoes:
+        primeira_funcao = a  # primeira linha da tabela "Por função" acima
+        r5.secao("Equipe por função: jornada, produtividade e pessoas que a carga pede")
+        por_carga = {str(f.get("funcao", "")).lower(): f for f in carga.get("por_funcao") or []}
+
+        def da_carga(nome):
+            n = str(nome).lower()
+            return next((v for k_, v in por_carga.items() if k_ and k_ in n), None)
+
+        rows5b, nomes_hp = [], []
+        for j, (_i, x) in enumerate(funcoes):
+            c = da_carga(x[0])
+            necessario = E(c["demanda_h_mes"]) if c else f"=D{primeira_funcao + j}"
+            if papel_mo(x) == "campo":
+                rows5b.append([x[0], E(x[8]) if x[8] is not None else "=«jorn»", E(x[9]) if x[9] is not None else "=«fator»", "=«dias»*B{r}*C{r}-«desc.h»",
+                               necessario, "=IF(D{r}=0,0,E{r}/D{r})", f"=«mo.n{j}»", sit("G{r}>=F{r}-0.0000001", tru="REVER: falta gente", tok="cabe")])
+                nomes_hp.append(j)
+            elif c and c["demanda_h_mes"]:
+                rows5b.append([x[0], None, None, None, E(c["demanda_h_mes"]), None, f"=«mo.n{j}»", "fora da equipe de campo: visita e laudo"])
+                nomes_hp.append(None)
+        a2, z2, _ = r5.tab(["Função", "Jornada, horas por dia", "Aproveitamento da jornada", "Horas por pessoa no mês", "Horas que a carga pede",
+                            "Pessoas que a carga pede", "Pessoas que tem", "Situação"], "t0p1111s", rows5b or [["Nenhuma função de campo informada", None, None, None, None, None, None, None]])
+        for off, j in enumerate(nomes_hp):
+            if j is not None:
+                nm(r5, f"hp.{j}", f"D{a2 + off}")
+        for kk in range(a2, z2 + 1):
+            r5.c[f"B{kk}"]["f"] = "1"
+            r5.c[f"C{kk}"]["f"] = "p"
+        nm(r5, "cap.sit", f"H{a2}:H{z2}")
+        r5.nota("Pessoas que a carga pede = horas que a carga pede ÷ horas por pessoa no mês. "
+                + ("As horas vêm da análise de carga: o trabalho de técnico ou ajudante já está dividido entre os dois. " if por_carga else "Sem a análise de carga, são as horas que só a função faz. ")
+                + "Jornada e aproveitamento próprios de uma função entram em mao_de_obra e valem no lugar dos gerais.")
     r5.secao("Quantas pessoas bastam?")
     r5.tab(["Pessoas em campo", "Horas que têm", "Horas necessárias", "Tem dividido por necessário", "Situação"], "011ps",
            [[n, "=A{r}*«h.pes»", "=«h.tot»", "=IF(C{r}=0,0,B{r}/C{r})", sit("D{r}>=1", "D{r}>=0.95", tok="cabe", tal="muito justo", tru="não cabe")] for n in (2, 3, 4, 5)])
@@ -412,6 +449,20 @@ def montar(dados):
             ["Semestral de todos no mesmo mês", "=«h.tot»-«cass.hm»+«cass.n»*«jorn»/«dia.s»", "=«h.tem»", sit("C{r}>=B{r}", tru="não cabe")],
             ["Anual de todos no mesmo mês", "=«h.tot»-«cass.hm»+«cass.n»*«jorn»/«dia.a»", "=«h.tem»", sit("C{r}>=B{r}", tru="não cabe")]])
         r5.nota("A média do ano esconde o pico. Por isso a conta supõe as visitas semestrais e anuais espalhadas pelos meses.")
+
+    meses_c = carga.get("meses") or []
+    if meses_c:
+        r5.secao("Horas mês a mês: o calendário de visitas da análise")
+        linhas_m = [[m["mes"], ", ".join(m.get("visitas") or []) or "só a rotina", E(m.get("preventiva_h")), E(m.get("horas")), "=«h.tem»", "=E{r}-D{r}",
+                     sit("E{r}>=D{r}", tru="não cabe", tok="cabe")] for m in meses_c]
+        a3, z3, _ = r5.tab(["Mês", "Visita do mês", "Preventiva do mês", "Horas do mês", "Horas que tem", "Folga", "Situação"], "0t1111s", linhas_m)
+        for kk in range(a3, z3 + 1):
+            r5.c[f"A{kk}"]["f"] = "0"
+        nm(r5, "mes.sit", f"G{a3}:G{z3}")
+        nm(r5, "mes.pico", f"B{z3 + 2}")
+        r5.tab(None, "t1", [["Horas do mês mais pesado", f"=MAX(D{a3}:D{z3})"]])
+        r5.nota("As horas de cada mês vêm da análise: a visita maior (semestral, anual) entra no lugar da mensal, e o resto do escopo é igual todo mês. "
+                "Se todos os aparelhos tiverem a visita maior no mesmo mês, o pico sobe; espalhar as visitas pelos meses resolve.")
 
     # ------------------------------------------------------------------ 6 Custos MO
     r6 = nova("Custos MO", "pre", [34, 11, 16, 16, 13, 15, 15, 15, 16, 38], "Quanto custa a equipe",
@@ -674,6 +725,28 @@ def montar(dados):
     for k in range(a, z + 1):
         r10.c[f"C{k}"]["f"] = "t"
     nm(r10, "ob.tema", f"A{a}:A{z}")
+    ex_c = [x for x in (carga.get("exigencias") or []) if x.get("precisa_de_custo")]
+    custo_ref = D.get("custo_ref") if isinstance(D.get("custo_ref"), dict) else None
+    if ex_c:
+        r10.secao("Exigências de execução: a atividade que a cumpre e a linha de custo que a paga")
+        linhas_e = []
+        for x in ex_c:
+            ativ = "; ".join(str(y) for y in x.get("atividades") or [])
+            if x["situacao"] in ("na conta", "horas parciais"):
+                s_ativ = "✓ tem atividade" if x["situacao"] == "na conta" else "! atividade sem duração"
+            elif x["situacao"] == "justificada":
+                s_ativ = "! sem atividade, com motivo"
+                ativ = ativ or x.get("motivo", "")
+            else:
+                s_ativ = "✕ sem atividade"
+            custos = [str(c) for c in (custo_ref or {}).get(x["id"]) or []]
+            s_custo = "! falta ligar ao custo" if custo_ref is None else ("✓ tem linha de custo" if custos else "✕ sem linha de custo")
+            linhas_e.append([x["id"], x["texto"], ativ, x.get("horas_mes") or 0, s_ativ, ", ".join(custos), s_custo])
+        a4, z4, _ = r10.tab(["Exigência", "O que pede", "Atividade que a cumpre", "Horas por mês", "Situação da atividade", "Linha de custo", "Situação do custo"], "ttt1sts", linhas_e)
+        nm(r10, "el.ativ", f"E{a4}:E{z4}")
+        nm(r10, "el.custo", f"G{a4}:G{z4}")
+        r10.nota("Margem positiva não prova que a exigência está paga: cada exigência de execução precisa de uma atividade e de uma linha de custo. "
+                 "Sem atividade, com motivo, vale a justificativa registrada na análise.")
     r10.secao("Termo de referência contra minuta do contrato: 14 temas")
     temas = D.get("temas") or []
     if temas:
@@ -738,17 +811,26 @@ def montar(dados):
         r11.tab(None, "t", [["Sem peças pesquisadas para a verba do órgão"]])
 
     # ------------------------------------------------------------------ 12 Equipamentos
-    r12 = nova("Equipamentos", "pre", [44, 13, 12, 13, 14, 15, 15, 16, 13, 36, 16], "Quantos são, quanto tempo levam e quem faz",
+    r12 = nova("Equipamentos", "pre", [44, 13, 12, 13, 14, 15, 15, 16, 13, 36, 16, 14, 13, 11], "Quantos são, quanto tempo levam e quem faz",
                '=«eq.total»&" equipamentos e "&FIXED(«h.tot»,0)&" horas por mês"')
     r12.secao("Tempos")
     ia = r12.r + 1
     lin, tipos_linha = [], []
+    def criticidade_da_carga(nome):
+        n = str(nome).lower()
+        for f in familias_carga:
+            g = str(f.get("grupo", "")).lower()
+            if g and f.get("criticidade") and (g in n or n in g):
+                return f["criticidade"]
+        return None
+
     for x in eqs:
-        item, desc, qtd, perio, tempo, unidade, crit, tipo, quem, local, obs, visita, vezes = x
+        item, desc, qtd, perio, tempo, unidade, crit, tipo, quem, local, obs, visita, vezes, extra = x
         tipo = tipo or "Serviço"
         if tipo == "Equipamento":
             nome = f"{item}. {desc}" if desc and str(item) != str(desc) else str(desc or item)
-            lin.append([nome, "Equipamento", E(qtd), None, None, None, None, "Grupo", local or "", f"Criticidade {str(crit).lower()}" if crit else "", None])
+            crit = crit or criticidade_da_carga(nome) or criticidade_da_carga(desc or item)
+            lin.append([nome, "Equipamento", E(qtd), None, None, None, None, "Grupo", local or "", "", None, str(crit).capitalize() if crit else "", None, None])
             tipos_linha.append("Equipamento")
             continue
         h_vez = tempo / 60 if (tempo is not None and unidade == "Minutos") else tempo
@@ -758,21 +840,25 @@ def montar(dados):
         elif visita == "falha":
             v_ano = "=«falha»*12"
             h_vez = "=«h.corr»"
-        lin.append(["  " + str(desc or item), tipo, E(qtd), E(v_ano), E(h_vez), "=C{r}*D{r}*E{r}", "=F{r}/12*«q.corr»" if tipo == "Corretiva" else "=F{r}/12",
-                    quem or "Qualquer um", local or "", obs or "", ("=0" if visita == "mes2" else "=F{r}") if tipo == "Início" else None])
+        lin.append(["  " + str(desc or item), tipo, E(qtd), E(v_ano), "=M{r}+N{r}", "=C{r}*D{r}*E{r}", "=F{r}/12*«q.corr»" if tipo == "Corretiva" else "=F{r}/12",
+                    quem or "Qualquer um", local or "", obs or "", ("=0" if visita == "mes2" else "=F{r}") if tipo == "Início" else None,
+                    "", E(h_vez), E(extra or 0)])
         tipos_linha.append(tipo)
     if not lin:
-        lin = [["Sem equipamentos informados", "Serviço", E(1), E(0), E(0), "=C{r}*D{r}*E{r}", "=F{r}/12", "Qualquer um", "", "", None]]
+        lin = [["Sem equipamentos informados", "Serviço", E(1), E(0), "=M{r}+N{r}", "=C{r}*D{r}*E{r}", "=F{r}/12", "Qualquer um", "", "", None, "", E(0), E(0)]]
         tipos_linha = ["Serviço"]
-    a, z, t = r12.tab(["Equipamento ou serviço", "Tipo", "Quantidade", "Vezes por ano", "Horas por vez", "Horas por ano", "Horas por mês", "Quem faz", "Local", "Observação", "Horas no primeiro mês"], "tt02211ttt1", lin,
+    a, z, t = r12.tab(["Equipamento ou serviço", "Tipo", "Quantidade", "Vezes por ano (falhas por ano, na corretiva)", "Horas por vez (tempo + extra)", "Horas por ano", "Horas por mês", "Quem faz (perfil)", "Local", "Observação", "Horas no primeiro mês", "Criticidade", "Tempo, horas por vez", "Extra, horas por vez"],
+                      "tt02211ttt1t22", lin,
                       ["Total", None, '=SUMIF(B{a}:B{z},"Equipamento",C{a}:C{z})', None, None, '=SUMIF(B{a}:B{z},"<>Equipamento",F{a}:F{z})',
-                       '=SUMIF(B{a}:B{z},"<>Equipamento",G{a}:G{z})', None, None, None, "=SUM(K{a}:K{z})"])
+                       '=SUMIF(B{a}:B{z},"<>Equipamento",G{a}:G{z})', None, None, None, "=SUM(K{a}:K{z})", None, None, None])
     assert a == ia
     for k, tp in zip(range(a, z + 1), tipos_linha, strict=True):
         r12.c[f"D{k}"]["f"] = "2"
         r12.c[f"E{k}"]["f"] = "2"
+        r12.c[f"M{k}"]["f"] = "2"
+        r12.c[f"N{k}"]["f"] = "2"
         if tp == "Equipamento":
-            for c in "ABCDEFGHIJ":
+            for c in "ABCDEFGHIJLMN":
                 if c != "C":
                     r12.c[f"{c}{k}"]["st"] = "grp"
             n = 0
@@ -792,6 +878,7 @@ def montar(dados):
         nm(r12, "cass.n", f"C{hdr}")
         nm(r12, "cass.hm", f"G{hdr}")
     r12.nota("Horas são de trabalho por pessoa. Uma dupla por 1 hora conta 2. Nos aparelhos de ar-condicionado, cada pessoa faz um aparelho; a visita maior entra no lugar da mensal.")
+    r12.nota("Horas por ano = quantidade × vezes por ano × (tempo + extra). O extra é o que o ritmo por dia não cobre (acesso, deslocamento interno). Na corretiva, vezes por ano são as falhas por aparelho no ano e horas por vez são as horas de cada falha.")
     cap = D.get("capacidade_por_local") or []
     if cap:
         r12.secao("Conta básica de viabilidade: tipo, capacidade e local")
@@ -884,7 +971,11 @@ def montar(dados):
         ["Especialidades exigidas sem solução", '=COUNTIF(«esp.sit»,"! *")+COUNTIF(«esp.sit»,"✕*")', 0, sit("B{r}=C{r}", "TRUE", tok="nenhuma", tal="completar"), L("Custos MO")],
         ["Custos exigidos sem valor", "=«sem.valor»", 0, sit("B{r}=C{r}", "TRUE", tok="nenhum", tal="completar"), L("Custos Operacionais")],
         ["Temas em que termo e contrato divergem", "=«tc.div»", 0, sit("B{r}=C{r}", "TRUE", tok="nenhum", tal="ver a leitura usada"), L("Obrigações e SLA")],
-        ["Itens sem versão gravada", '=COUNTIF(«fx.sit»,"✕*")', 0, sit("B{r}=C{r}", "TRUE", tok="nenhum", tal="gravar na análise"), L("Fontes")]])
+        ["Itens sem versão gravada", '=COUNTIF(«fx.sit»,"✕*")', 0, sit("B{r}=C{r}", "TRUE", tok="nenhum", tal="gravar na análise"), L("Fontes")],
+        *([["Funções que a carga pede mais pessoas do que tem", '=COUNTIF(«cap.sit»,"✕*")', 0, sit("B{r}=C{r}", "TRUE", tok="nenhuma", tal="rever"), L("Tempo Parque e Carga")]] if "cap.sit" in NM else []),
+        *([["Meses em que as horas passam da equipe", '=COUNTIF(«mes.sit»,"✕*")', 0, sit("B{r}=C{r}", "TRUE", tok="nenhum", tal="espalhar as visitas maiores"), L("Tempo Parque e Carga")]] if "mes.sit" in NM else []),
+        *([["Exigências de execução sem atividade", '=COUNTIF(«el.ativ»,"✕*")', 0, sit("B{r}=C{r}", "TRUE", tok="nenhuma", tal="pôr atividade ou justificar"), L("Obrigações e SLA")],
+           ["Exigências sem linha de custo", '=COUNTIF(«el.custo»,"✕*")', 0, sit("B{r}=C{r}", "TRUE", tok="nenhuma", tal="ligar ao custo"), L("Obrigações e SLA")]] if "el.ativ" in NM else [])])
     r14.nota("Erro de conta se corrige antes de usar a planilha. O que falta completar só avisa e não para a análise.")
 
     # ------------------------------------------------------------------ nomes auxiliares e substituição
@@ -972,4 +1063,12 @@ def parametros_usados(D, par):
         ("Tributos", "«trib.pct»", "p2", "base de custos", "do preço"),
         ("Contingência", "«cont.pct»", "p", "estimativa", "do custo direto"),
     ]
-    return [(n, "=" + v, f_, o, u, None) for n, v, f_, o, u in lista]
+    chaves = {"«dia.m»": "preventiva.mensal_dia_pessoa", "«dia.s»": "preventiva.semestral_dia_pessoa", "«dia.a»": "preventiva.anual_dia_pessoa",
+              "«falha»": "corretiva.falha_mensal_pct", "«h.corr»": "corretiva.horas"}
+    da_analise = ((D.get("carga") or {}).get("parametros")) or {}
+    textos = {"edital": "edital", "card": "ajuste neste card", "tipo_servico": "tipo de serviço", "grupo": "padrão do grupo", "reserva": "reserva da skill, a confirmar"}
+    saida = []
+    for n, v, f_, o, u in lista:
+        origem = da_analise.get(chaves.get(v), {}).get("origem")
+        saida.append((n, "=" + v, f_, textos.get(origem, o) if origem else o, u, None))
+    return saida

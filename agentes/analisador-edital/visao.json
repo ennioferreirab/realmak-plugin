@@ -879,6 +879,7 @@
                 "SKILL.md",
                 "agents/openai.yaml",
                 "assets/base-custos-exemplo.json",
+                "assets/exemplo-carga.json",
                 "assets/exemplo-planilha-dados.json",
                 "assets/exemplo-planilha-modelo.json",
                 "assets/municipios.csv",

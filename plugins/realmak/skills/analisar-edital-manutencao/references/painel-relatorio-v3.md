@@ -67,3 +67,13 @@ Escrito por `preencher_planilha.py` ao lado do `.xlsx`. O painel recalcula o lan
 ```
 
 Margem é fração (0,05 = 5%). Valores em reais por mês, salvo `cx.*` e `verba` (reais).
+
+## Carga, agenda e base da análise (opcionais)
+
+Saem da conta de carga (`calculo.calcular`) e do próprio `dados-analise.json`; sem eles, a seção some e nada quebra.
+
+- **Horas por função, mês a mês, primeiro mês e agenda por profissional**: vêm do cálculo (`por_funcao`, `meses`, `mes_pesado`, `primeiro_ciclo`, `agenda`) quando o dado tem `aparelhos` e `calendario`. Aparecem em Dimensionamento (painel) e em Equipe (relatório).
+- **Aparelhos por família e por tipo de visita** (quantidade, criticidade, quem faz, tempo, extra, vezes por ano, horas por ano, falhas por mês): vêm de `aparelhos[]`. Cada família aceita `criticidade`, `local`, `extra_h_visita`, `perfil`, `unidade`, `requisito` e `requisito_corretiva`.
+- **Na conta?** em Requisitos: situação de cada exigência (`na conta`, `sem atividade`, `sem atividade, com motivo`, `em outra etapa`). `exigencias_sem_atividade` guarda o motivo. Com `custo_ref` (`{exigência: [linha de custo]}`, escrito pela precificação), exigência de execução, peça ou prazo sem linha de custo fica em vermelho.
+- **`base_analise`**: `data_base` (AAAA-MM-DD), `processo`, `lote`, `versao_plugin`, `versao_instrucoes`, `versao_custos`, `versao_parametros`, `hashes_documentos`, `validade` (`sessao`, `proposta_dias`), `recalculado` (lista), `mudou_desde_anterior` (lista) e `adaptacoes_manuais` (lista). Tudo opcional: o que falta aparece como "sem registro". A revisão dos dados é calculada.
+- **`carga.json`** (escrito por `gerar_analise.py` ao lado do painel): o que a precificação aproveita da carga.
