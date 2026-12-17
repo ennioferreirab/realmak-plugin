@@ -10,8 +10,10 @@ import json
 from datetime import date, datetime
 from pathlib import Path
 
+from carga import PARAMETRO_DE
+
 MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
-TIPO_VISITA = {"mensal": "Mensal", "bimestral": "Bimestral", "trimestral": "Trimestral", "semestral": "Semestral", "anual": "Anual"}
+TIPO_VISITA = {"mensal": "Mensal", "bimestral": "Bimestral", "trimestral": "Trimestral", "quadrimestral": "Quadrimestral", "semestral": "Semestral", "anual": "Anual"}
 SITUACAO_EXIGENCIA = {
     "na conta": ("na conta", "ok"),
     "horas parciais": ("na conta, sem a duração de alguma atividade", "al"),
@@ -19,6 +21,36 @@ SITUACAO_EXIGENCIA = {
     "justificada": ("sem atividade, com motivo", "nt"),
     "sem atividade": ("sem atividade: falta pôr horas", "ru"),
 }
+
+
+def preventiva_no_escopo(escopo):
+    """Há visita preventiva no escopo? Então a carga tem de vir mês a mês."""
+    return any(isinstance(e, (list, tuple)) and e and e[0] == "Preventiva" for e in escopo or [])
+
+
+def carga_incompleta(carga, escopo=None, exigir=None):
+    """Campos que a carga devia trazer e saíram vazios. Lista vazia = carga completa.
+
+    Com preventiva no escopo (ou `exigir=True`), a carga sai mês a mês: 12 meses, mês mais pesado, famílias de aparelhos, tipos de
+    visita, parâmetros e versões. Função com demanda e sem horas na equipe precisa de explicação (`motivo`)."""
+    if not isinstance(carga, dict):
+        return ["carga.json: esperado um objeto"]
+    problemas = []
+    if exigir is None:
+        exigir = preventiva_no_escopo(escopo) if escopo is not None else bool(carga.get("necessario_h_mes"))
+    if exigir:
+        if len(carga.get("meses") or []) != 12:
+            problemas.append("meses: faltam os 12 meses (use `aparelhos` com as frequências do edital; quadrimestral é aceita)")
+        if not carga.get("mes_pesado"):
+            problemas.append("mes_pesado: vazio (sai do calendário de visitas)")
+        for campo, onde in (("familias", "famílias de aparelhos"), ("tipos_de_visita", "tipos de visita"), ("parametros", "parâmetros usados"),
+                            ("versoes", "números de versão de instruções e parâmetros")):
+            if not carga.get(campo):
+                problemas.append(f"{campo}: vazio ({onde})")
+    for f in carga.get("por_funcao") or []:
+        if f.get("demanda_h_mes") and not f.get("oferta_h_mes") and not f.get("motivo"):
+            problemas.append(f"por_funcao {f.get('funcao')}: tem {f['demanda_h_mes']:g} h por mês de trabalho e 0 h de oferta, sem explicação")
+    return problemas
 
 
 def numero(v):
@@ -44,7 +76,7 @@ def por_funcao(calc):
             continue  # função sem horas (ex.: preposto) não entra na conta de carga
         status = f["status"]
         if status == "fora da capacidade":
-            texto, cls = "só visita e laudo", "nt"
+            texto, cls = "sem horas de campo na equipe: o que sobra é visita, documento e laudo", "nt"
         elif status == "REVER":
             minimo = f.get("minimo_edital")
             texto = "equipe menor que a mínima do edital" if minimo is not None and f["pessoas_equipe"] < minimo else "falta gente"
@@ -53,8 +85,27 @@ def por_funcao(calc):
             texto, cls = "cabe", "ok"
         saida.append({"funcao": f["funcao"], "pessoas": f["pessoas_equipe"], "precisa": f["demanda_h_mes"], "tem": f["oferta_h_mes"],
                       "cobertura": f["cobertura"], "pessoas_pede": f["pessoas_necessarias"], "fte": f["fte"], "minimo": f["minimo_edital"],
-                      "folga": f["folga_h"], "texto": texto, "classe": cls})
+                      "folga": f["folga_h"], "texto": texto, "classe": cls, "composicao": f.get("composicao") or ""})
     return saida
+
+
+def motivo_da_funcao(f):
+    """Por que a função tem a oferta que tem: média por pessoa quando as linhas da equipe diferem e função sem horas de campo."""
+    if f.get("demanda_h_mes") and not f.get("oferta_h_mes"):
+        return (f"{f['funcao']} sem horas de campo na equipe: as {f['demanda_h_mes']:.0f} h por mês de plano, visita e laudo "
+                "não entram na capacidade de campo")
+    return f.get("composicao") or ""
+
+
+def explicacao_funcoes(funcoes):
+    """Frase por função cuja oferta precisa de explicação (média por pessoa, função sem horas de campo). Vazio quando nada a explicar."""
+    frases = []
+    for f in funcoes:
+        if f.get("composicao"):
+            frases.append(f"{f['funcao']}: {f['tem']:.0f} h por mês é {f['composicao']}.")
+        elif f["texto"].startswith("sem horas de campo"):
+            frases.append(f"{f['funcao']}: sem horas de campo na equipe; as {f['precisa']:.0f} h por mês de plano, visita e laudo não entram na capacidade.")
+    return " ".join(frases)
 
 
 def limita(calc):
@@ -134,7 +185,7 @@ def aparelhos(calc):
             horas_ano = None if h is None or qtd is None else qtd * vezes * h
             prev_ano += horas_ano or 0
             tipos.append({"familia": d["grupo"], "quem": d["perfil"], "visita": TIPO_VISITA.get(t, t), "quantidade": qtd, "vezes": vezes,
-                          "por_dia": (calc.get("parametros") or {}).get(f"preventiva.{t}_dia_pessoa", {}).get("valor"),
+                          "por_dia": (calc.get("parametros") or {}).get(f"preventiva.{PARAMETRO_DE.get(t, t)}_dia_pessoa", {}).get("valor"),
                           "minutos": d["minutos"].get(t), "tempo": base, "extra": extra, "horas_aparelho": h, "horas_ano": horas_ano,
                           "dias_equipe": d["dias_equipe"].get(t), "corretiva": False})
         cor = d.get("corretiva")
@@ -246,9 +297,11 @@ def carga_para_planilha(D, calc):
     familias, tipos = aparelhos(calc)
     return {
         "versao": 1,
+        "exige_calendario": preventiva_no_escopo(D.get("escopo")),
         "revisao_entrada": revisao_dados(D),
-        "por_funcao": [{k: f[k] for k in ("funcao", "demanda_h_mes", "oferta_h_mes", "h_por_pessoa", "pessoas_equipe", "pessoas_usadas",
-                                          "pessoas_necessarias", "fte", "minimo_edital", "status")} for f in calc.get("por_funcao") or []],
+        "por_funcao": [{**{k: f[k] for k in ("funcao", "demanda_h_mes", "oferta_h_mes", "h_por_pessoa", "pessoas_equipe", "pessoas_usadas",
+                                              "pessoas_necessarias", "fte", "minimo_edital", "status")},
+                        "composicao": f.get("composicao") or "", "motivo": motivo_da_funcao(f)} for f in calc.get("por_funcao") or []],
         "meses": calc.get("meses") or [],
         "mes_pesado": calc.get("mes_pesado"),
         "primeiro_ciclo": calc.get("primeiro_ciclo"),

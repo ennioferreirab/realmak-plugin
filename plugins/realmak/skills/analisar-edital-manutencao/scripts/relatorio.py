@@ -514,6 +514,9 @@ def s_preco(D, calc, preco):
         ("Lance testado", lance, "po" if (lucro or 0) >= 0 else "pr")) if v is not None]
     s.add("h3", "Três preços para comparar, por mês")
     s.add("bars", barras)
+    if _v(preco, "verba.m") is not None and _v(preco, "lance.srv") is not None:
+        s.add("nota", f"O lance do sistema do órgão soma os serviços ({reais(_v(preco, 'lance.srv'))}) e a verba de peças ({reais(_v(preco, 'verba.m'))} por mês); "
+                      "a margem e o teto são do lance total.")
     formacao = preco.get("formacao") or []
     if formacao:
         s.add("h3", "Para onde vai o dinheiro, por mês")
@@ -748,6 +751,8 @@ def s_equipe(D, calc):
             [f["funcao"], g(f["pessoas"], 0 if float(f["pessoas"]).is_integer() else 1), g(f["precisa"]), g(f["tem"]),
              (f"{fmt_num(f['precisa'] / f['tem'] * 100, 0)}%" if f["tem"] else ""), g(f["pessoas_pede"], 0), chip(f["texto"], f["classe"])] for f in funcoes],
             {"num": [1, 2, 3, 4, 5]})
+        if vc.explicacao_funcoes(funcoes):
+            s.add("nota", vc.explicacao_funcoes(funcoes))
         if vc.limita(calc):
             s.add("nota", vc.limita(calc))
     mes_lin, mes_txt = vc.meses(calc)

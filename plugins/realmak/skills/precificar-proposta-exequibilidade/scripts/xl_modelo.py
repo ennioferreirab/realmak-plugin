@@ -23,7 +23,7 @@ NOMES_ABAS = [
 ORIGENS = dict(e="edital", b="base de custos", g="parâmetro do grupo", n="anotação de Ennio", a="análise", s="estimativa",
                c="cotado", p="a confirmar")
 TIPOS_LINHA = ("Equipamento", "Rotina", "Serviço", "Corretiva", "Início")
-VISITAS = {"mensal": "m", "bimestral": "m", "trimestral": "m", "semestral": "s", "anual": "a"}
+VISITAS = {"mensal": "m", "bimestral": "m", "trimestral": "m", "quadrimestral": "m", "semestral": "s", "anual": "a"}
 SITUACAO_TEMA = {"igual": "✓ igual", "diverge": "✕ diverge", "só um fala": "! só um fala", "nenhum fala": "! nenhum fala"}
 RISCO = {"Alto": "✕ alto", "Médio": "! médio", "Baixo": "✓ baixo"}
 PADRAO_PARAMETROS = {
@@ -131,54 +131,80 @@ def montar(dados):
     ferr = D.get("ferramentas") or {}
     tem_ferr = bool(ferr.get("compra"))
     verba_valor = P("verba_pecas_sob_demanda", 0) or 0
+    # Modo "lance com peças": o edital manda somar a verba de peças no lance (valor mensal no sistema = (serviços × 12 + verba) ÷ meses).
+    # Então `preco_mensal` e `teto_mensal` são os TOTAIS no sistema do órgão; os números dos serviços viram detalhe (`.srv`).
+    inclui = bool(P("lance_inclui_pecas", False))
+    if inclui and not verba_valor:
+        raise ValueError("premissas.lance_inclui_pecas: informe premissas.verba_pecas_sob_demanda (a verba de peças que entra no lance).")
+    lance_srv0 = (lance0 - verba_valor / meses) if inclui else lance0
+
+    def tot(x):
+        """Nos textos e fórmulas que mostram o resultado, lance, teto, lucro, margem, zero e piso passam a ser os do sistema do órgão."""
+        if not inclui:
+            return x
+        if isinstance(x, str):
+            return re.sub(r"«(lance|teto|lucro|margem|zero|piso)»", lambda m: f"«{m[1]}.sis»", x)
+        if isinstance(x, list):
+            return [tot(y) for y in x]
+        if isinstance(x, tuple):
+            return tuple(tot(y) for y in x)
+        return x
+
+    LAN = "lance.sis" if inclui else "lance"
     parque_ref = next((x for x in eqs if x[7] == "Equipamento"), None)
     garantidas = [x[7] for x in itens]
 
     # ------------------------------------------------------------------ 1 Resumo Executivo
     r1 = nova("Resumo Executivo", "res", [34, 20, 17, 17, 22, 31], titulo,
-              '=IF(«lance»<=0,"Digite um lance",IF(AND(«teto»>0,«lance»>«teto»),"O lance passa do teto do edital",'
-              'IF(«lucro»<0,"Não disputar neste preço: o contrato perde ",IF(«margem»<«marg.min»,"Abaixo da margem mínima: o contrato ganha ","Dá para disputar: o contrato ganha "))&'
-              + reais("«lucro»") + '&" por mês, margem de "&FIXED(«margem»*100,1)&"%"))')
-    r1.cartoes([
+              tot('=IF(«lance»<=0,"Digite um lance",IF(AND(«teto»>0,«lance»>«teto»),"O lance passa do teto do edital",'
+                  'IF(«lucro»<0,"Não disputar neste preço: o contrato perde ",IF(«margem»<«marg.min»,"Abaixo da margem mínima: o contrato ganha ","Dá para disputar: o contrato ganha "))&'
+                  + reais("«lucro»") + '&" por mês, margem de "&FIXED(«margem»*100,1)&"%"))'))
+    r1.cartoes(tot([
         (1, 1, "Resultado por mês", "=«lucro»", "R", '=IF(«lucro»<0,"prejuízo neste lance","sobra depois de custos e tributos")'),
         (2, 3, "Margem", "=«margem»", "p", '="mínimo do grupo: "&FIXED(«marg.min»*100,0)&"%"'),
         (4, 5, "Menor lance com a margem mínima", "=«piso»", "R", '=IF(«teto»>0,"teto do edital: R$ "&FIXED(«teto»,0),"teto do edital não informado")'),
         (6, 6, "Equipe em campo", "=«pessoas»", '0" pessoas"', '=IF(«cob»>=1,"sobram ","faltam ")&FIXED(ABS(«h.tem»-«h.tot»),0)&" horas por mês"'),
-    ])
+    ]))
     r1.secao("Teste aqui")
     por_tras_lance = f"O teto do edital é R$ {br(teto)}" if teto else "Teto do edital não informado"
-    teste = [["Lance por mês, em R$", E(lance0), "", "", "", por_tras_lance]]
+    if inclui:
+        por_tras_lance += f", com a verba de peças de R$ {br(verba_valor / meses)} por mês dentro do lance"
+    teste = [["Lance no sistema do órgão (serviços + verba de peças), por mês, em R$" if inclui else "Lance por mês, em R$", E(lance0), "", "", "", por_tras_lance]]
     if tem_ferr:
-        teste.append(["A empresa já tem as ferramentas?", E("Não", lista=["Sim", "Não"]),
-                      '=IF(B{r}="Sim",0,«ferr.lista»/«meses»*(1+«cont.pct»))',
-                      '=IF(B{r}="Sim",«margem»,«margem»+C{r}/«lance»)',
-                      '=IF(B{r}="Sim","sem compra","compra de R$ "&FIXED(«ferr.lista»,0))', "Lista de ferramentas do edital, sem cotação"])
-    teste.append(["Peças e materiais, multiplicador", E(1), "=(B{r}-1)*«op.pec»*(1+«cont.pct»)", "=«margem»-C{r}/«lance»",
-                  '=IF(B{r}=1,"como está","peças x"&FIXED(B{r},1))', "1 mantém, 2 dobra. Muda o custo de peças e materiais"])
+        teste.append(tot(["A empresa já tem as ferramentas?", E("Não", lista=["Sim", "Não"]),
+                          '=IF(B{r}="Sim",0,«ferr.lista»/«meses»*(1+«cont.pct»))',
+                          '=IF(B{r}="Sim",«margem»,«margem»+C{r}/«lance»)',
+                          '=IF(B{r}="Sim","sem compra","compra de R$ "&FIXED(«ferr.lista»,0))', "Lista de ferramentas do edital, sem cotação"]))
+    if inclui:
+        teste.append(["Peças e materiais, multiplicador", E(1), "=(B{r}-1)*(«op.pec»*(1+«cont.pct»)+«vbc.m»)", "=«margem.sis»-C{r}/«lance.sis»",
+                      '=IF(B{r}=1,"como está","peças x"&FIXED(B{r},1))', "1 mantém, 2 dobra. Muda o custo das peças da mensalidade e o das peças da verba"])
+    else:
+        teste.append(["Peças e materiais, multiplicador", E(1), "=(B{r}-1)*«op.pec»*(1+«cont.pct»)", "=«margem»-C{r}/«lance»",
+                      '=IF(B{r}=1,"como está","peças x"&FIXED(B{r},1))', "1 mantém, 2 dobra. Muda o custo de peças e materiais"])
     teste.append(["Corretivas, multiplicador", E(1), "", "", '="cobertura de "&FIXED(«cob»*100,0)&"% das horas"', "1 mantém, 2 dobra. Muda as horas, não o custo: a equipe é a mesma"])
     a, z, _ = r1.tab(["O que mudar", "Valor", "Efeito por mês", "Margem iria para", "Hoje na conta", "O que está por trás"], "tRRptt", teste)
-    chaves = ["lance"] + (["q.ferr"] if tem_ferr else []) + ["q.pec", "q.corr"]
+    chaves = [LAN] + (["q.ferr"] if tem_ferr else []) + ["q.pec", "q.corr"]
     for i, k in enumerate(chaves):
         nm(r1, k, f"B{a + i}")
-        r1.c[f"B{a + i}"]["f"] = "R" if k == "lance" else ("s" if k == "q.ferr" else "1")
+        r1.c[f"B{a + i}"]["f"] = "R" if k == LAN else ("s" if k == "q.ferr" else "1")
     r1.sel = f"B{a}"
-    entradas_base = [("lance", "Lance por mês, em R$", "numero")] + ([("q.ferr", "A empresa já tem as ferramentas?", "simnao")] if tem_ferr else []) \
+    entradas_base = [(LAN, "Lance por mês, em R$", "numero")] + ([("q.ferr", "A empresa já tem as ferramentas?", "simnao")] if tem_ferr else []) \
         + [("q.pec", "Peças e materiais, multiplicador", "numero"), ("q.corr", "Corretivas, multiplicador", "numero")]
     r1.nota("Cada linha mostra o efeito dela sozinha. A margem é o que sobra de cada R$ 100 recebidos, depois de custos e tributos.")
     r1.secao("Os números do contrato")
-    r1.tab(["Indicador", "Valor", "Referência", "Situação", "Onde ver"], "tRRsl", [
+    r1.tab(["Indicador", "Valor", "Referência", "Situação", "Onde ver"], "tRRsl", tot([
         ["Lucro por mês", "=«lucro»", None, sit("«lucro»>=0", tok="ganha", tru="perde"), L("BDI e Preço")],
         ["Lucro no contrato", "=«lucro»*«meses»", None, sit("«lucro»>=0", tok="ganha", tru="perde"), L("Exequibilidade")],
         ["Preço sem lucro nem prejuízo", "=«zero»", "=«teto»", sit("OR(«teto»=0,«zero»<=«teto»)", tok="cabe no teto", tru="acima do teto"), L("BDI e Preço")],
         ["Piso com a margem mínima", "=«piso»", "=«teto»", sit("OR(«teto»=0,«piso»<=«teto»)", tok="cabe no teto", tru="acima do teto"), L("BDI e Preço")],
         ["Maior falta de caixa", "=«cx.min»", "=«caixa»", sit("AND(«caixa»>0,«caixa»+«cx.min»>=0)", "«caixa»=0", tok="cabe", tal="informar o caixa livre", tru="falta caixa"), L("Exequibilidade")],
-    ])
+    ]))
     r1.r -= 1
-    r1.tab(None, "tppsl", [
+    r1.tab(None, "tppsl", tot([
         ["Desconto sobre o teto", "=IF(«teto»=0,0,1-«lance»/«teto»)", "=«desc.max»", sit("OR(«teto»=0,«lance»<=«teto»)", tok="dentro", tru="acima do teto"), L("BDI e Preço")],
         ["Margem", "=«margem»", "=«marg.min»", sit("«margem»>=«marg.min»", "«margem»>=0", tok="atinge", tal="abaixo do mínimo", tru="prejuízo"), L("Exequibilidade")],
         ["Horas da equipe contra o necessário", "=«cob»", 1, sit("«cob»>=1", tok="cabe", tru="falta gente"), L("Tempo Parque e Carga")],
-    ])
+    ]))
     r1.r -= 1
     linhas = [["Equipamentos", "=«eq.total»", P("parque_total") or "=«eq.total»", sit("B{r}=C{r}", tok="igual ao edital", tru="diferente"), L("Equipamentos")],
               ["Testes com problema na conta", "=«chk.erros»", 0, sit("«chk.erros»=0", tok="conta certa", tru="corrigir"), L("Checks")],
@@ -189,8 +215,16 @@ def montar(dados):
     for k in range(a_, a_ + len(linhas)):
         if r1.c[f"B{k}"]["v"] == "=«garantida.pct»":
             r1.c[f"B{k}"]["f"] = r1.c[f"C{k}"]["f"] = "p"
+    if inclui:
+        r1.secao("Do lance no sistema: o que é serviço e o que é verba de peças")
+        r1.tab(["Parte do lance", "Por mês", "Margem", "Situação", "Observação"], "tRpst", [
+            ["Serviços", "=«lance»", "=«margem»", sit("C{r}>=«marg.min»", "C{r}>=0", tok="atinge", tal="abaixo do mínimo", tru="prejuízo"), "Mensalidade dos serviços, sem a verba"],
+            ["Verba de peças, toda usada", "=«verba.m»", "=IF(«verba.m»=0,0,(«verba.m»-«trib.pec»*«verba.m»-«vbc.m»)/«verba.m»)",
+             sit("C{r}>=«marg.min»", "C{r}>=0", tok="atinge", tal="abaixo do mínimo", tru="prejuízo"), "Paga só com peça autorizada; custo de varejo pesquisado"],
+            ["Lance no sistema do órgão", "=«lance.sis»", "=«margem.sis»", sit("C{r}>=«marg.min»", "C{r}>=0", tok="atinge", tal="abaixo do mínimo", tru="prejuízo"),
+             "O que se digita no sistema: total de 12 meses ÷ 12"]])
     r1.secao("Três preços para comparar")
-    a, z, _ = r1.tab(["Preço por mês", "R$"], "tR", [["Teto do edital", "=«teto»"], ["Sem lucro nem prejuízo", "=«zero»"], ["Piso com a margem mínima", "=«piso»"], ["Lance testado", "=«lance»"]])
+    a, z, _ = r1.tab(["Preço por mês", "R$"], "tR", tot([["Teto do edital", "=«teto»"], ["Sem lucro nem prejuízo", "=«zero»"], ["Piso com a margem mínima", "=«piso»"], ["Lance testado", "=«lance»"]]))
     r1.graf.append(dict(tipo="bar", nome="Três preços e o lance, em R$ por mês", cat=f"A{a}:A{z}", val=f"B{a}:B{z}", em=f"C{a - 1}", ate=z + 5, min=0,
                         cor=["#9AA3AD", "#C08008", "#514279", "#2F9E6A"]))
     r1.r += 5
@@ -201,7 +235,7 @@ def montar(dados):
     r1.nota("Amarelo é célula para preencher. O resto é conta. ✓ está certo, ! pede atenção, ✕ precisa corrigir.")
 
     # ------------------------------------------------------------------ 2 Proposta Comercial
-    prop = D.get("proposta") or {}
+    prop = {k: re.sub(r"\b(\d{4})-(\d{2})-(\d{2})\b", r"\3/\2/\1", v) if isinstance(v, str) else v for k, v in (D.get("proposta") or {}).items()}
     r2 = nova("Proposta Comercial", "res", [30, 16, 18, 18, 34], "Proposta comercial",
               '=IF(AND(«teto»>0,«lance»>«teto»),"Não enviar: o preço passa do teto",IF(«margem»<0,"Não enviar: neste lance há prejuízo",'
               'IF(«margem»<«marg.min»,"Conferir antes de enviar: margem abaixo do mínimo","Preço pronto. Falta preencher as células amarelas")))')
@@ -210,7 +244,9 @@ def montar(dados):
     if data_prop and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(data_prop)):
         data_prop = "{2}/{1}/{0}".format(*str(data_prop).split("-"))
     validade = P("validade_dias", 60)
-    ident = [["Para", " ".join(str(x) for x in (P("contratante"), f"UASG {P('uasg_orgao')}" if P("uasg_orgao") else None) if x) or E()],
+    uasg = str(P("uasg_orgao") or "")
+    uasg = uasg if re.match(r"\s*UASG\b", uasg, re.I) else (f"UASG {uasg}" if uasg else None)
+    ident = [["Para", " ".join(str(x) for x in (P("contratante"), uasg) if x) or E()],
              ["Certame", " ".join(str(x) for x in (P("edital"), f"Processo {P('processo')}" if P("processo") else None) if x) or E()],
              ["Proponente", " ".join(str(x) for x in (P("proponente"), f"CNPJ {P('cnpj')}" if P("cnpj") else None) if x) or E()],
              ["Contato", P("contato") or E()], ["Local do serviço", P("local") or E()],
@@ -219,10 +255,18 @@ def montar(dados):
     for k in range(5, 11):
         r2.m.append((k, 2, k, 5))
     r2.secao("Objeto e preço")
-    linhas2 = [["Manutenção preventiva e corretiva", "=«meses»", "=«lance»", "=ROUND(«lance»*«meses»,2)", prop.get("preco") or P("objeto") or "Serviço de manutenção"]]
-    if verba_valor:
-        linhas2.append(["Verba de peças", 1, None, "=«verba»", prop.get("pecas") or "Paga por orçamento aprovado antes"])
-    r2.tab(["Item", "Quantidade", "Por mês, R$", "Total, R$", "Descrição"], "t022t", linhas2, ["Total da proposta", None, None, "=SUM(D{a}:D{z})", None])
+    if itens:
+        # Todos os itens do edital, no modelo do órgão: valor unitário e total de cada um, lidos da aba Itens do Edital.
+        linhas2 = [[f"=INDEX(«it.nome»,{k})", f"=INDEX(«it.qtd»,{k})", f"=INDEX(«it.prop»,{k})", f"=INDEX(«it.totp»,{k})", f"=INDEX(«it.un»,{k})"]
+                   for k in range(1, len(itens) + 1)]
+        if verba_valor and not any(x[6] == "verba" for x in itens):
+            linhas2.append(["Verba de peças", 1, None, "=«verba»", prop.get("pecas") or "Paga por orçamento aprovado antes"])
+        r2.tab(["Item", "Quantidade", "Valor unitário, R$", "Total, R$", "Unidade"], "t022t", linhas2, ["Total da proposta", None, None, "=SUM(D{a}:D{z})", None])
+    else:
+        linhas2 = [["Manutenção preventiva e corretiva", "=«meses»", "=«lance»", "=ROUND(«lance»*«meses»,2)", prop.get("preco") or P("objeto") or "Serviço de manutenção"]]
+        if verba_valor:
+            linhas2.append(["Verba de peças", 1, None, "=«verba»", prop.get("pecas") or "Paga por orçamento aprovado antes"])
+        r2.tab(["Item", "Quantidade", "Por mês, R$", "Total, R$", "Descrição"], "t022t", linhas2, ["Total da proposta", None, None, "=SUM(D{a}:D{z})", None])
     nm(r2, "prop.total", f"D{r2.r - 2}")
     r2.secao("Condições")
     a0 = r2.r
@@ -249,8 +293,8 @@ def montar(dados):
         for i, (item, desc, un, qtd, maxu, prop_u, papel, _g) in enumerate(itens):
             if i == ligado:
                 proposto = "=«lance»"
-            elif ligado is None and prop_u is not None and lance0:
-                proposto = f"=ROUND({prop_u}*«lance»/{lance0},2)"
+            elif ligado is None and prop_u is not None and lance_srv0:
+                proposto = f"=ROUND({prop_u}*«lance»/{lance_srv0},2)"
             else:
                 proposto = prop_u
             linhas3.append([f"{item}. {desc}" if desc else str(item), un, E(qtd), E(maxu), proposto, "=ROUND(C{r}*D{r},2)", "=ROUND(C{r}*E{r},2)",
@@ -261,6 +305,10 @@ def montar(dados):
                          linhas3, ["Total", None, None, None, None, "=SUM(F{a}:F{z})", "=SUM(G{a}:G{z})",
                                    '=IF(ABS(G{r}-«it.esperado»)<=«it.tol»,"✓ igual à proposta","✕ não bate")', None])
         nm(r3, "it.ruim2", f"H{a}:H{z}")
+        nm(r3, "it.nome", f"A{a}:A{z}")
+        nm(r3, "it.un", f"B{a}:B{z}")
+        nm(r3, "it.prop", f"E{a}:E{z}")
+        nm(r3, "it.totp", f"G{a}:G{z}")
         nm(r3, "it.total", f"G{t}")
         nm(r3, "it.max", f"F{t}")
         nm(r3, "it.qtd", f"C{a}:C{z}")
@@ -306,8 +354,10 @@ def montar(dados):
                 nm(r4, k, f"B{a + i}")
 
     bloco("Edital", [
-        ("Teto do serviço", E(teto), "2", "R$ por mês", "e", F("teto_mensal") or "Edital", "teto", ""),
-        ("Verba de peças, fora do lance", E(verba_valor), "2", "R$ por ano", "e", F("verba_pecas_sob_demanda") or "Edital", "verba", ""),
+        (("Teto no sistema do órgão (serviços + verba de peças ÷ meses)", E(teto), "2", "R$ por mês", "e", F("teto_mensal") or "Edital", "teto.sis", "") if inclui
+         else ("Teto do serviço", E(teto), "2", "R$ por mês", "e", F("teto_mensal") or "Edital", "teto", "")),
+        ("Verba de peças, dentro do lance (paga só com peça autorizada)" if inclui else "Verba de peças, fora do lance", E(verba_valor), "2", "R$ por ano", "e",
+         F("verba_pecas_sob_demanda") or "Edital", "verba", ""),
         ("Duração do contrato", E(meses), "0", "meses", "e", F("vigencia_meses") or "Edital", "meses", ""),
         ("Redução máxima por desempenho", E(P("glosa_maxima", 0)), "p", "da fatura", "e", F("glosa_maxima") or "Edital", "glosa", ""),
         ("Meses até receber", E(P("meses_ate_receber", 1)), "0", "meses", "e", F("meses_ate_receber") or "Prazo de aceite e de pagamento do edital", "receb", ""),
@@ -318,8 +368,15 @@ def montar(dados):
     ])
     trib = P("tributos", 0)
     bloco("Preço", [
-        ("Lance", "=«lance»", "2", "R$ por mês", "a", "Vem do Resumo Executivo", "", ""),
+        *([("Lance no sistema do órgão", "=«lance.sis»", "2", "R$ por mês", "a", "Vem do Resumo Executivo", "", "")] if inclui else []),
+        ("Lance dos serviços" if inclui else "Lance", "=«lance»", "2", "R$ por mês", "a", "Vem do Resumo Executivo", "", ""),
         ("Tributos", E(trib), "p2", "do preço", "b", F("tributos") or "Base de custos da empresa", "trib.pct", "tributos_pct"),
+        *([("Custo das peças se a verba for toda usada", E(P("verba_pecas_custo") if P("verba_pecas_custo") is not None else "=«verba»"), "2", "R$ por ano",
+            "c" if P("verba_pecas_custo") is not None else "s",
+            F("verba_pecas_custo") or ("Custo de varejo pesquisado, com frete e perdas" if P("verba_pecas_custo") is not None
+                                       else "Sem custo informado: igual à verba, peça sem lucro (estimativa)"), "vb.custo", ""),
+           ("Tributos sobre a venda de peças", E(P("verba_pecas_tributos") if P("verba_pecas_tributos") is not None else "=«trib.pct»"), "p2", "da venda de peças",
+            "b" if P("verba_pecas_tributos") is not None else "s", F("verba_pecas_tributos") or "Base de custos; sem alíquota própria vale a dos serviços", "trib.pec", "")] if inclui else []),
         ("Margem mínima", E(P("margem_minima", 0.05)), "p", "do preço", "g", F("margem_minima") or "Parâmetros do grupo", "marg.min", "margem_minima_pct"),
         ("Contingência", E(P("contingencia", 0)), "p", "do custo direto", "s", F("contingencia") or "Estimativa", "cont.pct", "contingencia_pct"),
         ("Caixa livre da empresa", E(P("caixa_livre")), "2", "R$", "p", "Financeiro. Sem ele, a falta de caixa só informa", "caixa", ""),
@@ -572,8 +629,8 @@ def montar(dados):
 
     # ------------------------------------------------------------------ 8 BDI e Preço
     r8 = nova("BDI e Preço", "con", [40, 18, 16, 16, 18, 24], "Do custo ao preço",
-              '=IF(«lucro»<0,"O custo e os tributos passam do lance em R$ ","Depois do custo e dos tributos, sobram R$ ")&FIXED(ABS(«lucro»),0)&" por mês"')
-    r8.secao("Formação do preço")
+              tot('=IF(«lucro»<0,"O custo e os tributos passam do lance em R$ ","Depois do custo e dos tributos, sobram R$ ")&FIXED(ABS(«lucro»),0)&" por mês"'))
+    r8.secao("Formação do preço dos serviços" if inclui else "Formação do preço")
     a, z, _ = r8.tab(["Parcela", "Por mês", "Do lance"], "t2p", [[n, f, "=IF(«lance»=0,0,B{r}/«lance»)"] for n, f in (
         ("Equipe", "=«mo»"), ("Operação", "=«opt»-«op.pec»"), ("Peças e materiais", "=«op.pec»"), ("Custo direto", None), ("Contingência", None), ("Custo", None),
         ("Tributos", "=«lance»*«trib.pct»"), ("Lucro", None), ("Lance", "=«lance»"))])
@@ -590,7 +647,34 @@ def montar(dados):
     nm(r8, "form.tab", f"A{a}:C{a + 8}")
     r8.graf.append(dict(tipo="bar", nome="Para onde vai o dinheiro, em R$ por mês", cat=f"A{a}:A{a + 7}", val=f"B{a}:B{a + 7}", em=f"D{a - 1}", ate=a + 8, dep=a + 8,
                         cor=["#9A8CC4", "#9A8CC4", "#9A8CC4", "#514279", "#9A8CC4", "#514279", "#9A8CC4", "#C08008"]))
-    r8.secao("Limites")
+    if inclui:
+        r8.secao("No sistema do órgão: serviços mais verba de peças")
+        a0 = r8.r + 1
+        B = lambda k: f"B{a0 + k}"  # noqa: E731
+        r8.tab(["Parcela", "Por mês", "Como é calculado"], "t2t", [
+            ["Lance dos serviços", "=«lance»", "Lance no sistema menos a verba de peças por mês, em centavos"],
+            ["Verba de peças por mês", "=«verba»/«meses»", "Verba por ano ÷ meses do contrato"],
+            ["Lance no sistema do órgão", "=«lance.sis»", "O que se digita no sistema: total de 12 meses ÷ 12"],
+            ["Tributos sobre a verba", f"={B(1)}*«trib.pec»", "Alíquota sobre a venda de peças"],
+            ["Custo das peças se a verba for toda usada", "=«vb.custo»/«meses»", "Custo de varejo pesquisado, por mês"],
+            ["Lucro dos serviços", "=«lucro»", "Da formação do preço dos serviços"],
+            ["Lucro da verba de peças", f"={B(1)}-{B(3)}-{B(4)}", "Verba menos tributos e custo das peças"],
+            ["Lucro no sistema", f"={B(5)}+{B(6)}", "Serviços mais verba de peças"],
+            ["Margem no sistema", f"=IF({B(2)}=0,0,{B(7)}/{B(2)})", "Lucro no sistema ÷ lance no sistema"],
+            ["Custo no sistema", f"=«custo»+{B(4)}", "Custo dos serviços mais custo das peças da verba"],
+            ["Tributos no sistema", f"=«trib»+{B(3)}", "Tributos dos serviços mais os da verba"],
+            ["Teto dos serviços", f"=«teto.sis»-{B(1)}", "Teto no sistema menos a verba de peças por mês"],
+            ["Sem lucro nem prejuízo no sistema", f"=ROUNDUP(MAX(0,(«custo»-{B(6)})/(1-«trib.pct»))+{B(1)},2)", "Preço total em que o lucro no sistema é zero"],
+            ["Piso com a margem mínima no sistema", f"=ROUNDUP(MAX(0,(«custo»-{B(6)}+«marg.min»*{B(1)})/(1-«trib.pct»-«marg.min»))+{B(1)},2)",
+             "Menor lance total que ainda atinge a margem mínima"],
+            ["Limite do edital: abaixo dele o preço é inexequível", "=«inex»*«teto.sis»", "Fração do teto no sistema; é o único limite de preço mínimo do edital"]])
+        r8.c[B(8)]["f"] = "p"
+        for k, nome in ((0, "lance.srv"), (1, "verba.m"), (4, "vbc.m"), (3, "trib.vb"), (6, "lucro.vb"), (7, "lucro.sis"), (8, "margem.sis"), (9, "custo.sis"),
+                        (10, "trib.sis"), (11, "teto.srv"), (12, "zero.sis"), (13, "piso.sis"), (14, "lim.sis")):
+            nm(r8, nome, B(k))
+        r8.nota("Os serviços e a verba de peças aparecem juntos porque o edital manda lançar o total no sistema. A verba só é paga com peça autorizada pelo fiscal: "
+                "a margem do sistema supõe a verba toda usada ao custo de varejo informado.")
+    r8.secao("Limites dos serviços" if inclui else "Limites")
     a, z, _ = r8.tab(["Limite", "Por mês", "Situação"], "t2s", [
         ["Teto do edital", "=«teto»", ""],
         ["Sem lucro nem prejuízo", "=ROUNDUP(«custo»/(1-«trib.pct»),2)", sit("OR(«teto»=0,B{r}<=«teto»)", tok="cabe no teto", tru="acima do teto")],
@@ -602,35 +686,42 @@ def montar(dados):
     nm(r8, "zero", f"B{a + 1}")
     nm(r8, "piso", f"B{a + 2}")
     r8.r -= 1
-    a, _, _ = r8.tab(None, "tps", [["Maior desconto possível com a margem mínima", "=IF(«teto»=0,0,1-«piso»/«teto»)", sit("B{r}>=0", tok="há espaço", tru="sem espaço")],
+    a, _, _ = r8.tab(None, "tps", [["Maior desconto possível com a margem mínima", tot("=IF(«teto»=0,0,1-«piso»/«teto»)"), sit("B{r}>=0", tok="há espaço", tru="sem espaço")],
                                    ["Acréscimo sobre o custo direto (BDI): lance ÷ (equipe + operação + peças) − 1", "=IF(«cd»=0,0,«lance»/«cd»-1)", ""]])
     nm(r8, "desc.max", f"B{a}")
     r8.secao("Tabela de lances")
-    r8.tab(["Desconto sobre o teto", "Lance por mês", "Margem", "Lucro por mês", "Total do contrato", "Situação"], "p2p22s",
-           [[E(x / 1000), "=ROUNDDOWN(«teto»*(1-A{r}),2)", "=IF(B{r}=0,0,D{r}/B{r})", "=B{r}*(1-«trib.pct»)-«custo»", "=ROUND(B{r}*«meses»,2)",
+    if inclui:
+        lucro_lance = "=(B{r}-«verba.m»)*(1-«trib.pct»)-«custo»+«verba.m»*(1-«trib.pec»)-«vbc.m»"
+    else:
+        lucro_lance = "=B{r}*(1-«trib.pct»)-«custo»"
+    r8.tab(["Desconto sobre o teto", "Lance por mês" + (" no sistema" if inclui else ""), "Margem", "Lucro por mês", "Total do contrato", "Situação"], "p2p22s",
+           [[E(x / 1000), tot("=ROUNDDOWN(«teto»*(1-A{r}),2)"), "=IF(B{r}=0,0,D{r}/B{r})", lucro_lance, "=ROUND(B{r}*«meses»,2)",
              sit("C{r}>=«marg.min»", "C{r}>=0", tok="atinge a margem", tal="lucro abaixo do mínimo", tru="prejuízo")] for x in (0, 10, 25, 50, 75, 100, 125, 150, 200, 250, 300)])
     nm(r8, "tab.lances", f"A{r8.r - 12}:E{r8.r - 2}")
     r8.nota("Antes de cada lance: o preço unitário cabe no máximo, a equipe continua a mesma e o total por 12 meses fecha ao centavo. O piso é arredondado para cima, para a margem nunca ficar abaixo da mínima.")
 
     # ------------------------------------------------------------------ 9 Exequibilidade
     r9 = nova("Exequibilidade", "con", [36, 17, 17, 17, 17, 21, 17, 17, 22], "O contrato se paga?",
-              '=IF(«lucro»>=0,"Sim: sobram R$ ","Não neste lance: faltam R$ ")&FIXED(ABS(«lucro»*«meses»),0)&" no contrato. O caixa chega a faltar R$ "&FIXED(-«cx.min»,0)&" no mês "&«cx.mes»')
+              tot('=IF(«lucro»>=0,"Sim: sobram R$ ","Não neste lance: faltam R$ ")&FIXED(ABS(«lucro»*«meses»),0)&" no contrato. O caixa chega a faltar R$ "&FIXED(-«cx.min»,0)&" no mês "&«cx.mes»'))
     r9.secao("Resultado")
     r9.tab(["Parcela", "Por mês", "12 meses", "No contrato", "Da receita", "De onde vem"], "t222pl",
            [[n, f"=«{k}»", "=B{r}*12", "=B{r}*«meses»", "=IF(«lance»=0,0,B{r}/«lance»)", L(o)] for n, k, o in (
                ("Receita", "p.lance", "Resumo Executivo"), ("Equipe", "mo", "Custos MO"), ("Operação e peças", "opt", "Custos Operacionais"),
                ("Contingência", "cont", "BDI e Preço"), ("Tributos", "trib", "BDI e Preço"), ("Lucro", "lucro", "BDI e Preço"))])
+    if inclui:
+        r9.nota("Esta tabela e o caixa mês a mês são só dos serviços. A verba de peças, os limites do edital e a margem no sistema do órgão estão em BDI e Preço e nos testes abaixo.")
+        r9.r -= 1
     r9.secao("Testes")
     ta = r9.r + 1
     hd = ["Teste", "Resultado", "Limite", "Situação", "O que fazer"]
-    r9.tab(hd, "t22st", [
+    r9.tab(hd, "t22st", tot([
         ["Preço dentro do teto", "=«lance»", "=«teto»", sit("OR(C{r}=0,B{r}<=C{r})", tok="dentro", tru="acima"), "Não passar do teto"],
         ["Lance baixo demais pelo edital", "=«lance»", "=«teto»*«inex»", sit("B{r}>=C{r}", "TRUE", tok="acima", tal="o órgão pode pedir prova"), "Guardar esta planilha como prova"],
         ["Caixa no pior mês", "=-«cx.min»", "=«caixa»", sit("AND(C{r}>0,B{r}<=C{r})", "C{r}=0", tok="cabe", tal="informar o caixa livre", tru="falta caixa"), "Reservar antes do início"],
         ["Redução máxima por desempenho", "=«lance»*«glosa»", "=MAX(0,«lucro»)", sit("B{r}<=C{r}", "TRUE", tok="o lucro cobre", tal="passa do lucro"), "Guardar prova de cada atendimento"],
-        ["Peças compradas antes de receber", "=«verba»/12", "=«caixa»", sit("AND(C{r}>0,B{r}<=C{r})", "TRUE", tok="cabe", tal="adianta a compra"), "Aprovar o orçamento e faturar junto"]])
+        ["Peças compradas antes de receber", "=«verba»/12", "=«caixa»", sit("AND(C{r}>0,B{r}<=C{r})", "TRUE", tok="cabe", tal="adianta a compra"), "Aprovar o orçamento e faturar junto"]]))
     r9.r -= 1
-    extra = [["Margem", "=«margem»", "=«marg.min»", sit("B{r}>=C{r}", "B{r}>=0", tok="atinge", tal="abaixo do mínimo", tru="prejuízo"), "Responder às perguntas do Resumo"],
+    extra = [["Margem", "=«margem.sis»" if inclui else "=«margem»", "=«marg.min»", sit("B{r}>=C{r}", "B{r}>=0", tok="atinge", tal="abaixo do mínimo", tru="prejuízo"), "Responder às perguntas do Resumo"],
              ["Horas da equipe", "=«cob»", 1, sit("B{r}>=C{r}", tru="falta gente"), "Rever a equipe"],
              ["Horas no primeiro mês", "=«cob1»", 1, sit("B{r}>=C{r}", "B{r}>=0.9", tal="aperta", tru="falta gente"), "Reforçar a vistoria inicial"]]
     if any(garantidas):
@@ -673,8 +764,11 @@ def montar(dados):
         {"nome": "Favorável", "corretivas": 0.6, "pecas": 0.6, "produtividade": 1, "atraso": 0}]
 
     def cen(c):
+        custo_cen = "=«custo»+«op.pec»*(1+«cont.pct»)*(C{r}-1)" + ("+«vbc.m»*C{r}" if inclui else "")
+        margem_cen = ("=IF(«lance.sis»=0,0,(«lance»*(1-«trib.pct»)+«verba.m»*(1-«trib.pec»)-F{r})/«lance.sis»)" if inclui
+                      else "=IF(«lance»=0,0,(«lance»*(1-«trib.pct»)-F{r})/«lance»)")
         return [c.get("nome", "Cenário"), E(c.get("corretivas", 1)), E(c.get("pecas", 1)), E(c.get("produtividade", 1)), E(c.get("atraso", 0)),
-                "=«custo»+«op.pec»*(1+«cont.pct»)*(C{r}-1)", "=IF(«lance»=0,0,(«lance»*(1-«trib.pct»)-F{r})/«lance»)",
+                custo_cen, margem_cen,
                 "=IF(«h.tot»+«corr.hm»*(B{r}-1)=0,0,«h.tem»*D{r}/(«h.tot»+«corr.hm»*(B{r}-1)))",
                 '=IF(H{r}<1,"✕ falta gente",IF(G{r}<0,"✕ prejuízo",IF(G{r}<«marg.min»,"! abaixo do mínimo","✓ fecha")))']
 
@@ -683,35 +777,48 @@ def montar(dados):
         for c in "BCD":
             r9.c[f"{c}{k}"]["f"] = "1"
     nm(r9, "cen.tab", f"A{a}:I{z}")
+    def fk(k):  # custo do cenário só dos serviços: o caixa mês a mês não inclui a verba de peças
+        return f"(F{k}-«vbc.m»*C{k})" if inclui else f"F{k}"
+
     r9.tab(["Caixa no pior mês", *[c.get("nome", "Cenário") for c in cens]], "t" + "2" * len(cens), [
-        ["Ponto mais baixo, em R$"] + [f"=MIN(-«ini»-(«receb»+E{k})*(F{k}-«ini»/«meses»),-«ini»+«meses»*(«lance»-«trib»-F{k}+«ini»/«meses»))" for k in range(a, z + 1)],
-        ["Se o órgão atrasar mais um mês"] + [f"=MIN(-«ini»-(«receb»+E{k}+1)*(F{k}-«ini»/«meses»),-«ini»+«meses»*(«lance»-«trib»-F{k}+«ini»/«meses»))" for k in range(a, z + 1)]])
+        ["Ponto mais baixo, em R$"] + [f"=MIN(-«ini»-(«receb»+E{k})*({fk(k)}-«ini»/«meses»),-«ini»+«meses»*(«lance»-«trib»-{fk(k)}+«ini»/«meses»))" for k in range(a, z + 1)],
+        ["Se o órgão atrasar mais um mês"] + [f"=MIN(-«ini»-(«receb»+E{k}+1)*({fk(k)}-«ini»/«meses»),-«ini»+«meses»*(«lance»-«trib»-{fk(k)}+«ini»/«meses»))" for k in range(a, z + 1)]])
     r9.nota("No limite do edital, aceite e pagamento somam mais de um mês. Conte com a segunda linha para reservar dinheiro.")
     r9.secao("O que mais mexe na margem")
 
     def sen(n, d):
-        return [n, d, "=«margem»-B{r}*(1+«cont.pct»)/«lance»", "=C{r}-«margem»"]
+        return [n, d, tot("=«margem»-B{r}*(1+«cont.pct»)/«lance»"), tot("=C{r}-«margem»")]
 
     sens = [sen("Uma pessoa a mais em campo", "=«mo.unit.campo»"), sen("Peças e materiais em dobro", "=«op.pec»"), sen("Equipe 5% mais cara", "=«mo»*0.05"),
             sen("Plantão de R$ 1.000 por mês", 1000), sen("Gasolina 20% mais cara", "=«km»/«kml»*«gasol»*0.2"), sen("Peças e materiais pela metade", "=-«op.pec»/2")]
     if tem_ferr:
         sens.insert(2, sen("Ferramentas em dobro", "=«ferr.lista»/«meses»"))
         sens.append(sen("Ferramentas já existentes", '=-IF(«q.ferr»="Sim",0,«ferr.lista»/«meses»)'))
+    if inclui:
+        sens += [["Custo das peças da verba 20% mais caro", "=«vbc.m»*0.2", "=«margem.sis»-B{r}/«lance.sis»", "=C{r}-«margem.sis»"],
+                 ["Verba de peças usada pela metade", "=-«vbc.m»/2", "=(«lucro.sis»-(«verba.m»*(1-«trib.pec»)-«vbc.m»)/2)/(«lance.sis»-«verba.m»/2)", "=C{r}-«margem.sis»"],
+                 ["Nenhuma peça da verba usada", "=-«vbc.m»", "=«margem»", "=C{r}-«margem.sis»"]]
     s0 = r9.r + 1
-    sens.append(["Todos os custos que sobem, juntos", f'=SUMIF(B{s0}:B{s0 + len(sens) - 1},">0")', "=«margem»-B{r}*(1+«cont.pct»)/«lance»", "=C{r}-«margem»"])
+    if inclui:  # a contingência não incide sobre o custo das peças da verba
+        sens.append(["Todos os custos que sobem, juntos", f'=SUMIF(B{s0}:B{s0 + len(sens) - 1},">0")',
+                     "=«margem.sis»-((B{r}-«vbc.m»*0.2)*(1+«cont.pct»)+«vbc.m»*0.2)/«lance.sis»", "=C{r}-«margem.sis»"])
+    else:
+        sens.append(["Todos os custos que sobem, juntos", f'=SUMIF(B{s0}:B{s0 + len(sens) - 1},">0")', "=«margem»-B{r}*(1+«cont.pct»)/«lance»", "=C{r}-«margem»"])
     a, z, _ = r9.tab(["Se mudar só isto", "Custo a mais por mês", "Margem fica em", "Diferença"], "t2pp", sens)
     nm(r9, "sen.tab", f"A{a}:D{z}")
     r9.graf.append(dict(tipo="bar", nome="Quanto a margem sobe ou desce", cat=f"A{a}:A{z}", val=f"D{a}:D{z}", em=f"E{a - 1}", ate=z, nf="+0.0%;-0.0%"))
     r9.secao("Valor de ruptura")
     r9.tab(["Item", "Multiplicador em que o lucro chega a zero", "Situação"], "t1s", [
-        ["Peças e materiais", "=IF(«op.pec»=0,0,1+«lucro»/(«op.pec»*(1+«cont.pct»)))", sit("OR(B{r}=0,B{r}>=1)", "TRUE", tok="aguenta além do previsto", tal="já está acima da ruptura")],
-        ["Custo total", "=IF(«custo»=0,0,«lance»*(1-«trib.pct»)/«custo»)", sit("B{r}>=1", tok="aguenta além do previsto", tru="já está acima da ruptura")]])
+        ["Peças e materiais", tot("=IF(«op.pec»=0,0,1+«lucro»/(«op.pec»*(1+«cont.pct»)))"), sit("OR(B{r}=0,B{r}>=1)", "TRUE", tok="aguenta além do previsto", tal="já está acima da ruptura")],
+        ["Custo total", ("=IF(«custo.sis»=0,0,(«lance»*(1-«trib.pct»)+«verba.m»*(1-«trib.pec»))/«custo.sis»)" if inclui
+                         else "=IF(«custo»=0,0,«lance»*(1-«trib.pct»)/«custo»)"), sit("B{r}>=1", tok="aguenta além do previsto", tru="já está acima da ruptura")]])
     r9.nota("Sem evidência para dizer quanto um custo varia, esta tabela mostra até onde ele pode subir antes de o contrato dar prejuízo.")
     r9.secao("Até onde cada item aguenta")
     r9.tab(["Item", "Hoje", "Limite para não ter prejuízo", "Limite para a margem mínima"], "t222", [
-        ["Custo por mês", "=«custo»", "=«lance»*(1-«trib.pct»)", "=«lance»*(1-«trib.pct»-«marg.min»)"],
-        ["Equipe por mês", "=«mo»", "=«mo»+«lucro»/(1+«cont.pct»)", "=«mo»+(«lucro»-«lance»*«marg.min»)/(1+«cont.pct»)"],
-        ["Operação e peças por mês", "=«opt»", "=«opt»+«lucro»/(1+«cont.pct»)", "=«opt»+(«lucro»-«lance»*«marg.min»)/(1+«cont.pct»)"]])
+        (["Custo por mês no sistema", "=«custo.sis»", "=«lance»*(1-«trib.pct»)+«verba.m»*(1-«trib.pec»)", "=«lance»*(1-«trib.pct»)+«verba.m»*(1-«trib.pec»)-«lance.sis»*«marg.min»"]
+         if inclui else ["Custo por mês", "=«custo»", "=«lance»*(1-«trib.pct»)", "=«lance»*(1-«trib.pct»-«marg.min»)"]),
+        *tot([["Equipe por mês", "=«mo»", "=«mo»+«lucro»/(1+«cont.pct»)", "=«mo»+(«lucro»-«lance»*«marg.min»)/(1+«cont.pct»)"],
+              ["Operação e peças por mês", "=«opt»", "=«opt»+«lucro»/(1+«cont.pct»)", "=«opt»+(«lucro»-«lance»*«marg.min»)/(1+«cont.pct»)"]])])
 
     # ------------------------------------------------------------------ 10 Obrigações e SLA
     r10 = nova("Obrigações e SLA", "pre", [22, 38, 16, 18, 18, 26, 26, 22, 14, 14], "O que o edital cobra e onde está o custo",
@@ -920,7 +1027,7 @@ def montar(dados):
 
     # ------------------------------------------------------------------ 14 Checks
     r14 = nova("Checks", "cfe", [52, 18, 18, 24, 26], "A conta está certa? E o negócio dá lucro?",
-               '=IF(«chk.erros»=0,"A conta está certa. ","Há erro na conta. ")&IF(«margem»<0,"O negócio dá prejuízo neste lance",IF(«margem»<«marg.min»,"O negócio ganha menos que o mínimo","O negócio dá lucro neste lance"))')
+               tot('=IF(«chk.erros»=0,"A conta está certa. ","Há erro na conta. ")&IF(«margem»<0,"O negócio dá prejuízo neste lance",IF(«margem»<«marg.min»,"O negócio ganha menos que o mínimo","O negócio dá lucro neste lance"))'))
 
     def ck(n, r, e, f, ab, tol="0.005"):
         return [n, r, e, f or f'=IF(ABS(B{{r}}-C{{r}})<={tol},"✓ certo","✕ corrigir")', L(ab)]
@@ -932,7 +1039,8 @@ def montar(dados):
         ck("Custo, tributos e lucro somam o lance", "=«custo»+«trib»+«lucro»", "=«lance»", None, "BDI e Preço"),
         ck("Itens somam o total da proposta", "=«it.total»", "=«it.esperado»", None, "Itens do Edital", "«it.tol»"),
         ck("Itens acima do máximo", "=«it.ruim»", 0, None, "Itens do Edital"),
-        ck("12 parcelas fecham com o total", "=ROUND(«lance»,2)*«meses»" + ("+«verba»" if verba_valor else ""), "=«prop.total»", None, "Proposta Comercial"),
+        ck("12 parcelas fecham com o total", "=ROUND(«lance»,2)*«meses»" + ("+«verba»" if verba_valor else ""), "=«prop.total»", None, "Proposta Comercial",
+           "«it.tol»" if itens else "0.005"),
         ck("Folha da equipe por outro caminho", "=«mo.chk»", "=«mo»", None, "Custos MO"),
         ck("Saldo final do caixa igual ao lucro do contrato", "=«cx.fim»", "=«lucro»*«meses»", None, "Exequibilidade"),
         ck("Horas por função somam o total", "=«h.funcoes»", "=«h.tot»", None, "Tempo Parque e Carga"),
@@ -940,6 +1048,14 @@ def montar(dados):
         ck("Um centavo abaixo do piso já não atinge a margem", "=IF(«piso»<=0.01,0,((«piso»-0.01)*(1-«trib.pct»)-«custo»)/(«piso»-0.01))", "=«marg.min»", '=IF(B{r}<C{r},"✓ certo","✕ corrigir")', "BDI e Preço"),
         ck("Piso com a margem mínima atinge a margem", "=IF(«piso»=0,0,(«piso»*(1-«trib.pct»)-«custo»)/«piso»)", "=«marg.min»", '=IF(B{r}>=C{r}-0.0000001,"✓ certo","✕ corrigir")', "BDI e Preço"),
     ]
+    if inclui:
+        testes += [
+            ck("Serviços e verba de peças somam o lance no sistema", "=«lance.srv»+«verba.m»", "=«lance.sis»", None, "BDI e Preço"),
+            ck("Margem no sistema bate com custo e tributos do sistema", "=IF(«lance.sis»=0,0,(«lance.sis»-«trib.sis»-«custo.sis»)/«lance.sis»)", "=«margem.sis»",
+               '=IF(ABS(B{r}-C{r})<=0.000001,"✓ certo","✕ corrigir")', "BDI e Preço"),
+            ck("Piso no sistema atinge a margem mínima", "=IF(«piso.sis»=0,0,((«piso.sis»-«verba.m»)*(1-«trib.pct»)-«custo»+«verba.m»*(1-«trib.pec»)-«vbc.m»)/«piso.sis»)",
+               "=«marg.min»", '=IF(B{r}>=C{r}-0.0000001,"✓ certo","✕ corrigir")', "BDI e Preço"),
+        ]
     if visitas:
         testes.append(ck("Minutos por aparelho cabem no dia, em horas", "=MAX(«dia.m»*«min.m»,«dia.s»*«min.s»,«dia.a»*«min.a»)/60", "=«jorn»", '=IF(B{r}<=C{r},"✓ certo","✕ corrigir")', "Premissas"))
     a, z, _ = r14.tab(hd, "t22sl", testes)
@@ -948,7 +1064,7 @@ def montar(dados):
             r14.c[f"B{k}"]["f"] = r14.c[f"C{k}"]["f"] = "0"
         if r14.c[f"A{k}"]["v"] == "Tributos e margem abaixo de 100%":
             r14.c[f"B{k}"]["f"] = r14.c[f"C{k}"]["f"] = "p2"
-        if r14.c[f"A{k}"]["v"].startswith(("Um centavo", "Piso com")):
+        if r14.c[f"A{k}"]["v"].startswith(("Um centavo", "Piso com", "Piso no sistema", "Margem no sistema")):
             r14.c[f"B{k}"]["f"] = r14.c[f"C{k}"]["f"] = "p2"
         if r14.c[f"A{k}"]["v"] == "Horas por função somam o total":
             r14.c[f"B{k}"]["f"] = r14.c[f"C{k}"]["f"] = "1"
@@ -958,11 +1074,11 @@ def montar(dados):
     a, _, _ = r14.tab(None, "t0", [["Testes com problema", '=COUNTIF(«ck.a»,"✕*")']])
     nm(r14, "chk.erros", f"B{a}")
     r14.secao("O negócio dá lucro?")
-    r14.tab(hd, "tppsl", [["Margem", "=«margem»", "=«marg.min»", sit("B{r}>=C{r}", "B{r}>=0", tok="atinge", tal="abaixo do mínimo", tru="prejuízo"), L("BDI e Preço")],
+    r14.tab(hd, "tppsl", [["Margem", "=«margem.sis»" if inclui else "=«margem»", "=«marg.min»", sit("B{r}>=C{r}", "B{r}>=0", tok="atinge", tal="abaixo do mínimo", tru="prejuízo"), L("BDI e Preço")],
                          ["Horas da equipe", "=«cob»", 1, sit("B{r}>=C{r}", tru="falta gente"), L("Tempo Parque e Carga")],
                          ["Horas no primeiro mês", "=«cob1»", 1, sit("B{r}>=C{r}", "B{r}>=0.9", tal="aperta", tru="falta gente"), L("Tempo Parque e Carga")]])
     r14.r -= 1
-    r14.tab(None, "t22sl", [["Preço dentro do teto", "=«lance»", "=«teto»", sit("OR(C{r}=0,B{r}<=C{r})", tok="dentro", tru="acima"), L("Itens do Edital")],
+    r14.tab(None, "t22sl", [["Preço dentro do teto", f"=«{LAN}»", "=«teto.sis»" if inclui else "=«teto»", sit("OR(C{r}=0,B{r}<=C{r})", tok="dentro", tru="acima"), L("Itens do Edital")],
                            ["Maior falta de caixa", "=-«cx.min»", "=«caixa»", sit("AND(C{r}>0,B{r}<=C{r})", "C{r}=0", tok="cabe", tal="informar o caixa livre", tru="falta caixa"), L("Exequibilidade")]])
     r14.secao("O que falta completar")
     r14.tab(hd, "t00sl", [
@@ -984,6 +1100,11 @@ def montar(dados):
         NM["h.funcoes"] = "(" + "+".join(partes) + ")"
     else:
         NM["h.funcoes"] = "«h.tot»"
+    if inclui:
+        NM["lance"] = "ROUND(«lance.sis»-«verba.m»,2)"  # o preço dos serviços é em centavos
+        NM["teto"] = "«teto.srv»"
+        NM["lucro.srv"] = NM["lucro"]
+        NM["margem.srv"] = NM["margem"]
     for k, padrao in (("op.pec", "0"), ("ferr.lista", "0"), ("vb.uso", "0"), ("garantida.pct", "1"), ("cass.n", "0"), ("cass.hm", "0"), ("q.ferr", '"Não"')):
         NM.setdefault(k, padrao)
     if "prop.total" not in NM:

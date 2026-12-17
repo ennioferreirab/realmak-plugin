@@ -33,7 +33,9 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ERROS = re.compile(r"^#(REF!|DIV/0!|NAME\?|VALUE!|N/A|NUM!|NULL!|ERRO|CICLO)", re.I)
-PROIBIDAS_NA_PROPOSTA = re.compile(r"margem|lucro|\bpiso\b|\bBDI\b|administra[çc][ãa]o (central|da empresa)|custo (mensal|direto|total|de administra)|conting[eê]ncia|sal[aá]rio|exequib|encargo|planilha de custo", re.I)
+PROIBIDAS_NA_PROPOSTA = re.compile(
+    r"margem|lucro|\bpiso\b|\bBDI\b|administra[çc][ãa]o (central|da empresa)|custo (mensal|direto|total|de administra)|conting[eê]ncia|sal[aá]rio|exequib|encargo|planilha de custo"
+    r"|estrat[eé]gia|reserva|arredondad[oa]s? para (baixo|cima)|desconto de \d+(?:[.,]\d+)?\s*%", re.I)
 ADMINISTRACAO = re.compile(r"custo de administra|administra[çc][ãa]o central|despesa administrativa|rateio administrativo", re.I)
 
 
@@ -128,8 +130,18 @@ def comparar_card(valores, card, empresa_modelo, tolerancia):
 
     g = valores.get
     meses = g("meses") or 12
+    inclui = bool(card.get("lance_inclui_pecas"))
     item("preco_mensal", g("lance"), card.get("preco_mensal"), tolerancia)
-    item("custo_mensal", g("custo"), card.get("custo_mensal"), tolerancia)
+    # Com a verba de peças dentro do lance, o card traz os totais do sistema do órgão (custo e tributos de serviços + peças).
+    item("custo_mensal", g("custo.sis") if inclui else g("custo"), card.get("custo_mensal"), tolerancia)
+    if inclui and g("trib.sis") is not None and g("lance"):
+        item("tributos_pct", g("trib.sis") / g("lance") * 100, card.get("tributos_pct"), 0.01, "pontos percentuais")
+        for bloco, pares in (("servicos", (("preco_mensal", "lance.srv", 1), ("custo_mensal", "custo", 1), ("margem_pct", "margem.srv", 100))),
+                             ("pecas_no_lance", (("preco_mensal", "verba.m", 1), ("custo_mensal", "vbc.m", 1)))):
+            for campo, nome, fator in pares:
+                if isinstance(card.get(bloco), dict) and g(nome) is not None:
+                    item(f"{bloco}.{campo}", g(nome) * fator, card[bloco].get(campo), 0.01 if fator == 100 else tolerancia,
+                         "pontos percentuais" if fator == 100 else "R$")
     if g("lance") is not None:
         item("preco_global", round(g("lance") * meses, 2), card.get("preco_global"), max(tolerancia, tolerancia * meses), "R$")
     if g("margem") is not None:

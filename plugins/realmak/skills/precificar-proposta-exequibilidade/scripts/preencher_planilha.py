@@ -39,10 +39,12 @@ PREMISSAS = {
     # novos
     "caixa_livre", "meses_ate_receber", "inexequivel_pct", "diferenca_lances", "equipe_minima", "gasolina_litro", "km_mes",
     "ausencia_horas_mes", "valor_global_edital",
+    # o edital manda somar a verba de peças no lance (preco_mensal e teto_mensal passam a ser o total no sistema do órgão)
+    "lance_inclui_pecas", "verba_pecas_custo", "verba_pecas_tributos",
 }
 # `administracao` saiu do modelo (regra do grupo): quem ainda a manda não quebra, mas o valor é descartado.
 DESCARTADAS = {"administracao"}
-PERCENTUAIS = {"tributos", "contingencia", "margem_minima", "fator_produtivo", "glosa_maxima", "limite_desconto", "inexequivel_pct"}
+PERCENTUAIS = {"tributos", "contingencia", "margem_minima", "fator_produtivo", "glosa_maxima", "limite_desconto", "inexequivel_pct", "verba_pecas_tributos"}
 OPERACAO = (
     "pecas", "cmms", "deslocamentos", "ferramentas", "ensaios", "epis", "garantias", "treinamentos", "residuos", "subcontratacao",
     "comunicacao", "mobilizacao", "capital_giro", "bases", "plantao", "consumiveis", "instalacao", "outro",
@@ -160,6 +162,8 @@ def conferir_itens(dados):
     verba = sum(round(linha[3] * linha[5], 2) for linha in itens if len(linha) > 6 and linha[6] == "verba")
     soma = sum(round(linha[3] * linha[5], 2) for linha in itens) - verba
     total = preco * meses
+    if valor_da_premissa(dados, "lance_inclui_pecas"):  # o preço mensal é o do sistema do órgão: os itens de serviço somam o total menos a verba
+        total -= valor_da_premissa(dados, "verba_pecas_sob_demanda") or 0
     # Centavos do valor unitário multiplicados pela quantidade, e os do preço mensal pela vigência.
     if abs(soma - total) > max(1, 0.01 * sum(linha[3] for linha in itens) + 0.01 * meses):
         raise ValueError(f"itens_edital: os itens somam {soma:.2f}, mas o valor global é {total:.2f}.")
@@ -181,10 +185,15 @@ def validar(dados):
             numero(valor, chave, percentual=True)
         elif chave in {"validade_dias", "vigencia_meses", "teto_mensal", "preco_mensal", "verba_pecas_sob_demanda", "dias_uteis", "horas_jornada", "reserva_horas",
                        "capital_giro_meses", "primeiro_ciclo_dias", "parque_total", "primeiro_ciclo_horas", "primeiro_ciclo_capacidade", "caixa_livre",
-                       "meses_ate_receber", "diferenca_lances", "equipe_minima", "gasolina_litro", "km_mes", "ausencia_horas_mes", "valor_global_edital"}:
+                       "meses_ate_receber", "diferenca_lances", "equipe_minima", "gasolina_litro", "km_mes", "ausencia_horas_mes", "valor_global_edital",
+                       "verba_pecas_custo"}:
             numero(valor, chave, positivo=chave == "vigencia_meses")
+        if chave == "lance_inclui_pecas" and valor is not None and not isinstance(valor, bool):
+            raise ValueError("lance_inclui_pecas: esperado true ou false.")
         if chave == "data_proposta" and valor is not None:
             date.fromisoformat(valor)
+    if valor_da_premissa(dados, "lance_inclui_pecas") and not valor_da_premissa(dados, "verba_pecas_sob_demanda"):
+        raise ValueError("lance_inclui_pecas: informe premissas.verba_pecas_sob_demanda, a verba de peças que entra no lance.")
     campos(dados.get("proposta", {}), PROPOSTA, "proposta")
     for chave, valores in campos(dados.get("operacao", {}), OPERACAO, "operacao").items():
         campos(valores, {"mensal", "fonte", "inicio", "volta_fim", "pendente", "exigido"}, f"operacao.{chave}")
@@ -246,7 +255,60 @@ def completar_com_a_analise(dados, *pastas):
     for chave in ("instrucoes", "parametros"):
         if not r.get(chave) and versoes.get(chave) is not None:
             r[chave] = f"versão {versoes[chave]}"
+    for pasta in pastas:
+        completar_da_pasta_do_agente(r, Path(pasta))
     return dados
+
+
+def _json(caminho):
+    try:
+        dados = json.loads(Path(caminho).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return dados if isinstance(dados, dict) else {}
+
+
+def commit_do_plugin():
+    """Commit curto gravado pelo deploy ao lado do plugin (`.commit`); vazio se não houver."""
+    for pasta in Path(__file__).resolve().parents:
+        if (pasta / ".claude-plugin" / "plugin.json").is_file():
+            try:
+                return (pasta / ".commit").read_text(encoding="utf-8").strip()[:12]
+            except OSError:
+                return ""
+    return ""
+
+
+def completar_da_pasta_do_agente(r, pasta):
+    """Rastreio que a análise já gravou na pasta do agente (`checklist.json`, `fontes/`, `analise/precificacao.json`).
+
+    Só preenche o que está vazio. A pasta do agente é a que tem `analise/` dentro; a planilha sai em `analise/`."""
+    raiz = pasta if (pasta / "analise").is_dir() else pasta.parent if pasta.name == "analise" else None
+    if raiz is None:
+        return
+    base = (_json(raiz / "checklist.json").get("rastreio")) or {}
+    plugin = base.get("plugin") if isinstance(base.get("plugin"), dict) else {}
+    if not r.get("skills") and plugin.get("versao"):
+        r["skills"] = f"plugin Realmak {plugin['versao']}" + (f" · commit {plugin['commit']}" if plugin.get("commit") else "")
+    elif r.get("skills") and (commit := plugin.get("commit") or commit_do_plugin()) and "commit" not in str(r["skills"]):
+        r["skills"] = f"{r['skills']} · commit {commit}"
+    custos = base.get("custos")
+    if not r.get("custos") and custos is not None:
+        comp = (_json(raiz / "checklist.json").get("base_custos") or {}).get("competencia")
+        r["custos"] = f"base nº {custos}" + (f", competência {comp}" if comp else "")
+    ia = _json(raiz / "fontes" / "instrucoes_ia.json")
+    for chave in ("instrucoes", "parametros"):
+        numero_ = base.get(chave) if base.get(chave) is not None else (ia.get("versoes") or {}).get(chave)
+        if not r.get(chave) and numero_ is not None:
+            r[chave] = f"nº {numero_}"
+    if not r.get("empresa"):
+        alias = _json(raiz / "analise" / "precificacao.json").get("empresa_precificada")
+        if isinstance(alias, str) and alias:
+            r["empresa"] = alias
+    pecas = _json(raiz / "fontes" / "pecas.json")
+    if not r.get("cotacoes") and isinstance(pecas.get("pecas"), list) and pecas["pecas"]:
+        cob = pecas.get("cobertura") or {}
+        r["cotacoes"] = f"pesquisa de {pecas.get('data_pesquisa') or 'data não gravada'}: {len(pecas['pecas'])} peças, {cob.get('lojas', 0)} lojas"
 
 
 def plano(dados):
@@ -331,8 +393,21 @@ def modelo_json(dados, abas, nomes, entradas, valores):
     versoes = [{"o_que": ln[0], "nesta_analise": ln[1], "versao": ln[2], "situacao": {"✓": "ok", "!": "al", "✕": "ru"}.get(str(ln[4])[:1], "al"), "falta": ln[5]}
                for ln in faixa(nomes, valores, "ver.tab")]
     nomes_publicos = {k: v for k, v in nomes.items() if v and v.startswith("'")}
+    inclui = bool(valor_da_premissa(dados, "lance_inclui_pecas"))
+    if inclui:
+        # Com a verba de peças dentro do lance, os nomes de sempre apontam para o sistema do órgão (serviços + verba de peças);
+        # o que é só de serviços sai com o sufixo .srv.
+        for k in ("lucro", "margem"):
+            nomes_publicos[f"{k}.srv"] = nomes_publicos[k]
+            r[f"{k}.srv"] = r[k]
+        for k in ("lance", "teto", "lucro", "margem", "zero", "piso"):
+            nomes_publicos[k] = nomes_publicos[f"{k}.sis"]
+            r[k] = r[f"{k}.sis"]
+        lance = numeros(r.get("lance"))
+        cens = [{**c, "lance": lance, "resultado": round(lance * c["margem"], 2)} for c in cens]
     return {
         "versao": 1,
+        **({"inclui_pecas": True} if inclui else {}),
         "empresa": empresa_alias(dados),
         "gerado_em": date.today().isoformat(),
         "abas": {a.nome: {k: d["v"] for k, d in a.c.items() if d["v"] is not None} for a in abas},

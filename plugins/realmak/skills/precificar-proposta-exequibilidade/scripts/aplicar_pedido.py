@@ -72,6 +72,24 @@ def componente(dados, nome):
     return None
 
 
+def lance_misto(dados):
+    """Dados da precificação cujo lance soma serviços e verba de peças (`lance_inclui_pecas`), ou None.
+
+    Devolve (tributos dos serviços em %, tributos das peças em %, verba de peças por mês, custo mensal das peças da verba).
+    O preço, o custo e a margem do arquivo são do lance total. Como a verba é fixa, a margem total tem a mesma forma de
+    (preço × (1 − tributos dos serviços) − custo), com o custo ajustado por `custo_efetivo`: o pedido calcula nessa forma e
+    volta ao total no fim."""
+    if dados.get("lance_inclui_pecas") is not True:
+        return None
+    servicos, pecas = dados.get("servicos"), dados.get("pecas_no_lance")
+    if not isinstance(servicos, dict) or not isinstance(pecas, dict):
+        raise PedidoInvalido("lance_inclui_pecas exige os blocos servicos e pecas_no_lance na precificação atual")
+    campos = (servicos.get("tributos_pct"), pecas.get("tributos_pct"), pecas.get("preco_mensal"), pecas.get("custo_mensal"))
+    if not all(_numero_real(v) for v in campos):
+        raise PedidoInvalido("servicos.tributos_pct, pecas_no_lance.tributos_pct, preco_mensal e custo_mensal devem ser números")
+    return tuple(float(v) for v in campos)
+
+
 def validar_pedido(pedido):
     if not isinstance(pedido, dict):
         raise PedidoInvalido("pedido deve ser objeto")
@@ -330,6 +348,14 @@ def calcular(atual, pedido, agora=None, edital=None, margem_minima=None):
     custo = float(custo_atual)
     tributos = float(tributos_pct)
     margem_alvo = None  # margem do pedido, quando ele a fixa
+    misto = lance_misto(atual)
+    verba_mes = custo_verba = ts_inicial = 0.0
+    if misto:
+        # Lance com a verba de peças: calcula na forma dos serviços (custo efetivo e tributos dos serviços).
+        ts_inicial, tp, verba_mes, custo_verba = misto
+        tributos = ts_inicial
+        custo = float(custo_atual) - verba_mes * (ts_inicial - tp) / 100
+    custo_base, tributos_base = custo, tributos
 
     if modo == "preco":
         preco = float(pedido["preco_mensal"])
@@ -357,16 +383,20 @@ def calcular(atual, pedido, agora=None, edital=None, margem_minima=None):
         else:
             novo_mo = mo
         if prem.get("pecas_fator") is not None:
-            if pecas is None:
+            if pecas is None and not misto:
                 raise PedidoInvalido("precificacao.json atual sem componente pecas: pecas_fator não tem base")
             k = float(prem["pecas_fator"])
-            custo += pecas * (k - 1)
-            novo_pecas = pecas * k
+            custo += (pecas or 0.0) * (k - 1)
+            novo_pecas = pecas * k if pecas is not None else None
+            if misto:
+                custo += custo_verba * (k - 1)  # a verba de peças também custa k vezes
             partes.append(f"peças ×{k:g}".replace(".", ","))
         else:
             novo_pecas = pecas
         if prem.get("tributos_pct") is not None:
             tributos = float(prem["tributos_pct"])
+            if misto:
+                custo -= verba_mes * (tributos - ts_inicial) / 100  # o custo efetivo acompanha a alíquota dos serviços
             partes.append(f"tributos {pct(tributos)}")
         margem_alvo = float(prem["margem_pct"]) if prem.get("margem_pct") is not None else float(atual.get("margem_pct") or 0)
         if prem.get("margem_pct") is not None:
@@ -427,10 +457,10 @@ def calcular(atual, pedido, agora=None, edital=None, margem_minima=None):
         pg, mg, nome = velho.get("preco_global"), velho.get("margem_pct"), str(velho.get("nome") or "").strip()
         if not nome or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (pg, mg)) or pg <= 0:
             continue
-        custo_velho = pg / meses * (1 - float(tributos_pct) / 100 - mg / 100)
-        if abs(custo_velho - float(custo_atual)) <= 0.01 * float(custo_atual):
+        custo_velho = pg / meses * (1 - tributos_base / 100 - mg / 100)
+        if abs(custo_velho - custo_base) <= 0.01 * custo_base:
             continue
-        custo_risco = custo_velho + (custo - float(custo_atual))  # acompanha a mudança de custo do pedido
+        custo_risco = custo_velho + (custo - custo_base)  # acompanha a mudança de custo do pedido
         base = nome.split(",")[0].strip()
         if (base, round(custo_risco / 100)) in vistos:
             continue
@@ -460,13 +490,17 @@ def calcular(atual, pedido, agora=None, edital=None, margem_minima=None):
     if isinstance(faixas, list):
         precos = {"teto": teto_mensal, "alvo": preco, "piso_seguro": piso, "equilibrio": custo / (1 - tributos / 100)}
         novo["faixas_lance"] = recalcular_faixas(faixas, precos, anterior, custo, tributos / 100, meses, teto_mensal)
+    custo_total, tributos_total = custo, tributos
+    if misto:  # volta do cálculo dos serviços ao lance total
+        custo_total = custo + verba_mes * (tributos - misto[1]) / 100
+        tributos_total = (tributos * (preco - verba_mes) + misto[1] * verba_mes) / preco
     for item in novo.get("componentes") or []:
         if item.get("componente") == "tributos":
-            item["valor_mensal"] = round(preco * tributos / 100, 2)
-            if tributos != float(tributos_pct):
+            item["valor_mensal"] = round(preco * tributos_total / 100, 2)
+            if tributos != tributos_base:
                 item["resumo"] = f"Tributos de {pct(tributos)} sobre o preço, conforme o pedido."
         elif item.get("componente") == "margem":
-            item["valor_mensal"] = round(preco * (1 - tributos / 100) - custo, 2)
+            item["valor_mensal"] = round(preco * (1 - tributos_total / 100) - custo_total, 2)
             if item.get("resumo"):
                 item["resumo"] = f"O que sobra do preço pedido. O mínimo do grupo é {pct(margem_minima)}."
 
@@ -478,13 +512,20 @@ def calcular(atual, pedido, agora=None, edital=None, margem_minima=None):
             x for x in linhas if not (isinstance(x, dict) and x.get("rotulo") == "Efeito na margem")
         ]
 
+    if misto:
+        k_pecas = float(pedido["premissas"]["pecas_fator"]) if modo == "premissas" and pedido["premissas"].get("pecas_fator") is not None else 1.0
+        custo_verba_novo = custo_verba * k_pecas
+        preco_srv, custo_srv = preco - verba_mes, custo_total - custo_verba_novo
+        novo["servicos"].update({"preco_mensal": round(preco_srv, 2), "preco_global": round(preco_srv * meses, 2), "tributos_pct": round(tributos, 2),
+                                 "custo_mensal": round(custo_srv, 2), "margem_pct": round(margem_do_preco(preco_srv, custo_srv, tributos / 100), 2)})
+        novo["pecas_no_lance"]["custo_mensal"] = round(custo_verba_novo, 2)
     novo.update({
         "gerado_em": (agora or datetime.now()).strftime("%Y-%m-%dT%H:%M"),
-        "custo_mensal": round(custo, 2),
+        "custo_mensal": round(custo_total, 2),
         "preco_mensal": round(preco, 2),
         "preco_global": round(preco_global, 2),
         "margem_pct": round(margem, 2),
-        "tributos_pct": round(tributos, 2),
+        "tributos_pct": round(tributos_total, 2),
         "margem_minima_pct": margem_minima,
         "exequivel": exequivel,
         "piso_sugerido": round(piso, 2),
@@ -496,7 +537,7 @@ def calcular(atual, pedido, agora=None, edital=None, margem_minima=None):
         "avisos_pedido": avisos,
     })
     if isinstance(atual.get("bdi_pct"), (int, float)) and not isinstance(atual.get("bdi_pct"), bool):
-        novo["bdi_pct"] = round((preco / custo - 1) * 100, 2)
+        novo["bdi_pct"] = round((preco / custo_total - 1) * 100, 2)
     frase = (f"Pedido: {rotulo}. Preço mensal {reais(preco)}, global {reais(preco_global)} em {meses} meses, "
              f"margem {pct(margem)}, exequibilidade: {exequivel.replace('_', ' ')}.")
     if avisos:

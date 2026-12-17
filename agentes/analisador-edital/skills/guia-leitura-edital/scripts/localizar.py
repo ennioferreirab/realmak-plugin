@@ -8,6 +8,7 @@ Tipo de cada documento, nesta ordem:
   1. manifesto  -> extraidos[].tipo_documento (quando o CRM gravar)
   2. CRM        -> realmak_app.modelos_decisores.julgamentos (só SELECT; transitório)
   3. nome       -> heurística pelo nome do arquivo
+Arquivo enviado pela equipe (pasta `agents/`) é `documento_interno` e fica fora da busca das informações do edital.
 Nunca trava: documento ilegível vira aviso.
 """
 import json
@@ -125,7 +126,11 @@ def mapa(lid):
             continue
         txt_rel = txt[len("extraidos/"):] if txt.startswith("extraidos/") else txt
         txt_path = base / "extraidos" / txt_rel
-        if e.get("tipo_documento"):
+        if "agents" in Path(cam).parts:
+            # Arquivo que a equipe ou um agente pôs no card (proposta da Realmak, planilha de custos): não é do órgão e
+            # nunca entra no mapa do edital, para a IA não tomar número nosso como se fosse do edital.
+            tipo, conf, origem = "documento_interno", None, "enviado pela equipe"
+        elif e.get("tipo_documento"):
             tipo, conf, origem = e["tipo_documento"], e.get("tipo_confianca"), "manifesto"
         elif cam in crm:
             (tipo, conf), origem = crm[cam], "crm"
@@ -159,7 +164,7 @@ def mapa(lid):
                 return 0.5  # TR embutido no edital
             return ordem.index(t) if t in ordem else len(ordem) + 1
         achados = []
-        for d in sorted(docs, key=prioridade):
+        for d in sorted((d for d in docs if d["tipo"] != "documento_interno"), key=prioridade):
             n = 0
             for pag, linha in d["_linhas"]:
                 if rx.search(linha):
