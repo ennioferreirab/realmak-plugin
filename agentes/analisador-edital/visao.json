@@ -3,7 +3,7 @@
   "agente": "analisador-edital",
   "titulo": "Analisador de Edital",
   "gerado_de": {
-    "plugin_versao": "0.46.0",
+    "plugin_versao": "0.46.1",
     "fluxo_sha256": "b0d240fda182c7128df693901f12fba31ac1540a9bee9ae240b372bc7b57d16a"
   },
   "resumo": "Analisa o edital, tria as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
