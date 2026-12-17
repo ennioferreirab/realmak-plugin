@@ -121,6 +121,18 @@ Antes da entrega:
 - Revisar visualmente trechos representativos, incluindo linhas alteradas no início, meio e fim, garantindo leitura dos valores e referências.
 - Conferir o arquivo exportado, o total de itens preenchidos e os hyperlinks efetivamente salvos.
 
+## Mais de uma loja por peça (análise de manutenção)
+
+Na análise de manutenção, o painel e a planilha leem a pesquisa por peça, não só o menor preço. Para cada peça, procure **mais de uma loja** quando houver, e grave por loja: nome, preço cheio, link da página do produto, data, se o preço foi visto na página ou só no resultado da busca (`como`), e frete e prazo quando a loja informar. Diga também se a peça é **exata** ou **parecida** (modelo conferido ou a confirmar na placa do equipamento). Peça sem loja com preço entra com a melhor estimativa justificável (`estimativa_manual`, com a base) ou fica "a cotar", sem alarde e sem número inventado.
+
+Monte `pesquisa.json` e rode o script, que confere os links (recusa página de busca ou categoria), calcula o **menor preço**, a **estimativa** (o preço do meio entre as lojas, para a conta ser realista e não a mais cara), o **custo posto** (preço mais impostos e frete, dividido pelas unidades da embalagem) e a cobertura:
+
+```bash
+python scripts/cotacoes.py pesquisa.json cotacoes.json --fontes fontes/pecas.json
+```
+
+O formato de `pesquisa.json` está no cabeçalho de `scripts/cotacoes.py`. Com `--fontes`, o script acrescenta `pecas` e `cobertura` a `fontes/pecas.json` sem apagar o resto (`cotacoes_online`, `estimativas`, `pendencias`); o painel da análise lê `pecas` dali, e a planilha recebe as lojas pelo `dados.json` da precificação (`cotacoes`). Peça paga pela verba do órgão e peça da mensalidade ficam separadas por `quem_paga`.
+
 ## Destino e entrega
 
 - Salvar em `.xlsx` na pasta solicitada pelo usuário. Na ausência de nome específico, usar `[NOME DA PLANILHA] - cotação.xlsx`.

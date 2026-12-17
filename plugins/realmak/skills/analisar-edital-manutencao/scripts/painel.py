@@ -1,407 +1,820 @@
-"""Painel HTML da análise de manutenção: abas, busca, filtros e ordenação.
+"""Painel HTML da análise de manutenção, em formato de planilha: 11 abas, busca, filtros, ordenação e totais.
 
-Arquivo único, sem dependências externas; abre no modo claro e tem botão para o modo escuro.
+Arquivo único e sem rede. Tem um só `<script>`, de código fixo, mais a linha `const DADOS=<json>;`: o que muda de uma
+análise para outra vai nessa linha. A aba de preço usa o mesmo cálculo da planilha (as fórmulas vêm em `preco["abas"]`).
+Contrato dos campos: references/painel-relatorio-v3.md.
 """
 
 import html as _html
 import json
 import re
 
+from painel_app import CSS, JS_APP, JS_CALC
+
 html_esc = _html.escape
 
+ABAS = (
+    "Resumo", "Preço e cenários", "Dados do serviço", "Equipamentos", "Requisitos", "Escopo e carga",
+    "Dimensionamento", "Peças e materiais", "Pontos de atenção", "Documentos", "Parâmetros e versões",
+)
+SEM_PRECO = "Ainda sem preço: a precificação não rodou."
+TIPOS_PONTO = {
+    "Levar à análise geral": "Proposta e preço", "Dado ausente": "Falta no edital",
+    "Divergência": "Edital se contradiz", "Risco operacional": "Risco na execução",
+}
+TIPOS_DOC = {"TR": "Termo", "ETP": "Estudo técnico", "IMR": "Medição", "Metadados": "Cadastro"}
+ORIGENS = {"(D)": ("edital", "d"), "(P)": ("estimativa", "e"), "(C)": ("cálculo", "b"), "(R)": ("regra do grupo", "b")}
+SITUACOES = {
+    "igual": ("ok", "igual"), "diverge": ("ru", "diverge"), "só um fala": ("al", "só um fala"),
+    "nenhum fala": ("al", "nenhum fala"),
+}
+SIT_EQUIPE = {"cabe": "ok", "justo": "al", "não cabe": "ru", "com condição": "al"}
+SIT_PROF = {"temos": "ok", "depende": "al", "sem saída": "ru", "não exige": "nt"}
+SIT_VERSAO = {"ok": "rastreável", "al": "parcial", "ru": "falta"}
+MOMENTOS = {
+    "preventiva": ("Preventiva", "p1"), "corretiva": ("Corretiva", "p2"), "relatorios": ("Relatórios", "p3"),
+    "livre": ("Livre para chamado", "p5"), "ausencia": ("Férias e treinamento", "p0"),
+}
 
-def render(D, calc, *, rota=""):
+
+# ---------------------------------------------------------------- texto
+def br(v, d=0):
+    s = f"{abs(v):,.{d}f}".replace(",", "_").replace(".", ",").replace("_", ".")
+    return ("\u2212" if round(v, d) < 0 else "") + s
+
+
+def rs(v, d=0):
+    return ("\u2212" if round(v, d) < 0 else "") + "R$\u00a0" + br(abs(v), d)
+
+
+def pc(v, d=1):
+    return br(v * 100, d) + "%"
+
+
+def num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def limpa(texto, ref=False):
+    """Texto para quem decide: sem códigos internos (R-01, P-02, hab-003) nem marcas (P), (C), (D)."""
+    t = "" if texto is None else str(texto)
+
+    def parenteses(m):
+        resto = re.sub(r"\b(?:[RPD]-\d+|hab-\d+)\b|\bver( também)?\b|[\s,;ea]+", "", m.group(0).strip()[1:-1])
+        return "" if not resto else m.group(0)
+
+    t = re.sub(r"\s*\([^()]*\b(?:[RPD]-\d+|hab-\d+)\b[^()]*\)", parenteses, t)
+    t = re.sub(r"(?:\s*(?:,|;|\be\b|\ba\b)\s*)?\b(?:[RPD]-\d+|hab-\d+)\b", "", t)
+    t = re.sub(r"\s*\(([PCDR])\)(?: (?:premissa|dado do documento|cálculo))?", "", t)
+    t = re.sub(r"\(([^()]*?)\b[\w-]+\.(?:pdf|xlsx?|docx?|zip|json)\b,?\s*", r"(\1", t)
+    t = re.sub(r"\(\s*\)", "", t)
+    t = re.sub(r"\s+([,.;:])", r"\1", t)
+    t = re.sub(r"([,;])\s*([,;])", r"\1", t)
+    t = re.sub(r"\bTR (?=\d)", "Termo, " if ref else "item ", t)
+    t = re.sub(r"\bETP (?=\d)", "Estudo técnico, " if ref else "estudo técnico, item ", t)
+    t = t.replace("ETP", "estudo técnico")
+    t = re.sub(r"^Idem(?=;|$)", "Mesma regra do item acima", t)
+    t = re.sub(r"\s{2,}", " ", t).strip(" ,;")
+    t = html_esc(t, quote=False)
+    return re.sub(r"==(.+?)==", r"<b>\1</b>", t)
+
+
+def plural(unidade):
+    """"unidade interna" vira "unidades internas"; para antes de "de", "do" e "da"."""
+    out, parar = [], False
+    for w in str(unidade).split():
+        if parar or w in ("ou", "e", "com", "para", "em", "de", "do", "da"):
+            parar = parar or w in ("de", "do", "da")
+            out.append(w)
+        elif w.endswith("s"):
+            out.append(w)
+        elif w.endswith(("r", "z")):
+            out.append(w + "es")
+        elif w.endswith("m"):
+            out.append(w[:-1] + "ns")
+        elif w.endswith("l"):
+            out.append(w[:-1] + "is")
+        else:
+            out.append(w + "s")
+    return " ".join(out)
+
+
+def cap(t):
+    return t[:1].upper() + t[1:]
+
+
+def origem(rotulo):
+    r = str(rotulo or "")
+    for chave, (nome, cl) in ORIGENS.items():
+        if r.startswith(chave):
+            return f'<span class="or {cl}">{nome}</span>'
+    return html_esc(re.sub(r"^\([A-Z]\)\s*", "", r))
+
+
+def est(cl, t):
+    return f'<span class="st {cl}">{html_esc(t)}</span>'
+
+
+def dia_mes(d):
+    m = re.match(r"\d{4}-(\d{2})-(\d{2})", str(d or ""))
+    return f"{m[2]}/{m[1]}" if m else ""
+
+
+def url_ok(u):
+    return isinstance(u, str) and re.match(r"https?://[^\s\"'<>]+$", u) is not None
+
+
+def link(u, t):
+    return f'<a href="{html_esc(u)}" target="_blank" rel="noopener">{t}</a>' if url_ok(u) else t
+
+
+# ---------------------------------------------------------------- peças de HTML
+def th(i, titulo, larg, n):
+    return (
+        f'<th scope="col" style="width:{larg}"{" class=n" if n else ""}>'
+        f'<button type="button" data-o="{i}">{titulo}<i aria-hidden="true">↕</i></button></th>'
+    )
+
+
+def pl(nome, cols, linhas, busca=True, filtros=(), soma=None, mw=900, dec=0):
+    """cols: (título, largura %, numérica). Célula: texto HTML ou (html, valor para ordenar)."""
+    par = [[c if isinstance(c, tuple) else (c, None) for c in lin] for lin in linhas]
+    o = '<div class="pl">'
+    if busca:
+        o += (f'<div class="fe"><input type="search" placeholder="Buscar em {nome}" aria-label="Buscar em {nome}">')
+        for i in filtros:
+            vs = list(dict.fromkeys(_html.unescape(re.sub("<[^>]+>", "", lin[i][0])) for lin in par))
+            vs = [v for v in (("Alto", "Médio", "Baixo") if set(vs) <= {"Alto", "Médio", "Baixo"} else sorted(vs)) if v]
+            o += (f'<select data-c="{i + 1}" aria-label="Filtrar por {cols[i][0].lower()}">'
+                  f'<option value="">{cols[i][0]}: todos</option>'
+                  + "".join(f"<option>{html_esc(v)}</option>" for v in vs) + "</select>")
+        o += f'<button type="button" data-limpa>Limpar</button><span class="ct" aria-live="polite">{len(par)} de {len(par)}</span></div>'
+    o += (f'<div class="tw" tabindex="0" role="region" aria-label="Tabela: {nome}">'
+          f'<table style="min-width:{mw}px"><thead><tr>' + th(0, "Nº", "54px", 0)
+          + "".join(th(i + 1, t, f"{w}%", n) for i, (t, w, n) in enumerate(cols)) + "</tr></thead><tbody>")
+    for k, lin in enumerate(par, 1):
+        o += f'<tr><td class="no" data-v="{k}">{k}</td>' + "".join(
+            f'<td data-l="{html_esc(c[0])}"{" class=n" if c[2] else ""}{"" if v is None else f" data-v={chr(34)}{v}{chr(34)}"}>{h}</td>'
+            for c, (h, v) in zip(cols, lin, strict=False)) + "</tr>"
+    o += f'<tr class="vz" hidden><td colspan="{len(cols) + 1}">Nada encontrado. Tente outra palavra ou clique em Limpar.</td></tr></tbody>'
+    if soma is not None:
+        t = sum(lin[soma][1] or 0 for lin in par)
+        o += (f'<tfoot><tr><th colspan="{soma + 1}" scope="row">Total do que está na tela</th>'
+              f'<td class="n" data-s="{soma + 1}" data-d="{dec}">{br(t, dec)}</td>' + "<td></td>" * (len(cols) - soma - 1) + "</tr></tfoot>")
+    return o + "</table></div></div>"
+
+
+def H(titulo, corpo, legenda=""):
+    return f"<h2>{titulo}</h2>" + (f'<p class="lg">{legenda}</p>' if legenda else "") + corpo
+
+
+def n_(v, d=0):
+    return (br(v, d), v)
+
+
+def mi(partes, total):
+    total = total or 1
+    return '<i class="mi" aria-hidden="true">' + "".join(
+        f'<u class="{c}" style="width:{min(100, max(0, v) / total * 100):.1f}%"></u>' for v, c in partes) + "</i>"
+
+
+def fita(itens):
+    itens = list(itens)
+    while len(itens) % 4:
+        itens.append(None)
+    return '<div class="kp">' + "".join(
+        "<div></div>" if not it else f"<div><span>{it[1]}</span><b>{it[0]}</b>{it[3]}<small>{it[2]}</small></div>"
+        for it in itens) + "</div>"
+
+
+def hbar(itens, mx):
+    mx = mx or 1
+    return '<ul class="hz">' + "".join(
+        f'<li><span>{n}</span><i><u class="{c}" style="width:{max(0, v) / mx * 100:.1f}%"></u></i><b>{rs(v)}</b></li>'
+        for n, v, c in itens) + "</ul>"
+
+
+def vazio(texto):
+    return f'<p class="ph">{texto}</p>'
+
+
+# ---------------------------------------------------------------- abas
+def conta_preco(preco):
+    """Números do preço que o painel mostra sem recalcular (`valores` da planilha)."""
+    v = (preco or {}).get("valores") or {}
+    return {k: v.get(k) for k in v}
+
+
+def resposta(D, calc, preco):
+    """Título, selos e linhas do cabeçalho."""
+    n = calc["num"]
+    pessoas = sum(q[1] for q in D.get("equipe", []) if num(q[1]) and num(q[2]) and q[2] > 0)
+    locais = D.get("viabilidade") or []
+    onde = ""
+    if len(locais) == 1 and isinstance(locais[0], dict) and locais[0].get("local"):
+        onde = " em " + str(locais[0]["local"]).split(",")[0]
+    if n["disp"] <= 0:
+        titulo = "A equipe ainda não está informada"
+    elif n["folga"] >= 0:
+        titulo = (f"Dá para executar com {br(pessoas) if pessoas else 'a equipe prevista'}"
+                  + (" pessoas" if pessoas > 1 else " pessoa" if pessoas else "") + onde)
+    else:
+        titulo = f"A equipe prevista não cobre a carga: faltam {br(-n['folga'])} horas por mês"
+    rot = D.get("conclusao", "")
+    selos = [f'<span class="se {"ok" if rot == "Atende" else "ru" if rot == "Não atende" else ""}">Serviço: {html_esc(rot.lower())}</span>']
+    v = (preco or {}).get("valores") or {}
+    if v.get("lance") and num(v.get("margem")):
+        mg, mm = v["margem"], v.get("marg.min") or 0
+        lance = rs(v["lance"])
+        if mg < 0:
+            selos.append(f'<span class="se ru">Não disputar neste preço: prejuízo de {pc(-mg)} no lance de {lance}</span>')
+        elif mg < mm:
+            selos.append(f'<span class="se">Margem de {pc(mg)} no lance de {lance}, abaixo do mínimo</span>')
+        else:
+            selos.append(f'<span class="se ok">Dá para disputar: margem de {pc(mg)} no lance de {lance}</span>')
+    else:
+        selos.append('<span class="se nt">Sem preço ainda</span>')
+    sub = D.get("pilulas") or []
+    linha1 = " · ".join(html_esc(str(p)) for p in sub) if sub else limpa(D.get("subtitulo", ""))
+    avisos = [limpa(a) for a in (preco or {}).get("avisos", []) if a]
+    return titulo, "".join(selos), linha1, " ".join(avisos)
+
+
+def aba_resumo(D, calc, preco):
+    n, v = calc["num"], conta_preco(preco)
+    eq = [q for q in D.get("equipe", []) if num(q[2]) and q[2] > 0]
+    equipe = ", ".join(f"{html_esc(str(q[0]))}: {br(q[1], 0 if float(q[1]).is_integer() else 1)}" for q in eq[:3])
+    pct = lambda a, b: f"{a / b * 100:.0f}% das horas da equipe" if b else "equipe não informada"  # noqa: E731
+    cartoes = [
+        (f"{br(n['req'])} h", "Horas necessárias por mês", pct(n["req"], n["disp"]), mi([(n["req"], "p1")], n["disp"] or n["req"])),
+        (f"{br(n['disp'])} h", "Horas da equipe por mês", equipe or "equipe não informada", mi([(n["disp"], "p1")], n["disp"])),
+        (f"{br(n['folga'])} h", "Folga por mês" if n["folga"] >= 0 else "Falta por mês",
+         pct(abs(n["folga"]), n["disp"]), mi([(abs(n["folga"]), "p3" if n["folga"] >= 0 else "p4")], n["disp"] or 1)),
+    ]
+    total = (v.get("teto") or 0) * (v.get("meses") or 12) + (v.get("verba") or 0)
+    if v.get("teto"):
+        cartoes.append((rs(v["teto"]), "Mensalidade máxima", f"{(v['teto'] * (v.get('meses') or 12)) / total * 100:.0f}% do valor total" if total else "",
+                        mi([(v["teto"] * (v.get("meses") or 12), "p1")], total)))
+    for k in [] if v.get("teto") else D.get("kpis_extras", []):
+        cartoes.append((html_esc(str(k[0])), html_esc(str(k[1])), html_esc(str(k[2])), ""))
+    for t in calc["inventarios"]:
+        if len(cartoes) >= 7:
+            break
+        rot, _, resto = t["titulo"].partition(" (")
+        cartoes.append((br(t["total"]), html_esc(rot), html_esc(t.get("resumo") or resto.rstrip(")")), mi([(t["total"], "p1")], t["total"])))
+    if v.get("verba"):
+        cartoes.append((rs(v["verba"]), "Verba de peças por ano", f"{v['verba'] / total * 100:.0f}% do valor total" if total else "",
+                        mi([(v["verba"], "p1")], total)))
+    corpo = fita(cartoes[:8])
+    if v.get("teto") and num(v.get("custo")):
+        lu = v["lucro"]
+        frase = (f'Faltam <b>{rs(-lu)}</b> por mês no lance.' if lu < 0 else f"Sobram <b>{rs(lu)}</b> por mês no lance.")
+        cen = [c for c in preco.get("cenarios", []) if num(c.get("margem"))]
+        extra = ""
+        if cen:
+            b, p = max(cen, key=lambda c: c["margem"]), min(cen, key=lambda c: c["margem"])
+            extra = (f'Melhor cenário: {html_esc(b["nome"])}, margem de {pc(b["margem"])}. '
+                     f'Pior: {html_esc(p["nome"])}, margem de {pc(p["margem"])}.')
+        barras = hbar([("Valor máximo do edital", v["teto"], "p1"), ("Para não ter prejuízo", v["zero"], "p4"),
+                       (f"Para ter {pc(v.get('marg.min') or 0, 0)} de margem", v["piso"], "p4")], max(v["teto"], v["zero"], v["piso"]))
+        corpo += ('<div class="cx fx"><div><h3>O preço fecha?</h3><p class="gr">' + frase + f'</p><p class="lg">{extra}</p>'
+                  '<button type="button" class="bt" data-ir="1">Abrir preço e cenários</button></div>' + barras + "</div>")
+    else:
+        corpo += (f'<div class="cx"><h3>O preço fecha?</h3><p class="lg">{SEM_PRECO}</p></div>')
+    destaque = lambda t: re.sub(r"<b>(.+?)</b>", "<mark>\\1</mark>", t)  # noqa: E731
+    leitura = '<ul class="lr">' + "".join(
+        "<li><b>" + limpa(a) + ":</b> " + destaque(cap(limpa(b, True))) + "</li>"
+        for a, b in D.get("leitura_rapida", [])) + "</ul>"
+    cond = '<ul class="ck">' + "".join(
+        f"<li><label><input type=\"checkbox\"><span>{limpa(c[0])}</span><small>{limpa(c[1], True)}</small></label></li>"
+        for c in D.get("condicoes", [])) + "</ul>"
+    cond_h = ('<h3>Para dar certo, precisa ter <span class="pc" data-ct aria-live="polite">0 de '
+              f'{len(D.get("condicoes", []))} confirmadas</span></h3>' if D.get("condicoes") else "<h3>Para dar certo</h3>")
+    corpo += (f'<div class="dois"><div class="cx"><h3>Leitura rápida</h3>{leitura}</div><div class="cx">{cond_h}{cond}'
+              '<p class="lg">As marcações ficam salvas só neste navegador.</p></div></div>')
+    riscos = D.get("riscos", [])
+    if riscos:
+        completo = any(len(r) > 4 for r in riscos)
+        if completo:
+            cols = (("Risco", 15, 0), ("Por quê", 24, 0), ("Como reduzir", 18, 0), ("Sinal de alerta", 14, 0),
+                    ("Quem cuida", 11, 0), ("Custo do controle", 18, 0))
+            lin = [[f"<b>{limpa(r[0])}</b>", limpa(r[2]), limpa(r[3]), limpa(r[4] if len(r) > 4 else ""),
+                    limpa(r[5] if len(r) > 5 else ""), limpa(r[6] if len(r) > 6 else "")] for r in riscos]
+            mw = 1080
+        else:
+            cols = (("Risco", 25, 0), ("Por quê", 40, 0), ("Como reduzir", 35, 0))
+            lin = [[f"<b>{limpa(r[0])}</b>", limpa(r[2]), limpa(r[3])] for r in riscos]
+            mw = 760
+        corpo += H("O que pode dar errado", pl("riscos", cols, lin, busca=False, mw=mw),
+                   "Sinal de alerta e responsável são sugestão." if completo else "")
+    dec = D.get("decisoes", [])
+    prazos = D.get("prazos", [])
+    esq = H("Para decidir antes da sessão", pl("decisões", (("O que decidir", 70, 0), ("Até quando", 30, 0)),
+            [[limpa(d[0]), limpa(d[1])] for d in dec], busca=False, mw=300)) if dec else ""
+    dir_ = H("Prazos", pl("prazos", (("Prazo", 26, 0), ("O que acontece", 46, 0), ("Onde está", 28, 0)),
+             [[limpa(a), limpa(b), limpa(c, True)] for a, b, c in prazos], busca=False, mw=460)) if prazos else ""
+    if esq or dir_:
+        corpo += f'<div class="dois meio"><div>{esq}</div><div>{dir_}</div></div>'
+    return corpo
+
+
+def entradas_html(preco):
+    controles, sims = "", ""
+    for i, e in enumerate(preco.get("entradas") or []):
+        rot = html_esc(e.get("rotulo", e.get("nome", "")))
+        if e.get("tipo") == "simnao":
+            marcado = " checked" if e.get("valor") in (True, "Sim") else ""
+            ajuda = f"<em>{html_esc(e['ajuda'])}</em>" if e.get("ajuda") else ""
+            sims += (f'<li class="nv"><label><input type="checkbox" class="ent" data-e="{i}"{marcado}>'
+                     f"<span>{rot}{ajuda}</span></label></li>")
+        else:
+            v = e.get("valor")
+            controles += (f'<label>{rot}<input inputmode="decimal" class="ent" data-e="{i}" '
+                          f'value="{br(v, 2) if num(v) else ""}"></label>')
+    return controles, sims
+
+
+def tabela_cenarios(preco):
+    cen = preco.get("cenarios") or []
+    out = ""
+
+    def dif(m):
+        cl = "ok" if m >= 0.05 else "al" if m >= 0 else "ru"
+        return (f'<span class="st {cl}">{pc(m)}</span>', round(m, 6))
+
+    if cen:
+        out += H("Cenários", pl("cenários", (("Cenário", 22, 0), ("O que muda", 38, 0), ("Lance por mês", 14, 1),
+                 ("Margem", 12, 1), ("Resultado por mês", 14, 1)),
+                 [[f'<b>{limpa(c["nome"])}</b>', limpa(c.get("muda", "")), (rs(c["lance"]), c["lance"]), dif(c["margem"]),
+                   (rs(c["resultado"], 2), c["resultado"])] for c in cen if num(c.get("lance")) and num(c.get("margem"))],
+                 busca=False, mw=820))
+    sen, des = preco.get("sensibilidade") or [], preco.get("descontos") or []
+    base = (preco.get("valores") or {}).get("margem")
+    esq = dir_ = ""
+    if sen and num(base):
+        def barra(m):
+            d = m - base
+            w = min(50, abs(d) / (max(abs(s["margem"] - base) for s in sen) or 1) * 50)
+            return (f'<i class="dv"><u class="{"ok" if d > 0 else "ru"}" style="{"left" if d > 0 else "right"}:50%;width:{w:.1f}%"></u></i>', round(d, 6))
+        esq = H("O que mais mexe na margem", pl("sensibilidade", (("Se mudar só isto", 44, 0), ("Margem fica em", 22, 1), ("Piora ou melhora", 34, 0)),
+                [[limpa(s["rotulo"]), dif(s["margem"]), barra(s["margem"])] for s in sen if num(s.get("margem"))], busca=False, mw=440),
+                f"Hoje a margem é {pc(base)}. Cada linha muda um item e mantém o resto.")
+    if des:
+        dir_ = H("Até onde dá para descer", pl("descontos", (("Desconto", 20, 1), ("Lance por mês", 28, 1), ("Margem", 22, 1), ("Resultado por mês", 30, 1)),
+                 [[(pc(d["desconto"], 0), d["desconto"]), (rs(d["lance"]), d["lance"]), dif(d["margem"]), (rs(d["lucro"]), d["lucro"])]
+                  for d in des if num(d.get("lance")) and num(d.get("margem"))], busca=False, mw=460), "A margem já desconta os tributos.")
+    if esq or dir_:
+        out += f'<div class="dois meio"><div>{esq}</div><div>{dir_}</div></div>'
+    return out
+
+
+def aba_preco(D, preco):
+    if not preco or not (preco.get("valores") or {}).get("teto"):
+        return vazio(SEM_PRECO)
+    controles, sims = entradas_html(preco)
+    tem_sim = bool(sims)
+    botoes = ('<button type="button" class="bt" data-ce="0" aria-pressed="true">Como está hoje</button>'
+              + ('<button type="button" class="bt" data-ce="1" aria-pressed="false">Com todas as respostas sim</button>' if tem_sim else "")
+              + '<button type="button" class="bt" data-ce="2" aria-pressed="false">20% abaixo do máximo</button>')
+    kv = lambda k, t, s="": f'<div><span>{t}</span><b data-k="{k}"></b><small data-kn="{k}">{s}</small></div>'  # noqa: E731
+    sim = ('<div class="dois sim"><div class="cx"><h3>Teste um lance</h3><div class="ch">' + botoes + "</div>"
+           f'<div class="cp">{controles}</div>'
+           '<label class="ra">Desconto sobre o máximo <output data-dv>0%</output>'
+           '<input type="range" min="0" max="40" step="0.5" value="0" data-desc aria-label="Desconto sobre o valor máximo"></label>'
+           + (f'<ul class="ck sn">{sims}</ul>' if tem_sim else "")
+           + '<button type="button" class="bt" data-volta>Voltar ao valor máximo</button></div>'
+           '<div class="cx"><h3>Resultado <span class="pc" data-es aria-live="polite"></span></h3><div class="kv">'
+           + kv("margem", "Margem") + kv("lucro", "Resultado por mês") + kv("ano", "Resultado no contrato") + kv("desc", "Desconto")
+           + kv("zero", "Para não ter prejuízo", "por mês") + kv("piso", "Para ter a margem mínima", "por mês")
+           + kv("caixa", "Dinheiro necessário") + kv("trib", "Tributos por mês")
+           + '</div><h4>Para onde vai o dinheiro, por mês</h4><ul class="hz" data-bar></ul></div></div>')
+    cx = ('<div class="cx"><h3>Caixa mês a mês, acumulado, em R$ mil</h3><div class="cm" data-cx></div>'
+          '<p class="lg">Mês 0 é a implantação e a compra das ferramentas. O órgão paga depois do serviço, no prazo da planilha.</p></div>')
+    ferr = preco.get("ferramentas") or []
+    ft = H("Ferramentas: comprar, alugar ou dividir", pl("ferramentas", (("Opção", 50, 0), ("Compra", 25, 1), ("Custo por mês", 25, 1)),
+           [[limpa(f["opcao"]), (rs(f["compra"]) if num(f.get("compra")) else "", f.get("compra") or 0),
+             (rs(f["custo_mes"]) if num(f.get("custo_mes")) else "", f.get("custo_mes") or 0)] for f in ferr], busca=False, mw=520),
+           "A conta usa a opção mais barata que atende.") if ferr else ""
+    return sim + cx + tabela_cenarios(preco) + ft
+
+
+def aba_servico(D, calc):
+    corpo = ""
+    sv, g = [], ""
+    for x in D.get("dados_servico", []):
+        if isinstance(x, str):
+            g = re.sub(r"^[A-Z]\.\s*", "", x)
+        else:
+            sv.append([limpa(g), f"<b>{cap(limpa(x[0]))}</b>", limpa(x[1]), limpa(x[2], True)])
+    corpo += H("Dados do serviço", pl("dados do serviço", (("Grupo", 15, 0), ("Assunto", 18, 0), ("O que o edital diz", 47, 0), ("Onde está", 20, 0)),
+               sv, filtros=(0,)))
+    via = [x for x in D.get("viabilidade", []) if isinstance(x, dict)]
+    if via:
+        lin = []
+        for x in via:
+            sit = str(x.get("situacao", ""))
+            cl = "ok" if sit in ("cabe", "dá") else "ru" if sit.startswith(("não", "nao")) else "al"
+            lin.append([f"<b>{limpa(x.get('local', ''))}</b>", n_(x["aparelhos"]) if num(x.get("aparelhos")) else ("", 0),
+                        n_(x["capacidade_tr"], 0) if num(x.get("capacidade_tr")) else ("", 0),
+                        n_(x["horas_mes"]) if num(x.get("horas_mes")) else ("", 0), n_(x["pessoas"]) if num(x.get("pessoas")) else ("", 0),
+                        n_(x["km_mes"]) if num(x.get("km_mes")) else ("", 0), n_(x["litros"]) if num(x.get("litros")) else ("", 0),
+                        (rs(x["gasolina"]), x["gasolina"]) if num(x.get("gasolina")) else ("", 0), est(cl, sit) if sit else ""])
+        corpo += H("Conta básica de viabilidade", pl("viabilidade", (("Local", 20, 0), ("Aparelhos", 10, 1), ("Capacidade, TR", 11, 1),
+                   ("Horas por mês", 11, 1), ("Pessoas", 9, 1), ("Km por mês", 10, 1), ("Litros", 9, 1), ("Gasolina", 10, 1), ("Dá?", 10, 0)),
+                   lin, busca=False, mw=860),
+                   "Uma linha por local de atendimento. Quilômetros a 12 km por litro.")
+    ds = D.get("deslocamento")
+    if isinstance(ds, dict):
+        corpo += deslocamento(ds, via)
+    return corpo
+
+
+def modos_deslocamento(ds, via):
+    atual = [[str(x.get("local", "Local do serviço")), x.get("km_mes") or 0, 1, 0] for x in via] or [["Local do serviço", 0, 1, 0]]
+    cid = [[c["nome"], 2 * (c.get("km_ida") or 0), 1, 0] for c in ds.get("cidades", []) if isinstance(c, dict)]
+    modos, titulos = [atual], ["Como está no edital"]
+    if cid:
+        modos.append(cid)
+        titulos.append("Exemplo, não é este edital")
+    return modos, titulos
+
+
+def deslocamento(ds, via):
+    modos, titulos = modos_deslocamento(ds, via)
+    g, kml, vel = ds.get("gasolina_litro") or 0, ds.get("km_litro") or 12, ds.get("velocidade_kmh") or 70
+    campo = lambda t, k, v: f'<label>{t}<input inputmode="decimal" data-g="{k}" value="{br(v, 2 if k == "l" else 0)}"></label>'  # noqa: E731
+    botoes = "".join(f'<button type="button" class="bt" data-rt="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html_esc(t)}</button>'
+                     for i, t in enumerate(titulos)) if len(modos) > 1 else ""
+    cab = "".join(f'<th scope="col" class="pd{" n" if n else ""}" style="width:{w}%">{t}</th>' for t, w, n in (
+        ("Destino", 24, 0), ("Km ida e volta", 12, 1), ("Viagens por mês", 12, 1), ("Pedágio e diária por viagem", 15, 1),
+        ("Km por mês", 9, 1), ("Litros", 8, 1), ("Horas na estrada", 9, 1), ("Custo por mês", 11, 1)))
+    calc_ = ('<div class="cx ds"><h3>Calculadora <span class="pc nt" data-dm>Como está no edital</span></h3>'
+             f'<div class="ch">{botoes}</div><div class="cp">' + campo("Gasolina, R$ por litro", "l", g) + campo("Consumo, km por litro", "c", kml)
+             + campo("Velocidade média, km/h", "v", vel) + '</div><div class="tw" tabindex="0" role="region" aria-label="Deslocamento">'
+             f'<table style="min-width:860px"><thead><tr>{cab}</tr></thead><tbody data-rotas></tbody><tfoot><tr><th scope="row">Total</th>'
+             '<td></td><td></td><td></td><td class="n" data-rk></td><td class="n" data-rl></td><td class="n" data-rh></td><td class="n" data-rc></td></tr></tfoot></table></div>'
+             + (f'<p class="lg">{limpa(ds["nota"])}</p>' if ds.get("nota") else "") + "</div>")
+    cid = [c for c in ds.get("cidades", []) if isinstance(c, dict)]
+    dist = ""
+    if cid:
+        lin = [[f"<b>{limpa(c['nome'])}</b>", n_(c["km_ida"]), n_(2 * c["km_ida"]), n_(2 * c["km_ida"] / kml),
+                (rs(2 * c["km_ida"] / kml * g), round(2 * c["km_ida"] / kml * g, 2)), (br(2 * c["km_ida"] / vel, 1) + " h", round(2 * c["km_ida"] / vel, 2)),
+                link(c.get("fonte"), "Ver rota") if c.get("fonte") else ""] for c in cid if num(c.get("km_ida"))]
+        dist = H("Distâncias", pl("distâncias", (("Cidade", 20, 0), ("Km só ida", 13, 1), ("Km ida e volta", 14, 1), ("Litros", 12, 1),
+                 ("Gasolina por viagem", 17, 1), ("Estrada, ida e volta", 14, 1), ("Fonte", 10, 0)), lin, busca=False, mw=760),
+                 f"Conta com {br(kml)} km por litro, gasolina a {rs(g, 2)} e média de {br(vel)} km/h.")
+    return H("Deslocamento e gasolina", calc_) + dist
+
+
+def aba_equipamentos(calc):
+    inv = calc["inventarios"]
+    if not inv:
+        return vazio("Nenhum equipamento foi listado nesta análise.")
+    corpo = fita([(br(t["total"]), html_esc(t["titulo"].partition(" (")[0]), html_esc(t.get("resumo") or t["titulo"].partition(" (")[2].rstrip(")")),
+                   mi([(t["total"], "p1")], t["total"])) for t in inv[:4]])
+    for t in inv:
+        cols, n = t["cols"], len(t["cols"])
+        pesos = [8 if tp == "num" else 14 if tp in ("chip", "filtro") else 30 for _, tp in cols]
+        k = 100 / sum(pesos)
+        larg = [round(p * k) for p in pesos]
+        cs = tuple((nome, larg[i], 1 if tp == "num" else 0) for i, (nome, tp) in enumerate(cols))
+        dest = t.get("destaque")
+        lin = []
+        for r in t["linhas"]:
+            cel = []
+            for i, x in enumerate(r[:n]):
+                if cols[i][1] == "num" and num(x):
+                    cel.append(n_(x, 0 if float(x).is_integer() else 1))
+                else:
+                    cel.append(limpa(x, True))
+            if dest and num(r[dest["col"]]) and r[dest["col"]] >= dest["min"]:
+                cel[dest["col"]] = (f"<b>{cel[dest['col']][0]}</b>", cel[dest["col"]][1])
+            lin.append(cel)
+        filtros = tuple(i for i, (_, tp) in enumerate(cols) if tp in ("filtro", "chip"))[:2]
+        corpo += H(html_esc(t["titulo"]), pl(t["titulo"].lower(), cs, lin, filtros=filtros, soma=t["soma"][0] if t.get("soma") else None,
+                   mw=max(620, 150 * n)), html_esc(t.get("resumo") or ""))
+    return corpo
+
+
+def horas_por_requisito(D, calc):
+    hr = {}
+    for e, h in zip(D.get("escopo", []), calc["horas"], strict=False):
+        hr[e[3]] = hr.get(e[3], 0) + h / 12
+    return hr
+
+
+def aba_requisitos(D, calc):
+    req = D.get("requisitos", [])
+    if not req:
+        return vazio("Nenhum requisito foi listado nesta análise.")
+    hr = horas_por_requisito(D, calc)
+    nr = {"Alto": 3, "Médio": 2, "Baixo": 1}
+    cl = {"Alto": "ru", "Médio": "al", "Baixo": "ok"}
+    lin = [[limpa(r[1]), limpa(r[2]), limpa(r[6]), limpa(r[7]), (br(hr[r[0]], 1), round(hr[r[0]], 2)) if r[0] in hr else ("", 0),
+            limpa(r[3], True), (est(cl.get(r[8], "nt"), r[8]), nr.get(r[8], 0))] for r in req]
+    return H("Requisitos", pl("requisitos", (("Grupo", 10, 0), ("O que o edital pede", 34, 0), ("Quando", 10, 0), ("Precisa de", 14, 0),
+             ("Horas por mês", 8, 1), ("Onde está", 16, 0), ("Risco", 8, 0)), lin, filtros=(0, 6), soma=4, mw=1200, dec=1),
+             "Cada exigência ligada às horas por mês das atividades que a cumprem.")
+
+
+def aba_escopo(D, calc):
+    esc = D.get("escopo", [])
+    if not esc:
+        return vazio("Nenhuma atividade foi listada nesta análise.")
+    horas = calc["horas"]
+    mx = max(horas) or 1
+    un_ = lambda q, u: f"{br(q, 0 if float(q).is_integer() else 1)} {limpa(u if q == 1 else plural(u))}" if num(q) else ""  # noqa: E731
+    lin = []
+    for e, h in zip(esc, horas, strict=False):
+        lin.append([e[1], limpa(e[2]), n_(e[4]) if num(e[4]) else ("", 0), (un_(e[5], e[6]), e[5] if num(e[5]) else 0),
+                    n_(e[7], 2 if num(e[7]) and e[7] % 1 else 0) if num(e[7]) else ("", 0),
+                    (f'<i class="hb" style="width:{h / mx * 54:.0f}px"></i>{br(h)}', round(h, 2)), limpa(e[8] if len(e) > 8 else ""),
+                    limpa(e[9] if len(e) > 9 else "")])
+    corpo = H("Escopo e carga", pl("atividades", (("Tipo", 10, 0), ("Atividade", 27, 0), ("Vezes por ano", 7, 1), ("Quantidade", 10, 1),
+              ("Horas cada vez", 7, 1), ("Horas por ano", 11, 1), ("Quem faz", 12, 0), ("Instrumentos", 16, 0)), lin, filtros=(0, 6), soma=5, mw=1180),
+              "Horas por ano = vezes por ano × quantidade × horas cada vez. O total acompanha a busca e os filtros.")
+    if D.get("escopo_na"):
+        corpo += f'<p class="lg">Fora do escopo: {limpa(D["escopo_na"])}</p>'
+    return corpo
+
+
+def aba_dimensionamento(D, calc):
+    n = calc["num"]
+    cores = {"Programada": ("Preventiva", "p1"), "Não programada": ("Corretiva", "p2"), "Indireta": ("Gestão, relatórios e outras", "p3")}
+    partes = [(cores[k][0], calc["carga"][k][1], cores[k][1]) for k in cores if calc["carga"].get(k, [0, 0])[1] > 0]
+    if n["folga"] > 0:
+        partes.append(("Folga", n["folga"], "p5"))
+    total = max(n["disp"], n["req"]) or 1
+    barra = ('<div class="cx"><div class="ba" role="img" aria-label="Horas por mês: '
+             + ", ".join(f"{a} {br(v, 1)}" for a, v, _ in partes) + '.">'
+             + "".join(f'<i class="{c}" style="width:{v / total * 100:.2f}%"></i>' for _, v, c in partes)
+             + '</div><ul class="le">' + "".join(f'<li><i class="{c}"></i>{a} <b>{br(v, 1)} h</b></li>' for a, v, c in partes) + "</ul></div>")
+    corpo = H("Horas por mês", barra)
+    cf = D.get("carga_funcao") or []
+    if cf:
+        lin = []
+        for x in cf:
+            nec, tem = x.get("horas_necessarias"), x.get("horas_tem")
+            uso = (f'<i class="uso"><u class="p1" style="width:{min(100, nec / tem * 100):.0f}%"></u></i>{nec / tem * 100:.0f}%', round(nec / tem, 3)) \
+                if num(nec) and num(tem) and tem else (limpa(x.get("papel", "")) if not num(nec) else "sem horas de campo", 0)
+            lin.append([f"<b>{limpa(x['funcao'])}</b>", (br(nec) + " h", nec) if num(nec) else ("", 0),
+                        (br(tem) + " h", tem) if num(tem) else ("", 0), uso])
+        corpo += H("Horas por função", pl("horas por função", (("Função", 26, 0), ("Precisa por mês", 16, 1), ("Tem por mês", 16, 1), ("Uso", 42, 0)),
+                   lin, busca=False, mw=620), "Nas tarefas em dupla, as horas se dividem entre as duas pessoas.")
+    corpo += semana(D.get("semana_tipica"))
+    eq = D.get("equipe", [])
+    if eq:
+        lin = [[f"<b>{limpa(q[0])}</b>", n_(q[1], 0 if float(q[1]).is_integer() else 1) if num(q[1]) else ("", 0),
+                n_(q[1] * (q[2] - q[3])) if num(q[1]) and num(q[2]) and num(q[3]) and q[2] else ("", 0), limpa(q[4] if len(q) > 4 else "")] for q in eq]
+        corpo += H("Equipe", pl("equipe", (("Função", 24, 0), ("Pessoas", 12, 1), ("Horas úteis por mês", 16, 1), ("Papel", 48, 0)), lin,
+                   busca=False, mw=680), limpa(D.get("conclusao_equipe", ["", "", ""])[2] if len(D.get("conclusao_equipe", [])) > 2 else ""))
+    corpo += testes(D, calc)
+    prof = D.get("profissionais") or []
+    if prof:
+        corpo += H("Profissionais que o edital exige", pl("profissionais", (("Profissional", 16, 0), ("Especialidade", 13, 0), ("Conselho", 8, 0),
+                   ("Quando cobra", 13, 0), ("Participa do serviço?", 17, 0), ("Situação", 12, 0), ("O que falta", 21, 0)),
+                   [[f"<b>{limpa(x.get('profissional', ''))}</b>", limpa(x.get("especialidade", "")), limpa(x.get("conselho", "")),
+                     limpa(x.get("quando_cobra", "")), limpa(x.get("participa", "")), est(SIT_PROF.get(x.get("situacao"), "nt"), x.get("situacao", "")),
+                     limpa(x.get("falta", ""))] for x in prof], busca=False, mw=900),
+                   "Quando o edital fixa a equipe mínima, ela vale no lugar da estimativa, e a conta mostra se dá conta.")
+    pr = D.get("premissas", [])
+    if pr:
+        corpo += H("O que foi considerado", pl("o que foi considerado", (("O que foi considerado", 38, 0), ("Valor", 17, 0), ("Origem", 19, 0), ("Quanto pesa", 26, 0)),
+                   [[limpa(a), limpa(b), origem(c), limpa(d)] for a, b, c, d in (p[:4] for p in pr)], filtros=(2,)))
+    return corpo
+
+
+def semana(s):
+    if not isinstance(s, dict) or not s.get("equipes"):
+        return ""
+    cel = lambda k: f'<td><i class="{MOMENTOS.get(k, ("", "p0"))[1]}"></i>{MOMENTOS.get(k, (html_esc(str(k)), ""))[0]}</td>'  # noqa: E731
+    linhas = "".join(
+        f'<tr><th scope="rowgroup" rowspan="2">{limpa(e["nome"])}</th><th scope="row">Manhã</th>' + "".join(cel(d[0]) for d in e["dias"])
+        + '</tr><tr><th scope="row">Tarde</th>' + "".join(cel(d[1]) for d in e["dias"]) + "</tr>" for e in s["equipes"])
+    return H("Uma semana típica", '<div class="tw"><table class="ag" style="min-width:720px"><thead><tr><th class="pd" scope="col" colspan="2" style="width:20%">Equipe</th>'
+             + "".join(f'<th class="pd" scope="col">{d}</th>' for d in ("Segunda", "Terça", "Quarta", "Quinta", "Sexta"))
+             + f"</tr></thead><tbody>{linhas}</tbody></table></div>", limpa(s.get("nota", "")))
+
+
+def testes(D, calc):
+    te = D.get("testes_equipe") or []
+    if te:
+        lin = [[limpa(t[0]), limpa(t[1]), limpa(t[2]), f'{est(SIT_EQUIPE.get(t[3], "nt"), t[3])} {limpa(t[4] if len(t) > 4 else "")}'] for t in te]
+        return H("A equipe aguenta?", pl("testes", (("Teste", 32, 0), ("Precisa", 14, 1), ("Tem", 12, 1), ("Resultado", 42, 0)), lin, busca=False, mw=680))
+    t = D.get("testes") or {}
+    lin = []
+    ciclo = t.get("ciclo")
+    if ciclo and len(ciclo) >= 3 and num(ciclo[1]) and num(ciclo[2]):
+        lin.append([limpa(ciclo[0]), f"{br(ciclo[1])} h", f"{br(ciclo[2])} h", est("ok" if ciclo[2] >= ciclo[1] else "ru", "cabe" if ciclo[2] >= ciclo[1] else "não cabe")])
+    sla = t.get("sla")
+    if sla and len(sla) >= 4 and sla[3]:
+        lin.append([limpa(sla[0]), limpa(sla[1]), limpa(sla[2]), f'{est("ok" if sla[3] == "Atende" else "al", sla[3])} {limpa(sla[4] if len(sla) > 4 else "")}'])
+    return H("A equipe aguenta?", pl("testes", (("Teste", 32, 0), ("Precisa", 14, 0), ("Tem", 12, 0), ("Resultado", 42, 0)), lin, busca=False, mw=680)) if lin else ""
+
+
+def cotacoes_html(D):
+    cot = D.get("cotacoes")
+    pecas = (cot or {}).get("pecas") or []
+    if not pecas:
+        return "", {}
+    conf = {"exata": ("ok", "Peça exata"), "parecida": ("al", "Parecida"), "a_cotar": ("nt", "Estimativa"), "estimativa": ("nt", "Estimativa")}
+    quem = {"verba": "verba de peças", "mensalidade": "mensalidade", "edital não diz": "edital não diz"}
+    qc = {"verba": "d", "mensalidade": "b", "edital não diz": "p"}
+
+    def menor(p):
+        ps = [x["preco"] for x in p.get("lojas") or [] if num(x.get("preco"))]
+        return p["menor_preco"] if num(p.get("menor_preco")) else (min(ps) if ps else None)
+
+    def lojas(p):
+        ls = sorted([x for x in p.get("lojas") or [] if num(x.get("preco"))], key=lambda x: x["preco"])
+        if not ls:
+            return "Sem loja com preço aberto. Entra pela estimativa."
+        itens = ""
+        for x in ls:
+            nota = [s for s in (x.get("como") if x.get("como") == "busca" else "", f"frete {rs(x['frete'], 2)}" if num(x.get("frete")) else "",
+                                f"prazo {br(x['prazo_dias'])} dias" if num(x.get("prazo_dias")) else "", dia_mes(x.get("data"))) if s]
+            itens += f'<li>{link(x.get("url"), html_esc(str(x.get("loja", "loja"))))} <b>{rs(x["preco"], 2)}</b>' + (f' <small>{html_esc(" · ".join(nota))}</small>' if nota else "") + "</li>"
+        return f'<ul class="lj">{itens}</ul>'
+
+    lin, est_por_peca = [], {}
+    for p in pecas:
+        m, e = menor(p), p.get("estimativa")
+        est_por_peca[p["peca"]] = e if num(e) else m
+        tipo = conf.get(p.get("tipo"), ("nt", "Estimativa"))
+        lin.append([html_esc(str(p.get("grupo", ""))), f"<b>{limpa(p['peca'])}</b>", limpa(p.get("serve_em", "")),
+                    (str(p["quantidade"]), p["quantidade"]) if num(p.get("quantidade")) else ("", 0),
+                    (rs(m, 2), m) if m else ("", 0), (f"<b>{rs(e, 2)}</b>", e) if num(e) else ("", 0), lojas(p),
+                    f'<span class="st {tipo[0]}">{tipo[1]}</span>',
+                    f'<span class="or {qc.get(p.get("quem_paga"), "p")}">{quem.get(p.get("quem_paga"), html_esc(str(p.get("quem_paga") or "")))}</span>'])
+    com = [p for p in pecas if menor(p)]
+    lojas_n = len({str(x.get("loja", "")).split(",")[0] for p in com for x in p.get("lojas") or [] if num(x.get("preco"))})
+    exatas = sum(1 for p in com if p.get("tipo") == "exata")
+    return (lin, (len(pecas), len(com), lojas_n, exatas, cot.get("observacao"), cot.get("data"))), est_por_peca
+
+
+def aba_pecas(D, preco):
+    corpo = ""
+    res, est_por_peca = cotacoes_html(D)
+    v = conta_preco(preco)
+    verba_v = (D.get("verba_pecas") or {}).get("valor_anual") or v.get("verba")
+    if res:
+        lin, (n, com, lj, ex, obs, data) = res
+        cart = [(str(n), "Peças pesquisadas", "com loja, link e data", ""),
+                (str(com), "Com preço em loja", f"{lj} lojas, {ex} com a peça exata", mi([(com, "p1")], n)),
+                (str(n - com), "Entram como estimativa", "sem loja com preço aberto", mi([(n - com, "p0")], n))]
+        mais = max(est_por_peca.items(), key=lambda kv: kv[1] or 0, default=None)
+        if verba_v and mais and mais[1]:
+            cart.append((rs(verba_v), "Verba de peças por ano", f"a mais cara ({limpa(mais[0])}) leva {mais[1] / verba_v * 100:.0f}% dela", mi([(mais[1], "p4")], verba_v)))
+        corpo += fita(cart)
+        data_t = f"Consulta em {str(data)[8:10]}/{str(data)[5:7]}/{str(data)[:4]}. " if data and re.match(r"\d{4}-\d{2}-\d{2}", str(data)) else ""
+        corpo += H("Preços pesquisados na internet", pl("preços de peças", (("Grupo", 9, 0), ("Peça", 15, 0), ("Serve em", 12, 0), ("Qtd.", 6, 1),
+                   ("Menor preço", 8, 1), ("Estimativa", 8, 1), ("Lojas e preços", 24, 0), ("Confiança", 8, 0), ("Quem paga", 10, 0)), lin,
+                   filtros=(0, 7, 8), mw=1340), data_t + limpa(obs or "") + ' "Parecida" pede confirmar o modelo na placa do equipamento.')
+    vb = D.get("verba_pecas") or {}
+    trocas = [t for t in vb.get("trocas", []) if isinstance(t, dict) and (num(t.get("estimativa")) or num(est_por_peca.get(t.get("peca"))))]
+    if verba_v and trocas:
+        lin = ""
+        for t in trocas:
+            e = t["estimativa"] if num(t.get("estimativa")) else est_por_peca[t["peca"]]
+            lin += (f'<tr><td>{limpa(t["peca"])}</td><td class="n">{rs(e, 2)}</td><td class="n"><input type="number" min="0" max="99" value="{int(t.get("quantidade") or 0)}" '
+                    f'data-vb="{e:.2f}" aria-label="Quantidade: {html_esc(str(t["peca"]))}"></td><td class="n"></td></tr>')
+        corpo += H("O que a verba de um ano compra", '<div class="cx vb"><div class="tw"><table style="min-width:560px"><thead><tr><th class="pd" style="width:50%">Peça</th>'
+                   '<th class="pd n">Estimativa</th><th class="pd n">Quantidade</th><th class="pd n">Total</th></tr></thead><tbody>' + lin + "</tbody></table></div>"
+                   '<div class="vs"><span>Uso da verba</span><b data-vp></b><i class="mi"><u class="p1" data-vw></u></i><small data-vr></small></div></div>',
+                   limpa(vb.get("nota") or "As quantidades são um exemplo quando o edital não traz histórico de trocas. Mude para testar."))
+    pecas = D.get("pecas", [])
+    if pecas:
+        pg = {"Cobrado à parte": '<span class="or d">verba de peças</span>', "Incluído no preço": '<span class="or b">mensalidade</span>',
+              "Edital não diz": '<span class="or p">edital não diz</span>'}
+        corpo += H("Quem paga o quê", pl("peças e materiais", (("Peça ou material", 21, 0), ("Tipo", 8, 0), ("Quem paga", 12, 0), ("Como funciona", 36, 0), ("Atenção", 23, 0)),
+                   [[limpa(p[0]), html_esc(str(p[1])), pg.get(p[3], limpa(p[3])), limpa(p[7], True), limpa(p[8])] for p in pecas], filtros=(1, 2), mw=1000))
+    return corpo or vazio("Nenhuma peça ou material foi listado nesta análise.")
+
+
+def aba_pontos(D):
+    corpo = ""
+    pts = D.get("pontos", [])
+    if pts:
+        corpo += H("Pontos de atenção", pl("pontos de atenção", (("Tipo", 13, 0), ("O que está em aberto", 33, 0), ("O que afeta", 15, 0),
+                   ("O que fazer", 18, 0), ("Até quando", 9, 0), ("Onde está", 12, 0)),
+                   [[TIPOS_PONTO.get(p[1], limpa(p[1])), limpa(p[2]), limpa(p[4]), limpa(p[5]), limpa(p[6]), limpa(p[3], True)] for p in pts],
+                   filtros=(0,), mw=1040))
+    ct = [c for c in D.get("contradicoes", []) if isinstance(c, dict)]
+    if ct:
+        corpo += H("Onde o edital se contradiz", pl("contradições", (("Assunto", 11, 0), ("Uma leitura", 18, 0), ("Outra leitura", 18, 0), ("Diferença no custo", 21, 0),
+                   ("O que a conta usa", 15, 0), ("Onde está", 17, 0)),
+                   [[f"<b>{limpa(c.get('assunto', ''))}</b>", limpa(c.get("leitura_a", "")), limpa(c.get("leitura_b", "")), limpa(c.get("custo", "")),
+                     limpa(c.get("conta_usa", "")), limpa(c.get("fonte", ""), True)] for c in ct], busca=False, mw=1040))
+    tm = [t for t in D.get("temas", []) if isinstance(t, dict)]
+    if tm:
+        corpo += H("Termo de referência contra minuta do contrato: 14 temas", pl("temas", (("Tema", 12, 0), ("O termo diz", 22, 0), ("O contrato diz", 18, 0),
+                   ("Situação", 10, 0), ("O que muda", 20, 0), ("O que a conta usa", 18, 0)),
+                   [[f"<b>{limpa(t.get('tema', ''))}</b>", limpa(t.get("termo", t.get("tr", ""))), limpa(t.get("contrato", t.get("min", ""))),
+                     est(*SITUACOES.get(t.get("situacao"), ("nt", t.get("situacao", "")))), limpa(t.get("efeito", "")), limpa(t.get("uso", ""))] for t in tm],
+                   filtros=(3,), mw=1100), "Onde os dois documentos divergem, a conta usa uma leitura e mostra a outra.")
+    return corpo or vazio("Nenhum ponto de atenção foi listado nesta análise.")
+
+
+def aba_documentos(D):
+    docs = D.get("documentos", [])
+    if not docs:
+        return vazio("Nenhum documento foi listado nesta análise.")
+    req = D.get("requisitos", [])
+    lin = []
+    for d in docs:
+        tipo = str(d[2] or "")
+        qtd = sum(1 for r in req if tipo and re.search(rf"\b{re.escape(tipo)}\b", str(r[3]))) if tipo else 0
+        pag = d[5] if len(d) > 5 and num(d[5]) else None
+        lin.append([limpa(d[1]), html_esc(TIPOS_DOC.get(tipo, tipo)), (str(int(pag)), pag) if pag else ("", 0), (str(qtd), qtd) if qtd else ("", 0), limpa(d[3], True), limpa(d[4])])
+    corpo = H("Documentos lidos", pl("documentos", (("Documento", 38, 0), ("Tipo", 12, 0), ("Páginas lidas", 10, 1), ("Requisitos que saíram dele", 14, 1),
+              ("De onde veio", 15, 0), ("Data", 11, 0)), lin, busca=False, soma=2, mw=820), "Um requisito pode sair de mais de um documento.")
+    fal = D.get("documentos_faltam") or []
+    if fal:
+        corpo += H("Citados e não publicados", pl("documentos que faltam", (("Documento", 40, 0), ("Quem cita", 22, 0), ("Como a conta resolveu", 38, 0)),
+                   [[limpa(x[0]), limpa(x[1]), limpa(x[2])] for x in fal], busca=False, mw=680))
+    return corpo
+
+
+def aba_parametros(D, calc, preco):
+    corpo = ""
+    par = (preco or {}).get("parametros") or []
+    if par:
+        corpo += H("Parâmetros usados", pl("parâmetros", (("Grupo", 14, 0), ("Parâmetro", 30, 0), ("Valor usado", 16, 1), ("Unidade", 20, 0), ("De onde veio", 20, 0)),
+                   [[limpa(p.get("grupo", "")), f"<b>{limpa(p.get('nome', ''))}</b>", limpa(p.get("valor", "")), limpa(p.get("unidade", "")), limpa(p.get("origem", ""))]
+                    for p in par], filtros=(0, 4), mw=900), "Ordem de quem vale mais: edital, ajuste neste card, tipo de serviço, padrão do grupo.")
+    else:
+        corpo += H("Parâmetros usados", vazio("Sem registro dos parâmetros nesta análise."))
+    ver = (preco or {}).get("versoes") or []
+    if ver:
+        corpo += H("Versões usadas", pl("versões", (("O que foi usado", 24, 0), ("Versão nesta análise", 34, 0), ("Dá para refazer?", 14, 0), ("O que falta", 28, 0)),
+                   [[f"<b>{limpa(x.get('o_que', ''))}</b>", limpa(x.get("versao") or "sem registro"),
+                     est(x.get("situacao") if x.get("situacao") in SIT_VERSAO else "ru", SIT_VERSAO.get(x.get("situacao"), "falta")), limpa(x.get("falta", ""))] for x in ver],
+                   busca=False, mw=820), "A análise aponta o número da versão, e o conteúdo fica guardado na origem. O texto da IA sai parecido, não idêntico.")
+    else:
+        corpo += H("Versões usadas", vazio("Sem registro das versões nesta análise."))
+    corpo += H("Controles de integridade", pl("controles", (("Verificação", 66, 0), ("Ocorrências", 14, 1), ("Situação", 20, 0)),
+               [[limpa(c[0]), n_(c[1]), est("ok" if c[2] == "OK" else "al", "tudo certo" if c[2] == "OK" else "conferir")] for c in calc["checks"]], busca=False, mw=560))
+    return corpo
+
+
+# ---------------------------------------------------------------- página
+def dados_da_pagina(D, calc, inventarios, preco, rota_chave):
+    chaves = ("ident", "conclusao", "justificativa", "condicoes", "riscos", "decisoes", "conclusao_equipe", "testes", "base_carga", "equipe",
+              "escopo_na", "pilulas", "prazos", "kpis_extras")
+    dados = {
+        "D": {k: D.get(k) for k in chaves}, "num": calc["num"], "carga": calc["carga"], "ciclo": calc["ciclo"], "inventarios": inventarios,
+        "chave": rota_chave, "preco": None, "desloc": None, "verba": None,
+    }
+    if preco and (preco.get("valores") or {}).get("teto"):
+        dados["preco"] = {k: preco.get(k) for k in ("abas", "nomes", "valores", "entradas", "caixa")}
+    ds = D.get("deslocamento")
+    if isinstance(ds, dict):
+        via = [x for x in D.get("viabilidade", []) if isinstance(x, dict)]
+        modos, titulos = modos_deslocamento(ds, via)
+        dados["desloc"] = {"modos": modos, "titulos": titulos}
+    vb = D.get("verba_pecas")
+    if isinstance(vb, dict) and num(vb.get("valor_anual")):
+        dados["verba"] = {"valor": vb["valor_anual"]}
+    elif preco and num((preco.get("valores") or {}).get("verba")) and (D.get("verba_pecas") or {}).get("trocas"):
+        dados["verba"] = {"valor": preco["valores"]["verba"]}
+    return dados
+
+
+def render(D, calc, *, rota="", preco=None):
     from fontes import fontes_do_painel
     from relatorio import encontrar_marcadores_html, formatar_estrutura
 
     D = formatar_estrutura(D, calc)
-    inventarios = formatar_estrutura(calc["inventarios"], calc)
-
-    tabelas = {
-        "requisitos": {
-            "titulo": "Matriz de requisitos de execução",
-            "cols": [
-                ["ID", "id"],
-                ["Grupo", "chip"],
-                ["Requisito", "texto"],
-                ["Onde consta", "texto"],
-                ["Periodicidade", "filtro"],
-                ["Custo afetado", "texto"],
-                ["Risco", "risco"],
-                ["Pendência", "filtro"],
-            ],
-            "linhas": [[r[0], r[1], r[2], r[3], r[6], r[7], r[8], r[9]] for r in D["requisitos"]],
-        },
-        "escopo": {
-            "titulo": "Atividades e horas por ano",
-            "cols": [
-                ["Bloco", "chip"],
-                ["Tipo de carga", "chip"],
-                ["Atividade", "texto"],
-                ["Requisito", "texto"],
-                ["Freq./ano", "num"],
-                ["Volume", "num"],
-                ["Tempo (h)", "num"],
-                ["Horas/ano", "barra"],
-                ["Profissional", "filtro"],
-            ],
-            "linhas": [
-                [e[0], e[1], e[2], e[3], e[4], e[5], e[7], h, e[8] if len(e) > 8 else ""]
-                for e, h in zip(D["escopo"], calc["horas"], strict=False)
-            ],
-            "soma": [7],
-        },
-        "pecas": {
-            "titulo": "Peças, insumos e materiais",
-            "cols": [
-                ["Item", "texto"],
-                ["Tipo", "chip"],
-                ["Requisito", "texto"],
-                ["Como é pago", "pago"],
-                ["Regra do edital", "texto"],
-                ["Observação", "texto"],
-            ],
-            "linhas": [[p[0], p[1], p[2], p[3], p[7], p[8]] for p in D["pecas"]],
-        },
-        "premissas": {
-            "titulo": "Premissas do dimensionamento",
-            "cols": [
-                ["Premissa", "texto"],
-                ["Valor", "texto"],
-                ["Tipo", "chip"],
-                ["O que muda se estiver errada", "texto"],
-            ],
-            "linhas": [list(p) for p in D["premissas"]],
-        },
-        "pontos": {
-            "titulo": "Pontos de atenção, divergências e pendências",
-            "cols": [
-                ["Nº", "id"],
-                ["Tipo", "chip"],
-                ["Ponto de atenção", "texto"],
-                ["Onde consta", "texto"],
-                ["Impacto", "texto"],
-                ["Providência", "texto"],
-                ["Prazo", "filtro"],
-            ],
-            "linhas": [list(p) for p in D["pontos"]],
-        },
-        "documentos": {
-            "titulo": "Documentos analisados",
-            "cols": [
-                ["ID", "id"],
-                ["Documento", "texto"],
-                ["Tipo", "chip"],
-                ["Origem", "texto"],
-                ["Data", "texto"],
-            ],
-            "linhas": [list(x) for x in D["documentos"]],
-        },
-        "checks": {
-            "titulo": "Controles de integridade",
-            "cols": [["Verificação", "texto"], ["Ocorrências", "num"], ["Situação", "status"]],
-            "linhas": [list(c) for c in calc["checks"]],
-        },
-    }
-    servico, grupo = [], ""
-    for x in D["dados_servico"]:
-        if isinstance(x, str):
-            grupo = re.sub(r"^[A-Z]\.\s*", "", x)
-        else:
-            servico.append([grupo] + list(x))
-    chaves = (
-        "ident",
-        "conclusao",
-        "justificativa",
-        "condicoes",
-        "riscos",
-        "decisoes",
-        "conclusao_equipe",
-        "testes",
-        "base_carga",
-        "equipe",
-        "escopo_na",
-        "pilulas",
-        "prazos",
-        "kpis_extras",
-    )
-    dados = {
-        "D": {k: D.get(k) for k in chaves},
-        "num": calc["num"],
-        "carga": calc["carga"],
-        "ciclo": calc["ciclo"],
-        "tabelas": tabelas,
-        "inventarios": inventarios,
-        "servico": servico,
-        "leitura": [[a, t] for a, t in D["leitura_rapida"]],
-        "chave": D.get("id", "analise"),
-    }
-    titulo = D.get("titulo_pagina", "Análise de manutenção")
-    html = APP.replace(
-        "/*DADOS*/",
-        "const DADOS=" + json.dumps(dados, ensure_ascii=False).replace("</", "<\\/") + ";",
-    ).replace("{{TITULO}}", html_esc(titulo))
-    html = html.replace('<main id="painel">', fontes_do_painel(dados, rota) + '<main id="painel">', 1)
-    sobrando = encontrar_marcadores_html(html)
+    calc = {**calc, "inventarios": formatar_estrutura(calc["inventarios"], calc)}
+    preco = preco if isinstance(preco, dict) else None
+    titulo, selos, linha1, linha2 = resposta(D, calc, preco)
+    ncot = len((D.get("cotacoes") or {}).get("pecas") or []) or len(D.get("pecas", []))
+    contagens = {3: sum(t["total"] for t in calc["inventarios"]), 4: len(D.get("requisitos", [])), 5: len(D.get("escopo", [])),
+                 7: ncot, 8: len(D.get("pontos", [])), 9: len(D.get("documentos", []))}
+    corpo = (aba_resumo(D, calc, preco), aba_preco(D, preco), aba_servico(D, calc), aba_equipamentos(calc), aba_requisitos(D, calc),
+             aba_escopo(D, calc), aba_dimensionamento(D, calc), aba_pecas(D, preco), aba_pontos(D), aba_documentos(D), aba_parametros(D, calc, preco))
+    navegacao = "".join(
+        f'<button type="button" data-pa="{i}" aria-pressed="{"true" if i == 0 else "false"}">{t}'
+        + (f"<span>{br(contagens[i])}</span>" if contagens.get(i) else "") + "</button>" for i, t in enumerate(ABAS))
+    paineis = "".join(f'<div class="pa" data-p="{i}"{"" if i == 0 else " hidden"}>{c}</div>' for i, c in enumerate(corpo))
+    dados = dados_da_pagina(D, calc, calc["inventarios"], preco, D.get("id", "analise"))
+    codigo = ("const DADOS=" + json.dumps(dados, ensure_ascii=False).replace("</", "<\\/") + ";\n" + JS_CALC + "\n" + JS_APP)
+    pagina = (
+        '<!doctype html><html lang="pt-BR" data-tema="claro"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        f"<title>{html_esc(D.get('titulo_pagina', 'Análise de manutenção'))}</title><style>{CSS}</style></head><body>"
+        f'<header><div class="in"><h1>{html_esc(titulo)}</h1>{selos}<button type="button" class="te">Modo escuro</button>'
+        f"<p>{linha1}</p>" + (f"<p>{linha2}</p>" if linha2 else "") + "</div></header>"
+        f'<nav aria-label="Abas do painel"><div class="in">{navegacao}</div></nav>'
+        f'<main id="painel">{paineis}</main><script>\n{codigo}</script></body></html>')
+    pagina = pagina.replace('<main id="painel">', fontes_do_painel(dados, rota) + '<main id="painel">', 1)
+    sobrando = encontrar_marcadores_html(pagina)
     if sobrando:
         raise ValueError(f"Marcadores não preenchidos no painel HTML: {', '.join(sobrando)}")
-    return html
+    return pagina
 
 
-def build(D, calc, destino, *, rota=""):
-    html = render(D, calc, rota=rota)
+def build(D, calc, destino, *, rota="", preco=None):
+    html = render(D, calc, rota=rota, preco=preco)
     with open(destino, "w", encoding="utf-8") as arq:
         arq.write(html)
-
-
-APP = r"""<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{TITULO}}</title>
-<style>
-:root{--pet:#164e63;--verde:#0f766e;--azul:#bae6fd;--azul2:#e0f2fe;--fundo:#f1f5f9;--card:#fff;--linha:#e2e8f0;--tx:#1f2937;--tx2:#64748b;
- --ok:#166534;--okbg:#dcfce7;--md:#9a3412;--mdbg:#ffedd5;--al:#991b1b;--albg:#fee2e2;--amar:#fff2cc;--sombra:0 1px 2px rgba(15,23,42,.06),0 1px 3px rgba(15,23,42,.08)}
-html[data-tema=escuro]{--fundo:#0b1220;--card:#111827;--linha:#273449;--tx:#e5e7eb;--tx2:#94a3b8;--azul:#164e63;--azul2:#0f2a36;--amar:#3a3215;
- --okbg:#0f2e1c;--ok:#86efac;--mdbg:#3a2210;--md:#fdba74;--albg:#3b1414;--al:#fca5a5}
-*{box-sizing:border-box}
-body{margin:0;background:var(--fundo);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-header{background:var(--pet);color:#fff;padding:14px 20px 0;position:sticky;top:0;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.18);max-height:45vh;overflow-y:auto}
-.topo{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
-/* Cabeçalho que aguenta texto longo: título e selo cortam com reticências; as pílulas têm linha própria. */
-.topo h1{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pilulas{flex:1 1 100%;order:3;min-width:0}
-.topo h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
-.pilulas{display:flex;flex-wrap:wrap;gap:6px}
-.pilula{max-width:100%;overflow-wrap:break-word;background:rgba(255,255,255,.14);border-radius:999px;padding:2px 10px;font-size:12px}
-.selo{margin-left:auto;border-radius:6px;padding:4px 10px;font-weight:700;font-size:13px;flex:0 1 auto;max-width:min(40vw,360px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.concl .selo{max-width:100%;white-space:normal}
-.selo.cond{background:#ffedd5;color:#9a3412}.selo.ok{background:#dcfce7;color:#166534}.selo.nao{background:#fee2e2;color:#991b1b}
-nav{display:flex;gap:2px;overflow-x:auto;margin-top:12px;scrollbar-width:thin}
-nav button{all:unset;cursor:pointer;color:#cbd5e1;padding:8px 14px;border-radius:8px 8px 0 0;font-size:13px;white-space:nowrap;display:flex;gap:6px;align-items:center}
-nav button:hover{color:#fff;background:rgba(255,255,255,.08)}
-nav button[aria-selected=true]{background:var(--fundo);color:var(--tx);font-weight:600}
-nav .n{background:rgba(255,255,255,.18);border-radius:999px;padding:0 7px;font-size:11px}
-nav button[aria-selected=true] .n{background:var(--azul);color:var(--tx)}
-nav .n.alerta{background:#fca5a5;color:#7f1d1d}
-main{padding:18px 20px 40px;max-width:1500px;margin:0 auto}
-section[role=tabpanel]{display:none}section.ativo{display:block}
-h2{font-size:15px;margin:22px 0 10px;color:var(--pet)}
-html[data-tema=escuro] h2{color:#7dd3fc}
-.tema{all:unset;cursor:pointer;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:3px 9px;font-size:12px;color:#fff}.tema:hover{background:rgba(255,255,255,.1)}
-.grade{display:grid;gap:12px}
-.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.kpi{background:var(--card);border-radius:10px;padding:12px 14px;box-shadow:var(--sombra);border-top:3px solid var(--verde)}
-.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
-.kpi span{color:var(--tx2);font-size:12px}
-.kpi small{display:block;color:var(--tx2);font-size:11px;margin-top:2px}
-.kpi.alerta{border-top-color:#ea580c}
-.dois{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
-@media (max-width:900px){.dois{grid-template-columns:1fr}}
-.caixa{background:var(--card);border-radius:10px;padding:14px 16px;box-shadow:var(--sombra)}
-.caixa h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--tx2)}
-.concl{display:flex;gap:10px;align-items:center;margin-bottom:8px}
-.lista-check{list-style:none;margin:0;padding:0}
-.lista-check li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--linha)}
-.lista-check li:last-child{border-bottom:0;top:auto}
-.lista-check input{margin-top:3px;width:16px;height:16px;accent-color:var(--verde)}
-.lista-check .ref{margin-left:auto;color:var(--tx2);font-size:12px;white-space:nowrap;padding-left:10px}
-.lista-check li.feito span.t{text-decoration:line-through;color:var(--tx2)}
-.prog{height:6px;background:var(--linha);border-radius:3px;overflow:hidden;margin:4px 0 10px}.prog i{display:block;height:100%;background:var(--verde)}
-ul.rapida{margin:0;padding-left:18px}ul.rapida li{margin:4px 0}
-mark{background:var(--amar);color:inherit;padding:0 2px;border-radius:2px}
-.barra-ferr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
-.barra-ferr input[type=search]{flex:1 1 240px;min-width:180px;padding:7px 10px;border:1px solid var(--linha);border-radius:8px;background:var(--card);color:var(--tx);font:inherit}
-.barra-ferr select{padding:6px 8px;border:1px solid var(--linha);border-radius:8px;background:var(--card);color:var(--tx);font:inherit;font-size:13px;max-width:220px}
-.barra-ferr button{padding:6px 10px;border:1px solid var(--linha);border-radius:8px;background:var(--card);color:var(--tx);cursor:pointer;font:inherit;font-size:13px}
-.contagem{color:var(--tx2);font-size:12px;margin-left:auto}
-.tab-wrap{background:var(--card);border-radius:10px;box-shadow:var(--sombra);overflow:auto;max-height:72vh}
-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
-th{position:sticky;top:0;background:var(--azul);color:var(--tx);text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--linha);cursor:pointer;user-select:none;white-space:nowrap;z-index:1}
-th:hover{filter:brightness(.96)}
-th .seta{opacity:.45;font-size:10px;margin-left:4px}
-td{padding:7px 10px;border-bottom:1px solid var(--linha);vertical-align:top}
-tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--azul2) 35%,transparent)}
-tbody tr:hover td{background:var(--azul2)}
-tr.dest td{background:color-mix(in srgb,var(--verde) 14%,transparent)!important;font-weight:600}tr.dest td:first-child{box-shadow:inset 4px 0 0 var(--verde)}
-td.id{white-space:nowrap;font-weight:600}
-td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-tfoot td,tfoot th{font-weight:700;background:var(--azul2);position:sticky;bottom:0;top:auto}
-.chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:var(--azul2);white-space:nowrap}
-.r-Alto{background:var(--albg);color:var(--al);font-weight:600}.r-Médio{background:var(--mdbg);color:var(--md);font-weight:600}.r-Baixo{background:var(--okbg);color:var(--ok);font-weight:600}
-.s-OK{background:var(--okbg);color:var(--ok);font-weight:600}.s-ALERTA{background:var(--mdbg);color:var(--md);font-weight:600}
-.p-inc{background:var(--okbg);color:var(--ok)}.p-par{background:var(--azul2)}.p-nd{background:var(--mdbg);color:var(--md)}
-.hbar{display:flex;align-items:center;gap:6px;justify-content:flex-end}
-.hbar i{display:block;height:8px;background:var(--verde);border-radius:4px;opacity:.75}
-.vazio{padding:20px;text-align:center;color:var(--tx2)}
-.legenda{color:var(--tx2);font-size:12px;margin:6px 2px}
-.carga{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.empilhada{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:6px 0}
-.empilhada i{display:block;height:100%}
-.leg span{display:inline-flex;align-items:center;gap:5px;margin-right:12px;font-size:12px;color:var(--tx2)}
-.leg i{width:10px;height:10px;border-radius:2px;display:inline-block}
-.atalho{color:var(--tx2);font-size:11px}
-kbd{border:1px solid var(--linha);border-radius:4px;padding:0 4px;font-size:11px}
-@media (max-width:700px){header{position:static;padding:12px 12px 0}.topo h1{font-size:16px;flex-basis:100%}.pilulas{flex:1 0 100%}.selo{margin-left:0}main{padding:12px}.kpi b{font-size:18px}.barra-ferr select{max-width:100%;flex:1 1 140px}nav{position:sticky;top:0}}
-@media print{header{position:static}nav,.barra-ferr,.atalho{display:none}section[role=tabpanel]{display:block;break-before:page}
- section[role=tabpanel]:first-of-type{break-before:auto}.tab-wrap{max-height:none;overflow:visible;box-shadow:none}
- th{position:static}body{background:#fff}}
-</style>
-</head>
-<body>
-<header>
- <div class="topo">
-  <h1>Análise de manutenção · Exequibilidade operacional</h1>
-  <div class="pilulas" id="pilulas"></div>
-  <div class="selo" id="selo"></div>
-  <button class="tema" id="tema" type="button" aria-label="Alternar tema">Modo escuro</button>
- </div>
- <nav role="tablist" id="abas"></nav>
-</header>
-<main id="painel"></main>
-<script>
-/*DADOS*/
-const fmt=(v,c=1)=>typeof v==='number'?v.toLocaleString('pt-BR',{minimumFractionDigits:Number.isInteger(v)&&c===1?0:c,maximumFractionDigits:c}):(v??'');
-const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const D=DADOS.D,T=DADOS.tabelas,N=DADOS.num;
-const tb=document.getElementById('tema');
-const aplicaTema=t=>{document.documentElement.dataset.tema=t;tb.textContent=t==='escuro'?'Modo claro':'Modo escuro';try{localStorage.setItem('analise-tema',t)}catch(e){}};
-let temaIni='claro';try{temaIni=localStorage.getItem('analise-tema')||'claro'}catch(e){};aplicaTema(temaIni);
-tb.onclick=()=>aplicaTema(document.documentElement.dataset.tema==='escuro'?'claro':'escuro');
-const selo=document.getElementById('selo');
-selo.textContent=D.conclusao;selo.className='selo '+({'Atende':'ok','Atende com condições':'cond','Não atende':'nao'}[D.conclusao]||'cond');
-document.getElementById('pilulas').innerHTML=(D.pilulas||[]).map(t=>`<span class="pilula">${esc(t)}</span>`).join('');
-
-const alertas=T.checks.linhas.filter(r=>r[2]==='ALERTA').length;
-const altos=T.requisitos.linhas.filter(r=>r[6]==='Alto').length;
-const ABAS=[
- ['resumo','Resumo'],['servico','Dados do serviço'],...(DADOS.inventarios.length?[['equip','Equipamentos',DADOS.inventarios.reduce((n,g)=>n+g.total,0)]]:[]),['requisitos','Requisitos',T.requisitos.linhas.length,altos?altos+' altos':''],
- ['escopo','Escopo e carga',T.escopo.linhas.length],['dimens','Dimensionamento'],['pecas','Peças e materiais',T.pecas.linhas.length],
- ['pontos','Pontos de atenção',T.pontos.linhas.length],['documentos','Documentos',T.documentos.linhas.length],['checks','Checks',alertas?alertas+' alerta(s)':'OK']];
-const nav=document.getElementById('abas'),painel=document.getElementById('painel');
-ABAS.forEach(([id,nome,n,extra])=>{
- const b=document.createElement('button');b.role='tab';b.id='t-'+id;b.setAttribute('aria-controls','p-'+id);
- b.innerHTML=esc(nome)+(n!==undefined&&n!==''?` <span class="n">${n}</span>`:'')+(extra?` <span class="n ${/alerta|altos/.test(extra)?'alerta':''}">${extra}</span>`:'');
- b.onclick=()=>abrir(id);nav.appendChild(b);
- const s=document.createElement('section');s.role='tabpanel';s.id='p-'+id;s.setAttribute('aria-labelledby','t-'+id);painel.appendChild(s);
-});
-function abrir(id){ABAS.forEach(([a])=>{document.getElementById('t-'+a).setAttribute('aria-selected',a===id);document.getElementById('p-'+a).classList.toggle('ativo',a===id)});
- try{history.replaceState(null,'','#'+id)}catch(e){};window.scrollTo({top:0})}
-
-// ---------- tabela genérica com busca, filtros, ordenação e totais
-function tabela(alvo,cfg,opts={}){
- const cols=cfg.cols,el=document.createElement('div');alvo.appendChild(el);
- const filtraveis=cols.map((c,i)=>['chip','filtro','risco','pago','status'].includes(c[1])?i:-1).filter(i=>i>=0);
- const estado={q:'',f:{},ord:null,asc:true};
- el.innerHTML=`<div class="barra-ferr"><input type="search" placeholder="Buscar em ${esc(cfg.titulo.toLowerCase())}…" aria-label="Buscar">`+
-  filtraveis.map(i=>{const vals=[...new Set(cfg.linhas.map(r=>r[i]).filter(v=>v!==null&&v!==''))].sort((a,b)=>String(a).localeCompare(String(b),'pt'));
-   return `<select data-i="${i}" aria-label="Filtrar ${esc(cols[i][0])}"><option value="">${esc(cols[i][0])}: todos</option>${vals.map(v=>`<option>${esc(v)}</option>`).join('')}</select>`}).join('')+
-  (cfg.destaque?`<label class="legenda"><input type="checkbox" data-dest> só ${esc(cfg.destaque.rotulo)}</label>`:'')+
-  `<button type="button" data-limpar>Limpar</button><span class="contagem"></span></div><div class="tab-wrap"><table><thead><tr>`+
-  cols.map((c,i)=>`<th data-i="${i}" ${['num','barra'].includes(c[1])?'style="text-align:right"':''}>${esc(c[0])}<span class="seta">↕</span></th>`).join('')+
-  `</tr></thead><tbody></tbody>${cfg.soma?'<tfoot><tr></tr></tfoot>':''}</table></div>`;
- const tb=el.querySelector('tbody'),cont=el.querySelector('.contagem'),ft=el.querySelector('tfoot tr');
- const maxBar=Math.max(...cfg.linhas.map(r=>cols.reduce((m,c,i)=>c[1]==='barra'?Math.max(m,+r[i]||0):m,0)),1);
- const cel=(v,c)=>{const t=c[1];
-  if(t==='num')return `<td class="num">${esc(fmt(v,Number.isInteger(v)?0:1))}</td>`;
-  if(t==='barra')return `<td class="num"><div class="hbar"><i style="width:${Math.round(60*(+v||0)/maxBar)}px"></i>${esc(fmt(v))}</div></td>`;
-  if(t==='risco')return `<td><span class="chip r-${esc(v)}">${esc(v)}</span></td>`;
-  if(t==='status')return `<td><span class="chip s-${esc(v)}">${esc(v)}</span></td>`;
-  if(t==='pago'){const k=/Incluído/.test(v)?'p-inc':/parte/.test(v)?'p-par':'p-nd';return `<td><span class="chip ${k}">${esc(v)}</span></td>`}
-  if(t==='chip')return `<td><span class="chip">${esc(v)}</span></td>`;
-  if(t==='id')return `<td class="id">${esc(v)}</td>`;
-  return `<td>${esc(v)}</td>`};
- function render(){
-  let ls=cfg.linhas.filter(r=>{
-   if(estado.q&&!r.join(' ').toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').includes(estado.q))return false;
-   for(const[i,v]of Object.entries(estado.f))if(v&&String(r[i])!==v)return false;
-   if(estado.dest&&!(+r[cfg.destaque.col]>=cfg.destaque.min))return false;return true});
-  if(estado.ord!==null){const i=estado.ord;ls=[...ls].sort((a,b)=>{const x=a[i],y=b[i];const r=(typeof x==='number'&&typeof y==='number')?x-y:String(x??'').localeCompare(String(y??''),'pt',{numeric:true});return estado.asc?r:-r})}
-  tb.innerHTML=ls.length?ls.map(r=>`<tr class="${cfg.destaque&&+r[cfg.destaque.col]>=cfg.destaque.min?'dest':''}">${cols.map((c,i)=>cel(r[i],c)).join('')}</tr>`).join(''):`<tr><td class="vazio" colspan="${cols.length}">Nada encontrado com esses filtros.</td></tr>`;
-  cont.textContent=`${ls.length} de ${cfg.linhas.length}`;
-  if(ft){
-   const rotulo=cols.findIndex((_,i)=>!cfg.soma.includes(i));
-   ft.innerHTML=cols.map((_,i)=>{
-    if(cfg.soma.includes(i)){
-     const total=ls.reduce((s,r)=>s+(+r[i]||0),0);
-     const texto=esc(fmt(total,Number.isInteger(total)?0:1));
-     return `<td class="num">${rotulo<0&&i===0?'Total (filtrado): ':''}${texto}</td>`;
-    }
-    return i===rotulo?'<th scope="row">Total (filtrado)</th>':'<td></td>';
-   }).join('');
-  }
-  el.querySelectorAll('thead th').forEach(th=>{const i=+th.dataset.i;th.querySelector('.seta').textContent=estado.ord===i?(estado.asc?'▲':'▼'):'↕'})}
- el.querySelector('input[type=search]').oninput=e=>{estado.q=e.target.value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');render()};
- el.querySelectorAll('select').forEach(s=>s.onchange=()=>{estado.f[s.dataset.i]=s.value;render()});
- const d=el.querySelector('[data-dest]');if(d)d.onchange=()=>{estado.dest=d.checked;render()};
- el.querySelector('[data-limpar]').onclick=()=>{estado.q='';estado.f={};estado.ord=null;estado.dest=false;el.querySelectorAll('select').forEach(s=>s.value='');el.querySelector('input[type=search]').value='';if(d)d.checked=false;render()};
- el.querySelectorAll('thead th').forEach(th=>th.onclick=()=>{const i=+th.dataset.i;if(estado.ord===i)estado.asc=!estado.asc;else{estado.ord=i;estado.asc=true}render()});
- render();return el}
-const P=id=>document.getElementById('p-'+id);
-const kpi=(v,r,sub='',cls='')=>`<div class="kpi ${cls}"><b>${v}</b><span>${r}</span>${sub?`<small>${sub}</small>`:''}</div>`;
-
-// ---------- Resumo
-(()=>{const s=P('resumo');
- const chave=DADOS.chave+'-condicoes';let marc={};try{marc=JSON.parse(localStorage.getItem(chave)||'{}')}catch(e){}
- s.innerHTML=`<div class="grade kpis">${kpi(fmt(N.req),'Horas requeridas / mês','Carga estimada (C)')}${kpi(fmt(N.disp),'Horas disponíveis / mês','Equipe informada (P)')}${kpi(fmt(N.cob*100)+'%','Cobertura da equipe','Disponíveis ÷ requeridas')}${kpi(fmt(N.folga),'Folga (h/mês)','Disponíveis − requeridas')}
-  ${DADOS.inventarios.map(g=>kpi(g.total,esc(g.titulo),esc(g.resumo))).join('')}${(D.kpis_extras||[]).map(k=>kpi(esc(k[0]),esc(k[1]),esc(k[2]||''),k[3]?'alerta':'')).join('')}</div>
- <div class="grade dois" style="margin-top:12px">
-  <div class="caixa"><h3>Conclusão</h3><div class="concl"><span class="selo ${selo.className.split(' ')[1]}">${esc(D.conclusao)}</span></div><p style="margin:0">${esc(D.justificativa)}</p>
-   <h3 style="margin-top:14px">Leitura rápida</h3><ul class="rapida">${DADOS.leitura.map(([a,t])=>`<li><b>${esc(a)}:</b> ${esc(t).replace(/==(.+?)==/g,'<mark>$1</mark>')}</li>`).join('')}</ul></div>
-  <div class="caixa"><h3>Condições para executar</h3><div class="prog"><i id="pg"></i></div><ul class="lista-check" id="conds"></ul>
-   <p class="atalho">As marcações ficam salvas só neste navegador.</p></div></div>
- <h2>Obrigações de maior risco</h2><div id="tr"></div><h2>Pontos para a analista decidir</h2><div id="td"></div>
- <h2>Prazos de execução</h2><div id="tp"></div>`;
- const ul=s.querySelector('#conds');
- const att=()=>{const n=D.condicoes.length,k=Object.values(marc).filter(Boolean).length;s.querySelector('#pg').style.width=(100*k/n)+'%'};
- D.condicoes.forEach(([c,r],i)=>{const li=document.createElement('li');li.className=marc[i]?'feito':'';
-  li.innerHTML=`<input type="checkbox" ${marc[i]?'checked':''} aria-label="Condição atendida"><span class="t">${esc(c)}</span><span class="ref">${esc(r)}</span>`;
-  li.querySelector('input').onchange=e=>{marc[i]=e.target.checked;li.className=e.target.checked?'feito':'';try{localStorage.setItem(chave,JSON.stringify(marc))}catch(x){};att()};ul.appendChild(li)});att();
- tabela(s.querySelector('#tr'),{titulo:'Riscos',cols:[['Obrigação','texto'],['Requisito','texto'],['Por que é risco','texto'],['Como reduzir','texto']],linhas:D.riscos});
- tabela(s.querySelector('#td'),{titulo:'Decisões',cols:[['Ponto','texto'],['Prazo','filtro']],linhas:D.decisoes});
- tabela(s.querySelector('#tp'),{titulo:'Prazos',cols:[['Prazo','texto'],['Evento','texto'],['Onde consta','texto']],linhas:D.prazos||[]});
-})();
-
-// ---------- Dados do serviço
-(()=>{const s=P('servico');s.innerHTML='<h2>Dados do serviço</h2>';tabela(s,{titulo:'Dados do serviço',cols:[['Grupo','chip'],['Campo','texto'],['Informação','texto'],['Onde consta','texto']],linhas:DADOS.servico})})();
-
-// ---------- Equipamentos
-DADOS.inventarios.forEach(g=>{
- const s=P('equip'),titulo=document.createElement('h2'),area=document.createElement('div');
- titulo.textContent=g.titulo;s.appendChild(titulo);s.appendChild(area);tabela(area,g);
-});
-
-// ---------- Requisitos, Escopo, Peças, Pontos, Documentos, Checks
-(()=>{const s=P('requisitos');s.innerHTML='<h2>Requisitos de execução</h2><p class="legenda">Filtre por grupo, risco ou pendência. Clique no cabeçalho para ordenar.</p>';tabela(s,T.requisitos)})();
-(()=>{const s=P('escopo');s.innerHTML='<h2>Escopo e carga de trabalho</h2><p class="legenda">O total acompanha os filtros. Horas por ano = frequência × volume × tempo.</p>';tabela(s,T.escopo);
- s.insertAdjacentHTML('beforeend',`<p class="legenda">Fora do escopo: ${esc(D.escopo_na)}</p>`)})();
-(()=>{const s=P('pecas');s.innerHTML='<h2>Peças, insumos e materiais</h2>';tabela(s,T.pecas)})();
-(()=>{const s=P('pontos');s.innerHTML='<h2>Pontos de atenção, divergências e pendências</h2>';tabela(s,T.pontos)})();
-(()=>{const s=P('documentos');s.innerHTML='<h2>Documentos analisados</h2>';tabela(s,T.documentos)})();
-(()=>{const s=P('checks');s.innerHTML=`<h2>Controles de integridade</h2><p class="legenda">Conferência das contas da análise. ${alertas?alertas+' alerta(s).':'Todos em OK.'}</p>`;tabela(s,T.checks)})();
-
-// ---------- Dimensionamento
-(()=>{const s=P('dimens'),C=DADOS.carga,tot=C['Total requerido'][1];
- const cor={'Programada':'#0f766e','Não programada':'#ea580c','Indireta':'#64748b'};
- s.innerHTML=`<h2>Carga × capacidade</h2><div class="grade dois"><div class="caixa"><h3>Carga mensal por tipo</h3>
-  <div class="empilhada">${['Programada','Não programada','Indireta'].map(t=>`<i title="${t}: ${fmt(C[t][1])} h/mês" style="width:${100*C[t][1]/N.disp}%;background:${cor[t]}"></i>`).join('')}<i title="Folga" style="width:${100*N.folga/N.disp}%;background:repeating-linear-gradient(45deg,#cbd5e1,#cbd5e1 4px,#e2e8f0 4px,#e2e8f0 8px)"></i></div>
-  <div class="leg">${['Programada','Não programada','Indireta'].map(t=>`<span><i style="background:${cor[t]}"></i>${t}: ${fmt(C[t][1])} h</span>`).join('')}<span><i style="background:#cbd5e1"></i>Folga: ${fmt(N.folga)} h</span></div>
-  <table style="margin-top:8px"><thead><tr><th>Tipo de carga</th><th style="text-align:right">Horas/ano</th><th style="text-align:right">Horas/mês</th><th>Base</th></tr></thead><tbody>
-  ${['Programada','Não programada','Indireta','Total requerido'].map(t=>`<tr><td>${t==='Total requerido'?'<b>Total</b>':t}</td><td class="num">${fmt(C[t][0])}</td><td class="num">${fmt(C[t][1])}</td><td>${esc(D.base_carga[t]||'')}</td></tr>`).join('')}</tbody></table>
-  <p class="legenda">A barra inteira representa as ${fmt(N.disp)} h disponíveis por mês ${D.equipe.map(q=>` · ${esc(q[0])}: ${fmt(q[1])} × ${fmt(q[2]-q[3])} h produtivas`).join('')}.</p></div>
-  <div class="caixa"><h3>Testes</h3><ul class="lista-check">
-   <li><span class="t"><b>Primeiro ciclo:</b> ${esc(D.testes.ciclo[0])} — carga ${fmt(D.testes.ciclo[1])} h × capacidade ${fmt(D.testes.ciclo[2])} h</span><span class="ref"><span class="chip ${DADOS.ciclo==='Atende'?'s-OK':'s-ALERTA'}">${esc(DADOS.ciclo)}</span></span></li>
-   <li><span class="t"><b>Pior SLA:</b> ${esc(D.testes.sla[0])}. ${esc(D.testes.sla[4])}</span><span class="ref"><span class="chip s-OK">${esc(D.testes.sla[3])}</span></span></li></ul>
-   <h3 style="margin-top:12px">Equipe</h3><p style="margin:0">${esc(D.conclusao_equipe[1])}. ${esc(D.conclusao_equipe[2])}</p></div></div>
-  <h2>Premissas</h2><div id="pm"></div>`;
- tabela(s.querySelector('#pm'),T.premissas)})();
-
-const ini=(location.hash||'#resumo').slice(1);abrir(ABAS.some(a=>a[0]===ini)?ini:'resumo');
-document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){const i=document.querySelector('section.ativo input[type=search]');if(i){e.preventDefault();i.focus()}}
- if(e.altKey&&/^[1-9]$/.test(e.key)){const a=ABAS[+e.key-1];if(a)abrir(a[0])}});
-</script>
-</body>
-</html>
-"""

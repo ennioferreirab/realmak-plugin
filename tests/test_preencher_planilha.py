@@ -1,15 +1,19 @@
-import hashlib
+import copy
 import json
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 from openpyxl import load_workbook
 
 SKILL = Path(__file__).resolve().parents[1] / "plugins/realmak/skills/precificar-proposta-exequibilidade"
-SCRIPT = SKILL / "scripts/preencher_planilha.py"
-MODELO = SKILL / "assets/Modelo_Proposta_Comercial_Exequibilidade_Manutencao.xlsx"
+SCRIPTS = SKILL / "scripts"
+sys.path.insert(0, str(SCRIPTS))
 
+import conferir_planilha  # noqa: E402
+import preencher_planilha  # noqa: E402
+from xl_calc import Calculo  # noqa: E402
 
 OPERACAO = {chave: {"mensal": 0, "fonte": "Não se aplica: exemplo"} for chave in (
     "cmms", "deslocamentos", "ferramentas", "ensaios", "epis", "garantias", "treinamentos", "residuos", "subcontratacao",
@@ -17,81 +21,136 @@ OPERACAO = {chave: {"mensal": 0, "fonte": "Não se aplica: exemplo"} for chave i
 
 
 def base(**mudancas):
-    """Dois equipamentos de 10 unidades com duas visitas cada um, uma corretiva e dois itens de preço."""
+    """Duas dúzias de aparelhos: custo de R$ 100 por mês (uma pessoa de R$ 100), tributos de 10% e margem mínima de 8%."""
     dados = {
-        "premissas": {"vigencia_meses": 12, "preco_mensal": 1000, "parque_total": 20},
+        "premissas": {"vigencia_meses": 12, "preco_mensal": 1000, "teto_mensal": 1200, "tributos": 0.10, "margem_minima": 0.08, "parque_total": 20,
+                      "contratante": "Órgão de exemplo", "edital": "PE 10/2026"},
         "equipamentos": [
             ["1", "Split", 10, 180, 1, "Horas", "Alta", "Equipamento"],
             ["1", "Split: anual", 10, 365, 2, "Horas", "Alta", "Rotina"],
             ["2", "Chiller", 10, 30, 1, "Horas", "Alta", "Equipamento"],
-            ["Corretivas", "Split", 7, 365, 3, "Horas", "Alta", "Serviço"],
+            ["Corretivas", "Corretiva de split", 7, 365, 3, "Horas", "Alta", "Serviço"],
         ],
-        "operacao": {**OPERACAO, "pecas": {"mensal": 10, "fonte": "Cotação"}},
+        "mao_de_obra": [["Técnico", 1, 100, 0, 0, "Exemplo"]],
+        "operacao": {**OPERACAO, "pecas": {"mensal": 0, "fonte": "Não se aplica: exemplo"}},
         "itens_edital": [["1", "Split", "un", 10, 700, 600], ["2", "Chiller", "un", 10, None, 600]],
     }
     return {**dados, **mudancas}
 
 
-def executar(dados, tmp_path):
-    entrada = tmp_path / "dados.json"
-    saida = tmp_path / "proposta.xlsx"
-    entrada.write_text(json.dumps(dados), encoding="utf-8")
-    processo = subprocess.run([sys.executable, str(SCRIPT), str(entrada), str(saida)], capture_output=True, text=True)
-    return processo, saida
+def gerar(dados, tmp_path, nome="proposta-teste.xlsx"):
+    resultado = preencher_planilha.preencher(dados, tmp_path / nome)
+    modelo = json.loads(resultado["modelo"].read_text(encoding="utf-8"))
+    return resultado, modelo
 
 
-def test_preenche_modelo_real_e_preserva_formulas(tmp_path):
-    original = hashlib.sha256(MODELO.read_bytes()).hexdigest()
-    proc, saida = executar({
-        "premissas": {"edital": "PE 10/2026", "vigencia_meses": 12, "preco_mensal": 7200,
-                      "tributos": {"valor": 0.15, "fonte": "Base fictícia"}, "parque_total": 10},
-        "equipamentos": [["Item 1", "Bomba", 10, 90, 45, "Minutos", "Alta", "Equipamento"]],
-        "mao_de_obra": [["Técnico", 0.5, 4500, 0.65, 650, "Rateio"]],
-        "pecas": [["Kit preventivo", 4, 120, "Incluído", 1, "7 dias"]],
-        "operacao": {**OPERACAO, "deslocamentos": {"mensal": 500, "fonte": "Premissa"}},
-        "fontes": [["=documento", "Inventário", "p. 3", "Equipamentos", None, None]],
-        "proposta": {"pecas": "Kit preventivo incluído"},
-    }, tmp_path)
-    assert proc.returncode == 0, proc.stderr
-    assert hashlib.sha256(MODELO.read_bytes()).hexdigest() == original
-    modelo, preenchido = load_workbook(MODELO), load_workbook(saida)
-    assert preenchido.sheetnames == modelo.sheetnames
-    for aba in modelo:
-        for linha in aba.iter_rows():
-            for celula in linha:
-                if celula.data_type == "f":
-                    assert preenchido[aba.title][celula.coordinate].value == celula.value
-    assert preenchido["Premissas"]["B15"].value == 7200
-    assert preenchido["Premissas"]["B17"].value == 0.15
-    assert preenchido["Premissas"]["E17"].value == "Base fictícia"
-    assert preenchido["Equipamentos"]["B5"].value == "Bomba"
-    assert preenchido["Custos MO"]["C5"].value == 4500
-    assert preenchido["Custos Operacionais"]["B5"].value == "='Peças Preventiva'!E56"
-    assert preenchido["Custos Operacionais"]["B7"].value == 500
-    assert preenchido["Proposta Comercial"]["B17"].value == "Kit preventivo incluído"
-    assert preenchido["Fontes"]["A5"].value == "=documento"
-    assert preenchido["Fontes"]["A5"].data_type == "s"
-    assert preenchido.calculation.fullCalcOnLoad
+def test_gera_14_abas_com_valor_gravado_e_proposta_separada(tmp_path):
+    resultado, modelo = gerar(base(), tmp_path)
+    abas = load_workbook(resultado["planilha"]).sheetnames
+    assert abas == ["Resumo Executivo", "Proposta Comercial", "Itens do Edital", "Premissas", "Tempo Parque e Carga", "Custos MO", "Custos Operacionais",
+                    "BDI e Preço", "Exequibilidade", "Obrigações e SLA", "Peças Preventiva", "Equipamentos", "Fontes", "Checks"]
+    formulas, valores = load_workbook(resultado["planilha"]), load_workbook(resultado["planilha"], data_only=True)
+    sem_valor = [f"{a.title}!{c.coordinate}" for a in formulas for linha in a.iter_rows() for c in linha
+                 if c.data_type == "f" and valores[a.title][c.coordinate].value is None]
+    assert not sem_valor
+    # a proposta do órgão é outro arquivo, só com valores e sem dado interno
+    assert load_workbook(resultado["proposta"]).sheetnames == ["Proposta Comercial"]
+    assert conferir_planilha.conferir_proposta(resultado["proposta"]) == []
+    assert modelo["valores"]["lance"] == 1000
 
 
-def test_recusa_excedentes_sem_gerar_saida(tmp_path):
-    proc, saida = executar({"equipamentos": [None] * 101}, tmp_path)
-    assert proc.returncode == 2 and "até 100 linhas" in proc.stderr
-    assert not saida.exists()
+def test_piso_arredonda_para_cima_e_a_margem_nunca_fica_abaixo_da_minima(tmp_path):
+    """Custo 100, tributo de 10% e margem de 8%: piso de R$ 121,96 (e não 121,95) e global de R$ 1.463,52."""
+    _, modelo = gerar(base(), tmp_path)
+    v = modelo["valores"]
+    assert v["custo"] == pytest.approx(100)
+    assert v["piso"] == 121.96
+    assert round(121.96 * 12, 2) == 1463.52
+    calc = Calculo(modelo["abas"])
+    aba, cel = [x.strip("'") for x in modelo["nomes"]["lance"].replace("$", "").split("!")]
+    calc.muda(aba, cel, v["piso"])
+    margem = calc.valor(*[x.strip("'") for x in modelo["nomes"]["margem"].replace("$", "").split("!")])
+    assert margem >= 0.08
+
+
+def test_contas_acompanham_o_lance_e_o_caixa_fecha_com_o_lucro(tmp_path):
+    _, modelo = gerar(base(), tmp_path)
+    calc = Calculo(modelo["abas"])
+    ref = {n: [x.strip("'") for x in modelo["nomes"][n].replace("$", "").split("!")] for n in ("lance", "lucro", "margem", "chk.erros", "cx.fim", "meses")}
+    for lance in (0, 90, 150, 1000):
+        calc.muda(*ref["lance"], lance)
+        lucro = calc.valor(*ref["lucro"])
+        assert lucro == pytest.approx(lance * 0.9 - 100)
+        assert calc.valor(*ref["cx.fim"]) == pytest.approx(lucro * calc.valor(*ref["meses"]))
+        assert calc.valor(*ref["chk.erros"]) == 0
+
+
+def test_ferramenta_que_a_empresa_ja_tem_sai_do_custo(tmp_path):
+    dados = base(ferramentas={"compra": 12000})
+    dados["operacao"]["ferramentas"] = {"mensal": 0, "fonte": "Compra da lista, em Ferramentas"}
+    _, modelo = gerar(dados, tmp_path)
+    calc = Calculo(modelo["abas"])
+    custo = [x.strip("'") for x in modelo["nomes"]["custo"].replace("$", "").split("!")]
+    q = next(e for e in modelo["entradas"] if e["nome"] == "q.ferr")
+    sem = calc.valor(*custo)
+    calc.muda(q["aba"], q["celula"], "Sim")
+    assert sem - calc.valor(*custo) == pytest.approx(12000 / 12)  # a compra dividida pelos 12 meses, sem contingência (0%)
+
+
+def test_administracao_nao_entra_e_texto_com_igual_nao_vira_formula(tmp_path):
+    dados = base()
+    dados["premissas"]["administracao"] = {"valor": 0.2, "fonte": "antigo"}
+    dados["fontes"] = [["=cmd|' /C calc'!A0", "Inventário", "p. 3", "Equipamentos", None, None]]
+    resultado, modelo = gerar(dados, tmp_path)
+    wb = load_workbook(resultado["planilha"])
+    textos = [str(c.value) for ws in wb for linha in ws.iter_rows() for c in linha if c.value is not None]
+    assert not any("administra" in t.lower() and "custo de administra" in t.lower() for t in textos)
+    assert wb["Fontes"]["A30"].value != "=cmd|' /C calc'!A0"
+    achado = [c for ws in wb for linha in ws.iter_rows() for c in linha if isinstance(c.value, str) and "cmd|" in c.value]
+    assert achado and all(c.data_type != "f" and c.value.startswith("'") for c in achado)
+    assert modelo["valores"]["custo"] == pytest.approx(100)  # nenhum valor de administração entrou na conta
+
+
+def test_conferencia_acha_erro_de_conta_e_diverge_do_card(tmp_path):
+    resultado, modelo = gerar(base(), tmp_path)
+    card = {"empresa_precificada": "realmak", "preco_mensal": 1000, "custo_mensal": 100, "preco_global": 12000, "margem_pct": 80.0, "piso_sugerido": 121.96}
+    ok = conferir_planilha.conferir(resultado["planilha"], card, resultado["proposta"])
+    assert ok["estado"] in ("conferida", "pendente") and not ok["erros"] and ok["card"][0]["ok"] is not False
+    # custo do card diferente do da planilha: erro de conta, corrige antes de publicar
+    errado = conferir_planilha.conferir(resultado["planilha"], {**card, "custo_mensal": 150}, resultado["proposta"])
+    assert errado["estado"] == "divergente" and any(c["campo"] == "custo_mensal" and c["ok"] is False for c in errado["card"])
+    # fórmula com erro (divisão por zero) numa cópia
+    quebrada = tmp_path / "quebrada.xlsx"
+    wb = load_workbook(resultado["planilha"])
+    wb["Resumo Executivo"]["B20"].value = "=1/0"
+    wb.save(quebrada)
+    r = conferir_planilha.conferir(quebrada, card)
+    assert r["estado"] == "divergente" and (r["erros"] or r["formulas_sem_valor"] or r["diferencas"])
+
+
+def test_conferencia_pela_linha_de_comando_grava_validacao_e_sai_com_codigo(tmp_path):
+    resultado, _ = gerar(base(), tmp_path)
+    card = tmp_path / "precificacao.json"
+    card.write_text(json.dumps({"preco_mensal": 1000, "custo_mensal": 100}), encoding="utf-8")
+    proc = subprocess.run([sys.executable, str(SCRIPTS / "conferir_planilha.py"), str(resultado["planilha"]), "--card", str(card)], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    validacao = json.loads((tmp_path / "validacao.json").read_text(encoding="utf-8"))
+    assert validacao["estado"] in ("conferida", "pendente") and validacao["formulas"] > 300
+    card.write_text(json.dumps({"preco_mensal": 999}), encoding="utf-8")
+    proc = subprocess.run([sys.executable, str(SCRIPTS / "conferir_planilha.py"), str(resultado["planilha"]), "--card", str(card)], capture_output=True, text=True)
+    assert proc.returncode == 1 and "divergem em preco_mensal" in proc.stdout
 
 
 def test_recusa_dupla_contagem_de_pecas(tmp_path):
-    proc, saida = executar({
-        "pecas": [["Kit preventivo", 4, 120, "Incluído", 1, "7 dias"]],
-        "operacao": {"pecas": {"mensal": 40}},
-    }, tmp_path)
-    assert proc.returncode == 2 and "custo mensal de peças vem da reserva" in proc.stderr
-    assert not saida.exists()
+    dados = base(pecas=[["Kit preventivo", 4, 120, "Incluído", 1, "7 dias"]])
+    dados["operacao"]["pecas"] = {"mensal": 40}
+    with pytest.raises(ValueError, match="custo mensal de peças vem da reserva"):
+        gerar(dados, tmp_path)
+    assert not (tmp_path / "proposta-teste.xlsx").exists()
 
 
 def test_recusa_quantidade_custo_ou_item_que_nao_fecha_com_o_edital(tmp_path):
-    assert executar(base(), tmp_path)[0].returncode == 0
-    (tmp_path / "proposta.xlsx").unlink()
+    gerar(base(), tmp_path)
     dados = base()
     somado_por_rotina = [linha[:7] + ["Equipamento"] for linha in dados["equipamentos"]]
     sem_bases = {k: v for k, v in dados["operacao"].items() if k != "bases"}
@@ -103,6 +162,31 @@ def test_recusa_quantidade_custo_ou_item_que_nao_fecha_com_o_edital(tmp_path):
         "mas o valor global é 12000.00": base(itens_edital=dados["itens_edital"][:1]),
     }
     for mensagem, errado in casos.items():
-        proc, saida = executar(errado, tmp_path)
-        assert proc.returncode == 2 and mensagem in proc.stderr, (mensagem, proc.stderr)
-        assert not saida.exists()
+        with pytest.raises(ValueError, match=mensagem):
+            gerar(copy.deepcopy(errado), tmp_path, "recusada.xlsx")
+        assert not (tmp_path / "recusada.xlsx").exists()
+
+
+def test_exemplo_do_repositorio_gera_conferido(tmp_path):
+    dados = json.loads((SKILL / "assets/exemplo-planilha-dados.json").read_text(encoding="utf-8"))
+    resultado, modelo = gerar(dados, tmp_path, "proposta-realmak.xlsx")
+    assert modelo["valores"]["margem"] == pytest.approx(-0.0211, abs=1e-4)  # prejuízo de 2,1% no teto, como na análise
+    assert modelo["valores"]["piso"] == pytest.approx(38296.87, abs=0.01)
+    r = conferir_planilha.conferir(resultado["planilha"], {"empresa_precificada": "realmak", "preco_mensal": 34979.86}, resultado["proposta"])
+    assert r["estado"] in ("conferida", "pendente") and not r["erros"]
+
+
+def test_composicao_de_custos_sai_so_com_valores_e_acompanha_o_lance(tmp_path):
+    import xl_composicao
+
+    resultado, modelo = gerar(base(), tmp_path)
+    wb = load_workbook(resultado["composicao"])
+    assert wb.sheetnames == ["Custos MO", "Custos Operacionais", "BDI e Preço"]
+    textos = " ".join(str(c.value).lower() for ws in wb for linha in ws.iter_rows() for c in linha if c.value is not None)
+    assert not any(t in textos for t in ("piso", "margem mínima", "lances", "=")) and "administra" not in textos
+    destino = tmp_path / "novo.xlsx"
+    valores = xl_composicao.gravar(modelo, destino, "teste", lance=800)
+    aba, cel = modelo["nomes"]["lucro"].replace("$", "").split("!")
+    assert valores[aba.strip("'")][cel] == pytest.approx(800 * 0.9 - 100)
+    bdi = load_workbook(destino)["BDI e Preço"]
+    assert any(c.value == 800 for linha in bdi.iter_rows() for c in linha)

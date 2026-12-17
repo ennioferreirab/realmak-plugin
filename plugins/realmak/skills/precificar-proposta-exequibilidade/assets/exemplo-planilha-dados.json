@@ -1,0 +1,2318 @@
+{
+ "premissas": {
+  "edital": "Pregão Eletrônico 188/2026",
+  "contratante": "Universidade Federal do Rio Grande do Norte (UFRN)",
+  "objeto": "Manutenção do VRF do CIVT-IMD, em Natal",
+  "uasg_orgao": "153103",
+  "processo": "23077.159442/2026-11",
+  "local": "CIVT-IMD, Campus da UFRN, Natal/RN",
+  "data_proposta": "2026-12-18",
+  "validade_dias": {
+   "valor": 90,
+   "fonte": "Edital"
+  },
+  "vigencia_meses": {
+   "valor": 12,
+   "fonte": "Termo, 1.5"
+  },
+  "teto_mensal": {
+   "valor": 34979.86,
+   "fonte": "Termo, 1.1"
+  },
+  "preco_mensal": {
+   "valor": 34979.86,
+   "fonte": "Lance de teste: o teto do edital"
+  },
+  "verba_pecas_sob_demanda": {
+   "valor": 138735.59,
+   "fonte": "Termo, 1.1"
+  },
+  "tributos": {
+   "valor": 0.2007,
+   "fonte": "Realmak, serviço, base de custos"
+  },
+  "contingencia": {
+   "valor": 0.04,
+   "fonte": "Estimativa"
+  },
+  "margem_minima": {
+   "valor": 0.05,
+   "fonte": "Parâmetros do grupo"
+  },
+  "dias_uteis": 21,
+  "horas_jornada": 8,
+  "ausencia_horas_mes": 25,
+  "glosa_maxima": {
+   "valor": 0.03,
+   "fonte": "Termo, 7.21 a 7.31 e Anexo IV"
+  },
+  "meses_ate_receber": {
+   "valor": 1,
+   "fonte": "Até 6 dias para aceitar e 20 dias úteis para pagar. Termo, 7.4 a 7.31"
+  },
+  "limite_desconto": {
+   "valor": 0.5,
+   "fonte": "Abaixo disso o órgão pode pedir prova"
+  },
+  "diferenca_lances": {
+   "valor": 200,
+   "fonte": "Edital, 7.8"
+  },
+  "gasolina_litro": {
+   "valor": 6.02,
+   "fonte": "Natal, 12/12/2026"
+  },
+  "km_mes": {
+   "valor": 660,
+   "fonte": "Um prédio só, em Natal"
+  },
+  "parque_total": {
+   "valor": 344,
+   "fonte": "Termo, 5.7.1, p. 28 e 29"
+  },
+  "valor_global_edital": 558493.91,
+  "proponente": "Realmak Serviços e Comércio Ltda.",
+  "cnpj": "03.496.338/0001-74"
+ },
+ "parametros": {
+  "preventiva.mensal_min": {
+   "valor": 25,
+   "origem": "n"
+  },
+  "preventiva.semestral_min": {
+   "valor": 55,
+   "origem": "n"
+  },
+  "preventiva.anual_min": {
+   "valor": 90,
+   "origem": "n"
+  },
+  "preventiva.mensal_dia_pessoa": {
+   "valor": 16,
+   "origem": "n"
+  },
+  "preventiva.semestral_dia_pessoa": {
+   "valor": 7,
+   "origem": "n"
+  },
+  "preventiva.anual_dia_pessoa": {
+   "valor": 4,
+   "origem": "p"
+  },
+  "corretiva.falha_mensal_pct": {
+   "valor": 5,
+   "origem": "n"
+  },
+  "corretiva.horas": {
+   "valor": 8,
+   "origem": "p"
+  },
+  "deslocamento.km_por_litro": {
+   "valor": 12,
+   "origem": "n"
+  }
+ },
+ "proposta": {
+  "preco": "Inclui mão de obra, gás R410A, filtros laváveis, consumíveis, ferramentas e tributos.",
+  "pecas": "Originais, pela verba anual, com orçamento aprovado antes.",
+  "atendimento": "Equipe própria em Natal. Emergência em até 4 horas e chamado comum em até 24 horas.",
+  "mobilizacao": "Vistoria inicial até o 5º dia útil e relatório em 30 dias.",
+  "reajuste": "Depois de 12 meses. O edital não fixa o índice.",
+  "observacoes": "Conhecemos integralmente o edital e seus anexos. O preço abrange os custos necessários ao objeto."
+ },
+ "equipamentos": [
+  [
+   "Cassetes LG",
+   "",
+   237,
+   null,
+   null,
+   null,
+   "Alta",
+   "Equipamento",
+   null,
+   "Natal",
+   null,
+   null,
+   null
+  ],
+  [
+   "Cassetes LG",
+   "Preventiva mensal",
+   237,
+   null,
+   null,
+   "Horas",
+   "Alta",
+   "Rotina",
+   "Qualquer um",
+   "Natal",
+   "8 meses no ano",
+   "mensal",
+   8
+  ],
+  [
+   "Cassetes LG",
+   "Preventiva trimestral",
+   237,
+   null,
+   null,
+   "Horas",
+   "Alta",
+   "Rotina",
+   "Qualquer um",
+   "Natal",
+   "No lugar da mensal, em 2 meses",
+   "trimestral",
+   2
+  ],
+  [
+   "Cassetes LG",
+   "Preventiva semestral",
+   237,
+   null,
+   null,
+   "Horas",
+   "Alta",
+   "Rotina",
+   "Qualquer um",
+   "Natal",
+   "No lugar da mensal, em 1 mês",
+   "semestral",
+   1
+  ],
+  [
+   "Cassetes LG",
+   "Preventiva anual",
+   237,
+   null,
+   null,
+   "Horas",
+   "Alta",
+   "Rotina",
+   "Qualquer um",
+   "Natal",
+   "No lugar da mensal, em 1 mês",
+   "anual",
+   1
+  ],
+  [
+   "Condensadoras LG Multi V",
+   "",
+   16,
+   null,
+   null,
+   null,
+   "Alta",
+   "Equipamento",
+   null,
+   "Natal",
+   null,
+   null,
+   null
+  ],
+  [
+   "Condensadoras LG Multi V",
+   "Preventiva mensal, 17 medições",
+   16,
+   30,
+   2,
+   "Horas",
+   "Alta",
+   "Rotina",
+   "Dupla",
+   "Natal",
+   "Estimativa da análise",
+   null,
+   12
+  ],
+  [
+   "Condensadoras LG Multi V",
+   "Rotina trimestral",
+   16,
+   90,
+   1.5,
+   "Horas",
+   "Alta",
+   "Rotina",
+   "Técnico de VRF",
+   "Natal",
+   "Estimativa da análise",
+   null,
+   4
+  ],
+  [
+   "Condensadoras LG Multi V",
+   "Rotina semestral",
+   16,
+   180,
+   3,
+   "Horas",
+   "Alta",
+   "Rotina",
+   "Dupla",
+   "Natal",
+   "Estimativa da análise",
+   null,
+   2
+  ],
+  [
+   "Ventiladores Sicflux",
+   "",
+   49,
+   null,
+   null,
+   null,
+   "Média",
+   "Equipamento",
+   null,
+   "Natal",
+   null,
+   null,
+   null
+  ],
+  [
+   "Ventiladores Sicflux",
+   "Teste e limpeza mensal",
+   49,
+   30,
+   0.5,
+   "Horas",
+   "Média",
+   "Rotina",
+   "Ajudante",
+   "Natal",
+   "Estimativa da análise",
+   null,
+   12
+  ],
+  [
+   "Filtros e caixas Sicflux",
+   "",
+   42,
+   null,
+   null,
+   null,
+   "Média",
+   "Equipamento",
+   null,
+   "Natal",
+   null,
+   null,
+   null
+  ],
+  [
+   "Filtros e caixas Sicflux",
+   "Troca trimestral",
+   42,
+   90,
+   0.5,
+   "Horas",
+   "Média",
+   "Rotina",
+   "Ajudante",
+   "Natal",
+   "Estimativa da análise",
+   null,
+   4
+  ],
+  [
+   "Corretivas e emergências",
+   "Corretivas e emergências",
+   237,
+   null,
+   null,
+   "Horas",
+   "Alta",
+   "Corretiva",
+   "Dupla",
+   "Natal",
+   "5% dos cassetes por mês",
+   "falha",
+   null
+  ],
+  [
+   "Relatório mensal",
+   "Relatório mensal",
+   1,
+   30,
+   6,
+   "Horas",
+   "Média",
+   "Serviço",
+   "Técnico de VRF",
+   "Natal",
+   "Termo, 5.1.12",
+   null,
+   12
+  ],
+  [
+   "Gestão",
+   "Gestão, acesso e segurança",
+   1,
+   30,
+   20,
+   "Horas",
+   "Média",
+   "Serviço",
+   "Técnico de VRF",
+   "Natal",
+   "Estimativa da análise",
+   null,
+   12
+  ],
+  [
+   "Visita do engenheiro",
+   "Visita do engenheiro",
+   1,
+   90,
+   4,
+   "Horas",
+   "Média",
+   "Serviço",
+   "Engenheiro mecânico, prestador",
+   "Natal",
+   "Termo, 5.1.2.6",
+   null,
+   4
+  ],
+  [
+   "PMOC e laudos",
+   "PMOC e laudos",
+   1,
+   365,
+   24,
+   "Horas",
+   "Média",
+   "Serviço",
+   "Engenheiro mecânico, prestador",
+   "Natal",
+   "Estimativa da análise",
+   null,
+   1
+  ],
+  [
+   "Vistoria inicial",
+   "Vistoria inicial",
+   1,
+   365,
+   60,
+   "Horas",
+   "Alta",
+   "Início",
+   "Técnico de VRF",
+   "Natal",
+   "Só no primeiro mês",
+   null,
+   1
+  ],
+  [
+   "Correções da vistoria",
+   "Correções da vistoria",
+   1,
+   365,
+   80,
+   "Horas",
+   "Alta",
+   "Início",
+   "Dupla",
+   "Natal",
+   "Até 30 dias depois de aprovado",
+   "mes2",
+   1
+  ]
+ ],
+ "itens_edital": [
+  [
+   "1",
+   "Verba de peças",
+   "verba",
+   1,
+   138735.59,
+   138735.59,
+   "verba",
+   null
+  ],
+  [
+   "2",
+   "Manutenção, por mês",
+   "mês",
+   12,
+   34979.86,
+   34979.86,
+   "lance",
+   null
+  ]
+ ],
+ "mao_de_obra": [
+  [
+   "Técnico de VRF",
+   2,
+   3155.35,
+   0.3881,
+   756,
+   "Eletrotécnico, base de custos"
+  ],
+  [
+   "Ajudante",
+   1,
+   1924,
+   0.3881,
+   756,
+   "Ajudante geral, base de custos"
+  ],
+  [
+   "Engenheiro mecânico, prestador",
+   1,
+   2022.5,
+   0,
+   0,
+   "Honorário, base de custos"
+  ]
+ ],
+ "ferramentas": {
+  "compra": 30000,
+  "fonte": "Lista de 31 itens do edital, sem cotação"
+ },
+ "operacao": {
+  "cmms": {
+   "mensal": 0,
+   "fonte": "Não se aplica: o termo não exige sistema de gestão"
+  },
+  "deslocamentos": {
+   "mensal": 1931.1,
+   "fonte": "Utilitário alugado de R$ 1.600 e gasolina a 12 km por litro"
+  },
+  "ferramentas": {
+   "mensal": 0,
+   "fonte": "Compra da lista de ferramentas, em Ferramentas: comprar, alugar ou dividir"
+  },
+  "ensaios": {
+   "mensal": 0,
+   "fonte": "Não se aplica: o termo não exige calibração"
+  },
+  "epis": {
+   "mensal": 450,
+   "fonte": "Estimado: R$ 150 por pessoa, com trabalho em altura"
+  },
+  "garantias": {
+   "mensal": 0,
+   "fonte": "Não se aplica: sem garantia contratual. Termo, 4.3"
+  },
+  "treinamentos": {
+   "mensal": 300,
+   "fonte": "Estimado: NR-10 e NR-35, R$ 100 por pessoa"
+  },
+  "residuos": {
+   "mensal": 0,
+   "fonte": "Sem valor: pedir preço de destinação de óleo, baterias e filtros. Termo, 3.2",
+   "pendente": true,
+   "exigido": "Sim"
+  },
+  "subcontratacao": {
+   "mensal": 0,
+   "fonte": "Não se aplica: vedada. Termo, 4.2"
+  },
+  "comunicacao": {
+   "mensal": 500,
+   "fonte": "Estimado: celulares e relatório mensal"
+  },
+  "mobilizacao": {
+   "mensal": 0,
+   "inicio": 8000,
+   "fonte": "Estimado: recrutamento e início"
+  },
+  "capital_giro": {
+   "mensal": 450,
+   "fonte": "Estimado: um mês de custo a 1,5%"
+  },
+  "bases": {
+   "mensal": 0,
+   "fonte": "Não se aplica: a equipe usa o prédio do órgão"
+  },
+  "plantao": {
+   "mensal": 0,
+   "fonte": "Sem valor: o edital não diz se a emergência vale à noite",
+   "pendente": true,
+   "exigido": "Não está claro"
+  },
+  "consumiveis": {
+   "mensal": 0,
+   "fonte": "Incluído nas peças e materiais"
+  },
+  "instalacao": {
+   "mensal": 0,
+   "fonte": "Não se aplica: sem instalação no objeto"
+  },
+  "outro": {
+   "mensal": 250,
+   "fonte": "Estimado: laudos, PMOC e responsabilidade técnica"
+  }
+ },
+ "pecas": [
+  [
+   "Gás R410A, cilindro de 11,3 kg",
+   36,
+   989,
+   "Incluído",
+   2,
+   5,
+   1,
+   0,
+   0,
+   "Friopeças",
+   "2026-12-17",
+   "preço cotado, sem frete",
+   "https://www.friopecas.com.br/gas-refrigerante-refrigerant-r410a-113kg/p"
+  ],
+  [
+   "Filtro lavável de cassete",
+   60,
+   61.26,
+   "Incluído",
+   20,
+   5,
+   1,
+   0,
+   0,
+   "Refriparts",
+   "2026-12-17",
+   "estimativa",
+   "https://www.refriparts.com.br/filtro-de-ar-split/filtro-ar-condicionado-lg-mdj61848401"
+  ],
+  [
+   "Filtro G3 de caixas e filtros",
+   168,
+   25,
+   "Incluído",
+   42,
+   5,
+   1,
+   0,
+   0,
+   "",
+   "",
+   "estimativa",
+   null
+  ],
+  [
+   "Solda, nitrogênio, óleo e isolamento",
+   12,
+   1200,
+   "Incluído",
+   1,
+   5,
+   1,
+   0,
+   0,
+   "",
+   "",
+   "estimativa",
+   null
+  ]
+ ],
+ "obrigacoes": [
+  [
+   "Emergência",
+   "Chegar em até 4 horas. Outro trecho fala em 24 horas",
+   "4 h",
+   "Relatório do chamado",
+   "Equipe em Natal. Plantão sem custo",
+   "5.1.9 e 5.1.2.12",
+   "Alto",
+   "Chegada",
+   "Não diz"
+  ],
+  [
+   "Chamado comum",
+   "Atender sem troca de peça",
+   "24 h",
+   "Relatório do chamado",
+   "Custos MO",
+   "5.1.8",
+   "Médio",
+   "Atendimento",
+   "Horas corridas"
+  ],
+  [
+   "Troca de peça",
+   "Peça original, com orçamento aprovado",
+   "5 dias úteis",
+   "Orçamento aprovado e nota fiscal",
+   "Verba de peças",
+   "5.1.10",
+   "Alto",
+   "Solução",
+   "5 dias úteis"
+  ],
+  [
+   "Equipe própria",
+   "Não subcontratar o objeto",
+   null,
+   "Folha da equipe de Natal",
+   "Custos MO",
+   "4.2",
+   "Alto"
+  ],
+  [
+   "Vistoria inicial",
+   "Levantar o estado da central",
+   "5º dia útil",
+   "Relatório em 30 dias",
+   "Implantação",
+   "5.1.2.7",
+   "Alto",
+   "Entrega",
+   "5º dia útil"
+  ],
+  [
+   "Visita do engenheiro",
+   "Mínimo de 4 horas por trimestre",
+   null,
+   "Registro da visita",
+   "Custos MO",
+   "5.1.2.6",
+   "Médio"
+  ],
+  [
+   "Relatório mensal",
+   "Controle por aparelho",
+   null,
+   "Relatório entregue",
+   "Celular e relatórios",
+   "5.1.12",
+   "Baixo"
+  ],
+  [
+   "Ferramentas",
+   "Declarar a posse dos 31 itens",
+   "60 dias",
+   "Declaração",
+   "Ferramentas",
+   "5.6.5",
+   "Médio"
+  ],
+  [
+   "Descarte de resíduos",
+   "Óleo, baterias e filtros",
+   null,
+   "Comprovante de destinação",
+   "Sem custo lançado",
+   "3.2",
+   "Baixo"
+  ],
+  [
+   "Desempenho",
+   "Cinco indicadores por mês",
+   null,
+   "Medição mensal",
+   "Contingência",
+   "7.1 e Anexo IV",
+   "Médio"
+  ]
+ ],
+ "fontes": [
+  [
+   "F1. Edital e termo",
+   "Valores, escopo, pagamento e desempenho",
+   "Termo, 1.1, 5.1 e 7.21 a 7.31",
+   "Itens, Premissas e Obrigações",
+   "2026-12-15",
+   ""
+  ],
+  [
+   "F2. Lista de equipamentos",
+   "Quantidade, modelo e capacidade",
+   "Edital, p. 28 e 29",
+   "Equipamentos",
+   "2026-12-15",
+   ""
+  ],
+  [
+   "F3. Anotações de Ennio",
+   "Tempos, falhas e consumo",
+   "Conversa",
+   "Premissas",
+   "2026-12-17",
+   "Cassete de 36 a 48 mil BTU: confirmar"
+  ],
+  [
+   "F4. Base de custos",
+   "Salários, encargos e tributos",
+   "Realmak",
+   "Custos MO",
+   "maio de 2025",
+   ""
+  ],
+  [
+   "F5. Lojas",
+   "Peças pesquisadas",
+   "Painel, aba Peças",
+   "Peças Preventiva",
+   "2026-12-17",
+   "Sem frete"
+  ]
+ ],
+ "pendencias": [
+  [
+   1,
+   "Ver se a empresa já tem as ferramentas",
+   "a definir",
+   "2026-12-18, 9h",
+   "Muda o custo por mês",
+   "Lista conferida no estoque"
+  ],
+  [
+   2,
+   "Pôr preço no plantão e no descarte",
+   "a definir",
+   "2026-12-18, 9h",
+   "Custo sobe",
+   "Cotação com data"
+  ]
+ ],
+ "especialidades": [
+  [
+   "Engenheiro",
+   1,
+   "Engenheiro",
+   "Mecânica",
+   "CREA",
+   "Habilitação",
+   "Visita de 4 horas por trimestre",
+   "Sim",
+   "✓ temos",
+   "Indicar o nome, com atestado de VRF"
+  ],
+  [
+   "Técnico",
+   1,
+   "Técnico",
+   "Industrial",
+   "CRT",
+   "Habilitação",
+   "Sim. Termo, 9.6.31",
+   "A definir",
+   "! depende",
+   "Atestado de VRF do técnico. O estudo técnico aceita um ou outro"
+  ],
+  [
+   "Eletricista",
+   0,
+   "Técnico",
+   "Elétrica",
+   "",
+   "Não exige",
+   "",
+   "A definir",
+   "✓ não exige",
+   "Treinamento NR-10 para mexer em quadro"
+  ]
+ ],
+ "temas": [
+  {
+   "tema": "Frequência da preventiva",
+   "tr": "Tabelas mensal, trimestral, semestral e anual. Termo, 5.1.4 a 5.1.6",
+   "sit": "só um fala",
+   "min": "Remete ao termo",
+   "efeito": "A UFRN pode mudar rotinas com aviso de 5 dias úteis",
+   "uso": "A visita maior faz também as tarefas da mensal. O termo não diz, é leitura nossa"
+  },
+  {
+   "tema": "Prazo de atendimento",
+   "tr": "Emergência em 4 horas (5.1.9) e em 24 horas (5.1.2.12). Comum em 24 horas corridas",
+   "sit": "diverge",
+   "min": "Não fala",
+   "efeito": "4 horas exige equipe em Natal. Não diz se mede chegada ou conserto",
+   "uso": "4 horas até chegar"
+  },
+  {
+   "tema": "Plantão e horário",
+   "tr": "De preferência em dia útil, 7h30 às 17h30 (5.3). Corretiva a qualquer tempo (5.1.2.10)",
+   "sit": "só um fala",
+   "min": "Não fala",
+   "efeito": "Hora extra e sobreaviso sem preço próprio",
+   "uso": "Expediente. Plantão aparece sem valor"
+  },
+  {
+   "tema": "Dano a bem do órgão",
+   "tr": "Só reparação geral, 8.3",
+   "sit": "só um fala",
+   "min": "Todo dano pode ser descontado da fatura, 9.4",
+   "efeito": "Sem limite de valor",
+   "uso": "Contrato. Vistoria inicial com fotos"
+  },
+  {
+   "tema": "Peças",
+   "tr": "Verba à parte, com orçamento aprovado. Original ou equivalente provada por ensaio",
+   "sit": "igual",
+   "min": "Remete ao termo",
+   "efeito": "Compra adiantada. Gás e filtro lavável ficam na mensalidade",
+   "uso": "Termo, 5.1.2.13 a 5.1.2.19"
+  },
+  {
+   "tema": "Garantia do serviço",
+   "tr": "Código do Consumidor, sem prazo em dias, 5.8",
+   "sit": "igual",
+   "min": "Sem garantia de execução, 11.1",
+   "efeito": "Retrabalho sem limite escrito",
+   "uso": "Garantia do fabricante para a peça"
+  },
+  {
+   "tema": "Recebimento",
+   "tr": "Provisório em 1 dia e definitivo em 5 dias, 7.4 e 7.17",
+   "sit": "igual",
+   "min": "Remete ao termo",
+   "efeito": "A nota só sai depois do definitivo",
+   "uso": "Entra no prazo para receber"
+  },
+  {
+   "tema": "Medição",
+   "tr": "Valor fixo por mês, com cinco indicadores",
+   "sit": "diverge",
+   "min": "Paga o que for fornecido, 5.3",
+   "efeito": "Poderia virar pagamento por quantidade",
+   "uso": "Mensalidade fixa, como no termo e no estudo técnico"
+  },
+  {
+   "tema": "Descontos por desempenho",
+   "tr": "Cada indicador tira até 3% da fatura, Anexo IV",
+   "sit": "só um fala",
+   "min": "Não fala",
+   "efeito": "Cinco indicadores no pior caso somam 15%. O anexo não diz o teto",
+   "uso": "3% na conta, 15% como risco"
+  },
+  {
+   "tema": "Reajuste",
+   "tr": "Cita um índice que não existe, 10.3.3",
+   "sit": "nenhum fala",
+   "min": "Remete ao termo",
+   "efeito": "Contrato pode ir a 10 anos sem índice escrito",
+   "uso": "Sem reajuste em 12 meses"
+  },
+  {
+   "tema": "Repactuação",
+   "tr": "Critérios que não foram escritos, 10.3.4",
+   "sit": "só um fala",
+   "min": "Não fala",
+   "efeito": "Aumento de salário pode não ser repassado",
+   "uso": "Só reequilíbrio"
+  },
+  {
+   "tema": "Multas",
+   "tr": "0,5% ao dia de atraso e até 30% do valor, item 8",
+   "sit": "igual",
+   "min": "Remete ao termo",
+   "efeito": "Pior caso perto de R$ 167 mil",
+   "uso": "Termo"
+  },
+  {
+   "tema": "Saída do contrato",
+   "tr": "Não trata",
+   "sit": "só um fala",
+   "min": "UFRN pode sair no aniversário, com 2 meses de aviso, 13.5 a 13.8",
+   "efeito": "Compra de ferramenta tem de se pagar em 12 meses",
+   "uso": "Custo inicial dividido por 12"
+  },
+  {
+   "tema": "Transição e preposto",
+   "tr": "Sem transição (5.8.1) e sem preposto no local (6.7)",
+   "sit": "diverge",
+   "min": "Exige transição, capacitação (9.37) e preposto no local (9.25)",
+   "efeito": "Um preposto fixo custa cerca de R$ 3.427 por mês",
+   "uso": "Termo. Mostrar o custo da outra leitura"
+  }
+ ],
+ "cotacoes": {
+  "data": "2026-12-17",
+  "observacao": "Preço cheio e sem frete para Natal. Estimativa é o preço do meio entre as lojas.",
+  "pecas": [
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 0,
+    "peca": "Compressor scroll inverter R410A",
+    "serve_em": "Todos os módulos; confirmar o modelo na placa",
+    "quantidade": 34,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts, 90.000 BTU",
+      "preco": 14139.0,
+      "url": "https://www.refriparts.com.br/compressor/scroll-r-410a/compressor-lg-scroll-iinverter-90-000-btus-r-410a-220-tbz36474901",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Refriparts, 85.000 BTU",
+      "preco": 18000.0,
+      "url": "https://www.refriparts.com.br/compressor/scroll-r-410a/compressor-scroll-lg-r-410a-jqc068mba-tbz37416201",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Refriparts, TBZ35874701",
+      "preco": 19381.17,
+      "url": "https://www.refriparts.com.br/compressor-ar-condicionado/compressor-scroll-lg-r-410a-tbz35874701-inverter",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Refriparts, VRF 90.000 BTU",
+      "preco": 20270.0,
+      "url": "https://www.refriparts.com.br/compressor/scroll-r-410a/compressor-scroll-lg-vrf-90-000-540v-r-410a-jqa048maf-tbz36096001",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Refriparts, VRF 70.000 BTU",
+      "preco": 26310.87,
+      "url": "https://www.refriparts.com.br/compressor/scroll-r-410a/compressor-scroll-inverter-lg-vrf-tbz36096101",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 14139.0,
+    "estimativa": 19381.17
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 1,
+    "peca": "Placa principal EBR70130106",
+    "serve_em": "ARUV160LT3",
+    "quantidade": 1,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 1122.68,
+      "url": "https://www.refriparts.com.br/placa-condensadora/placa-eletronica-condensadora-lg-modelos-aruv160lt3-awgblat-aruv160lt3-ewgbasa-multi-v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Comclick",
+      "preco": 1256.9,
+      "url": "https://www.comclick.com.br/placa-display-da-condensadora-ebr70130106-ar-condicionado-lg-aruv160lt3-aruv160lt3",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "SSR Parts",
+      "preco": 4900.0,
+      "url": "https://www.ssrparts.com.br/placa-condensadora-ar-condicionado/placa-principal-da-condensadora-ar-condicionado-lg-ebr70130106",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 1122.68,
+    "estimativa": 1256.9
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 1,
+    "peca": "Placa principal EBR70130107",
+    "serve_em": "ARUV180LT3",
+    "quantidade": 2,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "NE Shop",
+      "preco": 2349.99,
+      "url": "https://www.neshop.com.br/ar-condicionado/placa-principal-ar-condicionado-lg-aruv180lt3-ebr70130107-csp30022831",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "SSR Parts",
+      "preco": 2400.0,
+      "url": "https://www.ssrparts.com.br/placas-eletronicas/placas-lg/placa-lg-condensadora/placa-principal-ar-condicionado-lg-aruv180lt3-ebr70130107",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 2349.99,
+    "estimativa": 2374.99
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 1,
+    "peca": "Placa filtro de linha EAM62792401",
+    "serve_em": "ARUV120, 140 e 160",
+    "quantidade": 11,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 7411.29,
+      "url": "https://www.refriparts.com.br/placa-condensadora/lg/placa-eletronica-condensadora-lg-modelos-arub100-arub120-arub140-arub160-arun100-arun120-arun140-arun160-aruv120-aruv140-aruv160-brun100-brun120-brun140-brun160-bruv120-bruv140-bruv16",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 7411.29,
+    "estimativa": 7411.29
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 1,
+    "peca": "Placa filtro de linha EAM62451501",
+    "serve_em": "ARUV180 e 200",
+    "quantidade": 11,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 9690.0,
+      "url": "https://www.refriparts.com.br/vrf-multi-v/placa-condensadora-vrf/placa-eletronica-condensadora-lg-modelos-arub180-arub200-arun180-arun200-arun220-aruv180-aruv200-aruv220-brun180-brun200-bruv180-bruv200-bruv220-crub180-crub200-crun180-crun200-crun",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 9690.0,
+    "estimativa": 9690.0
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 1,
+    "peca": "Placa EBR80820502",
+    "serve_em": "Multi V 5; confirmar o final do modelo",
+    "quantidade": 12,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 1878.14,
+      "url": "https://www.refriparts.com.br/placa-condensadora/lg/placa-eletronica-condensadora-lg-modelos-arum080-arum100-arum120-arum140-arum160-arum180-arum200-arum220-arum240-arum260-arun080-arun100-arun120-arun140-arun160-arun180-arun200",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 1878.14,
+    "estimativa": 1878.14
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 1,
+    "peca": "Placa EBR82376303",
+    "serve_em": "Multi V 5; confirmar o final do modelo",
+    "quantidade": 12,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 15373.66,
+      "url": "https://www.refriparts.com.br/placa-condensadora/lg/placa-eletronica-condensadora-lg-modelos-arum100-arum120-arum140-arum160-arum200-arum220-arum240-arum260-arun100-arun120-arun140-arun160-arun180-arun200-arun220-arun240-arun260-crum10",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 15373.66,
+    "estimativa": 15373.66
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 2,
+    "peca": "Motor do ventilador EAU36301603",
+    "serve_em": "ARUV120, 140 e 160",
+    "quantidade": 11,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "SSR Parts",
+      "preco": 2100.0,
+      "url": "https://www.ssrparts.com.br/motor-ventilador-condensadora-ar-condicionado/motor-ventilador-da-condensadora-para-ar-condicionado-lg-eau36301603",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Refriparts",
+      "preco": 2336.85,
+      "url": "https://www.refriparts.com.br/vrf-multi-v/motor-ventilador-condensadora-lg-modelos-arub100-arub120-arub140-arub160-arub80-arun100-arun120-arun140-arun160-arun60-arun80-aruv100-aruv120-aruv140-aruv160-aruv60-aruv80-lado-direit",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 2100.0,
+    "estimativa": 2218.43
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 2,
+    "peca": "Motor do ventilador EAU61423601",
+    "serve_em": "Outros módulos VRF; confirmar o modelo",
+    "quantidade": 23,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 2597.45,
+      "url": "https://www.refriparts.com.br/motor-condensadora/motor-ventilador-condensadora-lg-eau61423601-vrf",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 2597.45,
+    "estimativa": 2597.45
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 2,
+    "peca": "Hélice 5901A10029A",
+    "serve_em": "Confirmar a medida no local",
+    "quantidade": 34,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "SSR Parts",
+      "preco": 599.0,
+      "url": "https://www.ssrparts.com.br/helice-ar-condicionado/helice-do-motor-ventilador-condensadora-lg-5901a10029a",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 599.0,
+    "estimativa": 599.0
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 3,
+    "peca": "Válvula de expansão 5211A29907A",
+    "serve_em": "Multi V; confirmar o modelo",
+    "quantidade": 34,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 741.63,
+      "url": "https://www.refriparts.com.br/vrf-multi-v/valvula-vrf/bobina-valvula-solenoide-condensadora-lg-5211a29907a-mult-v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "NE Shop",
+      "preco": 899.0,
+      "url": "https://www.neshop.com.br/ar-condicionado/valvula-expansao-eletronica-lg-5211a29907a",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 741.63,
+    "estimativa": 820.32
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 3,
+    "peca": "Válvula de 4 vias 5211A10624H",
+    "serve_em": "Família de 8 a 16 HP; confirmar o modelo",
+    "quantidade": 17,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 2698.0,
+      "url": "https://www.refriparts.com.br/pecas-de-ar-condicionado-split/valvula-reversao-lg-4-vias-34-x-78-modelos-arun-80-000-ate-160-000-btu",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Centertv",
+      "preco": 2699.07,
+      "url": "https://www.centertv.com.br/pecas-refrigerador/acessorio/valvula-reversora-4-vias-lg-arun80lh2-5211a10624h",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 2698.0,
+    "estimativa": 2698.53
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 4,
+    "peca": "Pressostato EBF40271402",
+    "serve_em": "ARUV120, 140 e 160",
+    "quantidade": 11,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 447.74,
+      "url": "https://www.refriparts.com.br/vrf-multi-v/pressostato-lg-modelos-arub-aruv-capacidades-80-000-ate-160-000-btu-arun-capacidadades-50-000-ate-160-000-btu-multi-v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 447.74,
+    "estimativa": 447.74
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 4,
+    "peca": "Pressostato EBF40271407",
+    "serve_em": "ARUV de 8 a 22 HP",
+    "quantidade": 22,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 829.07,
+      "url": "https://www.refriparts.com.br/vrf-multi-v/pressostato-lg-modelos-arub-brun-crun-capacidades-80-000-ate-200-000-btu-arun-capacidades-80-000-ate-320-000-btu-aruv-capacidades-80-000-ate-220-000-btu-bruv-crub-capacidades-100-000-ate-220-000",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 829.07,
+    "estimativa": 829.07
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 4,
+    "peca": "Sensor de pressão EBD64386505",
+    "serve_em": "Multi V; confirmar o modelo",
+    "quantidade": 34,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "SSR Parts",
+      "preco": 719.0,
+      "url": "https://www.ssrparts.com.br/outras-pecas-ar-condicionado/sensor-de-pressao-condensadora-ar-condicionado-lg-ebd64386505",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 719.0,
+    "estimativa": 719.0
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 4,
+    "peca": "Sensor de temperatura triplo BGG61107406",
+    "serve_em": "Famílias ARUV e ARUN",
+    "quantidade": 34,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 242.05,
+      "url": "https://www.refriparts.com.br/vrf-multi-v/sensor-triplo-condensadora-lg-modelos-arubarumarunaruvbruncrubcrumcrunrpuw-multi-v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 242.05,
+    "estimativa": 242.05
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 4,
+    "peca": "Capacitor duplo EAE42718017",
+    "serve_em": "Confirmar a capacidade no local",
+    "quantidade": 34,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Dufrio",
+      "preco": 120.36,
+      "url": "https://www.dufrio.com.br/capacitor-duplo-de-aluminio-lg-ar-condicionado-eae42718017.html",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 120.36,
+    "estimativa": 120.36
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 4,
+    "peca": "Contatora LG",
+    "serve_em": "Todos os módulos",
+    "quantidade": 34,
+    "tipo": "a_cotar",
+    "quem_paga": "verba",
+    "lojas": [],
+    "menor_preco": null,
+    "estimativa": null
+   },
+   {
+    "grupo": "Cassete",
+    "linha_planilha": 1,
+    "peca": "Placa principal EBR78401707",
+    "serve_em": "ARNU24GTPA2",
+    "quantidade": 72,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 583.11,
+      "url": "https://www.refriparts.com.br/placa-evaporadora/placa-eletronica-evaporadora-lg-ebr78401707-cassete",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Shopee",
+      "preco": 616.27,
+      "url": "https://shopee.com.br/Placa-Evaporadora-Cassete-LG-Ebr78401707-Arnu24gtpa2-i.1308409496.23194044433",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Mercado Livre",
+      "preco": 654.03,
+      "url": "https://www.mercadolivre.com.br/placa-evaporadora-cassete-lg-ebr78401707-arnu24gtpa2/p/MLB39233553",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Magalu",
+      "preco": 766.67,
+      "url": "https://www.magazineluiza.com.br/placa-evaporadora-cassete-lg-arnu24gtpa2-ebr78401707/p/cgaf3j682k/ar/plac/",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "SSR Parts",
+      "preco": 789.0,
+      "url": "https://www.ssrparts.com.br/lava-e-seca/placa-eletronica/placa-principal-evaporadora-lg-k7-arnu24gtpc2-ebr78401707",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 583.11,
+    "estimativa": 654.03
+   },
+   {
+    "grupo": "Cassete",
+    "linha_planilha": 2,
+    "peca": "Motor do ventilador EAU32165801",
+    "serve_em": "ARNU07, 12, 24 e 28, de 4 vias",
+    "quantidade": 89,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Exclusiva Peças",
+      "preco": 319.9,
+      "url": "https://www.exclusivapecas.com.br/produto/motor-da-evaporadora-cassete-lg-4681a20168a-eau32165801/",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "SSR Parts",
+      "preco": 410.0,
+      "url": "https://www.ssrparts.com.br/motor-ventilador/motor-ventilador-lg/motor-ventilador-lg-evaporadora/motor-ventilador-da-unidade-evaporadora-lg-eau32165801",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 319.9,
+    "estimativa": 364.95
+   },
+   {
+    "grupo": "Cassete",
+    "linha_planilha": 3,
+    "peca": "Válvula de expansão AJR36542601",
+    "serve_em": "ARNU24GTPA2",
+    "quantidade": 72,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Frioshopping",
+      "preco": 542.9,
+      "url": "https://www.frioshopping.com/pecas/lg/ar-condicionado-acessorios/tubo-coletor-do-trocador-de-calor-ar-condicionado-lg",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Refriparts",
+      "preco": 677.57,
+      "url": "https://www.refriparts.com.br/pecas-de-ar-condicionado-split/valvula-expansao-eletronica-evaporadora-lg-modelos-arnu24gtpa2-crnu24gtpa2",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "NE Shop",
+      "preco": 1099.0,
+      "url": "https://www.neshop.com.br/ar-condicionado/valvula-expansao-eletronica-evaporadora-lg-ajr36542601",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 542.9,
+    "estimativa": 677.57
+   },
+   {
+    "grupo": "Cassete",
+    "linha_planilha": 7,
+    "peca": "Filtro lavável MDJ61848401",
+    "serve_em": "Multi V; confirmar a medida",
+    "quantidade": 237,
+    "tipo": "parecida",
+    "quem_paga": "mensalidade",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 61.26,
+      "url": "https://www.refriparts.com.br/filtro-de-ar-split/filtro-ar-condicionado-lg-mdj61848401",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 61.26,
+    "estimativa": 61.26
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador MAXX-150",
+    "serve_em": "MAXX-150",
+    "quantidade": 2,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Ventilador.com.br",
+      "preco": 570.0,
+      "url": "https://www.ventilador.com.br/exaustores/banheiros/maxx-150-sicflux",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Frioshopping",
+      "preco": 719.9,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-maxx/exaustor-maxx-150-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 570.0,
+    "estimativa": 644.95
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador MAXX-200",
+    "serve_em": "MAXX-200",
+    "quantidade": 14,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Loja do Exaustor",
+      "preco": 695.0,
+      "url": "https://www.lojadoexaustor.com.br/exaustor-sicflux-maxx-200-220v",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Ventilador.com.br",
+      "preco": 778.0,
+      "url": "https://www.ventilador.com.br/exaustores/banheiros/maxx-200-sicflux",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Frioshopping",
+      "preco": 999.0,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-maxx/exaustor-maxx-200-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 695.0,
+    "estimativa": 778.0
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador ACI-100",
+    "serve_em": "ACI-100",
+    "quantidade": 2,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Mega Ar",
+      "preco": 572.3,
+      "url": "https://www.megaarstore.com.br/exaustor-aci-100-220v-181-sicflux",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Difusor",
+      "preco": 789.12,
+      "url": "https://www.difusor.com.br/exaustor-sicflux-aci-100-220v-181",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Frioshopping",
+      "preco": 853.9,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-aci/exaustor-aci-100-tipo-centrifugo-inline-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 572.3,
+    "estimativa": 789.12
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador ACI-125",
+    "serve_em": "ACI-125",
+    "quantidade": 4,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Frioshopping",
+      "preco": 798.9,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-aci/exaustor-aci-125-tipo-centrifugo-inline-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 798.9,
+    "estimativa": 798.9
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador ACI-150",
+    "serve_em": "ACI-150",
+    "quantidade": 11,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Mega Ar",
+      "preco": 755.0,
+      "url": "https://www.megaarstore.com.br/exaustor-aci-150-220v-491-sicflux",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Difusor",
+      "preco": 800.28,
+      "url": "https://www.difusor.com.br/exaustor-sicflux-aci-150-220v-491",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Frioshopping",
+      "preco": 909.9,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-aci/exaustor-aci-150-tipo-centrifugo-inline-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Move Ar",
+      "preco": 1086.0,
+      "url": "https://www.movear.com.br/grades/quadradas/exaustor-aci-150-220v-sicflux",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 755.0,
+    "estimativa": 855.09
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador ACI-200",
+    "serve_em": "ACI-200",
+    "quantidade": 4,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Friopeças",
+      "preco": 917.67,
+      "url": "https://www.friopecas.com.br/exaustor-sicflux-aci200-220-volts/p",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Frioshopping",
+      "preco": 1099.9,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-aci/exaustor-aci-200-tipo-centrifugo-inline-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 917.67,
+    "estimativa": 1008.79
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador ACI-250",
+    "serve_em": "ACI-250",
+    "quantidade": 5,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Frioshopping",
+      "preco": 1159.9,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-aci/exaustor-aci-250-tipo-centrifugo-inline-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Move Ar",
+      "preco": 1320.0,
+      "url": "https://www.movear.com.br/exaustores/centrifugo/exaustor-aci-250-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 1159.9,
+    "estimativa": 1239.95
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador ACI-315",
+    "serve_em": "ACI-315",
+    "quantidade": 7,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Frioshopping",
+      "preco": 1690.0,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-aci/exaustor-aci-315-tipo-centrifugo-inline-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Move Ar",
+      "preco": 1735.0,
+      "url": "https://www.movear.com.br/exaustores/centrifugo/exaustor-aci-315-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Nova Exaustores",
+      "preco": 2015.0,
+      "url": "https://www.novaexaustores.com.br/exaustores/exaustor-centrifugo-inline-aci315",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 1690.0,
+    "estimativa": 1735.0
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Caixa filtrante FILBOX-100",
+    "serve_em": "FILBOX-100",
+    "quantidade": 2,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Ventilador.com.br",
+      "preco": 359.0,
+      "url": "https://www.ventilador.com.br/filtros/caixa-filtrante/quad-100-sicflux",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Frioshopping",
+      "preco": 459.9,
+      "url": "https://www.frioshopping.com/exaustores/caixa-de-filtragem/filbox-red/caixa-de-filtragem-filbox-red-100-sicflux-g4m5",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 359.0,
+    "estimativa": 409.45
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Caixa filtrante FILBOX-125",
+    "serve_em": "FILBOX-125",
+    "quantidade": 4,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Ventilador.com.br",
+      "preco": 359.0,
+      "url": "https://www.ventilador.com.br/filtros/caixa-filtrante/quad-125-sicflux",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Frioshopping",
+      "preco": 459.9,
+      "url": "https://www.frioshopping.com/exaustores/caixa-de-filtragem/filbox-red/caixa-de-filtragem-filbox-red-125-sicflux-g4m5-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 359.0,
+    "estimativa": 409.45
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Caixa filtrante FILBOX-150",
+    "serve_em": "FILBOX-150",
+    "quantidade": 13,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Friopeças",
+      "preco": 217.38,
+      "url": "https://www.friopecas.com.br/caixa-de-filtragem-filbox-quad150/p",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Ventilador.com.br",
+      "preco": 410.0,
+      "url": "https://www.ventilador.com.br/filtros/caixa-filtrante/quad-150-sicflux",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 217.38,
+    "estimativa": 313.69
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Caixa filtrante FILBOX-200",
+    "serve_em": "FILBOX-200",
+    "quantidade": 18,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Ventilador.com.br",
+      "preco": 410.0,
+      "url": "https://www.ventilador.com.br/filtros/caixa-filtrante/quad-200-sicflux",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Loja do Exaustor",
+      "preco": 435.0,
+      "url": "https://www.lojadoexaustor.com.br/caixa-de-filtragem-filbox-quad-200-com-filtro-g4",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 410.0,
+    "estimativa": 422.5
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 8,
+    "peca": "Manta G3 para cortar na medida, rolo de 1,5 × 20 m",
+    "serve_em": "Filtros e caixas com G3",
+    "quantidade": 42,
+    "tipo": "parecida",
+    "quem_paga": "edital não diz",
+    "lojas": [
+     {
+      "loja": "Eletrofrigor",
+      "preco": 269.67,
+      "url": "https://www.eletrofrigor.com.br/ar-condicionado/filtros-e-mantas-de-ar/filtros-de-ar-tipo-g/",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 269.67,
+    "estimativa": 269.67
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 8,
+    "peca": "Filtro G3 pronto, 400 × 200 mm",
+    "serve_em": "Caixas de filtragem",
+    "quantidade": 5,
+    "tipo": "a_cotar",
+    "quem_paga": "edital não diz",
+    "lojas": [],
+    "menor_preco": null,
+    "estimativa": null
+   },
+   {
+    "grupo": "Insumos",
+    "linha_planilha": 6,
+    "peca": "Gás R410A, cilindro de 11,3 kg",
+    "serve_em": "Todo o parque VRF",
+    "quantidade": null,
+    "tipo": "exata",
+    "quem_paga": "mensalidade",
+    "lojas": [
+     {
+      "loja": "Friopeças",
+      "preco": 989.0,
+      "url": "https://www.friopecas.com.br/gas-refrigerante-refrigerant-r410a-113kg/p",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 989.0,
+    "estimativa": 989.0
+   },
+   {
+    "grupo": "Insumos",
+    "linha_planilha": 9,
+    "peca": "Óleo de compressor FVC68D, 1 litro",
+    "serve_em": "Compressores; confirmar o tipo com a LG",
+    "quantidade": null,
+    "tipo": "parecida",
+    "quem_paga": "mensalidade",
+    "lojas": [
+     {
+      "loja": "Qualipeças",
+      "preco": 504.42,
+      "url": "https://qualipecas.com.br/produtos/oleo-sintetico-polioester-poe-fvc68d-embalagem-1-litro-120z5034/",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Cibrel",
+      "preco": 949.9,
+      "url": "https://www.cibrel.com.br/oleo-danfoss-polivinil-ester-pve-320hv-1l-fvc68d-120z5034",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Refriar",
+      "preco": 1013.77,
+      "url": "https://www.refriarshop.com.br/oleo-lubrificante-sintetico-poe-1-litro-fvc68d-120z5034",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 504.42,
+    "estimativa": 949.9
+   },
+   {
+    "grupo": "Insumos",
+    "linha_planilha": 9,
+    "peca": "Nitrogênio, recarga de 1 m³",
+    "serve_em": "Testes de vazamento e solda",
+    "quantidade": null,
+    "tipo": "exata",
+    "quem_paga": "mensalidade",
+    "lojas": [
+     {
+      "loja": "PortoSoldas",
+      "preco": 120.0,
+      "url": "https://portosoldas.com.br/",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 120.0,
+    "estimativa": 120.0
+   },
+   {
+    "grupo": "Insumos",
+    "linha_planilha": 9,
+    "peca": "Vareta de solda prata",
+    "serve_em": "Reparos de tubulação",
+    "quantidade": null,
+    "tipo": "a_cotar",
+    "quem_paga": "mensalidade",
+    "lojas": [],
+    "menor_preco": null,
+    "estimativa": null
+   }
+  ]
+ },
+ "verba_pecas": {
+  "valor_anual": 138735.59,
+  "trocas": [
+   {
+    "peca": "Compressor scroll inverter R410A",
+    "quantidade": 2
+   },
+   {
+    "peca": "Placa filtro de linha EAM62451501",
+    "quantidade": 0
+   },
+   {
+    "peca": "Motor do ventilador EAU36301603",
+    "quantidade": 1
+   },
+   {
+    "peca": "Válvula de 4 vias 5211A10624H",
+    "quantidade": 0
+   },
+   {
+    "peca": "Placa principal EBR78401707",
+    "quantidade": 3
+   },
+   {
+    "peca": "Motor do ventilador EAU32165801",
+    "quantidade": 5
+   },
+   {
+    "peca": "Válvula de expansão AJR36542601",
+    "quantidade": 2
+   },
+   {
+    "peca": "Ventilador ACI-150",
+    "quantidade": 4
+   }
+  ],
+  "nota": "As quantidades são um exemplo, o edital não traz histórico de trocas."
+ },
+ "capacidade_por_local": [
+  [
+   "Cassete 4 vias 7.000 BTU",
+   "Natal",
+   3,
+   0.583,
+   "Cassete"
+  ],
+  [
+   "Cassete 1 via 9.000 BTU",
+   "Natal",
+   15,
+   0.75,
+   "Cassete"
+  ],
+  [
+   "Cassete 1 via 12.000 BTU",
+   "Natal",
+   41,
+   1.0,
+   "Cassete"
+  ],
+  [
+   "Cassete 4 vias 12.000 BTU",
+   "Natal",
+   3,
+   1.0,
+   "Cassete"
+  ],
+  [
+   "Cassete 4 vias 15.000 BTU",
+   "Natal",
+   20,
+   1.25,
+   "Cassete"
+  ],
+  [
+   "Cassete 1 via 18.000 BTU",
+   "Natal",
+   5,
+   1.5,
+   "Cassete"
+  ],
+  [
+   "Cassete 4 vias 18.000 BTU",
+   "Natal",
+   25,
+   1.5,
+   "Cassete"
+  ],
+  [
+   "Cassete 1 via 24.000 BTU",
+   "Natal",
+   2,
+   2.0,
+   "Cassete"
+  ],
+  [
+   "Cassete 4 vias 24.000 BTU",
+   "Natal",
+   72,
+   2.0,
+   "Cassete"
+  ],
+  [
+   "Cassete 4 vias 28.000 BTU",
+   "Natal",
+   11,
+   2.333,
+   "Cassete"
+  ],
+  [
+   "Cassete 4 vias 36.000 BTU",
+   "Natal",
+   16,
+   3.0,
+   "Cassete"
+  ],
+  [
+   "Cassete 4 vias 42.000 BTU",
+   "Natal",
+   7,
+   3.5,
+   "Cassete"
+  ],
+  [
+   "Cassete 4 vias 48.000 BTU",
+   "Natal",
+   17,
+   4.0,
+   "Cassete"
+  ],
+  [
+   "Condensadora 16 HP",
+   "Natal",
+   1,
+   12.667,
+   "Condensadora"
+  ],
+  [
+   "Condensadora 20 HP",
+   "Natal",
+   1,
+   15.833,
+   "Condensadora"
+  ],
+  [
+   "Condensadora 24 HP",
+   "Natal",
+   1,
+   19.0,
+   "Condensadora"
+  ],
+  [
+   "Condensadora 26 HP",
+   "Natal",
+   1,
+   20.583,
+   "Condensadora"
+  ],
+  [
+   "Condensadora 28 HP",
+   "Natal",
+   1,
+   22.167,
+   "Condensadora"
+  ],
+  [
+   "Condensadora 32 HP",
+   "Natal",
+   3,
+   25.333,
+   "Condensadora"
+  ],
+  [
+   "Condensadora 34 HP",
+   "Natal",
+   1,
+   26.917,
+   "Condensadora"
+  ],
+  [
+   "Condensadora 38 HP",
+   "Natal",
+   1,
+   30.083,
+   "Condensadora"
+  ],
+  [
+   "Condensadora 40 HP",
+   "Natal",
+   2,
+   31.667,
+   "Condensadora"
+  ],
+  [
+   "Condensadora 42 HP",
+   "Natal",
+   1,
+   33.25,
+   "Condensadora"
+  ],
+  [
+   "Condensadora 54 HP",
+   "Natal",
+   3,
+   42.75,
+   "Condensadora"
+  ]
+ ],
+ "rastreio": {
+  "skills": {
+   "versao": "0.45.0",
+   "commit": "abc1234"
+  },
+  "custos": {
+   "numero": 11
+  },
+  "empresa": {
+   "alias": "realmak",
+   "nome": "Realmak Serviços e Comércio Ltda."
+  }
+ }
+}

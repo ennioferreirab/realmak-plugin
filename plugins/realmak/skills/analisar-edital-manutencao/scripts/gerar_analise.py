@@ -1,10 +1,12 @@
 """Gera as saídas da análise de manutenção a partir de um arquivo de dados JSON.
 
 Uso:
-    python gerar_analise.py dados.json pasta_de_saida [--instrucoes instrucoes_ia.json]
+    python gerar_analise.py dados.json pasta_de_saida [--instrucoes instrucoes_ia.json] [--preco planilha-modelo.json]
 
 Os parâmetros de negócio (minutos e aparelhos por dia por pessoa, taxa de falha) vêm de `instrucoes_ia.json`
 (`--instrucoes`; sem ele, `fontes/instrucoes_ia.json` ao lado da pasta `analise/`; sem esse, a reserva da skill).
+O preço vem de `planilha-modelo.json` (escrito pela precificação). Sem `--preco`, o script usa
+`<pasta_de_saida>/planilha-modelo.json` quando ele existe; sem preço, as seções de preço dizem que falta.
 
 Saídas na pasta: analise-manutencao.html (painel com abas e filtros),
 analise-manutencao-relatorio.html (relatório para impressão), analise-manutencao.pdf
@@ -12,6 +14,7 @@ analise-manutencao-relatorio.html (relatório para impressão), analise-manutenc
 Requer Python 3.10+, só a biblioteca padrão. O formato do JSON está em assets/exemplo-dados.json.
 """
 
+import inspect
 import json
 import shutil
 import subprocess
@@ -108,13 +111,53 @@ def resumo(calc):
     return linhas
 
 
+def ler_preco(caminho):
+    """`planilha-modelo.json` como dicionário; arquivo ausente ou inválido vira erro de entrada."""
+    dados = json.loads(Path(caminho).read_text(encoding="utf-8"))
+    if not isinstance(dados, dict):
+        raise ValueError("planilha-modelo.json: esperado um objeto JSON.")
+    return dados
+
+
+def cotacoes_da_pasta(saida):
+    """Pesquisa de peças já gravada em `fontes/pecas.json` (ao lado de `analise/`), no formato de `cotacoes.py`."""
+    arquivo = Path(saida).resolve().parent / "fontes" / "pecas.json"
+    try:
+        fonte = json.loads(arquivo.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    pecas = fonte.get("pecas") if isinstance(fonte, dict) else None
+    if not isinstance(pecas, list) or not pecas:
+        return None
+    return {"data": fonte.get("data_pesquisa"), "observacao": fonte.get("observacao_pesquisa") or "", "pecas": pecas}
+
+
+def com_preco(funcao, *args, preco, **kw):
+    """Passa `preco=` só a quem aceita (o painel pode ainda não aceitar)."""
+    if "preco" in inspect.signature(funcao).parameters:
+        kw["preco"] = preco
+    return funcao(*args, **kw)
+
+
 def main(argv):
+    argv = list(argv)
     instrucoes = None
     if "--instrucoes" in argv:
         i = argv.index("--instrucoes")
         instrucoes = argv[i + 1] if i + 1 < len(argv) else None
-        argv = argv[:i] + argv[i + 2:]
-    if len(argv) != 3 or (instrucoes is None and "--instrucoes" in sys.argv):
+        if instrucoes is None:
+            print(__doc__)
+            return 2
+        del argv[i : i + 2]
+    caminho_preco = None
+    if "--preco" in argv:
+        i = argv.index("--preco")
+        if i + 1 >= len(argv):
+            print(__doc__)
+            return 2
+        caminho_preco = argv[i + 1]
+        del argv[i : i + 2]
+    if len(argv) != 3:
         print(__doc__)
         return 2
     try:
@@ -125,6 +168,15 @@ def main(argv):
         print(f"Dados de análise inválidos: {exc}", file=sys.stderr)
         return 2
     saida = Path(argv[2])
+    if not dados.get("cotacoes") and (achadas := cotacoes_da_pasta(saida)):
+        dados["cotacoes"] = achadas
+    try:
+        if caminho_preco is None and (saida / "planilha-modelo.json").is_file():
+            caminho_preco = saida / "planilha-modelo.json"
+        preco = ler_preco(caminho_preco) if caminho_preco else None
+    except (OSError, ValueError) as exc:
+        print(f"Preço inválido: {exc}", file=sys.stderr)
+        return 2
     try:
         rota = fontes.contexto(saida)
         pasta_agente = saida.resolve().parent if saida.name == "analise" else None
@@ -132,8 +184,8 @@ def main(argv):
         if dados.get("aparelhos"):
             parametros, versoes = carga.resolver_parametros(dados, pasta_agente, instrucoes)
         calc = calculo.calcular(dados, parametros, versoes)
-        html_rel, md_rel = relatorio.render(dados, calc, rota=rota)
-        html_painel = painel.render(dados, calc, rota=rota)
+        html_rel, md_rel = com_preco(relatorio.render, dados, calc, rota=rota, preco=preco)
+        html_painel = com_preco(painel.render, dados, calc, rota=rota, preco=preco)
     except ValueError as exc:
         print(f"Erro ao gerar análise: {exc}", file=sys.stderr)
         return 2

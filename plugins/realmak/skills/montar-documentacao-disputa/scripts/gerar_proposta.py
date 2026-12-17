@@ -4,7 +4,7 @@
 Uso:
   python3 gerar_proposta.py calcular entrada.json
   python3 gerar_proposta.py proposta entrada.json saida.docx
-  python3 gerar_proposta.py planilha modelo.xlsx saida_dir --preco-mensal 159351.29 [--data AAAA-MM-DD] [--validade 90]
+  python3 gerar_proposta.py planilha proposta-<empresa>.xlsx saida_dir --preco-mensal 159351.29 [--data AAAA-MM-DD] [--validade 90]
                             [--nome "Planilha de composição de custos"]
 
 entrada.json (proposta):
@@ -21,8 +21,9 @@ entrada.json (proposta):
     anexos: [textos]
   }
 `calcular` e `proposta` imprimem JSON com valores, desconto D e alertas; alerta de nível "erro" não gera arquivo (exit 2).
-`planilha` recalcula o modelo da skill precificar-proposta-exequibilidade com o preço informado e gera o PDF só com
-as abas de composição (sem fontes, observações internas, margem-alvo, checks nem memória de exequibilidade).
+`planilha` refaz a composição de custos com o preço informado, pela mesma conta da planilha de
+precificar-proposta-exequibilidade (lê `planilha-modelo.json` ao lado dela), e gera o PDF só com equipe, custos operacionais e
+formação do preço (sem fontes, observações internas, margem mínima, piso, lances, checks nem memória de exequibilidade).
 """
 
 from __future__ import annotations
@@ -34,13 +35,10 @@ import subprocess
 import sys
 import tempfile
 import uuid
-from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 CENT = Decimal("0.01")
-ABAS_COMPOSICAO = ("Custos MO", "Custos Operacionais", "BDI e Preço")
-COLUNAS_INTERNAS = {"Custos MO": "G", "Custos Operacionais": "E"}
 
 _UNID = ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze",
          "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"]
@@ -289,66 +287,44 @@ def cmd_proposta(entrada_path: Path, saida: Path) -> int:
     return 0
 
 
-def cmd_planilha(modelo: Path, saida_dir: Path, preco: str, data: str | None, validade: int | None, nome: str) -> int:
-    import openpyxl
-    from openpyxl.worksheet.properties import PageSetupProperties
+def cmd_planilha(planilha: Path, saida_dir: Path, preco: str, data: str | None, validade: int | None, nome: str) -> int:
+    """Composição de custos em PDF, com o preço informado, a partir da mesma conta da planilha (`planilha-modelo.json`)."""
+    modelo_json = planilha.with_name("planilha-modelo.json")
+    if not modelo_json.exists():
+        print(f"Sem {modelo_json.name} ao lado da planilha: gere a planilha de novo com preencher_planilha.py.", file=sys.stderr)
+        return 2
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "precificar-proposta-exequibilidade" / "scripts"))
+    import xl_composicao
 
+    modelo = json.loads(modelo_json.read_text(encoding="utf-8"))
     saida_dir.mkdir(parents=True, exist_ok=True)
+    lance = float(dinheiro(preco))
+    titulo = " – ".join(x for x in (planilha.stem.removeprefix("proposta-"), f"preço {preco}", data and f"data-base {data}", validade and f"validade {validade} dias") if x)
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
-        wb = openpyxl.load_workbook(modelo)
-        prem = wb["Premissas"]
-        original = prem["B15"].value
-        prem["B15"] = float(dinheiro(preco))
-        if data:
-            prem["B11"] = datetime.strptime(data, "%Y-%m-%d")
-        if validade:
-            prem["B12"] = validade
-        base = tmp / "base.xlsx"
-        wb.save(base)
+        xlsx = tmp / f"{nome}.xlsx"
+        valores = xl_composicao.gravar(modelo, xlsx, titulo, lance)
+        pdf = para_pdf(xlsx, saida_dir, tmp)
 
-        recalc = tmp / "recalc"
-        _soffice(["--convert-to", "xlsx", "--outdir", str(recalc), str(base)], tmp)
-        v = openpyxl.load_workbook(recalc / "base.xlsx", data_only=True)
-        bdi = v["BDI e Preço"]
-        resumo = {
-            "preco_mensal": bdi["C13"].value,
-            "preco_mensal_modelo": original,
-            "custos_diretos": bdi["C7"].value,
-            "custo_antes_tributos_e_lucro": bdi["C10"].value,
-            "tributos": bdi["C11"].value,
-            "lucro": bdi["C12"].value,
-            "lucro_pct": bdi["D12"].value,
-            "checks_pendentes_ou_falhos": [
-                f"{v['Checks'][f'A{r}'].value}: {v['Checks'][f'D{r}'].value}"
-                for r in range(6, v["Checks"].max_row + 1)
-                if v["Checks"][f"D{r}"].value not in ("PASSA", None)
-            ],
-        }
+    def v(n):
+        aba, cel = modelo["nomes"][n].replace("$", "").split("!")
+        return valores[aba.strip("'")][cel]
 
-        cabecalho = f"{prem['B29'].value} – CNPJ {prem['B30'].value} – {prem['B5'].value} – {prem['B6'].value}"
-        for ws in wb.worksheets:
-            if ws.title in ABAS_COMPOSICAO:
-                ws["A2"] = cabecalho
-                col = COLUNAS_INTERNAS.get(ws.title)
-                if col:
-                    ws.column_dimensions[col].hidden = True
-                ws.column_dimensions["A"].width = max(ws.column_dimensions["A"].width or 0, 52)
-                ws.page_setup.orientation = "landscape"
-                ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
-                ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
-            else:
-                ws.sheet_state = "hidden"
-        wb["BDI e Preço"]["D16"] = None
-        for nome_aba in reversed(ABAS_COMPOSICAO):  # o LibreOffice imprime a primeira aba mesmo oculta
-            wb.move_sheet(nome_aba, offset=-wb.sheetnames.index(nome_aba))
-        for ws in wb.worksheets:
-            ws.sheet_view.tabSelected = ws.title == ABAS_COMPOSICAO[0]
-        wb.active = 0
-        pdf_xlsx = tmp / f"{nome}.xlsx"
-        wb.save(pdf_xlsx)
-        pdf = para_pdf(pdf_xlsx, saida_dir, tmp)
-    resumo["pdf"] = str(pdf)
+    checks = valores["Checks"]
+    resumo = {
+        "preco_mensal": v("lance"),
+        "preco_mensal_modelo": modelo["valores"].get("lance"),
+        "custos_diretos": v("cd"),
+        "custo_antes_tributos_e_lucro": v("custo"),
+        "tributos": v("trib"),
+        "lucro": v("lucro"),
+        "lucro_pct": v("margem"),
+        "checks_pendentes_ou_falhos": [
+            f"{checks.get(f'A{r}')}: {checks[f'D{r}']}" for r in range(6, 80)
+            if isinstance(checks.get(f"D{r}"), str) and checks[f"D{r}"][:1] in ("✕", "!") and checks.get(f"A{r}")
+        ],
+        "pdf": str(pdf),
+    }
     print(_json(resumo))
     return 0
 
@@ -362,7 +338,7 @@ def main(argv: list[str]) -> int:
     s.add_argument("entrada", type=Path)
     s.add_argument("saida", type=Path)
     s = sub.add_parser("planilha")
-    s.add_argument("modelo", type=Path)
+    s.add_argument("planilha", type=Path)
     s.add_argument("saida_dir", type=Path)
     s.add_argument("--preco-mensal", required=True)
     s.add_argument("--data")
@@ -375,7 +351,7 @@ def main(argv: list[str]) -> int:
         return 0 if c["ok"] else 2
     if a.cmd == "proposta":
         return cmd_proposta(a.entrada, a.saida)
-    return cmd_planilha(a.modelo, a.saida_dir, a.preco_mensal, a.data, a.validade, a.nome)
+    return cmd_planilha(a.planilha, a.saida_dir, a.preco_mensal, a.data, a.validade, a.nome)
 
 
 if __name__ == "__main__":

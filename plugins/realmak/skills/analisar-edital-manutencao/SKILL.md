@@ -45,6 +45,8 @@ Quatro arquivos na pasta do processo, todos gerados do mesmo arquivo de dados, p
 
 O relatório também sai em HTML (`analise-manutencao-relatorio.html`), que é a origem do PDF.
 
+Painel (11 abas) e relatório (24 seções) seguem o desenho novo e têm campos opcionais a mais (riscos com sinal de alerta e responsável, documentos lidos e não publicados, cotações de peças, temas de termo contra contrato, preço e cenários). Os campos e a ordem de geração estão em [references/painel-relatorio-v3.md](references/painel-relatorio-v3.md). Depois da precificação, refaça os dois arquivos com o preço (`gerar_analise.py` usa `planilha-modelo.json` quando existe).
+
 Se o analista não indicar a pasta do processo, use a pasta onde estão os documentos do certame e informe o caminho.
 
 ### Como gerar
