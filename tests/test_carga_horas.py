@@ -101,7 +101,7 @@ def test_ordem_edital_card_tipo_grupo_reserva(tmp_path):
     painel = tmp_path / "instrucoes_ia.json"
     item = lambda valor, tipo: {"chave": "preventiva.semestral_dia_pessoa", "rotulo": "x", "valor": valor,  # noqa: E731
                                 "unidade": "u", "tipo_servico": tipo}
-    painel.write_text(json.dumps({"versao": 3, "instrucoes_versao": 4, "parametros_versao": 9, "parametros": {"negocio": [
+    painel.write_text(json.dumps({"versao": 3, "versoes": {"instrucoes": 4, "parametros": 9}, "parametros": {"parametros_negocio": [
         item(6, "ar_condicionado_pequeno_medio"), item(5, None)]}}), encoding="utf-8")
     origem = lambda **kw: REGRAS["resolver"]("ar_condicionado_pequeno_medio", painel, **kw)["preventiva.semestral_dia_pessoa"]  # noqa: E731
     assert (origem()["valor"], origem()["origem"]) == (6, "tipo_servico")
