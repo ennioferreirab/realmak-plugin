@@ -191,7 +191,7 @@ def expandir_aparelhos(D, P, jornada=JORNADA_H):
     pct, horas_corretiva = valor(P, "corretiva.falha_mensal_pct"), valor(P, "corretiva.horas")
     for i, g in enumerate(D.get("aparelhos") or []):
         nome, qtd = g.get("grupo", f"família {i + 1}"), num(g.get("quantidade"))
-        pessoas = num(g.get("pessoas")) or valor(P, "equipe.dupla_pessoas") or 2
+        pessoas = num(g.get("pessoas")) or valor(P, "equipe.dupla") or 2
         calendario = calendario_visitas(g.get("frequencias") or [], substitui)
         vezes = {t: sum(t in m for m in calendario) for t in INTERVALO}
         req, perfil = _ids(g.get("requisito", "")), g.get("perfil") or PERFIL_PREVENTIVA

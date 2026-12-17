@@ -16,7 +16,7 @@
     {"descricao": "Lavagem, 2 ajudantes", "valor": 10, "unidade": "aparelhos por dia"},
     {"descricao": "Dias de trabalho", "valor": 21, "unidade": "por mês"}
   ],
-  "negocio": [
+  "parametros_negocio": [
     {"chave": "preventiva.mensal_min", "rotulo": "Preventiva mensal: minutos por aparelho", "valor": 25, "unidade": "minutos por aparelho", "tipo_servico": "ar_condicionado_pequeno_medio"},
     {"chave": "preventiva.bimestral_min", "rotulo": "Preventiva bimestral: minutos por aparelho", "valor": 25, "unidade": "minutos por aparelho", "tipo_servico": "ar_condicionado_pequeno_medio"},
     {"chave": "preventiva.trimestral_min", "rotulo": "Preventiva trimestral: minutos por aparelho", "valor": 25, "unidade": "minutos por aparelho", "tipo_servico": "ar_condicionado_pequeno_medio"},
@@ -30,7 +30,7 @@
     {"chave": "preventiva.visita_maior_substitui_mensal", "rotulo": "Visita maior entra no lugar da mensal", "valor": "sim", "unidade": "", "tipo_servico": "ar_condicionado_pequeno_medio"},
     {"chave": "corretiva.falha_mensal_pct", "rotulo": "Corretiva: aparelhos com falha por mês", "valor": 5, "unidade": "% dos aparelhos por mês", "tipo_servico": "ar_condicionado_pequeno_medio"},
     {"chave": "corretiva.horas", "rotulo": "Corretiva: horas de trabalho por falha", "valor": 8, "unidade": "horas de trabalho por corretiva", "tipo_servico": "ar_condicionado_pequeno_medio"},
-    {"chave": "equipe.dupla_pessoas", "rotulo": "Dupla: pessoas (cada uma faz um aparelho)", "valor": 2, "unidade": "pessoas", "tipo_servico": "ar_condicionado_pequeno_medio"}
+    {"chave": "equipe.dupla", "rotulo": "Dupla (cada pessoa faz um aparelho)", "valor": 2, "unidade": "pessoas", "tipo_servico": "ar_condicionado_pequeno_medio"}
   ],
   "reserva_fonte": "Valor de reserva: o mesmo da carga inicial dos Parâmetros do grupo (painel do CRM). Vale só quando fontes/instrucoes_ia.json (versão 2) e a ferramenta regras_grupo não trazem o parâmetro. `negocio` traz os parâmetros de negócio com chave estável por tipo de serviço (Ennio, 17/12/2026; anual a 4 por dia e visita maior no lugar da mensal são padrão inicial)."
 }

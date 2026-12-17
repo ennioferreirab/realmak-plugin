@@ -7,10 +7,11 @@ Só biblioteca padrão. Ordem de leitura (a mesma das skills):
   3. a reserva, `assets/parametros-grupo.json` (igual à carga inicial do painel).
 Arquivo `versao` 1, sem `parametros`, ilegível ou com valor inválido: vale a reserva daquele parâmetro.
 
-Parâmetros de negócio (`parametros.negocio`, contrato `versao` 2 e 3): lista de {chave, rotulo, valor, unidade,
+Parâmetros de negócio (`parametros.parametros_negocio`, contrato `versao` 2 e 3): lista de {chave, rotulo, valor, unidade,
 tipo_servico} com chave estável. `resolver()` escolhe o valor de cada chave nesta ordem, e diz a origem de cada uma:
   edital > ajuste no card > tipo de serviço > grupo (tipo_servico vazio ou "grupo") > reserva (com aviso).
-Os números de versão (`instrucoes_versao`, `parametros_versao`, ou `versoes: {instrucoes, parametros}`) vêm em `versoes()`.
+Os números de versão (`versoes: {instrucoes, parametros}` na `versao` 3; também lê `instrucoes_versao` e `parametros_versao`) vêm em `versoes()`.
+Margem mínima, tributos e pesos: o painel vale; a reserva só entra no que o painel não traz.
 
 Uso:  python3 regras_grupo.py <pasta do agente | instrucoes_ia.json>   imprime o que vale e de onde vem.
 """
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -54,13 +56,22 @@ def _valido(chave: str, v) -> bool:
     return False
 
 
+CHAVE_NEGOCIO = re.compile(r"^[a-z0-9_.]+$")  # minúsculas, números, "_" e "."
+
+
+def _texto_curto(v):
+    return isinstance(v, str) and 0 < len(v.strip()) <= 40
+
+
 def _item_negocio(item) -> dict | None:
-    """Item `{chave, valor, ...}` válido do `parametros.negocio`; None quando a chave ou o valor não servem."""
-    if not isinstance(item, dict) or not isinstance(item.get("chave"), str) or not item["chave"].strip():
+    """Item `{chave, valor, ...}` válido do `parametros.parametros_negocio`; None quando a chave ou o valor não servem."""
+    if not isinstance(item, dict) or not isinstance(item.get("chave"), str) or not CHAVE_NEGOCIO.match(item["chave"].strip()):
         return None
     valor = item.get("valor")
     if isinstance(valor, str) and valor.strip().lower() in SIM_NAO:
         valor = SIM_NAO[valor.strip().lower()]
+    elif _texto_curto(valor):
+        valor = valor.strip()
     elif not (_numero(valor) and valor >= 0):
         return None
     tipo = item.get("tipo_servico")
@@ -110,9 +121,9 @@ def _arquivo(pasta_agente) -> dict:
 
 
 def ler_negocio(pasta_agente) -> list[dict]:
-    """Os `parametros.negocio` válidos do painel (contrato versao 2 ou 3). Vazio sem arquivo ou sem a lista."""
+    """Os `parametros.parametros_negocio` válidos do painel (contrato versao 2 ou 3). Vazio sem arquivo ou sem a lista."""
     parametros = _arquivo(pasta_agente).get("parametros")
-    return _negocio_valido(parametros.get("negocio") if isinstance(parametros, dict) else None)
+    return _negocio_valido(parametros.get("parametros_negocio") if isinstance(parametros, dict) else None)
 
 
 def _inteiro(v):
@@ -133,19 +144,21 @@ def parametros(pasta_agente=None) -> dict:
     """Parâmetros que valem: painel quando válido, reserva no resto. `origem` diz de onde veio cada chave."""
     base = reserva()
     painel = ler_painel(pasta_agente)
-    valores = {k: painel.get(k, base[k]) for k in base if k not in ("reserva_fonte", "negocio")}
+    valores = {k: painel.get(k, base[k]) for k in base if k not in ("reserva_fonte", "parametros_negocio")}
     valores["origem"] = {k: ("painel" if k in painel else "reserva") for k in valores}
     return valores
 
 
 def _bruto(valor):
-    """Valor de edital ou de card: número, "sim"/"nao" ou {"valor": ..., "fonte": ...}."""
+    """Valor de edital ou de card: número, texto curto ("sim"/"nao") ou {"valor": ..., "fonte": ...}."""
     fonte = None
     if isinstance(valor, dict):
         fonte, valor = valor.get("fonte"), valor.get("valor")
     if isinstance(valor, str) and valor.strip().lower() in SIM_NAO:
         valor = SIM_NAO[valor.strip().lower()]
-    return (valor, fonte) if (valor in ("sim", "nao") or (_numero(valor) and valor >= 0)) else (None, None)
+    elif _texto_curto(valor):
+        valor = valor.strip()
+    return (valor, fonte) if (_texto_curto(valor) or (_numero(valor) and valor >= 0)) else (None, None)
 
 
 def resolver(tipo_servico=TIPO_PADRAO, pasta_agente=None, edital=None, card=None) -> dict:
@@ -154,7 +167,7 @@ def resolver(tipo_servico=TIPO_PADRAO, pasta_agente=None, edital=None, card=None
     `edital` e `card` são {chave: valor | {"valor", "fonte"}}. Devolve {chave: {valor, unidade, rotulo, origem,
     fonte (só do edital), aviso (só da reserva)}}. Valor inválido de uma origem é ignorado e vale a seguinte."""
     painel = ler_negocio(pasta_agente)
-    reservas = _negocio_valido(reserva().get("negocio"))
+    reservas = _negocio_valido(reserva().get("parametros_negocio"))
     chaves = {i["chave"] for i in painel + reservas}
     chaves |= {k for k in (edital or {}) if isinstance(k, str)} | {k for k in (card or {}) if isinstance(k, str)}
 
@@ -195,6 +208,6 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     saida = parametros(sys.argv[1])
-    saida["negocio"] = resolver(TIPO_PADRAO, sys.argv[1])
+    saida["parametros_negocio"] = resolver(TIPO_PADRAO, sys.argv[1])
     saida["versoes"] = versoes(sys.argv[1])
     print(json.dumps(saida, ensure_ascii=False, indent=1))

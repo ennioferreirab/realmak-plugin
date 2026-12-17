@@ -98,3 +98,16 @@ def test_arquivo_ilegivel_nao_derruba_a_leitura(tmp_path):
     (tmp_path / "fontes").mkdir()
     (tmp_path / "fontes/instrucoes_ia.json").write_text("{ não é json", encoding="utf-8")
     assert regras_grupo.margem_minima(tmp_path) == 5
+
+
+def test_arquivo_versao_3_traz_parametros_de_negocio_sem_perder_margem_do_painel(tmp_path):
+    arquivo = {"versao": 3, "versoes": {"instrucoes": 2, "parametros": 1}, "triagem": [], "analise": [], "precificacao": [],
+               "parametros": {"margem_minima_pct": 9, "parametros_negocio": [
+                   {"chave": "corretiva.falha_mensal_pct", "rotulo": "x", "valor": 7, "unidade": "%", "tipo_servico": None},
+                   {"chave": "Chave Inválida", "valor": 1}]}}
+    pasta = agente(tmp_path, arquivo)
+    assert regras_grupo.margem_minima(pasta) == 9  # a margem vem do painel, não da reserva
+    negocio = regras_grupo.resolver("ar_condicionado_pequeno_medio", pasta)
+    assert (negocio["corretiva.falha_mensal_pct"]["valor"], negocio["corretiva.falha_mensal_pct"]["origem"]) == (7, "grupo")
+    assert negocio["corretiva.horas"]["origem"] == "reserva"  # o que o painel não traz vem da reserva, com aviso
+    assert "Chave Inválida" not in negocio and regras_grupo.versoes(pasta) == {"instrucoes": 2, "parametros": 1}

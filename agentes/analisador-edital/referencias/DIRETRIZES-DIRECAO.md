@@ -4,7 +4,7 @@ Fonte: conversa de Ennio com o dono e o engenheiro responsável da Realmak. Text
 
 Seções 1 a 6: objeto com ar-condicionado, climatização ou gerador. Seções 7 e 8: toda licitação. No card e nos relatórios o bloco se chama "Visão estratégica".
 
-Desde 15/12/2026 os números (preços de referência e produtividade) e as frases de interesse (tipos de serviço e registro de preços) moram no painel do CRM: números em "Parâmetros do grupo" (`parametros.precos_referencia`, `parametros.produtividade` e `parametros.negocio` de `fontes/instrucoes_ia.json`; reserva em `assets/parametros-grupo.json` da skill `precificar-proposta-exequibilidade`) e frases em "Instruções para IA", etapa Análise. Aqui ficam o procedimento e as perguntas fixas.
+Desde 15/12/2026 os números (preços de referência e produtividade) e as frases de interesse (tipos de serviço e registro de preços) moram no painel do CRM: números em "Parâmetros do grupo" (`parametros.precos_referencia`, `parametros.produtividade` e `parametros.parametros_negocio` de `fontes/instrucoes_ia.json`; reserva em `assets/parametros-grupo.json` da skill `precificar-proposta-exequibilidade`) e frases em "Instruções para IA", etapa Análise. Aqui ficam o procedimento e as perguntas fixas.
 
 ## 1. Pontos de atenção no edital
 - Analisar os locais de execução (alta prioridade). Quando a operação for distribuída por várias cidades, considerar a distância de cada local até a capital.
@@ -13,7 +13,7 @@ Desde 15/12/2026 os números (preços de referência e produtividade) e as frase
 - Verificar se a preventiva inclui peças.
 
 ## 2. Equipe de ar-condicionado
-- Dimensione pelos parâmetros da direção (`parametros.negocio`, chaves `preventiva.*`, `corretiva.*` e `equipe.*`): minutos e aparelhos por dia por pessoa de cada tipo de visita, taxa de falha e horas por corretiva. A conta é do `calculo.py` da skill `analisar-edital-manutencao`, a partir de `aparelhos` no arquivo de dados. Aparelhos por dia dos ajudantes na lavagem e dias de trabalho no mês continuam em `parametros.produtividade`.
+- Dimensione pelos parâmetros da direção (`parametros.parametros_negocio`, chaves `preventiva.*`, `corretiva.*` e `equipe.*`): minutos e aparelhos por dia por pessoa de cada tipo de visita, taxa de falha e horas por corretiva. A conta é do `calculo.py` da skill `analisar-edital-manutencao`, a partir de `aparelhos` no arquivo de dados. Aparelhos por dia dos ajudantes na lavagem e dias de trabalho no mês continuam em `parametros.produtividade`.
 - Corretiva: 1 ajudante e 1 técnico.
 - Onde as táticas da Luciene se contradizem com essa produtividade, vale a da direção.
 
