@@ -5,7 +5,10 @@ Só biblioteca padrão. As contas partem de parâmetros com chave estável (`reg
 - a visita maior entra no lugar da mensal daquele mês (12 visitas por aparelho por ano);
 - a conta usa aparelhos por dia por pessoa (já inclui o tempo que não é serviço); os minutos mostram só o serviço;
 - falha vira taxa mensal sobre os aparelhos, com horas por corretiva;
-- horas e pessoas saem por função, e o mês mais pesado é testado à parte (anual de todos no mesmo mês não cabe).
+- horas e pessoas saem por função, e o mês mais pesado é testado à parte;
+- sem o edital fixar o mês de cada aparelho, as visitas maiores são escalonadas de forma uniforme pelos meses (anual em 12,
+  semestral em 6, quadrimestral em 4: um grupo de aparelhos por mês). Só concentra tudo no mesmo mês quando o edital manda
+  (`concentrar_visitas: true` na família, com `concentrar_fonte`); o caso concentrado fica como informação (`se_concentrado`).
 """
 
 from __future__ import annotations
@@ -93,6 +96,45 @@ def calendario_visitas(frequencias, substitui=True):
     for mes in range(1, 13):
         achados = [f for f in ordem if mes % INTERVALO[f] == 0]
         meses.append(achados[:1] if substitui else achados)
+    return meses
+
+
+def visitas_por_mes(calendario, qtd, horas=None, concentrada=False):
+    """Para cada um dos 12 meses, {tipo de visita: aparelhos visitados}.
+
+    Concentrada: todos os aparelhos seguem o mesmo calendário (a visita anual de todos no mesmo mês).
+    Escalonada (padrão): os aparelhos se dividem em tantos grupos quantos meses tem o ciclo do calendário (1, 2, 3, 4, 6 ou 12);
+    cada grupo começa num mês diferente. Com número inteiro de aparelhos, o resto da divisão vai para os grupos que deixam o mês
+    mais pesado o mais leve possível (`horas`: horas de jornada por aparelho de cada tipo). O mês mais leve da família vira o mês 1."""
+    horas = horas or {}
+    periodo = next((p for p in (1, 2, 3, 4, 6, 12) if all(calendario[i] == calendario[(i + p) % 12] for i in range(12))), 12)
+    peso = [sum(horas.get(t) or 0 for t in calendario[i]) for i in range(12)]
+    if concentrada or periodo == 1:
+        tamanhos = [qtd]
+    elif float(qtd).is_integer():
+        base, resto = divmod(int(qtd), periodo)
+        tamanhos = [base] * periodo
+
+        def mais_pesado(t):
+            return max(sum(t[c] * peso[(m - c) % 12] for c in range(periodo)) for m in range(12))
+
+        for _ in range(resto):
+            melhor = min((c for c in range(periodo)), key=lambda c: (mais_pesado([n + (i == c) for i, n in enumerate(tamanhos)]), c))
+            tamanhos[melhor] += 1
+    else:
+        tamanhos = [qtd / periodo] * periodo
+    meses = []
+    for m in range(12):
+        achados = {}
+        for c, n in enumerate(tamanhos):
+            for t in calendario[(m - c) % 12]:
+                achados[t] = achados.get(t, 0) + n
+        meses.append({t: n for t, n in achados.items() if n})
+    if not concentrada:
+        # O primeiro mês já pesa com plano, inventário e levantamento: o plano põe nele o mês mais leve da família.
+        carga_do_mes = [sum(n * (horas.get(t) or 0) for t, n in m.items()) for m in meses]
+        inicio = min(range(12), key=lambda m: (round(carga_do_mes[m], 6), m))
+        meses = meses[inicio:] + meses[:inicio]
     return meses
 
 
@@ -203,6 +245,7 @@ def expandir_aparelhos(D, P, jornada=JORNADA_H):
                "servico_h_dia": {}, "dias_equipe": {}, "base": {}, "local": g.get("local", ""),
                "capacidade_tr_total": num(g.get("capacidade_tr_total")), "capacidade": g.get("capacidade", ""),
                "criticidade": g.get("criticidade", ""), "perfil": perfil, "extra_h": num(g.get("extra_h_visita")) or 0,
+               "concentrada": g.get("concentrar_visitas") is True, "concentrada_fonte": str(g.get("concentrar_fonte") or ""),
                "unidade": g.get("unidade", "aparelho"), "requisito": req}
         for tipo in INTERVALO:
             if not vezes[tipo]:
@@ -225,6 +268,7 @@ def expandir_aparelhos(D, P, jornada=JORNADA_H):
             complemento = ", no lugar da mensal" if (substitui and tipo != "mensal" and "mensal" in (g.get("frequencias") or [])) else ""
             linhas.append(["Preventiva", "Programada", f"Preventiva {tipo} de {nome}{complemento}", req, vezes[tipo], qtd,
                            g.get("unidade", "aparelho"), horas, perfil, g.get("instrumentos", "")])
+        det["visitas_mes"] = visitas_por_mes(calendario, qtd or 0, det["horas_visita"], det["concentrada"])
         if g.get("corretiva", True) and qtd is not None and pct is not None and horas_corretiva is not None:
             falhas = qtd * pct / 100
             det["corretiva"] = {"pct": pct, "horas": horas_corretiva, "perfil": g.get("perfil_corretiva") or PERFIL_CORRETIVA}
@@ -238,19 +282,21 @@ def expandir_aparelhos(D, P, jornada=JORNADA_H):
     return linhas, detalhes
 
 
-def meses_do_ano(detalhes, total_ano, preventiva_ano):
+def meses_do_ano(detalhes, total_ano, preventiva_ano, concentrado=False):
     """Horas dos 12 meses: a preventiva das famílias segue o calendário de visitas; o resto do escopo é o mesmo todo mês.
 
-    Todas as famílias com a visita maior no mesmo mês é o caso mais pesado (anual de todos no mesmo mês)."""
+    Cada família segue o escalonamento dos seus aparelhos (`visitas_mes`). Com `concentrado`, todas as famílias com a visita
+    maior no mesmo mês (o caso mais pesado, só para comparar)."""
     resto = (total_ano - preventiva_ano) / 12
     meses = []
     for mes in range(12):
         preventiva, tipos = 0.0, set()
         for d in detalhes:
-            for tipo in d["calendario"][mes]:
+            visitas = ({t: d["quantidade"] for t in d["calendario"][mes]} if concentrado else d["visitas_mes"][mes])
+            for tipo, n in visitas.items():
                 h = d["horas_visita"].get(tipo)
-                if h is not None and d["quantidade"] is not None:
-                    preventiva += d["quantidade"] * h
+                if h is not None and n is not None:
+                    preventiva += n * h
                 tipos.add(tipo)
         meses.append({"mes": mes + 1, "visitas": sorted(tipos, key=lambda t: INTERVALO[t]),
                       "preventiva_h": round(preventiva, 2), "horas": round(preventiva + resto, 2)})

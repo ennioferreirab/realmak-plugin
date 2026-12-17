@@ -135,10 +135,19 @@ def meses(calc):
     texto = ""
     if pesado:
         quais = ", ".join(TIPO_VISITA.get(t, t).lower() for t in pesado["visitas"]) or "sem visita maior"
-        texto = (f"Mês mais pesado: mês {pesado['mes']} ({quais}), {pesado['horas']:.0f} h contra {pesado['capacidade']:.0f} h da equipe. "
-                 + ("Cabe." if pesado["cabe"] else
-                    "Não cabe. Se todas as visitas maiores caírem no mesmo mês, a equipe pede " + (f"{pesado['pessoas_necessarias']} pessoas" if pesado.get("pessoas_necessarias") else "mais gente")
-                    + "; espalhar as visitas maiores pelos meses resolve."))
+        texto = f"Mês mais pesado: mês {pesado['mes']} ({quais}), {pesado['horas']:.0f} h contra {pesado['capacidade']:.0f} h da equipe. "
+        concentrado = (calc.get("aparelhos") or []) and all(d.get("concentrada") for d in calc["aparelhos"])
+        if pesado["cabe"]:
+            texto += "Cabe."
+        else:
+            texto += "Não cabe" + ("." if concentrado else ", mesmo com as visitas maiores escalonadas pelos meses.")
+            texto += (" O edital manda fazer todos no mesmo mês, e a equipe pede " if concentrado else " A equipe pede ") + (
+                f"{pesado['pessoas_necessarias']} pessoas" if pesado.get("pessoas_necessarias") else "mais gente") + "."
+        junto = pesado.get("se_concentrado")
+        if junto and pesado["cabe"] and not junto.get("cabe") and not concentrado:
+            gente = f"{junto['pessoas_necessarias']} pessoas" if junto.get("pessoas_necessarias") else "mais gente"
+            texto += (f" Se o órgão pedir todas as visitas maiores no mesmo mês, o mês {junto['mes']} chega a {junto['horas']:.0f} h "
+                      f"e a equipe pede {gente}.")
     return linhas, texto
 
 
@@ -198,6 +207,8 @@ def aparelhos(calc):
                           "horas_ano": corr_ano, "dias_equipe": None, "corretiva": True})
         familias.append({"grupo": d["grupo"], "quantidade": qtd, "criticidade": d.get("criticidade") or "", "local": d.get("local") or "",
                          "quem": d["perfil"], "pessoas": d["pessoas"], "preventiva_ano": prev_ano, "corretiva_ano": corr_ano,
+                         "distribuicao": "concentrada" if d.get("concentrada") else "escalonada",
+                         **({"concentrada_fonte": d["concentrada_fonte"]} if d.get("concentrada") else {}),
                          "falhas_mes": d.get("falhas_mes"), "falhas_faixa": d.get("falhas_faixa")})
     return familias, tipos
 

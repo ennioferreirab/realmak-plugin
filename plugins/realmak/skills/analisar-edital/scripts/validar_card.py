@@ -94,6 +94,17 @@ def so_declaracao(edital_pede: object) -> bool:
     return bool(SO_DECLARACAO_RE.search(texto)) and not DECLARACAO_DE_TERCEIRO_RE.search(texto)
 
 
+# Garantia do contrato (caução, seguro-garantia, fiança) pedida só na assinatura não é habilitação: é "só emitir" (o custo já está no preço).
+GARANTIA_CONTRATUAL_RE = re.compile(r"seguro[- ]garantia|garantia\s+(?:de\s+execu[cç][aã]o|contratual|de\s+\d+\s*%)|cau[cç][aã]o|fian[cç]a", re.IGNORECASE)
+
+
+def so_garantia_na_assinatura(item: dict) -> bool:
+    just = item.get("justificativa") if isinstance(item.get("justificativa"), dict) else {}
+    texto = " ".join(str(v or "") for v in (item.get("rotulo"), just.get("edital_pede")))
+    na_assinatura = item.get("momento") == "contrato" or bool(re.search(r"assinatura", str(item.get("entrega") or ""), re.IGNORECASE))
+    return bool(GARANTIA_CONTRATUAL_RE.search(texto)) and na_assinatura
+
+
 # Nunca é rotina (salvo declaração da própria empresa): o que decide a habilitação ou depende de terceiro.
 NUNCA_ROTINA_RE = re.compile(
     r"atestado|\bCATs?\b|\bCAOs?\b|acervo|credenciament|solidariedade|fabricante|autoriza[cç][aã]o"
@@ -869,6 +880,11 @@ def _validar_justificativas(empresa: dict, e: int, obrigatoria: bool) -> list[st
                 f"{nome}: o edital pede só uma declaração que a própria empresa assina; é nivel_falta 'emitir' (0 pontos), "
                 "mesmo que a prova (escritório, equipe, local) venha depois do contrato. O custo da estrutura vai no preço, não na nota"
             )
+        if nivel == "terceiro" and so_garantia_na_assinatura(item):
+            erros.append(
+                f"{nome}: garantia do contrato pedida só na assinatura não é habilitação; é nivel_falta 'emitir' (0 pontos). "
+                "O custo da apólice ou da fiança vai no preço, não na nota"
+            )
         efeito = just.get("efeito_pontos")
         if not isinstance(efeito, int) or isinstance(efeito, bool) or efeito > 0:
             erros.append(f"{nome}.efeito_pontos deve ser inteiro, 0 ou negativo")
@@ -1096,10 +1112,20 @@ def validar_precificacao_v3(prec: dict) -> list[str]:
     if prec.get("premissa_decisiva") is True:
         pior, base = prec.get("margem_premissa_pct"), prec.get("margem_pct")
         if _numero_edital(pior) is None:
-            erros.append("premissa_decisiva exige margem_premissa_pct: a margem (em pontos percentuais) se a premissa decisiva "
-                         "se confirmar no pior sentido da faixa testada; o score tira pontos quando ela cai abaixo da mínima do grupo")
+            erros.append("premissa_decisiva exige margem_premissa_pct: a margem (em pontos percentuais) do lance se o dado não confirmado "
+                         "ficar no valor esperado; o score tira pontos quando ela cai abaixo da mínima do grupo")
         elif _numero_edital(base) is not None and pior > base + 0.01:
-            erros.append(f"margem_premissa_pct ({pior}) deve ser a do pior caso: menor ou igual à margem_pct ({base})")
+            erros.append(f"margem_premissa_pct ({pior}) deve ser menor ou igual à margem_pct ({base})")
+        else:
+            estresse = [t for t in prec.get("sensibilidade") or []
+                        if isinstance(t, dict) and _numero_edital(t.get("margem_pct")) is not None and abs(t["margem_pct"] - pior) <= 0.015]
+            if estresse:
+                erros.append(
+                    f"margem_premissa_pct ({pior}) é a de um teste de estresse da sensibilidade ('{estresse[0].get('rotulo')}'). "
+                    "Premissa decisiva é o caso esperado sobre dado não confirmado, não um teste de estresse (±20%, todos os custos sobem, "
+                    "uma pessoa a mais): estresse fica só em `sensibilidade` e tira parte dos pontos pelo score. Se o caso esperado já está "
+                    "no preço (verba toda usada ao custo cotado), não é premissa: grave premissa_decisiva false"
+                )
     for i, f in enumerate(prec.get("falta_confirmar") or []):
         n = f"falta_confirmar[{i}]"
         if not isinstance(f, dict):
@@ -1199,6 +1225,10 @@ def validar_carga(carga: dict) -> list[str]:
         for campo in ("familias", "tipos_de_visita", "parametros", "versoes"):
             if not carga.get(campo):
                 erros.append(f"carga.json: {campo} vazio")
+    for f in carga.get("familias") or []:
+        if isinstance(f, dict) and f.get("distribuicao") == "concentrada" and not _texto(f.get("concentrada_fonte")):
+            erros.append(f"carga.json: {f.get('grupo')} tem as visitas concentradas no mesmo mês sem a cláusula do edital que manda "
+                         "(concentrar_fonte); sem ela as visitas maiores se escalonam pelos meses")
     for f in carga.get("por_funcao") or []:
         if isinstance(f, dict) and f.get("demanda_h_mes") and not f.get("oferta_h_mes") and not f.get("motivo"):
             erros.append(f"carga.json: {f.get('funcao')} tem trabalho e 0 h de oferta, sem explicação (motivo)")
