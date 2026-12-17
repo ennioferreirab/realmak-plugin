@@ -1,6 +1,6 @@
 ---
 name: precificar-proposta-exequibilidade
-description: Use quando a equipe pedir preço, proposta comercial, planilha de custos, BDI, margem ou exequibilidade de uma licitação de serviço de manutenção (predial, climatização, equipamentos; em equipamento hospitalar, só autoclave), com ou sem peças e materiais. Monta custos de mão de obra, operação, peças, tributos e margem, testa cenários e preenche a planilha-modelo em Excel. Usar depois de analisar-edital-manutencao, que dimensiona a equipe. Para cotar peças em fornecedores, use cotar-pecas-materiais-licitacoes. Para criticar a proposta de um concorrente, use auditar-proposta-concorrente-manutencao.
+description: Use quando a equipe pedir preço, proposta comercial, planilha de custos, BDI, margem ou exequibilidade de uma licitação de serviço de manutenção (predial, climatização, equipamentos; em equipamento hospitalar, só autoclave), com ou sem peças e materiais. Monta custos de mão de obra, operação, peças, tributos e margem, testa cenários, gera a planilha de proposta e exequibilidade em Excel (14 abas, com fórmulas), confere o recálculo e separa a proposta que vai ao órgão. Usar depois de analisar-edital-manutencao, que dimensiona a equipe. Para cotar peças em fornecedores, use cotar-pecas-materiais-licitacoes. Para criticar a proposta de um concorrente, use auditar-proposta-concorrente-manutencao.
 ---
 
 # Precificar proposta e exequibilidade
@@ -16,7 +16,7 @@ O preço parte do escopo e do dimensionamento de equipe. Procure `analise-manute
 
 Defina também **qual empresa do grupo vai disputar** (`aforca`, `realmak`, `una`, `nortfort`, ou `sublime` quando explicitamente escolhida). Tributos e encargos mudam de uma empresa para outra, então o mesmo contrato tem preço diferente em cada uma. Siga estritamente esta precedência: (1) `dados.empresa_escolhida` informado pelo usuário no prompt (`Empresa escolhida pelo usuário neste pedido (dados.empresa_escolhida): ...` — a escolha do usuário vence a escolha do gestor); (2) `empresa_escolhida` da decisão G2; (3) fallback: `mais_aderente` de `analisar-habilitacao`. Use **exclusivamente** salários, encargos, tributos e custos dessa empresa; nunca precifique a Realmak silenciosamente nem troque para outra empresa. Se a empresa escolhida pelo usuário não fechar a habilitação, **não troque de empresa**: forme o preço para ela e registre a ressalva de habilitação claramente no `resumo` e em `condicoes`. Em `analise/precificacao.json`, grave obrigatoriamente `empresa_precificada` com o alias efetivamente precificado (`realmak`, `nortfort`, `aforca`, `una` ou `sublime`) — sempre, com ou sem escolha manual.
 
-**Bloqueio para obra ou reforma sem planilha orçamentária:** nunca aplique premissas, custos de equipe ou a planilha-modelo de manutenção em licitações de **obra ou reforma** (por exemplo, reforma de cobertura/telhado, obra civil, estrutura metálica) sem uma planilha orçamentária válida do certame ou composição própria de obra. Explicite a limitação e a pendência orçamentária em vez de inventar margem de manutenção.
+**Bloqueio para obra ou reforma sem planilha orçamentária:** nunca aplique premissas, custos de equipe ou a planilha de manutenção em licitações de **obra ou reforma** (por exemplo, reforma de cobertura/telhado, obra civil, estrutura metálica) sem uma planilha orçamentária válida do certame ou composição própria de obra. Explicite a limitação e a pendência orçamentária em vez de inventar margem de manutenção.
 
 Se o trabalho for feito na plataforma de licitações, leia a skill `licitacao` para abrir a licitação, achar a análise, anexar os arquivos e registrar as pendências.
 
@@ -217,7 +217,7 @@ Cada cargo da equipe dimensionada vira uma linha da aba Custos MO, com os valore
 - garantia contratual, seguros e capital de giro;
 - tributos pela alíquota efetiva da empresa que vai disputar, tirada da base de custos;
 - contingência ligada aos riscos identificados na análise;
-- custo de administração da empresa fica fora do preço: na planilha, `premissas.administracao` vai com valor `0` e fonte "Fora do preço (regra do grupo, 15/12/2026)";
+- custo de administração da empresa fica fora do preço, do custo, da margem e dos cenários: a planilha não tem campo nem linha para ele (regra do grupo, 15/12/2026) e qualquer valor antigo mandado em `premissas.administracao` é descartado;
 - margem coerente com a exposição e com a competição;
 - arredondamento e desconto, reconciliados ao preço final.
 
@@ -289,38 +289,65 @@ python scripts/cidades_atendidas.py --uf PR --base base-custos.json --precificac
 
 ## Passo 3: planilha
 
-Prepare apenas o JSON com os números, premissas e fontes, seguindo [o formato de entrada](references/planilha.md). Cada equipamento conta uma vez, pelo item do edital; as outras visitas entram como `Rotina` e as corretivas, laudos e gestão como `Serviço`. Quando o edital tem preço por item, preencha `itens_edital` com todos os itens. Feche primeiro os unitários, em centavos: o valor global é a soma dos itens, e o preço mensal é essa soma dividida pela vigência. O desconto informado no `resumo`, nos cenários e na planilha é o mesmo: diga quais itens o recebem e quais ficam sem desconto. Execute o preenchimento do modelo:
+A planilha é gerada, não preenchida: 14 abas com as mesmas funções de sempre (Resumo Executivo, Proposta Comercial, Itens do Edital, Premissas, Tempo Parque e Carga, Custos MO, Custos Operacionais, BDI e Preço, Exequibilidade, Obrigações e SLA, Peças Preventiva, Equipamentos, Fontes, Checks). Cada aba abre com a resposta, e as contas acompanham o lance (o que está em amarelo se preenche; o resto é fórmula). Prepare o JSON com os números, premissas e fontes, seguindo [o formato de entrada](references/planilha.md). Cada equipamento conta uma vez, pelo item do edital; as outras visitas entram como `Rotina`, as corretivas como `Corretiva`, e laudos e gestão como `Serviço`. Quando o edital tem preço por item, preencha `itens_edital` com todos os itens. Feche primeiro os unitários, em centavos: o valor global é a soma dos itens, e o preço mensal é essa soma dividida pela vigência. O desconto informado no `resumo`, nos cenários e na planilha é o mesmo: diga quais itens o recebem e quais ficam sem desconto.
+
+Os números de tempo e falha vêm dos parâmetros do grupo (as chaves `preventiva.mensal_min`, `preventiva.mensal_dia_pessoa`, `corretiva.falha_mensal_pct`, `corretiva.horas`, `deslocamento.km_por_litro` etc. do painel do CRM): copie para `parametros` o valor e a origem que o painel entrega. Sem a chave, a planilha usa o padrão do grupo e marca a origem como "a confirmar". Equipe mínima do edital, quando existir, vai em `premissas.equipe_minima` e em `mao_de_obra` (7ª coluna) e vale no lugar da estimativa.
+
+**Carga da análise na planilha.** A análise (`gerar_analise.py`) grava `analise/carga.json`: horas por função e por mês, famílias de aparelhos, exigências e a origem de cada parâmetro. `preencher_planilha.py` lê esse arquivo da pasta da planilha (ou de `--carga`) e monta o quadro de pessoas por função, as horas mês a mês, a criticidade das famílias e a ligação de cada exigência com a atividade que a cumpre. Informe a linha de custo de cada exigência de execução, peça ou prazo em `custo_ref` (`{"R-01": ["Equipe (Custos MO)"]}`; exigência que não gera custo leva um motivo, como "Sem custo: ..."). Exigência de execução sem atividade ou sem linha de custo aparece nos Checks e no `validacao.json`; margem positiva não prova que o preço cobre tudo. Opcionais por linha: `equipamentos` aceita o extra de horas por vez (14ª coluna, para o que o ritmo por dia não cobre), e `mao_de_obra` aceita jornada e aproveitamento próprios (9ª e 10ª colunas) no lugar dos gerais.
 
 ```bash
-python scripts/preencher_planilha.py dados.json proposta-<empresa>.xlsx
+python scripts/preencher_planilha.py dados.json analise/proposta-<empresa>.xlsx
+python scripts/conferir_planilha.py analise/proposta-<empresa>.xlsx --card analise/precificacao.json --proposta analise/proposta-comercial-<empresa>.xlsx
 ```
 
-Use o sufixo da empresa no nome da planilha (ex.: `analise/proposta-realmak.xlsx`, `analise/proposta-aforca.xlsx`) e liste sempre cada `.xlsx` gerado em `precificacao.json.arquivos[]`. No ambiente manual sem openpyxl, use `uv run --with openpyxl python scripts/preencher_planilha.py dados.json proposta-<empresa>.xlsx`. O script usa o modelo original e preserva abas, fórmulas, verificações e cores. Corrija os dados no JSON e rode de novo. Não edite nem descompacte o XLSX para preencher entradas. Quando o edital exigir planilha própria, preserve esse formato na proposta oficial; use o modelo da skill para a memória de exequibilidade.
+Saem em `analise/`:
 
+| Arquivo | Para quem |
+| --- | --- |
+| `proposta-<empresa>.xlsx` | Uso interno: as 14 abas, com fórmulas e valores já calculados. Nunca vai ao órgão |
+| `proposta-comercial-<empresa>.xlsx` | Só a aba Proposta Comercial, em valores, sem margem, custo nem outra aba. É o que vai ao órgão |
+| `composicao-custos-<empresa>.xlsx` | Equipe, custos operacionais e formação do preço, em valores, sem piso, margem mínima nem lances. Para o edital que pede composição de custos |
+| `planilha-modelo.json` | As fórmulas e os resultados. O painel recalcula o lance com a mesma conta, e `gerar_proposta.py planilha` refaz a composição com o lance final |
+| `validacao.json` | Resultado da conferência |
+
+Use o sufixo da empresa nos nomes e liste cada `.xlsx` em `precificacao.json.arquivos[]`. Sem `openpyxl` no ambiente manual, rode com `uv run --with openpyxl python scripts/<script>.py`. Os scripts trazem tudo o mais de que precisam. Corrija os dados no JSON e rode de novo; não edite nem descompacte o XLSX. Quando o edital exigir planilha própria, preserve esse formato na proposta oficial.
 
 ## Passo 4: verificação
 
-Antes de entregar:
+Rode `conferir_planilha.py` depois de gerar a planilha e **antes de publicar**. Ele nunca altera o arquivo entregue: recalcula uma cópia, procura erro em todas as fórmulas e compara empresa, custo, mensal, global, margem e piso com o `precificacao.json`.
 
-- corrija todo erro apontado na aba Checks; "ATENÇÃO" no primeiro ciclo exige reforço de equipe ou explicação em `condicoes[]`;
-- confira o total de equipamentos e a quantidade de cada item contra o edital, não contra a própria planilha;
-- reconcilie mensal, anual e global;
-- procure custos negativos, células vazias indevidas e erros de fórmula;
-- confira fórmulas e totais por amostragem, refazendo a conta fora da planilha;
-- renderize e olhe todas as abas. Em listas longas, confira trechos do início, do meio e do fim.
+- `conferida`: recalculada por outro caminho (LibreOffice ou a biblioteca `formulas`), sem erro e sem diferença, e bate com o card;
+- `pendente` ("verificação pendente"): sem como recalcular por outro caminho nesta máquina; o arquivo foi varrido atrás de erro e não tem. Publique, diga em `condicoes[]` que a conferência ficou pendente e não trave por isso;
+- `divergente` (saída 1): erro de conta. **Corrija na origem** (no `dados.json` ou no `precificacao.json`, nunca na célula) e rode de novo antes de publicar. Diferença de até um centavo é arredondamento; acima disso é erro.
+
+O resultado fica em `validacao.json` e no campo `verificacao` de `planilha-modelo.json`. Depois, confira à mão:
+
+- a aba Checks sem ✕ na primeira lista; "ATENÇÃO" no primeiro ciclo exige reforço de equipe ou explicação em `condicoes[]`;
+- o total de equipamentos e a quantidade de cada item contra o edital, não contra a própria planilha;
+- mensal, anual e global fechando entre si;
+- a proposta do órgão sem nenhum dado interno (o `--proposta` do script confere isso).
+
+**Refaça o painel e o relatório com o preço**, para eles mostrarem preço, cenários e caixa pelo mesmo cálculo:
+
+```bash
+python ../analisar-edital-manutencao/scripts/gerar_analise.py analise/dados-analise.json analise
+```
+
+(`analise/planilha-modelo.json` é usado sozinho quando existe.) Antes de refazer, copie para `dados-analise.json` o que mudou na análise técnica, se mudou.
 
 ## Regras
 
 - **Tipos de afirmação.** Diferencie dado do edital, cálculo, premissa de mercado e recomendação. Marque as premissas como editáveis e explique o impacto das mais relevantes.
 - **Escopo.** Inclua somente custos compatíveis com o que o certame exige.
 - **Tema tributário e jurídico.** Confirme alíquotas e normas vigentes em fonte oficial na data do trabalho. Não prometa resultado do certame.
-- **Originais.** Não altere os documentos do certame nem o modelo da skill.
+- **Originais.** Não altere os documentos do certame.
 
 ## Pronto quando
 
 - a empresa que vai disputar está definida; o salário vem dos cargos do grupo, e os encargos e tributos são os dela, com a competência informada;
 - todos os itens dos três blocos de custo têm valor ou justificativa de não aplicação;
-- a aba Checks não aponta erro e mensal, anual e global fecham entre si;
+- a aba Checks não aponta erro e mensal, anual e global fecham entre si, e `conferir_planilha.py` não saiu `divergente` (se saiu `pendente`, está dito em `condicoes[]`);
+- a proposta para o órgão saiu em arquivo próprio, sem dado interno, e o painel e o relatório foram refeitos com o preço;
 - a síntese traz preço, intervalo seguro, premissas críticas e pendências;
 - o arquivo está salvo na pasta do processo e o caminho foi informado.
 

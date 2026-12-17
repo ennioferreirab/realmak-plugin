@@ -1,0 +1,3063 @@
+{
+ "subtitulo": "Pregão Eletrônico nº 188/2026 - UFRN (UASG 153103) | Processo nº 23077.159442/2026-11 | Sessão pública em 18/12/2026, às 9h (Brasília). Resumo de apoio: confira o texto oficial no portal antes de decidir.",
+ "ident": {
+  "Órgão / unidade": "Universidade Federal do Rio Grande do Norte (UFRN), para o Centro Integrado de Vocação Tecnológica do Instituto Metrópole Digital (CIVT-IMD)",
+  "Edital e processo": "Pregão Eletrônico nº 188/2026 (registro de preços) · UASG 153103 · Processo 23077.159442/2026-11",
+  "Objeto": "Manutenção preventiva e corretiva, com fornecimento de peças, da central de ar-condicionado tipo VRF do CIVT-IMD, em Natal/RN: 16 condensadoras e 237 unidades internas LG (566 HP) e 49 ventiladores e 37 filtros Sicflux",
+  "Vigência": "Contrato de 12 meses da assinatura, prorrogável até 10 anos; ata de registro de preços de 1 ano, prorrogável (TR 1.5; Ata 5.1)",
+  "Valor estimado": "R$ 558.493,91: serviço mensal R$ 34.979,86 × 12 = R$ 419.758,32 e verba de peças R$ 138.735,59 (TR 1.1)",
+  "Sessão pública": "18/12/2026, às 9h (Brasília), no Compras.gov.br",
+  "Empresa avaliada": "Realmak Serviços e Comércio Ltda.",
+  "Data desta análise": "15/12/2026"
+ },
+ "conclusao": "Atende com condições",
+ "justificativa": "(C) A carga estimada de {req} h/mês cabe em 4 pessoas (2 duplas de técnico de VRF e ajudante), com {disp} h produtivas e folga de {folga} h. (D) O termo não traz equipe mínima, horas nem histórico: a carga sai da produtividade de referência do grupo (15 aparelhos por dia por dupla, 21 dias por mês) e de premissas. O que pesa mais no risco: equipe própria em Natal (subcontratar o objeto é vedado), emergência em 4 h, peças originais LG com verba de R$ 138,7 mil por ano e gás refrigerante e filtros laváveis dentro da mensalidade. (P) Chamados, horas de corretiva e consumo de gás são premissas, sem histórico do contrato anterior.",
+ "condicoes": [
+  [
+   "Equipe própria em Natal (2 técnicos de VRF e 1 ajudante), sem subcontratar o objeto",
+   "TR 4.2 e 5.1.2.5"
+  ],
+  [
+   "Atendimento de emergência em 4 h e de chamado comum em 24 h, em um único prédio",
+   "TR 5.1.8 e 5.1.9"
+  ],
+  [
+   "Engenheiro mecânico e técnico industrial com atestado de responsabilidade técnica em VRF, participando do contrato",
+   "TR 9.6.31"
+  ],
+  [
+   "Peças originais LG e Sicflux pela verba de R$ 138.735,59 por ano, só com orçamento aprovado",
+   "TR 1.1, 5.1.2.14 e 5.1.2.19"
+  ],
+  [
+   "Gás refrigerante e filtros laváveis (fornecimento e instalação) dentro da mensalidade",
+   "TR 1.1"
+  ],
+  [
+   "Declaração de posse das ferramentas listadas em até 60 dias do contrato",
+   "TR 5.6.5"
+  ]
+ ],
+ "riscos": [
+  [
+   "Equipe em Natal sem subcontratar",
+   "R-17, R-08",
+   "Sede no DF, a mais de 2.000 km; subcontratar o objeto é vedado, então a equipe local precisa ser contratada direta.",
+   "Contratar ou alocar 2 duplas em Natal antes do início; confirmar o vínculo aceito.",
+   "Chamado fora das 7h30 às 17h30",
+   "Comercial e engenharia",
+   "Sem valor na conta. Cada R$ 1.000 por mês leva a margem de −2,1% para −5,1%"
+  ],
+  [
+   "Emergência em 4 h",
+   "R-08",
+   "Prazo de 4 h para emergência e 24 h para chamado comum; sem plantão definido fora do expediente, e o termo também fala em 24 h para chegar (divergência).",
+   "Manter uma dupla local de prontidão e pedir esclarecimento do prazo.",
+   "Equipe sem nome a 15 dias do início",
+   "RH e engenharia",
+   "R$ 8.000 de implantação, já na conta"
+  ],
+  [
+   "Peças originais LG e verba única",
+   "R-11, R-13",
+   "Compressor e placa de VRF custam muito; a verba de R$ 138,7 mil por ano pode acabar antes do fim do contrato e o termo não diz o que acontece depois.",
+   "Cotar peças com distribuidora LG e tratar a verba como sem desconto.",
+   "Metade da verba gasta antes do 6º mês",
+   "Suprimentos",
+   "Sem custo. Acompanhar o saldo todo mês"
+  ],
+  [
+   "Gás e filtros laváveis na mensalidade",
+   "R-12",
+   "Vazamento em 16 condensadoras e 237 unidades internas muda o consumo; o estado da central só se conhece na vistoria inicial.",
+   "Reservar custo de gás no preço mensal e avaliar a vistoria facultativa.",
+   "Mais de 3 cilindros no mês",
+   "Engenharia de campo",
+   "Gás em dobro leva a margem para −10,9%"
+  ],
+  [
+   "Qualificação técnica dos profissionais",
+   "R-16",
+   "Sem técnico industrial com atestado de VRF, a habilitação fica em risco.",
+   "Ver Habilitação e perguntas ao órgão.",
+   "Sem nome indicado na véspera da sessão",
+   "Habilitação",
+   "Contratação a definir"
+  ]
+ ],
+ "decisoes": [
+  [
+   "Como montar a equipe em Natal (contratação direta, colaborador do grupo ou parceiro) sem subcontratar o objeto",
+   "Antes da sessão"
+  ],
+  [
+   "Vistoriar o local ou usar declaração do responsável técnico",
+   "Antes da sessão"
+  ],
+  [
+   "Quanto do orçamento de peças originais LG considerar a favor do preço mensal",
+   "Antes da sessão"
+  ]
+ ],
+ "documentos": [
+  [
+   "D-01",
+   "Edital do Pregão Eletrônico nº 188/2026 (p. 1 a 19)",
+   "Edital",
+   "Plataforma (edital.pdf)",
+   "10/11/2026",
+   19
+  ],
+  [
+   "D-02",
+   "Termo de Referência, Anexo I (p. 20 a 42)",
+   "TR",
+   "Plataforma (edital.pdf)",
+   "10/11/2026",
+   23
+  ],
+  [
+   "D-03",
+   "Ata de Registro de Preços, Anexo II (p. 43 a 48)",
+   "Ata",
+   "Plataforma (edital.pdf)",
+   "—",
+   6
+  ],
+  [
+   "D-04",
+   "Termo de Contrato, Anexo III (p. 49 a 56)",
+   "Minuta",
+   "Plataforma (edital.pdf)",
+   "dezembro/2025",
+   8
+  ],
+  [
+   "D-05",
+   "Instrumento de Medição de Resultado, Anexo IV (p. 57 a 63)",
+   "IMR",
+   "Plataforma (edital.pdf)",
+   "—",
+   7
+  ],
+  [
+   "D-06",
+   "Estudo Técnico Preliminar 315/2025 (complemento.pdf, p. 1 a 6)",
+   "ETP",
+   "Plataforma (complemento.pdf)",
+   "05/11/2025",
+   6
+  ],
+  [
+   "D-07",
+   "Metadados da contratação no PNCP 24365710000183/2026/242 (sem retificações nem avisos)",
+   "Metadados",
+   "PNCP",
+   "15/12/2026",
+   null
+  ]
+ ],
+ "inventario": [
+  {
+   "categoria": "Condensadoras LG Multi V (16 unidades, 566 HP)",
+   "linhas": [
+    [
+     1,
+     "LG Multi V 3 · ARUV160LT3",
+     "16 HP",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     1,
+     "LG Multi V 3 · ARUV200LT3",
+     "20 HP",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     1,
+     "LG Multi V 5 · ARUN121LLS5 + ARUN121LLS5",
+     "24 HP",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     1,
+     "LG Multi V 3 · ARUV260LT3 (ARUV140LT3 + ARUV120LT3)",
+     "26 HP",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     1,
+     "LG Multi V 5 · ARUN161LLS5 + ARUN121LLS5",
+     "28 HP",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     1,
+     "LG Multi V 3 · ARUV320LT3 (ARUV180LT3 + ARUV140LT3)",
+     "32 HP",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     2,
+     "LG Multi V 5 · ARUN201LLS5 + ARUN121LLS5",
+     "32 HP",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     1,
+     "LG Multi V 3 · ARUV340LT3 (ARUV200LT3 + ARUV140LT3)",
+     "34 HP",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     1,
+     "LG Multi V 3 · ARUV380LT3 (ARUV200LT3 + ARUV180LT3)",
+     "38 HP",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     2,
+     "LG Multi V 5 · ARUN200LLS5 + ARUN200LLS5",
+     "40 HP",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     1,
+     "LG Multi V 3 · ARUV420LT3 (3 módulos ARUV140LT3)",
+     "42 HP",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     3,
+     "LG Multi V 3 · ARUV540LT3 (ARUV200LT3 x2 + ARUV140LT3)",
+     "54 HP",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ]
+   ]
+  },
+  {
+   "categoria": "Unidades internas LG, cassetes (237 unidades)",
+   "linhas": [
+    [
+     41,
+     "LG · ARNU12GTUA2",
+     "Cassete 1 via 12.000 BTU/h",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     5,
+     "LG · ARNU18GTTA2",
+     "Cassete 1 via 18.000 BTU/h",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     2,
+     "LG · ARNU24GTTA2",
+     "Cassete 1 via 24.000 BTU/h",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     3,
+     "LG · ARNU07GTRA2",
+     "Cassete 4 vias 7.000 BTU/h",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     15,
+     "LG · ARNU09GTUA2",
+     "Cassete 1 via 9.000 BTU/h",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     3,
+     "LG · ARNU12GTRA2",
+     "Cassete 4 vias 12.000 BTU/h",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     20,
+     "LG · ARNU15GTQA2",
+     "Cassete 4 vias 15.000 BTU/h",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     25,
+     "LG · ARNU18GTQA2",
+     "Cassete 4 vias 18.000 BTU/h",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     72,
+     "LG · ARNU24GTPA2",
+     "Cassete 4 vias 24.000 BTU/h",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     11,
+     "LG · ARNU28GTPA2",
+     "Cassete 4 vias 28.000 BTU/h",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     16,
+     "LG · ARNU36GTNA2",
+     "Cassete 4 vias 36.000 BTU/h",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     7,
+     "LG · ARNU42GTMA2",
+     "Cassete 4 vias 42.000 BTU/h",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     17,
+     "LG · ARNU48GTMA2",
+     "Cassete 4 vias 48.000 BTU/h",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ]
+   ]
+  },
+  {
+   "categoria": "Ventiladores, filtros e caixas de filtragem Sicflux (49 ventiladores, 37 filtros, 5 caixas)",
+   "linhas": [
+    [
+     2,
+     "Sicflux · MAXX-150",
+     "Ventilador",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     14,
+     "Sicflux · MAXX-200",
+     "Ventilador",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     2,
+     "Sicflux · ACI-100",
+     "Ventilador",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     4,
+     "Sicflux · ACI-125",
+     "Ventilador",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     11,
+     "Sicflux · ACI-150",
+     "Ventilador",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     4,
+     "Sicflux · ACI-200",
+     "Ventilador",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     5,
+     "Sicflux · ACI-250",
+     "Ventilador",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     7,
+     "Sicflux · ACI-315",
+     "Ventilador",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     2,
+     "Sicflux · FILBOX-100",
+     "Filtro",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     4,
+     "Sicflux · FILBOX-125",
+     "Filtro",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     13,
+     "Sicflux · FILBOX-150",
+     "Filtro",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     18,
+     "Sicflux · FILBOX-200",
+     "Filtro",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ],
+    [
+     5,
+     "Sicflux · G3 400x200 mm",
+     "Caixa de filtragem",
+     "CIVT-IMD, Campus da UFRN, Natal/RN",
+     "TR 5.7.1 (p. 28 e 29)"
+    ]
+   ]
+  }
+ ],
+ "escopo": [
+  [
+   "Preventiva",
+   "Programada",
+   "Preventiva mensal das 16 condensadoras: 17 medições (tensões, correntes, pressões, superaquecimento, subresfriamento) e limpeza",
+   "R-02",
+   12,
+   16,
+   "condensadora",
+   2.0,
+   "Técnico de VRF e ajudante (dupla)",
+   "Manifold R410A, termômetros, alicate amperímetro"
+  ],
+  [
+   "Preventiva",
+   "Programada",
+   "Rotinas trimestrais das condensadoras: placas, ventilador do condensador, sensores, reaperto de terminais",
+   "R-02",
+   4,
+   16,
+   "condensadora",
+   1.5,
+   "Técnico de VRF",
+   "Ferramentas elétricas, limpa-contato"
+  ],
+  [
+   "Preventiva",
+   "Programada",
+   "Rotinas semestrais das condensadoras: serpentina, válvulas, compressores inverter e standard, aquecedor de óleo",
+   "R-02",
+   2,
+   16,
+   "condensadora",
+   3.0,
+   "Técnico de VRF e ajudante (dupla)",
+   "Lavadora, manifold, alicate amperímetro"
+  ],
+  [
+   "Preventiva",
+   "Programada",
+   "Ventiladores Sicflux: teste mensal e limpeza de grelhas e difusores",
+   "R-03",
+   12,
+   49,
+   "ventilador",
+   0.5,
+   "Ajudante",
+   "Ferramentas manuais"
+  ],
+  [
+   "Preventiva",
+   "Programada",
+   "Troca trimestral dos filtros G3 (37 filtros e 5 caixas de filtragem)",
+   "R-03",
+   4,
+   42,
+   "filtro ou caixa",
+   0.5,
+   "Ajudante",
+   "Filtros G3 de reposição"
+  ],
+  [
+   "Documentação",
+   "Indireta",
+   "Relatório mensal de Controle Individual de Manutenção de Aparelhos",
+   "R-10",
+   12,
+   1,
+   "relatório",
+   6.0,
+   "Técnico de VRF",
+   "Planilha ou sistema de gestão"
+  ],
+  [
+   "Responsabilidade técnica",
+   "Indireta",
+   "Visita trimestral do responsável técnico supervisor (mínimo de 4 h)",
+   "R-05",
+   4,
+   1,
+   "visita",
+   4.0,
+   "Engenheiro mecânico",
+   "Deslocamento até Natal"
+  ],
+  [
+   "Gestão",
+   "Indireta",
+   "Gestão do contrato: agenda com fiscal, liberação de acesso, trabalho em altura e segurança no teto, deslocamento interno",
+   "R-20",
+   12,
+   1,
+   "mês",
+   20.0,
+   "Técnico de VRF",
+   "EPI, andaime ou escada"
+  ],
+  [
+   "Documentação",
+   "Indireta",
+   "Atualização do PMOC, laudos e ART do contrato",
+   "R-18",
+   1,
+   1,
+   "ano",
+   24.0,
+   "Engenheiro mecânico",
+   "Modelo de PMOC"
+  ],
+  [
+   "Mobilização",
+   "Indireta",
+   "Vistoria técnica inicial (até o 5º dia útil) e Relatório de Avaliação Técnica Inicial (até 30 dias)",
+   "R-04",
+   1,
+   1,
+   "vistoria",
+   60.0,
+   "Técnico de VRF e engenheiro mecânico",
+   "Câmera, instrumentos, planilha"
+  ],
+  [
+   "Mobilização",
+   "Indireta",
+   "Intervenções corretivas do relatório inicial (até 30 dias da aprovação)",
+   "R-04",
+   1,
+   1,
+   "pacote",
+   80.0,
+   "Técnico de VRF e ajudante (dupla)",
+   "Peças da verba, gás"
+  ]
+ ],
+ "escopo_na": "Sistema de gestão da manutenção e treinamento de técnicos da UFRN: o termo não exige. A minuta fala em transição com capacitação, e o termo diz que não há transição (ver P-05).",
+ "premissas": [
+  [
+   "Parque: 16 condensadoras (566 HP), 237 unidades internas, 49 ventiladores, 37 filtros e 5 caixas de filtragem",
+   "253 aparelhos de VRF + 91 de ventilação",
+   "(D) dado do documento",
+   "Contagem somada da lista do TR 5.7.1; o ETP fala em 441,17 TR de sistema (TR 9.6.28.1.2)"
+  ],
+  [
+   "Preventiva mensal, bimestral e trimestral por aparelho: 25 minutos, 16 aparelhos por dia por pessoa",
+   "16 por dia",
+   "(P) premissa",
+   "Anotação de Ennio. Antes eram 15 por dia por dupla, e os cassetes tomavam 293 h por mês em vez de 161"
+  ],
+  [
+   "Tempo mensal por condensadora, com 17 medições e limpeza",
+   "2,0 h",
+   "(P) premissa",
+   "Sem histórico; cada hora a mais soma 192 h por ano"
+  ],
+  [
+   "Preventiva semestral: 55 minutos, 7 por dia por pessoa. Anual: 1h30, 4 por dia por pessoa",
+   "7 e 4 por dia",
+   "(P) premissa",
+   "A visita maior entra no lugar da mensal. Se somasse, a conta subiria cerca de 82 h por mês"
+  ],
+  [
+   "Falhas: 5% dos 237 cassetes por mês, com 8 horas de trabalho cada",
+   "12 por mês",
+   "(P) premissa",
+   "Anotação de Ennio. O termo não traz histórico. Dobrar as falhas soma 95 h por mês"
+  ],
+  [
+   "Jornada: 21 dias por mês × 8 h por pessoa",
+   "168 h brutas",
+   "(D) dado do documento",
+   "Dias de trabalho do grupo (parâmetro do painel)"
+  ],
+  [
+   "Descontos por pessoa: férias, feriados, treinamento e reserva para picos",
+   "25 h por mês",
+   "(P) premissa",
+   "Mais desconto reduz a cobertura"
+  ],
+  [
+   "Equipe considerada: 2 técnicos de VRF e 1 ajudante, mais engenheiro mecânico para visita e laudos",
+   "3 pessoas",
+   "(P) premissa",
+   "O termo não fixa equipe. Com 2 pessoas não cabe, com 4 sobra metade"
+  ],
+  [
+   "Verba de peças: R$ 138.735,59 por ano, paga sob demanda por orçamento aprovado",
+   "R$ 138.735,59",
+   "(D) dado do documento",
+   "Não entra nas horas; entra na precificação"
+  ]
+ ],
+ "base_carga": {
+  "Programada": "Preventivas mensais, trimestrais e semestrais de condensadoras, unidades internas, ventiladores e filtros (Escopo, linhas 1 a 8)",
+  "Não programada": "Corretivas, emergências, trocas de peças e recarga de gás (linhas 9 a 12); sem histórico, tudo premissa",
+  "Indireta": "Relatório mensal, visita do responsável técnico, gestão, PMOC e mobilização (linhas 13 a 18)"
+ },
+ "equipe": [
+  [
+   "Técnico especializado em VRF",
+   2,
+   168,
+   25,
+   "Férias, feriados, treinamento e reserva para picos. Dupla com ajudante, como na produtividade de referência do grupo"
+  ],
+  [
+   "Ajudante",
+   1,
+   168,
+   25,
+   "Mesma jornada e descontos; completa as duas duplas"
+  ],
+  [
+   "Engenheiro mecânico responsável",
+   1,
+   0,
+   0,
+   "Visita trimestral de 4 h e laudos; entra nas horas indiretas e não na capacidade das duplas"
+  ],
+  [
+   "Preposto (indicação formal)",
+   1,
+   0,
+   0,
+   "O termo diz que não precisa estar no local; a minuta diz que sim"
+  ]
+ ],
+ "testes": {
+  "ciclo": [
+   "Mês 1: preventiva completa, corretivas, vistoria técnica inicial com relatório em 30 dias e rotina indireta; as intervenções do relatório (80 h) caem no mês seguinte",
+   518.9,
+   572.0,
+   null,
+   "Carga do mês 1 = preventiva mensal + corretivas + indireta recorrente + 60 h de vistoria inicial (C)"
+  ],
+  "sla": [
+   "Emergência em 4 h durante a preventiva",
+   "Uma emergência com uma dupla em preventiva",
+   "2 duplas em Natal; a segunda dupla atende (P)",
+   "Atende com condições",
+   "Vale só com equipe baseada em Natal e dupla de prontidão; o termo não diz se a emergência vale fora do expediente"
+  ]
+ },
+ "conclusao_equipe": [
+  "Não há equipe mínima; só um engenheiro mecânico e um técnico industrial com atestado de VRF (TR 9.6.31)",
+  "4 pessoas (2 técnicos de VRF e 2 ajudantes) mais engenheiro mecânico rateado, em Natal",
+  "A carga de {req} h/mês cabe em {disp} h de 4 pessoas, com folga de {folga} h. O risco está em montar a equipe local sem subcontratar e no prazo de 4 h, não nas horas."
+ ],
+ "pecas": [
+  [
+   "Compressores inverter e standard das condensadoras LG",
+   "Peça",
+   "R-11",
+   "Cobrado à parte",
+   "",
+   "",
+   "Verba única de R$ 138.735,59 por ano",
+   "Orçamento por escrito, aprovação da UFRN, preço de mercado pesquisado pelo órgão e pagamento contra nota fiscal; execução em 5 dias úteis",
+   "Peça original LG; sem preço de referência no acervo"
+  ],
+  [
+   "Placas eletrônicas de condensadoras e unidades internas",
+   "Peça",
+   "R-11",
+   "Cobrado à parte",
+   "",
+   "",
+   "Mesma verba",
+   "Idem",
+   "Peça original LG; modelo da placa depende do sufixo da unidade"
+  ],
+  [
+   "Motores, hélices e ventiladores da condensadora",
+   "Peça",
+   "R-11",
+   "Cobrado à parte",
+   "",
+   "",
+   "Mesma verba",
+   "Idem",
+   "Original LG"
+  ],
+  [
+   "Válvulas de expansão eletrônica, solenoides e de 4 vias",
+   "Peça",
+   "R-11",
+   "Cobrado à parte",
+   "",
+   "",
+   "Mesma verba",
+   "Idem",
+   "Original LG"
+  ],
+  [
+   "Sensores, transdutores, pressostatos, contatoras e controles",
+   "Peça",
+   "R-11",
+   "Cobrado à parte",
+   "",
+   "",
+   "Mesma verba",
+   "Idem",
+   "Original LG ou equivalente com laudo (R-13)"
+  ],
+  [
+   "Exaustores e caixas de filtragem Sicflux (MAXX, ACI, FILBOX, G3)",
+   "Peça",
+   "R-11",
+   "Cobrado à parte",
+   "",
+   "",
+   "Mesma verba",
+   "Idem; peça de marca distinta só com teste e ensaio aceito pelo fiscal",
+   "Original Sicflux"
+  ],
+  [
+   "Gás refrigerante R410A (recarga, fornecimento e instalação)",
+   "Insumo",
+   "R-12",
+   "Incluído no preço",
+   "",
+   "",
+   "Mensalidade de R$ 34.979,86",
+   "Excluído da verba de peças; consumo depende do estado da central",
+   "Quantidade não informada; confirmar na vistoria"
+  ],
+  [
+   "Filtros laváveis das unidades internas (troca, fornecimento e instalação)",
+   "Insumo",
+   "R-12",
+   "Incluído no preço",
+   "",
+   "",
+   "Mensalidade",
+   "Excluídos da verba de peças",
+   "Quantidade não informada"
+  ],
+  [
+   "Filtros descartáveis G3 trocados a cada trimestre",
+   "Insumo",
+   "R-03",
+   "Edital não diz",
+   "42",
+   "filtros ou caixas",
+   "TR 5.1.6 (troca trimestral)",
+   "O termo manda trocar e não diz se sai da mensalidade ou da verba",
+   "Pedir esclarecimento"
+  ],
+  [
+   "Materiais de consumo (solda, nitrogênio, tubos de cobre, isolamento, veda-rosca, óleos e graxas)",
+   "Material",
+   "R-14",
+   "Incluído no preço",
+   "",
+   "",
+   "TR 5.6.1",
+   "Sem ônus para a UFRN",
+   "Inclui óleo de compressor lubrificante"
+  ],
+  [
+   "Ferramentas e instrumentos da lista (31 peças)",
+   "Material",
+   "R-14",
+   "Incluído no preço",
+   "",
+   "",
+   "TR 5.6.5",
+   "Declaração de posse em 60 dias do contrato",
+   "Inclui bomba de vácuo, balança e manifolds"
+  ],
+  [
+   "Peças acima da verba anual",
+   "Peça",
+   "R-11",
+   "Edital não diz",
+   "",
+   "",
+   "Verba única de R$ 138.735,59",
+   "O termo não diz o que acontece se a verba acabar",
+   "Pedir esclarecimento"
+  ]
+ ],
+ "requisitos": [
+  [
+   "R-01",
+   "Execução",
+   "Preventiva das 237 unidades internas: rotinas mensais, trimestrais, semestrais e anuais (limpeza, drenos, filtros, tensões, correntes, serpentina, rotores, placas)",
+   "TR 5.1.4",
+   237,
+   "unidades internas",
+   "Mensal a anual",
+   "Mão de obra, instrumentos",
+   "Alto",
+   "P-02"
+  ],
+  [
+   "R-02",
+   "Execução",
+   "Preventiva das 16 condensadoras: 17 medições mensais (inclui pressões, superaquecimento e subresfriamento) e rotinas trimestrais e semestrais",
+   "TR 5.1.5",
+   16,
+   "condensadoras",
+   "Mensal a semestral",
+   "Manifold R410A, mão de obra",
+   "Alto",
+   "P-02"
+  ],
+  [
+   "R-03",
+   "Execução",
+   "Ventiladores e filtros: teste e limpeza mensais e troca trimestral dos filtros G3",
+   "TR 5.1.6",
+   91,
+   "equipamentos",
+   "Mensal e trimestral",
+   "Mão de obra, filtros",
+   "Médio",
+   "—"
+  ],
+  [
+   "R-04",
+   "Execução",
+   "Vistoria técnica inicial até o 5º dia útil, relatório em 30 dias e intervenções em 30 dias da aprovação",
+   "TR 5.1.2.7 e 5.1.2.8",
+   1,
+   "vistoria",
+   "Único",
+   "Mão de obra, gás, peças",
+   "Alto",
+   "P-04"
+  ],
+  [
+   "R-05",
+   "Execução",
+   "Visita do responsável técnico supervisor: trimestral, mínimo de 4 h, e sempre que a equipe não resolver",
+   "TR 5.1.2.6",
+   4,
+   "visitas por ano",
+   "Trimestral",
+   "Engenheiro, deslocamento",
+   "Médio",
+   "P-09"
+  ],
+  [
+   "R-06",
+   "Execução",
+   "Corretiva sob demanda a qualquer tempo, com laudo técnico assinado pelo engenheiro responsável e discriminação do defeito",
+   "TR 5.1.2.9 a 5.1.2.11",
+   null,
+   "chamados",
+   "Sob demanda",
+   "Mão de obra, instrumentos",
+   "Alto",
+   "P-02"
+  ],
+  [
+   "R-07",
+   "SLA e penalidades",
+   "Chamado comum sem troca de peça: até 24 h consecutivas da requisição",
+   "TR 5.1.8",
+   24,
+   "horas",
+   "Sob demanda",
+   "Equipe local",
+   "Médio",
+   "—"
+  ],
+  [
+   "R-08",
+   "SLA e penalidades",
+   "Emergência: até 4 h; o termo também fala em equipe em 24 h após o chamado e relatório em 72 horas úteis",
+   "TR 5.1.9 e 5.1.2.12",
+   4,
+   "horas",
+   "Sob demanda",
+   "Equipe local, veículo",
+   "Alto",
+   "P-03"
+  ],
+  [
+   "R-09",
+   "SLA e penalidades",
+   "Troca de peça em até 5 dias úteis da autorização, salvo peça indisponível no mercado local com justificativa",
+   "TR 5.1.10",
+   5,
+   "dias úteis",
+   "Sob demanda",
+   "Compra de peça original",
+   "Alto",
+   "P-07"
+  ],
+  [
+   "R-10",
+   "Execução",
+   "Relatório mensal de Controle Individual de Manutenção de Aparelhos: local, marca, tipo, tombamento, valor, serviço, orçamento e requisição",
+   "TR 5.1.12",
+   12,
+   "relatórios",
+   "Mensal",
+   "Planilha",
+   "Baixo",
+   "—"
+  ],
+  [
+   "R-11",
+   "Peças e materiais",
+   "Peças pela verba de R$ 138.735,59: orçamento escrito, aprovação, preço de mercado pesquisado pelo órgão, pagamento contra nota fiscal",
+   "TR 1.1 e 5.1.2.14 a 5.1.2.17",
+   null,
+   "R$ por ano",
+   "Sob demanda",
+   "Peças originais",
+   "Alto",
+   "P-07"
+  ],
+  [
+   "R-12",
+   "Peças e materiais",
+   "Gás refrigerante e filtros laváveis, com instalação, ficam na mensalidade e fora da verba de peças",
+   "TR 1.1",
+   null,
+   "insumos",
+   "Sob demanda",
+   "Gás R410A, filtros",
+   "Alto",
+   "P-04"
+  ],
+  [
+   "R-13",
+   "Peças e materiais",
+   "Peças da marca existente; equivalente só com testes e ensaios aceitos antes pelo fiscal e nota fiscal que prove o fabricante",
+   "TR 5.1.2.19",
+   null,
+   "peças",
+   "Sob demanda",
+   "Compra de peça original",
+   "Médio",
+   "P-07"
+  ],
+  [
+   "R-14",
+   "Peças e materiais",
+   "Materiais de consumo, ferramentas e instrumentos sem ônus para a UFRN; declaração de posse da lista de ferramentas em 60 dias",
+   "TR 5.6.1 e 5.6.5",
+   31,
+   "ferramentas",
+   "Contínuo",
+   "Ferramentas, consumíveis",
+   "Médio",
+   "—"
+  ],
+  [
+   "R-15",
+   "Qualificação técnica",
+   "Atestado de manutenção de VRF com no mínimo 132,35 TR (30% de 441,17 TR), experiência mínima de 1 ano, somatório aceito",
+   "TR 9.6.28",
+   132.35,
+   "TR",
+   "Na habilitação",
+   "Habilitação",
+   "Médio",
+   "—"
+  ],
+  [
+   "R-16",
+   "Qualificação técnica",
+   "Engenheiro mecânico e técnico industrial com atestado de responsabilidade técnica em manutenção de VRF, participando da execução",
+   "TR 9.6.31",
+   2,
+   "profissionais",
+   "Na habilitação",
+   "Habilitação",
+   "Alto",
+   "P-06"
+  ],
+  [
+   "R-17",
+   "Execução",
+   "Equipe do quadro da contratada e subcontratação do objeto vedada",
+   "TR 4.2 e 5.1.2.5",
+   null,
+   "—",
+   "Contínuo",
+   "Equipe própria em Natal",
+   "Alto",
+   "P-09"
+  ],
+  [
+   "R-18",
+   "Execução",
+   "PMOC, normas de climatização e segurança (Lei 13.589/2018, NBR 16401, NR-10) e relatório de cada intervenção",
+   "TR 3.1",
+   null,
+   "—",
+   "Contínuo",
+   "Mão de obra, ART",
+   "Médio",
+   "P-08"
+  ],
+  [
+   "R-19",
+   "Execução",
+   "Pagamento mensal com redução de até 3% por indicador do instrumento de medição (5 indicadores)",
+   "TR 7.1 e Anexo IV",
+   5,
+   "indicadores",
+   "Mensal",
+   "Gestão",
+   "Médio",
+   "—"
+  ],
+  [
+   "R-20",
+   "Execução",
+   "Local único, atendimento de segunda a sexta (7h30 às 11h30 e 13h30 às 17h30); fora do expediente só para pendências que prejudiquem atividades essenciais",
+   "TR 5.2 a 5.4",
+   1,
+   "prédio",
+   "Contínuo",
+   "Equipe local",
+   "Médio",
+   "P-03"
+  ],
+  [
+   "R-21",
+   "Execução",
+   "Equipamentos novos que substituírem os da lista passam a fazer parte do contrato sem novo preço",
+   "TR 5.7.2",
+   null,
+   "—",
+   "Contínuo",
+   "—",
+   "Baixo",
+   "—"
+  ],
+  [
+   "R-22",
+   "Execução",
+   "Descarte de óleo, baterias e resíduos; práticas de sustentabilidade e treinamento da equipe nos 3 primeiros meses",
+   "TR 3.2 e 4.1",
+   null,
+   "—",
+   "Contínuo",
+   "Mão de obra",
+   "Baixo",
+   "—"
+  ],
+  [
+   "R-23",
+   "Execução",
+   "Vistoria facultativa, de segunda a sexta com agendamento; sem ela, declaração formal do responsável técnico",
+   "TR 4.4 a 4.8",
+   1,
+   "vistoria",
+   "Antes da sessão",
+   "Deslocamento a Natal",
+   "Médio",
+   "—"
+  ],
+  [
+   "R-24",
+   "Execução",
+   "Contrato de 12 meses prorrogável até 10 anos; reajuste sem índice nem data-base definidos",
+   "TR 1.5; Edital 10.3.3",
+   12,
+   "meses",
+   "Anual",
+   "Preço",
+   "Médio",
+   "—"
+  ]
+ ],
+ "pontos": [
+  [
+   "P-01",
+   "Levar à análise geral",
+   "A tabela põe a verba de peças no item 1 e a mensalidade no item 2, mas o termo manda disputar só o item 1 e chama o item 2 de saldo de peças",
+   "TR 1.1 e 9.2",
+   "Cadastro da proposta e lance",
+   "Pedir esclarecimento sobre qual item recebe lances",
+   "18/12/2026"
+  ],
+  [
+   "P-02",
+   "Dado ausente",
+   "O termo não traz horas, produtividade, equipe mínima nem histórico do contrato anterior (47/2024); os anexos de características e de PMOC citados no ETP não foram publicados",
+   "TR 5.1; ETP 7",
+   "Carga e equipe",
+   "Usar a produtividade de referência do grupo e confirmar na vistoria",
+   "Antes da sessão"
+  ],
+  [
+   "P-03",
+   "Divergência",
+   "Emergência em 4 h (5.1.9), mas outro item dá 24 h para a equipe chegar após o chamado de emergência (5.1.2.12); o horário de atendimento fora do expediente não é claro",
+   "TR 5.1.2.12, 5.1.9 e 5.4",
+   "Dimensionamento do plantão",
+   "Adotada a regra mais rigorosa (4 h); pedir esclarecimento",
+   "Antes da sessão"
+  ],
+  [
+   "P-04",
+   "Dado ausente",
+   "Gás refrigerante e filtros laváveis ficam na mensalidade, sem quantidade, e o estado da central só se conhece na vistoria inicial",
+   "TR 1.1 e 5.1.2.7",
+   "Custo mensal de gás e filtros",
+   "Reservar custo e avaliar vistoria facultativa",
+   "Antes da sessão"
+  ],
+  [
+   "P-05",
+   "Divergência",
+   "A minuta exige preposto no local, transição com capacitação e traz o endereço do campus central; o termo diz que não há preposto no local, nem transição, e o prédio é o CIVT-IMD",
+   "Contrato 9.25, 9.35 a 9.37; TR 5.2.1, 5.8.1 e 6.7",
+   "Custo de gestão",
+   "Levar à análise geral; seguir o termo",
+   "Antes da sessão"
+  ],
+  [
+   "P-06",
+   "Levar à análise geral",
+   "O termo lista engenheiro mecânico e técnico industrial, e o ETP trata como alternativa; o edital não diz o vínculo nem a UF do conselho",
+   "TR 9.6.31; ETP 4.1",
+   "Habilitação técnica",
+   "Pedir esclarecimento (ver Habilitação)",
+   "Antes da sessão"
+  ],
+  [
+   "P-07",
+   "Dado ausente",
+   "Peças originais LG de VRF, em especial compressor e placa, têm preço alto e sem referência no acervo; só 2 de 21 peças têm oferta confirmada",
+   "TR 1.1 e 5.1.2.19",
+   "Suficiência da verba de peças",
+   "Cotar com distribuidora LG antes da proposta",
+   "Antes da sessão"
+  ],
+  [
+   "P-08",
+   "Dado ausente",
+   "O ETP cita como anexos o levantamento das instalações e o PMOC, que não vieram nos documentos; só as rotinas mínimas do termo estão disponíveis",
+   "ETP 7",
+   "Plano de manutenção",
+   "Usar as rotinas mínimas do termo e pedir os anexos",
+   "Antes da sessão"
+  ],
+  [
+   "P-09",
+   "Risco operacional",
+   "Sede da empresa no DF, a mais de 2.000 km de Natal (estimativa); subcontratar o objeto é vedado e a equipe precisa ser do quadro",
+   "TR 4.2 e 5.1.2.5",
+   "Mobilização e custo de equipe",
+   "Definir contratação direta em Natal antes de fechar o preço",
+   "Antes da sessão"
+  ]
+ ],
+ "id": "pe-188-2026-ufrn-vrf",
+ "titulo_pagina": "Análise de manutenção · PE 188/2026 UFRN",
+ "rodape": "Análise de manutenção - Pregão Eletrônico nº 188/2026 - UFRN",
+ "capa": {
+  "titulo": "ANÁLISE DE MANUTENÇÃO: EXEQUIBILIDADE OPERACIONAL",
+  "linha2": "PREGÃO ELETRÔNICO Nº 188/2026 - UFRN (UASG 153103) | PROCESSO Nº 23077.159442/2026-11",
+  "linha3": "Manutenção preventiva e corretiva, com peças, da central VRF do CIVT-IMD, em Natal/RN | Sessão pública em 18/12/2026, às 9h (Brasília)",
+  "aviso": "Este documento é um resumo de apoio. Confira o texto oficial no portal antes de decidir e de montar a proposta."
+ },
+ "pilulas": [
+  "PE 188/2026 · UFRN",
+  "UASG 153103",
+  "Processo 23077.159442/2026-11",
+  "Sessão 18/12/2026 · 9h",
+  "R$ 558.493,91 / 12 meses"
+ ],
+ "kpis_extras": [
+  [
+   "R$ 138,7 mil",
+   "Verba de peças por ano",
+   "24,8% do valor total",
+   true
+  ],
+  [
+   "R$ 35,0 mil",
+   "Mensalidade do serviço",
+   "75,2% do valor total",
+   true
+  ]
+ ],
+ "leitura_rapida": [
+  [
+   "Parque",
+   "==16 condensadoras e 237 unidades internas LG== (566 HP, cerca de 441 TR) e 49 ventiladores e 37 filtros Sicflux, num único prédio em Natal/RN. Preventiva mensal e corretiva sob demanda."
+  ],
+  [
+   "Valor",
+   "R$ 558.493,91: mensalidade de ==R$ 34.979,86== (12 parcelas) e verba de peças de ==R$ 138.735,59== por ano, paga por orçamento aprovado. Gás e filtros laváveis ficam na mensalidade."
+  ],
+  [
+   "Carga e equipe",
+   "carga estimada de =={req} h/mês== contra {disp} h de 3 pessoas (2 técnicos e 1 ajudante): cobertura de {cob} e folga de {folga} h (C). Horas e chamados são premissas (P)."
+  ],
+  [
+   "Atendimento",
+   "==4 h== para emergência e ==24 h== para chamado comum; peça em 5 dias úteis da autorização. Subcontratar o objeto é vedado: equipe do quadro em Natal."
+  ],
+  [
+   "Qualificação técnica",
+   "atestado de VRF ==≥ 132,35 TR== e profissionais (engenheiro mecânico e técnico industrial) com atestado de VRF participando do contrato."
+  ],
+  [
+   "Peças",
+   "originais LG e Sicflux; equivalente só com ensaio aceito pelo fiscal. Verba única de R$ 138,7 mil por ano; o termo não diz o que ocorre se acabar."
+  ],
+  [
+   "Registro de preços",
+   "Registro de preços sem adesão de outros órgãos; ata de 1 ano, prorrogável por mais 1 ano (Edital preâmbulo e 2.1; Ata 4.1 e 5.1)."
+  ]
+ ],
+ "dados_servico": [
+  "A. Identificação",
+  [
+   "Órgão",
+   "Universidade Federal do Rio Grande do Norte (UFRN), UASG 153103",
+   "Edital, capa"
+  ],
+  [
+   "Edital e processo",
+   "Pregão Eletrônico nº 188/2026 (registro de preços) · Processo 23077.159442/2026-11",
+   "Edital, capa"
+  ],
+  [
+   "Valor estimado",
+   "R$ 558.493,91: serviço R$ 419.758,32 por 12 meses e peças R$ 138.735,59",
+   "TR 1.1 e 1.2 (p. 20)"
+  ],
+  [
+   "Vigência",
+   "Contrato de 12 meses, prorrogável até 10 anos; ata de 1 ano, prorrogável",
+   "TR 1.5 (p. 21); Ata 5.1 (p. 44)"
+  ],
+  "B. Parque e local",
+  [
+   "Equipamentos",
+   "16 condensadoras LG Multi V (566 HP), 237 cassetes LG, 49 ventiladores, 37 filtros e 5 caixas Sicflux",
+   "TR 5.7.1 (p. 28 e 29)"
+  ],
+  [
+   "Local",
+   "CIVT-IMD, Av. Sen. Salgado Filho, 3000, Lagoa Nova, Natal/RN",
+   "TR 5.2.1 (p. 27)"
+  ],
+  [
+   "Horário",
+   "Segunda a sexta, 7h30 às 11h30 e 13h30 às 17h30",
+   "TR 5.3 (p. 27)"
+  ],
+  "C. Execução",
+  [
+   "Preventiva",
+   "Rotinas mensais, trimestrais, semestrais e anuais conforme PMOC",
+   "TR 5.1.3 a 5.1.6 (p. 24 a 26)"
+  ],
+  [
+   "Corretiva",
+   "Sob demanda, com laudo do engenheiro responsável; emergência em 4 h e chamado comum em 24 h",
+   "TR 5.1.2.9, 5.1.8 e 5.1.9"
+  ],
+  [
+   "Vistoria inicial",
+   "Até o 5º dia útil; relatório em 30 dias; intervenções em 30 dias da aprovação",
+   "TR 5.1.2.7 e 5.1.2.8 (p. 23)"
+  ],
+  [
+   "Responsável técnico",
+   "Visita trimestral de pelo menos 4 h e quando a equipe não resolver",
+   "TR 5.1.2.6 (p. 23)"
+  ],
+  "D. Peças, gás e filtros",
+  [
+   "Peças",
+   "Verba de R$ 138.735,59 por ano, por orçamento aprovado e pagamento contra nota fiscal",
+   "TR 1.1 (p. 20); TR 5.1.2.14 a 5.1.2.17"
+  ],
+  [
+   "Gás e filtros laváveis",
+   "Dentro da mensalidade, com instalação",
+   "TR 1.1 (p. 20)"
+  ],
+  [
+   "Marca",
+   "Peças da marca existente; equivalente só com ensaio aceito pelo fiscal",
+   "TR 5.1.2.19 (p. 24)"
+  ],
+  "E. Pagamento e condições",
+  [
+   "Pagamento",
+   "Mensal, em até 10 dias úteis da liquidação (mais 10 dias úteis), com redução de até 3% por indicador",
+   "TR 7.21 a 7.31; Anexo IV"
+  ],
+  [
+   "Garantia e subcontratação",
+   "Sem garantia contratual; subcontratação vedada",
+   "TR 4.2 e 4.3 (p. 22)"
+  ],
+  "F. Qualificação técnica",
+  [
+   "Empresa",
+   "Registro no CREA e/ou CRT e atestado de VRF de pelo menos 132,35 TR",
+   "TR 9.6.27 e 9.6.28 (p. 37 e 38)"
+  ],
+  [
+   "Profissionais",
+   "Engenheiro mecânico e técnico industrial com atestado de responsabilidade técnica em VRF",
+   "TR 9.6.31 (p. 38)"
+  ],
+  "G. Visão estratégica",
+  [
+   "É registro de preços?",
+   "Sim, sem adesão. Ata de 1 ano, prorrogável, e veda adesão de outros órgãos.",
+   "Edital preâmbulo e 2.1 (p. 5); Ata 4.1 e 5.1 (p. 44)"
+  ],
+  [
+   "Onde o serviço é executado?",
+   "Natal/RN. 1 prédio no campus da UFRN: o CIVT-IMD, no bairro Lagoa Nova.",
+   "TR 5.2.1 (p. 27)"
+  ],
+  [
+   "A preventiva inclui peças?",
+   "Não. Peças saem da verba à parte, mas gás e filtros entram na mensalidade.",
+   "TR 1.1 (p. 20); TR 5.1.2.13 e 5.1.2.14 (p. 24)"
+  ],
+  [
+   "Quem paga a troca de peças caras?",
+   "O órgão. Pela verba de R$ 138,7 mil por ano, com orçamento aprovado antes.",
+   "TR 1.1 (p. 20); TR 5.1.2.14 a 5.1.2.17 (p. 24); TR 9.2.2 (p. 35)"
+  ],
+  [
+   "Quanto o edital paga pela manutenção do VRF?",
+   "R$ 35 mil/mês (central inteira). Referência desejada: R$ 300/mês. Aqui sai cerca de R$ 148 por unidade interna.",
+   "TR 1.1, item 2 (p. 20)"
+  ]
+ ],
+ "limites": {},
+ "prazos": [
+  [
+   "18/12/2026, 9h",
+   "Sessão pública no Compras.gov.br",
+   "Edital, capa"
+  ],
+  [
+   "Até o 5º dia útil",
+   "Vistoria técnica inicial da contratada, após a autorização de início",
+   "TR 5.1.2.7"
+  ],
+  [
+   "30 dias",
+   "Relatório de Avaliação Técnica Inicial, contado da vistoria; intervenções em 30 dias da aprovação",
+   "TR 5.1.2.7 e 5.1.2.8"
+  ],
+  [
+   "4 h / 24 h",
+   "Atendimento de emergência e de chamado comum sem peça",
+   "TR 5.1.9 e 5.1.8"
+  ],
+  [
+   "5 dias úteis",
+   "Troca de peça, a partir da autorização do orçamento",
+   "TR 5.1.10"
+  ],
+  [
+   "Trimestral",
+   "Visita do responsável técnico supervisor, mínimo de 4 h",
+   "TR 5.1.2.6"
+  ],
+  [
+   "60 dias",
+   "Declaração de posse das ferramentas listadas, da vigência do contrato",
+   "TR 5.6.5"
+  ],
+  [
+   "Mensal",
+   "Relatório de Controle Individual de Manutenção de Aparelhos",
+   "TR 5.1.12"
+  ]
+ ],
+ "proximos_passos": [
+  "Definir como a equipe local em Natal fica no quadro da contratada, sem subcontratar, antes de fechar o preço.",
+  "Cotar peças originais LG (compressor, placa, motor, válvula) e gás R410A para dimensionar a verba e o custo mensal.",
+  "Decidir entre vistoriar o local e usar a declaração do responsável técnico.",
+  "Confirmar na Habilitação o técnico industrial com atestado de VRF e a indicação do engenheiro mecânico.",
+  "Precificar com a skill de precificação, tratando a verba de peças como item sem disputa."
+ ],
+ "documentos_faltam": [
+  [
+   "Levantamento e características das instalações",
+   "Estudo técnico, 7",
+   "Lista de equipamentos do termo"
+  ],
+  [
+   "Plano de manutenção, o PMOC",
+   "Estudo técnico, 7",
+   "Rotinas mínimas do termo"
+  ]
+ ],
+ "viabilidade": [
+  {
+   "local": "Natal, CIVT-IMD",
+   "aparelhos": 344,
+   "capacidade_tr": 441.2,
+   "horas_mes": 376,
+   "pessoas": 3,
+   "km_mes": 660,
+   "litros": 55,
+   "gasolina": 331.1,
+   "situacao": "cabe"
+  }
+ ],
+ "deslocamento": {
+  "gasolina_litro": 6.02,
+  "km_litro": 12,
+  "velocidade_kmh": 70,
+  "cidades": [
+   {
+    "nome": "Santa Cruz",
+    "km_ida": 117,
+    "fonte": "https://www.rotamapas.com.br/distancia-entre-natal-e-santa-cruz-rn"
+   },
+   {
+    "nome": "Currais Novos",
+    "km_ida": 182,
+    "fonte": "https://www.distanciascidades.com/distancia-natal-currais_novos-23639.html"
+   },
+   {
+    "nome": "Caicó",
+    "km_ida": 272,
+    "fonte": "https://www.distanciascidades.com/distancia-caico-natal-92411.html"
+   },
+   {
+    "nome": "Mossoró",
+    "km_ida": 278,
+    "fonte": "https://www.distanciascidades.com/distancia-natal-mossoro-14743.html"
+   }
+  ],
+  "nota": "Tudo fica em Natal. Pedágio e diária não foram pesquisados."
+ },
+ "carga_funcao": [
+  {
+   "funcao": "Técnico de VRF",
+   "pessoas": 2,
+   "horas_necessarias": 217.8,
+   "horas_tem": 286,
+   "papel": "Um forma dupla com o ajudante, o outro trabalha sozinho"
+  },
+  {
+   "funcao": "Ajudante",
+   "pessoas": 1,
+   "horas_necessarias": 140.0,
+   "horas_tem": 143,
+   "papel": "Faz dupla nas corretivas e atende cassete sozinho na preventiva"
+  },
+  {
+   "funcao": "Engenheiro mecânico",
+   "pessoas": 1,
+   "horas_necessarias": 18.3,
+   "horas_tem": null,
+   "papel": "Visita trimestral de 4 horas e laudos. Não conta como técnico de campo."
+  },
+  {
+   "funcao": "Preposto",
+   "pessoas": 1,
+   "horas_necessarias": null,
+   "horas_tem": null,
+   "papel": "Indicação formal. O termo não exige presença no local."
+  }
+ ],
+ "semana_tipica": {
+  "nota": "Exemplo. O técnico 1 e o ajudante formam a dupla das corretivas.",
+  "equipes": [
+   {
+    "nome": "Técnico 1",
+    "dias": [
+     [
+      "preventiva",
+      "corretiva"
+     ],
+     [
+      "preventiva",
+      "corretiva"
+     ],
+     [
+      "preventiva",
+      "relatorios"
+     ],
+     [
+      "preventiva",
+      "ausencia"
+     ],
+     [
+      "livre",
+      "ausencia"
+     ]
+    ]
+   },
+   {
+    "nome": "Ajudante",
+    "dias": [
+     [
+      "preventiva",
+      "corretiva"
+     ],
+     [
+      "preventiva",
+      "corretiva"
+     ],
+     [
+      "preventiva",
+      "relatorios"
+     ],
+     [
+      "ausencia",
+      "preventiva"
+     ],
+     [
+      "livre",
+      "preventiva"
+     ]
+    ]
+   },
+   {
+    "nome": "Técnico 2",
+    "dias": [
+     [
+      "preventiva",
+      "relatorios"
+     ],
+     [
+      "preventiva",
+      "preventiva"
+     ],
+     [
+      "ausencia",
+      "livre"
+     ],
+     [
+      "preventiva",
+      "preventiva"
+     ],
+     [
+      "corretiva",
+      "relatorios"
+     ]
+    ]
+   }
+  ]
+ },
+ "profissionais": [
+  {
+   "profissional": "Engenheiro",
+   "especialidade": "Mecânica",
+   "conselho": "CREA",
+   "quando_cobra": "Habilitação",
+   "participa": "Visita de 4 horas por trimestre",
+   "situacao": "temos",
+   "falta": "Indicar o nome, com atestado de VRF"
+  },
+  {
+   "profissional": "Técnico",
+   "especialidade": "Industrial",
+   "conselho": "CRT",
+   "quando_cobra": "Habilitação",
+   "participa": "Sim. Termo, 9.6.31",
+   "situacao": "depende",
+   "falta": "Atestado de VRF do técnico. O estudo técnico aceita um ou outro"
+  },
+  {
+   "profissional": "Eletricista",
+   "especialidade": "Elétrica",
+   "conselho": "",
+   "quando_cobra": "Não exige",
+   "participa": "",
+   "situacao": "não exige",
+   "falta": "Treinamento NR-10 para mexer em quadro"
+  }
+ ],
+ "temas": [
+  {
+   "tema": "Frequência da preventiva",
+   "tr": "Tabelas mensal, trimestral, semestral e anual. Termo, 5.1.4 a 5.1.6",
+   "sit": "só um fala",
+   "min": "Remete ao termo",
+   "efeito": "A UFRN pode mudar rotinas com aviso de 5 dias úteis",
+   "uso": "A visita maior faz também as tarefas da mensal. O termo não diz, é leitura nossa"
+  },
+  {
+   "tema": "Prazo de atendimento",
+   "tr": "Emergência em 4 horas (5.1.9) e em 24 horas (5.1.2.12). Comum em 24 horas corridas",
+   "sit": "diverge",
+   "min": "Não fala",
+   "efeito": "4 horas exige equipe em Natal. Não diz se mede chegada ou conserto",
+   "uso": "4 horas até chegar"
+  },
+  {
+   "tema": "Plantão e horário",
+   "tr": "De preferência em dia útil, 7h30 às 17h30 (5.3). Corretiva a qualquer tempo (5.1.2.10)",
+   "sit": "só um fala",
+   "min": "Não fala",
+   "efeito": "Hora extra e sobreaviso sem preço próprio",
+   "uso": "Expediente. Plantão aparece sem valor"
+  },
+  {
+   "tema": "Dano a bem do órgão",
+   "tr": "Só reparação geral, 8.3",
+   "sit": "só um fala",
+   "min": "Todo dano pode ser descontado da fatura, 9.4",
+   "efeito": "Sem limite de valor",
+   "uso": "Contrato. Vistoria inicial com fotos"
+  },
+  {
+   "tema": "Peças",
+   "tr": "Verba à parte, com orçamento aprovado. Original ou equivalente provada por ensaio",
+   "sit": "igual",
+   "min": "Remete ao termo",
+   "efeito": "Compra adiantada. Gás e filtro lavável ficam na mensalidade",
+   "uso": "Termo, 5.1.2.13 a 5.1.2.19"
+  },
+  {
+   "tema": "Garantia do serviço",
+   "tr": "Código do Consumidor, sem prazo em dias, 5.8",
+   "sit": "igual",
+   "min": "Sem garantia de execução, 11.1",
+   "efeito": "Retrabalho sem limite escrito",
+   "uso": "Garantia do fabricante para a peça"
+  },
+  {
+   "tema": "Recebimento",
+   "tr": "Provisório em 1 dia e definitivo em 5 dias, 7.4 e 7.17",
+   "sit": "igual",
+   "min": "Remete ao termo",
+   "efeito": "A nota só sai depois do definitivo",
+   "uso": "Entra no prazo para receber"
+  },
+  {
+   "tema": "Medição",
+   "tr": "Valor fixo por mês, com cinco indicadores",
+   "sit": "diverge",
+   "min": "Paga o que for fornecido, 5.3",
+   "efeito": "Poderia virar pagamento por quantidade",
+   "uso": "Mensalidade fixa, como no termo e no estudo técnico"
+  },
+  {
+   "tema": "Descontos por desempenho",
+   "tr": "Cada indicador tira até 3% da fatura, Anexo IV",
+   "sit": "só um fala",
+   "min": "Não fala",
+   "efeito": "Cinco indicadores no pior caso somam 15%. O anexo não diz o teto",
+   "uso": "3% na conta, 15% como risco"
+  },
+  {
+   "tema": "Reajuste",
+   "tr": "Cita um índice que não existe, 10.3.3",
+   "sit": "nenhum fala",
+   "min": "Remete ao termo",
+   "efeito": "Contrato pode ir a 10 anos sem índice escrito",
+   "uso": "Sem reajuste em 12 meses"
+  },
+  {
+   "tema": "Repactuação",
+   "tr": "Critérios que não foram escritos, 10.3.4",
+   "sit": "só um fala",
+   "min": "Não fala",
+   "efeito": "Aumento de salário pode não ser repassado",
+   "uso": "Só reequilíbrio"
+  },
+  {
+   "tema": "Multas",
+   "tr": "0,5% ao dia de atraso e até 30% do valor, item 8",
+   "sit": "igual",
+   "min": "Remete ao termo",
+   "efeito": "Pior caso perto de R$ 167 mil",
+   "uso": "Termo"
+  },
+  {
+   "tema": "Saída do contrato",
+   "tr": "Não trata",
+   "sit": "só um fala",
+   "min": "UFRN pode sair no aniversário, com 2 meses de aviso, 13.5 a 13.8",
+   "efeito": "Compra de ferramenta tem de se pagar em 12 meses",
+   "uso": "Custo inicial dividido por 12"
+  },
+  {
+   "tema": "Transição e preposto",
+   "tr": "Sem transição (5.8.1) e sem preposto no local (6.7)",
+   "sit": "diverge",
+   "min": "Exige transição, capacitação (9.37) e preposto no local (9.25)",
+   "efeito": "Um preposto fixo custa cerca de R$ 3.427 por mês",
+   "uso": "Termo. Mostrar o custo da outra leitura"
+  }
+ ],
+ "contradicoes": [
+  {
+   "assunto": "Emergência",
+   "leitura_a": "Chegar em 4 horas",
+   "leitura_b": "Equipe em até 24 horas",
+   "custo": "Plantão sem valor",
+   "conta_usa": "4 horas, dentro do expediente",
+   "fonte": "Termo, 5.1.9 e 5.1.2.12"
+  },
+  {
+   "assunto": "Preposto e transição",
+   "leitura_a": "O contrato exige preposto no local e capacitação",
+   "leitura_b": "O termo não exige nenhum dos dois",
+   "custo": "Uma pessoa a mais custa cerca de R$ 3.427 por mês",
+   "conta_usa": "Sem preposto no local, como no termo",
+   "fonte": "Contrato, 9.25 e 9.35 a 9.37; Termo, 5.2.1 e 5.8.1"
+  },
+  {
+   "assunto": "Item em disputa",
+   "leitura_a": "A tabela põe a verba de peças no item 1",
+   "leitura_b": "O termo manda disputar só o item 1 e chama o item 2 de saldo de peças",
+   "custo": "Não muda o custo. O risco é dar lance no item errado",
+   "conta_usa": "Mensalidade como item em disputa",
+   "fonte": "Termo, 1.1 e 9.2"
+  }
+ ],
+ "testes_equipe": [
+  [
+   "Mês normal",
+   "376 h",
+   "429 h",
+   "cabe",
+   "Sobram 53 horas."
+  ],
+  [
+   "Primeiro mês, com a vistoria inicial",
+   "424 h",
+   "429 h",
+   "justo",
+   "Sobram 5 horas."
+  ],
+  [
+   "Com 2 pessoas em vez de 3",
+   "376 h",
+   "286 h",
+   "não cabe",
+   "Faltam 90 horas."
+  ],
+  [
+   "Visita anual de todos no mesmo mês",
+   "689 h",
+   "429 h",
+   "não cabe",
+   "Espalhar pelos meses do ano."
+  ],
+  [
+   "Emergência durante a preventiva",
+   "1 dupla",
+   "3 pessoas",
+   "com condição",
+   "A dupla para a preventiva e atende. O segundo técnico continua."
+  ]
+ ],
+ "cotacoes": {
+  "data": "2026-12-17",
+  "observacao": "Preço cheio e sem frete para Natal. Estimativa é o preço do meio entre as lojas.",
+  "pecas": [
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 0,
+    "peca": "Compressor scroll inverter R410A",
+    "serve_em": "Todos os módulos; confirmar o modelo na placa",
+    "quantidade": 34,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts, 90.000 BTU",
+      "preco": 14139.0,
+      "url": "https://www.refriparts.com.br/compressor/scroll-r-410a/compressor-lg-scroll-iinverter-90-000-btus-r-410a-220-tbz36474901",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Refriparts, 85.000 BTU",
+      "preco": 18000.0,
+      "url": "https://www.refriparts.com.br/compressor/scroll-r-410a/compressor-scroll-lg-r-410a-jqc068mba-tbz37416201",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Refriparts, TBZ35874701",
+      "preco": 19381.17,
+      "url": "https://www.refriparts.com.br/compressor-ar-condicionado/compressor-scroll-lg-r-410a-tbz35874701-inverter",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Refriparts, VRF 90.000 BTU",
+      "preco": 20270.0,
+      "url": "https://www.refriparts.com.br/compressor/scroll-r-410a/compressor-scroll-lg-vrf-90-000-540v-r-410a-jqa048maf-tbz36096001",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Refriparts, VRF 70.000 BTU",
+      "preco": 26310.87,
+      "url": "https://www.refriparts.com.br/compressor/scroll-r-410a/compressor-scroll-inverter-lg-vrf-tbz36096101",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 14139.0,
+    "estimativa": 19381.17
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 1,
+    "peca": "Placa principal EBR70130106",
+    "serve_em": "ARUV160LT3",
+    "quantidade": 1,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 1122.68,
+      "url": "https://www.refriparts.com.br/placa-condensadora/placa-eletronica-condensadora-lg-modelos-aruv160lt3-awgblat-aruv160lt3-ewgbasa-multi-v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Comclick",
+      "preco": 1256.9,
+      "url": "https://www.comclick.com.br/placa-display-da-condensadora-ebr70130106-ar-condicionado-lg-aruv160lt3-aruv160lt3",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "SSR Parts",
+      "preco": 4900.0,
+      "url": "https://www.ssrparts.com.br/placa-condensadora-ar-condicionado/placa-principal-da-condensadora-ar-condicionado-lg-ebr70130106",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 1122.68,
+    "estimativa": 1256.9
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 1,
+    "peca": "Placa principal EBR70130107",
+    "serve_em": "ARUV180LT3",
+    "quantidade": 2,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "NE Shop",
+      "preco": 2349.99,
+      "url": "https://www.neshop.com.br/ar-condicionado/placa-principal-ar-condicionado-lg-aruv180lt3-ebr70130107-csp30022831",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "SSR Parts",
+      "preco": 2400.0,
+      "url": "https://www.ssrparts.com.br/placas-eletronicas/placas-lg/placa-lg-condensadora/placa-principal-ar-condicionado-lg-aruv180lt3-ebr70130107",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 2349.99,
+    "estimativa": 2374.99
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 1,
+    "peca": "Placa filtro de linha EAM62792401",
+    "serve_em": "ARUV120, 140 e 160",
+    "quantidade": 11,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 7411.29,
+      "url": "https://www.refriparts.com.br/placa-condensadora/lg/placa-eletronica-condensadora-lg-modelos-arub100-arub120-arub140-arub160-arun100-arun120-arun140-arun160-aruv120-aruv140-aruv160-brun100-brun120-brun140-brun160-bruv120-bruv140-bruv16",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 7411.29,
+    "estimativa": 7411.29
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 1,
+    "peca": "Placa filtro de linha EAM62451501",
+    "serve_em": "ARUV180 e 200",
+    "quantidade": 11,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 9690.0,
+      "url": "https://www.refriparts.com.br/vrf-multi-v/placa-condensadora-vrf/placa-eletronica-condensadora-lg-modelos-arub180-arub200-arun180-arun200-arun220-aruv180-aruv200-aruv220-brun180-brun200-bruv180-bruv200-bruv220-crub180-crub200-crun180-crun200-crun",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 9690.0,
+    "estimativa": 9690.0
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 1,
+    "peca": "Placa EBR80820502",
+    "serve_em": "Multi V 5; confirmar o final do modelo",
+    "quantidade": 12,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 1878.14,
+      "url": "https://www.refriparts.com.br/placa-condensadora/lg/placa-eletronica-condensadora-lg-modelos-arum080-arum100-arum120-arum140-arum160-arum180-arum200-arum220-arum240-arum260-arun080-arun100-arun120-arun140-arun160-arun180-arun200",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 1878.14,
+    "estimativa": 1878.14
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 1,
+    "peca": "Placa EBR82376303",
+    "serve_em": "Multi V 5; confirmar o final do modelo",
+    "quantidade": 12,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 15373.66,
+      "url": "https://www.refriparts.com.br/placa-condensadora/lg/placa-eletronica-condensadora-lg-modelos-arum100-arum120-arum140-arum160-arum200-arum220-arum240-arum260-arun100-arun120-arun140-arun160-arun180-arun200-arun220-arun240-arun260-crum10",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 15373.66,
+    "estimativa": 15373.66
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 2,
+    "peca": "Motor do ventilador EAU36301603",
+    "serve_em": "ARUV120, 140 e 160",
+    "quantidade": 11,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "SSR Parts",
+      "preco": 2100.0,
+      "url": "https://www.ssrparts.com.br/motor-ventilador-condensadora-ar-condicionado/motor-ventilador-da-condensadora-para-ar-condicionado-lg-eau36301603",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Refriparts",
+      "preco": 2336.85,
+      "url": "https://www.refriparts.com.br/vrf-multi-v/motor-ventilador-condensadora-lg-modelos-arub100-arub120-arub140-arub160-arub80-arun100-arun120-arun140-arun160-arun60-arun80-aruv100-aruv120-aruv140-aruv160-aruv60-aruv80-lado-direit",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 2100.0,
+    "estimativa": 2218.43
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 2,
+    "peca": "Motor do ventilador EAU61423601",
+    "serve_em": "Outros módulos VRF; confirmar o modelo",
+    "quantidade": 23,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 2597.45,
+      "url": "https://www.refriparts.com.br/motor-condensadora/motor-ventilador-condensadora-lg-eau61423601-vrf",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 2597.45,
+    "estimativa": 2597.45
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 2,
+    "peca": "Hélice 5901A10029A",
+    "serve_em": "Confirmar a medida no local",
+    "quantidade": 34,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "SSR Parts",
+      "preco": 599.0,
+      "url": "https://www.ssrparts.com.br/helice-ar-condicionado/helice-do-motor-ventilador-condensadora-lg-5901a10029a",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 599.0,
+    "estimativa": 599.0
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 3,
+    "peca": "Válvula de expansão 5211A29907A",
+    "serve_em": "Multi V; confirmar o modelo",
+    "quantidade": 34,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 741.63,
+      "url": "https://www.refriparts.com.br/vrf-multi-v/valvula-vrf/bobina-valvula-solenoide-condensadora-lg-5211a29907a-mult-v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "NE Shop",
+      "preco": 899.0,
+      "url": "https://www.neshop.com.br/ar-condicionado/valvula-expansao-eletronica-lg-5211a29907a",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 741.63,
+    "estimativa": 820.32
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 3,
+    "peca": "Válvula de 4 vias 5211A10624H",
+    "serve_em": "Família de 8 a 16 HP; confirmar o modelo",
+    "quantidade": 17,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 2698.0,
+      "url": "https://www.refriparts.com.br/pecas-de-ar-condicionado-split/valvula-reversao-lg-4-vias-34-x-78-modelos-arun-80-000-ate-160-000-btu",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Centertv",
+      "preco": 2699.07,
+      "url": "https://www.centertv.com.br/pecas-refrigerador/acessorio/valvula-reversora-4-vias-lg-arun80lh2-5211a10624h",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 2698.0,
+    "estimativa": 2698.53
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 4,
+    "peca": "Pressostato EBF40271402",
+    "serve_em": "ARUV120, 140 e 160",
+    "quantidade": 11,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 447.74,
+      "url": "https://www.refriparts.com.br/vrf-multi-v/pressostato-lg-modelos-arub-aruv-capacidades-80-000-ate-160-000-btu-arun-capacidadades-50-000-ate-160-000-btu-multi-v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 447.74,
+    "estimativa": 447.74
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 4,
+    "peca": "Pressostato EBF40271407",
+    "serve_em": "ARUV de 8 a 22 HP",
+    "quantidade": 22,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 829.07,
+      "url": "https://www.refriparts.com.br/vrf-multi-v/pressostato-lg-modelos-arub-brun-crun-capacidades-80-000-ate-200-000-btu-arun-capacidades-80-000-ate-320-000-btu-aruv-capacidades-80-000-ate-220-000-btu-bruv-crub-capacidades-100-000-ate-220-000",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 829.07,
+    "estimativa": 829.07
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 4,
+    "peca": "Sensor de pressão EBD64386505",
+    "serve_em": "Multi V; confirmar o modelo",
+    "quantidade": 34,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "SSR Parts",
+      "preco": 719.0,
+      "url": "https://www.ssrparts.com.br/outras-pecas-ar-condicionado/sensor-de-pressao-condensadora-ar-condicionado-lg-ebd64386505",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 719.0,
+    "estimativa": 719.0
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 4,
+    "peca": "Sensor de temperatura triplo BGG61107406",
+    "serve_em": "Famílias ARUV e ARUN",
+    "quantidade": 34,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 242.05,
+      "url": "https://www.refriparts.com.br/vrf-multi-v/sensor-triplo-condensadora-lg-modelos-arubarumarunaruvbruncrubcrumcrunrpuw-multi-v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 242.05,
+    "estimativa": 242.05
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 4,
+    "peca": "Capacitor duplo EAE42718017",
+    "serve_em": "Confirmar a capacidade no local",
+    "quantidade": 34,
+    "tipo": "parecida",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Dufrio",
+      "preco": 120.36,
+      "url": "https://www.dufrio.com.br/capacitor-duplo-de-aluminio-lg-ar-condicionado-eae42718017.html",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 120.36,
+    "estimativa": 120.36
+   },
+   {
+    "grupo": "Condensadora",
+    "linha_planilha": 4,
+    "peca": "Contatora LG",
+    "serve_em": "Todos os módulos",
+    "quantidade": 34,
+    "tipo": "a_cotar",
+    "quem_paga": "verba",
+    "lojas": [],
+    "menor_preco": null,
+    "estimativa": null
+   },
+   {
+    "grupo": "Cassete",
+    "linha_planilha": 1,
+    "peca": "Placa principal EBR78401707",
+    "serve_em": "ARNU24GTPA2",
+    "quantidade": 72,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 583.11,
+      "url": "https://www.refriparts.com.br/placa-evaporadora/placa-eletronica-evaporadora-lg-ebr78401707-cassete",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Shopee",
+      "preco": 616.27,
+      "url": "https://shopee.com.br/Placa-Evaporadora-Cassete-LG-Ebr78401707-Arnu24gtpa2-i.1308409496.23194044433",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Mercado Livre",
+      "preco": 654.03,
+      "url": "https://www.mercadolivre.com.br/placa-evaporadora-cassete-lg-ebr78401707-arnu24gtpa2/p/MLB39233553",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Magalu",
+      "preco": 766.67,
+      "url": "https://www.magazineluiza.com.br/placa-evaporadora-cassete-lg-arnu24gtpa2-ebr78401707/p/cgaf3j682k/ar/plac/",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "SSR Parts",
+      "preco": 789.0,
+      "url": "https://www.ssrparts.com.br/lava-e-seca/placa-eletronica/placa-principal-evaporadora-lg-k7-arnu24gtpc2-ebr78401707",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 583.11,
+    "estimativa": 654.03
+   },
+   {
+    "grupo": "Cassete",
+    "linha_planilha": 2,
+    "peca": "Motor do ventilador EAU32165801",
+    "serve_em": "ARNU07, 12, 24 e 28, de 4 vias",
+    "quantidade": 89,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Exclusiva Peças",
+      "preco": 319.9,
+      "url": "https://www.exclusivapecas.com.br/produto/motor-da-evaporadora-cassete-lg-4681a20168a-eau32165801/",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "SSR Parts",
+      "preco": 410.0,
+      "url": "https://www.ssrparts.com.br/motor-ventilador/motor-ventilador-lg/motor-ventilador-lg-evaporadora/motor-ventilador-da-unidade-evaporadora-lg-eau32165801",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 319.9,
+    "estimativa": 364.95
+   },
+   {
+    "grupo": "Cassete",
+    "linha_planilha": 3,
+    "peca": "Válvula de expansão AJR36542601",
+    "serve_em": "ARNU24GTPA2",
+    "quantidade": 72,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Frioshopping",
+      "preco": 542.9,
+      "url": "https://www.frioshopping.com/pecas/lg/ar-condicionado-acessorios/tubo-coletor-do-trocador-de-calor-ar-condicionado-lg",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Refriparts",
+      "preco": 677.57,
+      "url": "https://www.refriparts.com.br/pecas-de-ar-condicionado-split/valvula-expansao-eletronica-evaporadora-lg-modelos-arnu24gtpa2-crnu24gtpa2",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "NE Shop",
+      "preco": 1099.0,
+      "url": "https://www.neshop.com.br/ar-condicionado/valvula-expansao-eletronica-evaporadora-lg-ajr36542601",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 542.9,
+    "estimativa": 677.57
+   },
+   {
+    "grupo": "Cassete",
+    "linha_planilha": 7,
+    "peca": "Filtro lavável MDJ61848401",
+    "serve_em": "Multi V; confirmar a medida",
+    "quantidade": 237,
+    "tipo": "parecida",
+    "quem_paga": "mensalidade",
+    "lojas": [
+     {
+      "loja": "Refriparts",
+      "preco": 61.26,
+      "url": "https://www.refriparts.com.br/filtro-de-ar-split/filtro-ar-condicionado-lg-mdj61848401",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 61.26,
+    "estimativa": 61.26
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador MAXX-150",
+    "serve_em": "MAXX-150",
+    "quantidade": 2,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Ventilador.com.br",
+      "preco": 570.0,
+      "url": "https://www.ventilador.com.br/exaustores/banheiros/maxx-150-sicflux",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Frioshopping",
+      "preco": 719.9,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-maxx/exaustor-maxx-150-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 570.0,
+    "estimativa": 644.95
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador MAXX-200",
+    "serve_em": "MAXX-200",
+    "quantidade": 14,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Loja do Exaustor",
+      "preco": 695.0,
+      "url": "https://www.lojadoexaustor.com.br/exaustor-sicflux-maxx-200-220v",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Ventilador.com.br",
+      "preco": 778.0,
+      "url": "https://www.ventilador.com.br/exaustores/banheiros/maxx-200-sicflux",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Frioshopping",
+      "preco": 999.0,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-maxx/exaustor-maxx-200-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 695.0,
+    "estimativa": 778.0
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador ACI-100",
+    "serve_em": "ACI-100",
+    "quantidade": 2,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Mega Ar",
+      "preco": 572.3,
+      "url": "https://www.megaarstore.com.br/exaustor-aci-100-220v-181-sicflux",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Difusor",
+      "preco": 789.12,
+      "url": "https://www.difusor.com.br/exaustor-sicflux-aci-100-220v-181",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Frioshopping",
+      "preco": 853.9,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-aci/exaustor-aci-100-tipo-centrifugo-inline-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 572.3,
+    "estimativa": 789.12
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador ACI-125",
+    "serve_em": "ACI-125",
+    "quantidade": 4,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Frioshopping",
+      "preco": 798.9,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-aci/exaustor-aci-125-tipo-centrifugo-inline-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 798.9,
+    "estimativa": 798.9
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador ACI-150",
+    "serve_em": "ACI-150",
+    "quantidade": 11,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Mega Ar",
+      "preco": 755.0,
+      "url": "https://www.megaarstore.com.br/exaustor-aci-150-220v-491-sicflux",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Difusor",
+      "preco": 800.28,
+      "url": "https://www.difusor.com.br/exaustor-sicflux-aci-150-220v-491",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Frioshopping",
+      "preco": 909.9,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-aci/exaustor-aci-150-tipo-centrifugo-inline-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Move Ar",
+      "preco": 1086.0,
+      "url": "https://www.movear.com.br/grades/quadradas/exaustor-aci-150-220v-sicflux",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 755.0,
+    "estimativa": 855.09
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador ACI-200",
+    "serve_em": "ACI-200",
+    "quantidade": 4,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Friopeças",
+      "preco": 917.67,
+      "url": "https://www.friopecas.com.br/exaustor-sicflux-aci200-220-volts/p",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Frioshopping",
+      "preco": 1099.9,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-aci/exaustor-aci-200-tipo-centrifugo-inline-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 917.67,
+    "estimativa": 1008.79
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador ACI-250",
+    "serve_em": "ACI-250",
+    "quantidade": 5,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Frioshopping",
+      "preco": 1159.9,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-aci/exaustor-aci-250-tipo-centrifugo-inline-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Move Ar",
+      "preco": 1320.0,
+      "url": "https://www.movear.com.br/exaustores/centrifugo/exaustor-aci-250-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 1159.9,
+    "estimativa": 1239.95
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Ventilador ACI-315",
+    "serve_em": "ACI-315",
+    "quantidade": 7,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Frioshopping",
+      "preco": 1690.0,
+      "url": "https://www.frioshopping.com/exaustores/exaustores-comerciais/linha-aci/exaustor-aci-315-tipo-centrifugo-inline-sicflux-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Move Ar",
+      "preco": 1735.0,
+      "url": "https://www.movear.com.br/exaustores/centrifugo/exaustor-aci-315-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Nova Exaustores",
+      "preco": 2015.0,
+      "url": "https://www.novaexaustores.com.br/exaustores/exaustor-centrifugo-inline-aci315",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 1690.0,
+    "estimativa": 1735.0
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Caixa filtrante FILBOX-100",
+    "serve_em": "FILBOX-100",
+    "quantidade": 2,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Ventilador.com.br",
+      "preco": 359.0,
+      "url": "https://www.ventilador.com.br/filtros/caixa-filtrante/quad-100-sicflux",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Frioshopping",
+      "preco": 459.9,
+      "url": "https://www.frioshopping.com/exaustores/caixa-de-filtragem/filbox-red/caixa-de-filtragem-filbox-red-100-sicflux-g4m5",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 359.0,
+    "estimativa": 409.45
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Caixa filtrante FILBOX-125",
+    "serve_em": "FILBOX-125",
+    "quantidade": 4,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Ventilador.com.br",
+      "preco": 359.0,
+      "url": "https://www.ventilador.com.br/filtros/caixa-filtrante/quad-125-sicflux",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Frioshopping",
+      "preco": 459.9,
+      "url": "https://www.frioshopping.com/exaustores/caixa-de-filtragem/filbox-red/caixa-de-filtragem-filbox-red-125-sicflux-g4m5-220v",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 359.0,
+    "estimativa": 409.45
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Caixa filtrante FILBOX-150",
+    "serve_em": "FILBOX-150",
+    "quantidade": 13,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Friopeças",
+      "preco": 217.38,
+      "url": "https://www.friopecas.com.br/caixa-de-filtragem-filbox-quad150/p",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Ventilador.com.br",
+      "preco": 410.0,
+      "url": "https://www.ventilador.com.br/filtros/caixa-filtrante/quad-150-sicflux",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 217.38,
+    "estimativa": 313.69
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 5,
+    "peca": "Caixa filtrante FILBOX-200",
+    "serve_em": "FILBOX-200",
+    "quantidade": 18,
+    "tipo": "exata",
+    "quem_paga": "verba",
+    "lojas": [
+     {
+      "loja": "Ventilador.com.br",
+      "preco": 410.0,
+      "url": "https://www.ventilador.com.br/filtros/caixa-filtrante/quad-200-sicflux",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Loja do Exaustor",
+      "preco": 435.0,
+      "url": "https://www.lojadoexaustor.com.br/caixa-de-filtragem-filbox-quad-200-com-filtro-g4",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 410.0,
+    "estimativa": 422.5
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 8,
+    "peca": "Manta G3 para cortar na medida, rolo de 1,5 × 20 m",
+    "serve_em": "Filtros e caixas com G3",
+    "quantidade": 42,
+    "tipo": "parecida",
+    "quem_paga": "edital não diz",
+    "lojas": [
+     {
+      "loja": "Eletrofrigor",
+      "preco": 269.67,
+      "url": "https://www.eletrofrigor.com.br/ar-condicionado/filtros-e-mantas-de-ar/filtros-de-ar-tipo-g/",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 269.67,
+    "estimativa": 269.67
+   },
+   {
+    "grupo": "Ventilação",
+    "linha_planilha": 8,
+    "peca": "Filtro G3 pronto, 400 × 200 mm",
+    "serve_em": "Caixas de filtragem",
+    "quantidade": 5,
+    "tipo": "a_cotar",
+    "quem_paga": "edital não diz",
+    "lojas": [],
+    "menor_preco": null,
+    "estimativa": null
+   },
+   {
+    "grupo": "Insumos",
+    "linha_planilha": 6,
+    "peca": "Gás R410A, cilindro de 11,3 kg",
+    "serve_em": "Todo o parque VRF",
+    "quantidade": null,
+    "tipo": "exata",
+    "quem_paga": "mensalidade",
+    "lojas": [
+     {
+      "loja": "Friopeças",
+      "preco": 989.0,
+      "url": "https://www.friopecas.com.br/gas-refrigerante-refrigerant-r410a-113kg/p",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 989.0,
+    "estimativa": 989.0
+   },
+   {
+    "grupo": "Insumos",
+    "linha_planilha": 9,
+    "peca": "Óleo de compressor FVC68D, 1 litro",
+    "serve_em": "Compressores; confirmar o tipo com a LG",
+    "quantidade": null,
+    "tipo": "parecida",
+    "quem_paga": "mensalidade",
+    "lojas": [
+     {
+      "loja": "Qualipeças",
+      "preco": 504.42,
+      "url": "https://qualipecas.com.br/produtos/oleo-sintetico-polioester-poe-fvc68d-embalagem-1-litro-120z5034/",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Cibrel",
+      "preco": 949.9,
+      "url": "https://www.cibrel.com.br/oleo-danfoss-polivinil-ester-pve-320hv-1l-fvc68d-120z5034",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     },
+     {
+      "loja": "Refriar",
+      "preco": 1013.77,
+      "url": "https://www.refriarshop.com.br/oleo-lubrificante-sintetico-poe-1-litro-fvc68d-120z5034",
+      "como": "busca",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 504.42,
+    "estimativa": 949.9
+   },
+   {
+    "grupo": "Insumos",
+    "linha_planilha": 9,
+    "peca": "Nitrogênio, recarga de 1 m³",
+    "serve_em": "Testes de vazamento e solda",
+    "quantidade": null,
+    "tipo": "exata",
+    "quem_paga": "mensalidade",
+    "lojas": [
+     {
+      "loja": "PortoSoldas",
+      "preco": 120.0,
+      "url": "https://portosoldas.com.br/",
+      "como": "página",
+      "data": "2026-12-17",
+      "frete": null,
+      "prazo_dias": null
+     }
+    ],
+    "menor_preco": 120.0,
+    "estimativa": 120.0
+   },
+   {
+    "grupo": "Insumos",
+    "linha_planilha": 9,
+    "peca": "Vareta de solda prata",
+    "serve_em": "Reparos de tubulação",
+    "quantidade": null,
+    "tipo": "a_cotar",
+    "quem_paga": "mensalidade",
+    "lojas": [],
+    "menor_preco": null,
+    "estimativa": null
+   }
+  ]
+ },
+ "verba_pecas": {
+  "valor_anual": 138735.59,
+  "trocas": [
+   {
+    "peca": "Compressor scroll inverter R410A",
+    "quantidade": 2
+   },
+   {
+    "peca": "Placa filtro de linha EAM62451501",
+    "quantidade": 0
+   },
+   {
+    "peca": "Motor do ventilador EAU36301603",
+    "quantidade": 1
+   },
+   {
+    "peca": "Válvula de 4 vias 5211A10624H",
+    "quantidade": 0
+   },
+   {
+    "peca": "Placa principal EBR78401707",
+    "quantidade": 3
+   },
+   {
+    "peca": "Motor do ventilador EAU32165801",
+    "quantidade": 5
+   },
+   {
+    "peca": "Válvula de expansão AJR36542601",
+    "quantidade": 2
+   },
+   {
+    "peca": "Ventilador ACI-150",
+    "quantidade": 4
+   }
+  ],
+  "nota": "As quantidades são um exemplo, o edital não traz histórico de trocas."
+ },
+ "aparelhos": [
+  {
+   "grupo": "unidades internas",
+   "quantidade": 237,
+   "frequencias": [
+    "mensal",
+    "trimestral",
+    "semestral",
+    "anual"
+   ],
+   "requisito": "R-01",
+   "requisito_corretiva": [
+    "R-06",
+    "R-08",
+    "R-11",
+    "R-12"
+   ],
+   "unidade": "unidade interna",
+   "criticidade": "alta",
+   "local": "Natal/RN",
+   "instrumentos": "Multímetro, alicate amperímetro, termômetro, kit de limpeza e lavadora"
+  }
+ ],
+ "calendario": {
+  "inicio": "2027-01-04"
+ },
+ "equipe_edital": {
+  "busca": "Termo de referência e anexos lidos: o edital não fixa a equipe mínima",
+  "fonte": "Termo, 4.2 e 5.1.2.5",
+  "fixada": false
+ },
+ "base_analise": {
+  "data_base": "2026-12-15",
+  "processo": "23077.159442/2026-11",
+  "lote": "Item único",
+  "validade": {
+   "sessao": "2026-12-18",
+   "proposta_dias": 60
+  },
+  "mudou_desde_anterior": [
+   "Corretivas agora saem da taxa de falha (5% dos aparelhos por mês), no lugar de uma contagem fixa de chamados."
+  ],
+  "adaptacoes_manuais": [
+   "Horas do engenheiro lançadas à mão: visita trimestral de 4 h e laudos."
+  ]
+ },
+ "exigencias_sem_atividade": {
+  "R-17": "Condição de contratação (equipe própria em Natal): já está no custo da equipe",
+  "R-19": "Regra de pagamento e glosa: não gera atividade de campo",
+  "R-21": "Só vale se um equipamento da lista for trocado",
+  "R-22": "O descarte entra na gestão do contrato",
+  "R-23": "Vistoria facultativa antes da proposta: custo de ir a Natal, não é atividade do contrato",
+  "R-24": "Prazo, prorrogação e reajuste: regra de contrato"
+ }
+}

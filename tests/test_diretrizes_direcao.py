@@ -259,5 +259,6 @@ def test_bloco_diretrizes_direcao_renderiza_nos_htmls_e_md_de_manutencao(tmp_pat
     for nome in ("analise-manutencao.html", "analise-manutencao-relatorio.html", "analise-manutencao.md"):
         conteudo = (tmp_path / nome).read_text(encoding="utf-8")
         assert "Diretrizes da direção" in conteudo, f"{nome} não trouxe o bloco Diretrizes da direção"
-        assert "TR 4.1.1 (p. 12)" in conteudo, f"{nome} não trouxe página/trecho"
+        # o painel e o relatório escrevem "TR 4.1.1" por extenso ("Termo, 4.1.1"), sem a sigla
+        assert "4.1.1 (p. 12)" in conteudo, f"{nome} não trouxe página/trecho"
         assert "Peças e compressor" in conteudo, f"{nome} não trouxe item de peças e compressor"

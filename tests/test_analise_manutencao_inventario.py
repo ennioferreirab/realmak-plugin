@@ -175,8 +175,7 @@ def test_conclusao_longa_vira_rotulo_e_cabecalho_aguenta_texto_longo(exemplo, tm
     dados = json.loads(re.search(r"const DADOS=(.*?);\n", painel, re.S).group(1))
     assert dados["D"]["conclusao"] == "Atende com condições"
     assert dados["D"]["justificativa"].startswith(longa.strip())
-    assert ".topo{flex-wrap:nowrap}" not in painel
-    assert ".pilulas{flex:1 1 100%" in painel and "text-overflow:ellipsis" in painel and "max-height:45vh" in painel
+    assert ".in h1{min-width:0;overflow-wrap:anywhere}" in painel and ".se{white-space:normal}" in painel
     assert "Atende com condições" in relatorio
 
 
@@ -198,7 +197,7 @@ def test_fontes_do_card_em_relatorios_exportados(tmp_path, monkeypatch):
     assert dados["justificativa"] in markdown
     script = re.search(r"<script>(.*?)</script>", painel, re.S)[1]
     fixo = re.sub(r"^const DADOS=.*;$", "const DADOS=null;", script, flags=re.M)
-    assert hashlib.sha256(fixo.encode()).hexdigest() == "66794c86253d05845ddd9ac7650afb179fe2d56eb38c122586e61b372df19438"
+    assert hashlib.sha256(fixo.encode()).hexdigest() == "8d0507003f286f412ecf16572da94d11948eb5819955b397ecdc3318feffd2be"
 
 
 def test_fontes_fornecimento_idempotentes(tmp_path, monkeypatch):

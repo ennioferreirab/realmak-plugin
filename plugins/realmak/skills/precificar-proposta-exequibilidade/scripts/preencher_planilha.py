@@ -1,61 +1,66 @@
-"""Preenche somente entradas do modelo de proposta de manutenção."""
+"""Gera a planilha de proposta e exequibilidade (14 abas, com fórmulas) a partir de `dados.json`.
+
+Uso:
+    python preencher_planilha.py dados.json proposta-<empresa>.xlsx [--carga carga.json]
+
+`carga.json` é o que `gerar_analise.py` grava na pasta da análise; sem `--carga`, o script procura na pasta da planilha e na dos dados.
+
+Saem, na mesma pasta:
+  - o `.xlsx` com as 14 abas, as fórmulas e o valor de cada fórmula já calculado;
+  - `planilha-modelo.json`, com as fórmulas e os resultados, que o painel da análise usa para recalcular o lance
+    pelo mesmo cálculo da planilha;
+  - `proposta-comercial-<empresa>.xlsx`, só com a aba Proposta Comercial, sem margem, custo nem outra aba;
+  - `composicao-custos-<empresa>.xlsx`, só com valores: equipe, custos operacionais e formação do preço, sem piso,
+    margem mínima nem tabela de lances, para o edital que pede a composição.
+    Só esses dois arquivos vão ao órgão; a planilha de 14 abas nunca.
+Depois, rode `conferir_planilha.py`: ele recalcula uma cópia, procura erro em todas as fórmulas e compara com o card.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
 import math
+import os
+import sys
 from datetime import date
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 
-from openpyxl import load_workbook
-from openpyxl.workbook.properties import CalcProperties
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import xl_base  # noqa: E402
+import xl_composicao  # noqa: E402
+import xl_modelo  # noqa: E402
 
-MODELO = Path(__file__).resolve().parents[1] / "assets/Modelo_Proposta_Comercial_Exequibilidade_Manutencao.xlsx"
-
-PREMISSAS = dict(zip(
-    (
-        "edital", "contratante", "objeto", "uasg_orgao", "processo", "local", "data_proposta",
-        "validade_dias", "vigencia_meses", "teto_mensal", "preco_mensal", "verba_pecas_sob_demanda",
-        "tributos", "administracao", "contingencia", "margem_minima", "dias_uteis",
-        "horas_jornada", "fator_produtivo", "reserva_horas", "glosa_maxima",
-        "capital_giro_meses", "primeiro_ciclo_dias", "limite_desconto", "proponente", "cnpj",
-        "contato", "representante_legal", "responsavel_tecnico", "parque_total",
-        "primeiro_ciclo_horas", "primeiro_ciclo_capacidade",
-    ),
-    range(5, 37), strict=True,
-))
-CONTEUDO_PROPOSTA = dict(zip(
-    ("preco", "pecas", "atendimento", "mobilizacao", "reajuste", "observacoes"),
-    range(16, 22), strict=True,
-))
-OPERACAO = dict(zip(
-    (
-        "pecas", "cmms", "deslocamentos", "ferramentas", "ensaios", "epis", "garantias",
-        "treinamentos", "residuos", "subcontratacao", "comunicacao", "mobilizacao",
-        "capital_giro", "bases", "plantao", "consumiveis", "instalacao", "outro",
-    ),
-    range(5, 23), strict=True,
-))
-TABELAS = {
-    "equipamentos": ("Equipamentos", 5, 104, ("A", "B", "C", "D", "F", "G", "J", "K")),
-    "itens_edital": ("Itens do Edital", 5, 204, ("A", "B", "C", "D", "E", "F")),
-    "mao_de_obra": ("Custos MO", 5, 14, ("A", "B", "C", "D", "E", "G")),
-    "pecas": ("Peças Preventiva", 5, 54, ("B", "C", "D", "F", "G", "H")),
-    "obrigacoes": ("Obrigações e SLA", 5, 34, ("A", "B", "C", "D", "E", "F", "G")),
-    "fontes": ("Fontes", 5, 24, ("A", "B", "C", "D", "E", "F")),
-    "pendencias": ("Fontes", 29, 30, ("A", "B", "C", "D", "E", "F")),
+PREMISSAS = {
+    "edital", "contratante", "objeto", "uasg_orgao", "processo", "local", "data_proposta", "validade_dias", "vigencia_meses", "teto_mensal",
+    "preco_mensal", "verba_pecas_sob_demanda", "tributos", "contingencia", "margem_minima", "dias_uteis", "horas_jornada", "fator_produtivo",
+    "reserva_horas", "glosa_maxima", "capital_giro_meses", "primeiro_ciclo_dias", "limite_desconto", "proponente", "cnpj", "contato",
+    "representante_legal", "responsavel_tecnico", "parque_total", "primeiro_ciclo_horas", "primeiro_ciclo_capacidade",
+    # novos
+    "caixa_livre", "meses_ate_receber", "inexequivel_pct", "diferenca_lances", "equipe_minima", "gasolina_litro", "km_mes",
+    "ausencia_horas_mes", "valor_global_edital",
 }
-TIPOS_DE_LINHA = ("Equipamento", "Rotina", "Serviço")
-NUMERICAS = set(range(12, 29)) | {34, 35, 36}
-PERCENTUAIS = {"tributos", "administracao", "contingencia", "margem_minima", "fator_produtivo", "glosa_maxima", "limite_desconto"}
+# `administracao` saiu do modelo (regra do grupo): quem ainda a manda não quebra, mas o valor é descartado.
+DESCARTADAS = {"administracao"}
+PERCENTUAIS = {"tributos", "contingencia", "margem_minima", "fator_produtivo", "glosa_maxima", "limite_desconto", "inexequivel_pct"}
+OPERACAO = (
+    "pecas", "cmms", "deslocamentos", "ferramentas", "ensaios", "epis", "garantias", "treinamentos", "residuos", "subcontratacao",
+    "comunicacao", "mobilizacao", "capital_giro", "bases", "plantao", "consumiveis", "instalacao", "outro",
+)
+PROPOSTA = {"preco", "pecas", "atendimento", "mobilizacao", "reajuste", "observacoes"}
+TABELAS = {  # nome: (colunas mínimas, colunas máximas)
+    "equipamentos": (8, 14), "itens_edital": (6, 8), "mao_de_obra": (6, 10), "pecas": (6, 13), "obrigacoes": (7, 9), "fontes": (6, 6),
+    "pendencias": (6, 6),
+}
+OUTROS = {"premissas", "proposta", "operacao", "parametros", "ferramentas", "especialidades", "cenarios", "temas", "cotacoes", "verba_pecas",
+          "capacidade_por_local", "rastreio", "carga", "custo_ref"}
+TIPOS_DE_LINHA = xl_modelo.TIPOS_LINHA
 
 
 def campos(objeto, aceitos, contexto):
     if not isinstance(objeto, dict):
         raise ValueError(f"{contexto}: esperado um objeto JSON.")
-    if desconhecidos := objeto.keys() - aceitos.keys():
+    if desconhecidos := set(objeto) - set(aceitos):
         raise ValueError(f"{contexto}: campos desconhecidos: {', '.join(sorted(desconhecidos))}.")
     return objeto
 
@@ -69,54 +74,40 @@ def numero(valor, contexto, *, percentual=False, positivo=False):
         raise ValueError(f"{contexto}: valor fora da faixa.")
 
 
-def gravar(aba, endereco, valor):
-    if valor is None:
-        return
-    celula = aba[endereco]
-    if celula.data_type == "f":
-        raise ValueError(f"{aba.title}!{endereco}: célula de fórmula protegida.")
-    if type(valor) not in (str, int, float, date):
-        raise ValueError(f"{aba.title}!{endereco}: valor deve ser texto, número ou null.")
-    if isinstance(valor, str) and len(valor) > 32767:
-        raise ValueError(f"{aba.title}!{endereco}: texto ultrapassa o limite de uma célula.")
-    if type(valor) in (int, float):
-        numero(valor, f"{aba.title}!{endereco}")
-    celula.value = valor
-    if isinstance(valor, str):
-        celula.data_type = "s"
+def valor_da_premissa(dados, chave):
+    entrada = (dados.get("premissas") or {}).get(chave)
+    return entrada.get("valor") if isinstance(entrada, dict) else entrada
 
 
-def preencher_tabela(planilha, dados, chave, especificacao):
-    aba, inicio, fim, colunas = especificacao
+def validar_tabela(dados, chave):
     linhas = dados.get(chave, [])
-    if not isinstance(linhas, list) or len(linhas) > fim - inicio + 1:
-        raise ValueError(f"{chave}: esperado até {fim - inicio + 1} linhas.")
-    for n, linha in enumerate(linhas, inicio):
-        if not isinstance(linha, list) or len(linha) != len(colunas):
-            raise ValueError(f"{chave}: linha {n - inicio + 1} precisa ter {len(colunas)} valores.")
+    minimo, maximo = TABELAS[chave]
+    if not isinstance(linhas, list):
+        raise ValueError(f"{chave}: esperado uma lista de linhas.")
+    for n, linha in enumerate(linhas, 1):
+        if not isinstance(linha, list) or not minimo <= len(linha) <= maximo:
+            raise ValueError(f"{chave}: linha {n} precisa ter de {minimo} a {maximo} valores.")
         if chave == "equipamentos":
             for i in (2, 3, 4):
                 numero(linha[i], chave, positivo=i == 3)
             if linha[5] not in (None, "Minutos", "Horas"):
                 raise ValueError("equipamentos: unidade de tempo deve ser Minutos ou Horas.")
             if linha[7] not in TIPOS_DE_LINHA:
-                raise ValueError(f"equipamentos: linha {n - inicio + 1}: o tipo deve ser {', '.join(TIPOS_DE_LINHA)}.")
+                raise ValueError(f"equipamentos: linha {n}: o tipo deve ser {', '.join(TIPOS_DE_LINHA)}.")
         elif chave == "itens_edital":
             for i in (3, 4, 5):
                 numero(linha[i], chave)
+            if len(linha) > 7:
+                numero(linha[7], chave)
         elif chave == "mao_de_obra":
             for i in (1, 2, 3, 4):
                 numero(linha[i], chave)
         elif chave == "pecas":
             for i in (1, 2, 4):
                 numero(linha[i], chave)
-        for col, valor in zip(colunas, linha, strict=True):
-            gravar(planilha[aba], f"{col}{n}", valor)
-
-
-def valor_da_premissa(dados, chave):
-    entrada = (dados.get("premissas") or {}).get(chave)
-    return entrada.get("valor") if isinstance(entrada, dict) else entrada
+            for i in (6, 7, 8):
+                if len(linha) > i:
+                    numero(linha[i], chave)
 
 
 def conferir_parque(dados):
@@ -166,74 +157,283 @@ def conferir_itens(dados):
     preco, meses = valor_da_premissa(dados, "preco_mensal"), valor_da_premissa(dados, "vigencia_meses")
     if preco is None or meses is None:
         raise ValueError("itens_edital: informe premissas.preco_mensal e premissas.vigencia_meses.")
-    soma, total = sum(round(linha[3] * linha[5], 2) for linha in itens), preco * meses
+    verba = sum(round(linha[3] * linha[5], 2) for linha in itens if len(linha) > 6 and linha[6] == "verba")
+    soma = sum(round(linha[3] * linha[5], 2) for linha in itens) - verba
+    total = preco * meses
     # Centavos do valor unitário multiplicados pela quantidade, e os do preço mensal pela vigência.
     if abs(soma - total) > max(1, 0.01 * sum(linha[3] for linha in itens) + 0.01 * meses):
         raise ValueError(f"itens_edital: os itens somam {soma:.2f}, mas o valor global é {total:.2f}.")
 
 
-def preencher(dados, saida: Path):
-    campos(dados, {**TABELAS, "premissas": None, "proposta": None, "operacao": None}, "dados")
-    if saida.resolve() == MODELO or saida.suffix.lower() != ".xlsx":
-        raise ValueError("Informe um destino .xlsx diferente do modelo.")
-    planilha = load_workbook(MODELO)
-    premissas = campos(dados.get("premissas", {}), PREMISSAS, "premissas")
+def validar(dados):
+    campos(dados, TABELAS.keys() | OUTROS, "dados")
+    premissas = campos(dados.get("premissas", {}), PREMISSAS | DESCARTADAS, "premissas")
     for chave, entrada in premissas.items():
         valor = entrada
         if isinstance(entrada, dict):
-            campos(entrada, {"valor": None, "fonte": None}, f"premissas.{chave}")
+            campos(entrada, {"valor", "fonte"}, f"premissas.{chave}")
             valor = entrada.get("valor")
-            gravar(planilha["Premissas"], f"E{PREMISSAS[chave]}", entrada.get("fonte"))
-        linha = PREMISSAS[chave]
-        if linha in NUMERICAS:
-            numero(valor, chave, percentual=chave in PERCENTUAIS, positivo=chave == "vigencia_meses")
+        if chave in DESCARTADAS:
+            continue
+        if chave == "horas_jornada" and valor is not None and not 0 < valor <= 16:
+            raise ValueError("horas_jornada: o turno deve ter de 0 a 16 horas.")
+        if chave in PERCENTUAIS:
+            numero(valor, chave, percentual=True)
+        elif chave in {"validade_dias", "vigencia_meses", "teto_mensal", "preco_mensal", "verba_pecas_sob_demanda", "dias_uteis", "horas_jornada", "reserva_horas",
+                       "capital_giro_meses", "primeiro_ciclo_dias", "parque_total", "primeiro_ciclo_horas", "primeiro_ciclo_capacidade", "caixa_livre",
+                       "meses_ate_receber", "diferenca_lances", "equipe_minima", "gasolina_litro", "km_mes", "ausencia_horas_mes", "valor_global_edital"}:
+            numero(valor, chave, positivo=chave == "vigencia_meses")
         if chave == "data_proposta" and valor is not None:
-            valor = date.fromisoformat(valor)
-        gravar(planilha["Premissas"], f"B{linha}", valor)
-
-    for chave, valor in campos(dados.get("proposta", {}), CONTEUDO_PROPOSTA, "proposta").items():
-        gravar(planilha["Proposta Comercial"], f"B{CONTEUDO_PROPOSTA[chave]}", valor)
+            date.fromisoformat(valor)
+    campos(dados.get("proposta", {}), PROPOSTA, "proposta")
     for chave, valores in campos(dados.get("operacao", {}), OPERACAO, "operacao").items():
-        campos(valores, {"mensal": None, "fonte": None}, f"operacao.{chave}")
-        mensal = valores.get("mensal")
-        numero(mensal, chave)
-        if chave == "pecas" and dados.get("pecas") and mensal is not None:
+        campos(valores, {"mensal", "fonte", "inicio", "volta_fim", "pendente", "exigido"}, f"operacao.{chave}")
+        for campo in ("mensal", "inicio", "volta_fim"):
+            numero(valores.get(campo), f"operacao.{chave}.{campo}")
+        if chave == "pecas" and dados.get("pecas") and valores.get("mensal") is not None:
             raise ValueError("Com peças detalhadas, o custo mensal de peças vem da reserva da planilha.")
-        linha = OPERACAO[chave]
-        gravar(planilha["Custos Operacionais"], f"B{linha}", mensal)
-        gravar(planilha["Custos Operacionais"], f"E{linha}", valores.get("fonte"))
-    for chave, especificacao in TABELAS.items():
-        preencher_tabela(planilha, dados, chave, especificacao)
+    for chave in TABELAS:
+        validar_tabela(dados, chave)
+    for chave, linha in (("mao_de_obra", (8, 9)),):
+        for n, x in enumerate(dados.get(chave) or [], 1):
+            for i in linha:
+                if len(x) > i and x[i] is not None:
+                    numero(x[i], f"{chave} linha {n}", percentual=i == 9)
+                    if i == 8 and not 0 < x[i] <= 16:
+                        raise ValueError(f"mao_de_obra linha {n}: a jornada própria deve ter de 0 a 16 horas.")
+    if dados.get("carga") is not None and not isinstance(dados["carga"], dict):
+        raise ValueError("carga: esperado o objeto de carga.json (gerar_analise.py).")
+    custo_ref = dados.get("custo_ref")
+    if custo_ref is not None and (not isinstance(custo_ref, dict) or not all(isinstance(v, list) for v in custo_ref.values())):
+        raise ValueError("custo_ref: esperado {exigência: [linha de custo, ...]}.")
     conferir_parque(dados)
     conferir_custos(dados)
     conferir_itens(dados)
-    if dados.get("itens_edital"):
-        gravar(planilha["Proposta Comercial"], "C12", "Valor unitário e total de cada item: aba Itens do Edital.")
-    if dados.get("pecas"):
-        planilha["Custos Operacionais"]["B5"] = "='Peças Preventiva'!E56"
-    if planilha.calculation is None:
-        planilha.calculation = CalcProperties()
-    planilha.calculation.fullCalcOnLoad = True
+    ferr = dados.get("ferramentas")
+    if ferr is not None:
+        campos(ferr, {"compra", "vale_no_fim", "parte_deste_contrato", "aluguel_mes", "fonte"}, "ferramentas")
+        for campo, v in ferr.items():
+            if campo != "fonte":
+                numero(v, f"ferramentas.{campo}")
 
-    with NamedTemporaryFile(dir=saida.parent, suffix=".xlsx", delete=False) as temporario:
-        tmp = Path(temporario.name)
-    try:
-        planilha.save(tmp)
-        tmp.replace(saida)
-    finally:
-        tmp.unlink(missing_ok=True)
-        planilha.close()
+
+def versao_do_plugin():
+    for pasta in Path(__file__).resolve().parents:
+        arq = pasta / ".claude-plugin" / "plugin.json"
+        if arq.is_file():
+            try:
+                return str(json.loads(arq.read_text(encoding="utf-8")).get("version") or "")
+            except (OSError, ValueError):
+                return ""
+    return ""
+
+
+def completar_com_a_analise(dados, *pastas):
+    """Põe `carga` (de `carga.json`, escrito por gerar_analise.py) e os números de versão que a análise já sabe.
+
+    A carga vem do próprio dado, ou do primeiro `carga.json` achado nas pastas dadas. Nada do que o autor já informou é trocado."""
+    if dados.get("carga") is None:
+        for pasta in pastas:
+            arq = Path(pasta) / "carga.json"
+            if arq.is_file():
+                dados["carga"] = json.loads(arq.read_text(encoding="utf-8"))
+                break
+    r = dados.setdefault("rastreio", {})
+    carga = dados.get("carga") or {}
+    if not r.get("skills") and (v := (carga.get("base_analise") or {}).get("versao_plugin") or versao_do_plugin()):
+        r["skills"] = f"plugin Realmak {v}"
+    versoes = carga.get("versoes") or {}
+    for chave in ("instrucoes", "parametros"):
+        if not r.get(chave) and versoes.get(chave) is not None:
+            r[chave] = f"versão {versoes[chave]}"
+    return dados
+
+
+def plano(dados):
+    """Dados prontos para o modelo: `{valor, fonte}` vira valor, e a administração é descartada."""
+    dados = json.loads(json.dumps(dados))
+    prem = dados.get("premissas") or {}
+    for k in DESCARTADAS:
+        prem.pop(k, None)
+    dados["premissas"] = prem
+    return dados
+
+
+def resultado_nomeado(abas, nomes, valores):
+    """Valores únicos pelos nomes das células; intervalos e expressões ficam de fora."""
+    saida = {}
+    for nome, ref in nomes.items():
+        if not ref or ":" in ref or "!" not in ref or not ref.startswith("'"):
+            continue
+        aba, cel = ref.split("!")
+        v = valores.get(aba.strip("'"), {}).get(cel.replace("$", ""))
+        if isinstance(v, (int, float, str)):
+            saida[nome] = v
+    return saida
+
+
+def faixa(nomes, valores, nome):
+    """Linhas de um intervalo nomeado (`'Aba'!$A$1:$C$5`), com o valor calculado de cada célula."""
+    ref = nomes.get(nome)
+    if not ref or ":" not in ref:
+        return []
+    import re
+
+    aba, intervalo = ref.split("!")
+    (c0, r0), (c1, r1) = [re.match(r"\$?([A-Z]+)\$?(\d+)", x).groups() for x in intervalo.split(":")]
+    cols = [xl_base.col(i) for i in range(_num(c0), _num(c1) + 1)]
+    v = valores[aba.strip("'")]
+    return [[v.get(f"{c}{r}") for c in cols] for r in range(int(r0), int(r1) + 1)]
+
+
+def _num(c):
+    n = 0
+    for x in c:
+        n = n * 26 + ord(x) - 64
+    return n
+
+
+def numeros(x):
+    return x if isinstance(x, (int, float)) else 0
+
+
+def empresa_alias(dados):
+    empresa = (dados.get("rastreio") or {}).get("empresa")
+    return empresa.get("alias") if isinstance(empresa, dict) else (empresa if isinstance(empresa, str) else None)
+
+
+def virgula(x):
+    return f"{x:g}".replace(".", ",")
+
+
+def muda_cenario(ln):
+    atraso = f", {virgula(ln[4])} mês a mais para receber" if ln[4] else ""
+    return f"corretivas ×{virgula(ln[1])}, peças ×{virgula(ln[2])}, produtividade ×{virgula(ln[3])}{atraso}"
+
+
+def modelo_json(dados, abas, nomes, entradas, valores):
+    r = resultado_nomeado(abas, nomes, valores)
+    for e in entradas:
+        e["valor"] = valores[e["aba"]].get(e["celula"])
+    caixa = [[int(numeros(x)) for x in ln[:1]] + [numeros(x) for x in ln[1:]] for ln in faixa(nomes, valores, "cx.tab")]
+    lance = numeros(r.get("lance"))
+    formacao = [{"parcela": ln[0], "mensal": numeros(ln[1]), "parte": numeros(ln[2])} for ln in faixa(nomes, valores, "form.tab")]
+    cens = [{"nome": ln[0], "muda": muda_cenario(ln),
+             "lance": lance, "margem": numeros(ln[6]), "resultado": round(lance * numeros(ln[6]), 2), "situacao": ln[8]}
+            for ln in faixa(nomes, valores, "cen.tab") if isinstance(ln[1], (int, float))]
+    sens = [{"rotulo": ln[0], "margem": numeros(ln[2])} for ln in faixa(nomes, valores, "sen.tab")]
+    descontos = [{"desconto": numeros(ln[0]), "lance": numeros(ln[1]), "margem": numeros(ln[2]), "lucro": numeros(ln[3])} for ln in faixa(nomes, valores, "tab.lances")]
+    ferramentas = [{"opcao": ln[0], "compra": ln[1] if isinstance(ln[1], (int, float)) else None, "custo_mes": ln[5] if isinstance(ln[5], (int, float)) else None}
+                   for ln in faixa(nomes, valores, "ferr.tab")]
+    equipe = [{"funcao": ln[0], "pessoas": numeros(ln[1]), "minimo_edital": numeros(ln[2]), "horas_necessarias": numeros(ln[3]), "horas_tem": ln[4] if isinstance(ln[4], (int, float)) else None}
+              for ln in faixa(nomes, valores, "eq.tab")]
+    parametros = [{"grupo": "Cálculo", "nome": ln[0], "valor": ln[1], "unidade": ln[3], "origem": ln[2]} for ln in faixa(nomes, valores, "par.tab")]
+    versoes = [{"o_que": ln[0], "nesta_analise": ln[1], "versao": ln[2], "situacao": {"✓": "ok", "!": "al", "✕": "ru"}.get(str(ln[4])[:1], "al"), "falta": ln[5]}
+               for ln in faixa(nomes, valores, "ver.tab")]
+    nomes_publicos = {k: v for k, v in nomes.items() if v and v.startswith("'")}
+    return {
+        "versao": 1,
+        "empresa": empresa_alias(dados),
+        "gerado_em": date.today().isoformat(),
+        "abas": {a.nome: {k: d["v"] for k, d in a.c.items() if d["v"] is not None} for a in abas},
+        "nomes": nomes_publicos,
+        "valores": r,
+        "entradas": entradas,
+        "caixa": caixa,
+        "formacao": formacao,
+        "cenarios": cens,
+        "sensibilidade": sens,
+        "descontos": descontos,
+        "ferramentas": ferramentas,
+        "equipe": equipe,
+        "parametros": parametros,
+        "versoes": versoes,
+        "elo": elo_exigencia_atividade_custo(dados),
+        "verificacao": {"estado": "pendente", "formulas": sum(isinstance(d["v"], str) and d["v"][:1] == "=" for a in abas for d in a.c.values()), "erros": 0},
+    }
+
+
+def elo_exigencia_atividade_custo(dados):
+    """Cada exigência de execução, peça ou prazo tem atividade e linha de custo? (A-48, A-87, A-90)"""
+    exigencias = [x for x in ((dados.get("carga") or {}).get("exigencias") or []) if x.get("precisa_de_custo")]
+    custo_ref = dados.get("custo_ref") if isinstance(dados.get("custo_ref"), dict) else None
+    if not exigencias:
+        return {"informado": False, "sem_atividade": [], "sem_custo": [], "exigencias": 0}
+    return {"informado": True, "exigencias": len(exigencias),
+            "sem_atividade": [x["id"] for x in exigencias if x["situacao"] == "sem atividade"],
+            "sem_custo": [x["id"] for x in exigencias if custo_ref is not None and not custo_ref.get(x["id"])],
+            "custo_ligado": custo_ref is not None}
+
+
+def gravar_proposta_externa(abas, valores, saida, empresa):
+    prop = next(a for a in abas if a.nome == "Proposta Comercial")
+    prop.c["A2"]["v"] = "Proposta comercial"
+    prop.c["A2"]["st"] = "resp"
+    prop.c.pop("A1", None)
+    prop.c["A1"] = dict(v="Proposta comercial", st="tit", f="t")
+    for k in [k for k, d in prop.c.items() if d["st"] == "nota"]:
+        prop.c.pop(k)
+    v = {prop.nome: dict(valores[prop.nome])}
+    v[prop.nome]["A2"] = ""
+    xl_base.grava([prop], v, str(saida), titulo="Proposta comercial", autor=empresa or "Proponente", estatico=True)
+
+
+def preencher(dados, saida: Path, *, modelo: Path | None = None, proposta: Path | None = None):
+    if saida.suffix.lower() != ".xlsx":
+        raise ValueError("Informe um destino .xlsx.")
+    validar(dados)
+    dados = plano(dados)
+    abas, nomes, entradas = xl_modelo.montar(dados)
+    valores = xl_base.valores(abas)
+    erros = [(a, k, v) for a in valores for k, v in valores[a].items() if isinstance(v, str) and v.startswith("#ERRO")]
+    if erros:
+        raise ValueError("a planilha tem fórmula com erro: " + "; ".join(f"{a}!{k}: {v}" for a, k, v in erros[:5]))
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    tmp = saida.with_name(saida.name + ".tmp")
+    xl_base.grava(abas, valores, str(tmp), titulo="Análise de preço e execução")
+    tmp.replace(saida)
+    modelo = modelo or saida.with_name("planilha-modelo.json")
+    corpo = modelo_json(dados, abas, nomes, entradas, valores)
+    modelo.write_text(json.dumps(corpo, ensure_ascii=False, indent=1), encoding="utf-8")
+    sufixo = saida.stem.removeprefix("proposta-")
+    proposta = proposta or saida.with_name(f"proposta-comercial-{sufixo}.xlsx" if sufixo != saida.stem else f"{saida.stem}-proposta-comercial.xlsx")
+    ptmp = proposta.with_name(proposta.name + ".tmp")
+    empresa = (dados.get("premissas") or {}).get("proponente")
+    gravar_proposta_externa(abas, valores, ptmp, valor_str(empresa))
+    ptmp.replace(proposta)
+    composicao = proposta.with_name(proposta.name.replace("proposta-comercial", "composicao-custos"))
+    if composicao == proposta:
+        composicao = proposta.with_name(f"{proposta.stem}-composicao-custos.xlsx")
+    ctmp = composicao.with_name(composicao.name + ".tmp")
+    titulo = " ".join(str(x) for x in (valor_str((dados.get("premissas") or {}).get("edital")), valor_str(empresa)) if x)
+    xl_composicao.gravar(corpo, ctmp, titulo or "proposta")
+    ctmp.replace(composicao)
+    return {"planilha": saida, "modelo": modelo, "proposta": proposta, "composicao": composicao, "formulas": corpo["verificacao"]["formulas"]}
+
+
+def valor_str(x):
+    x = x.get("valor") if isinstance(x, dict) else x
+    return str(x) if x else None
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("dados", type=Path)
     parser.add_argument("saida", type=Path)
+    parser.add_argument("--modelo", type=Path, help="onde gravar planilha-modelo.json (padrão: ao lado da planilha)")
+    parser.add_argument("--proposta", type=Path, help="onde gravar a proposta comercial separada (padrão: ao lado da planilha)")
+    parser.add_argument("--carga", type=Path, help="carga.json de gerar_analise.py (padrão: o da pasta da planilha ou o da pasta dos dados)")
     args = parser.parse_args()
     try:
-        preencher(json.loads(args.dados.read_text(encoding="utf-8")), args.saida)
-    except (OSError, TypeError, ValueError) as exc:
+        dados = json.loads(args.dados.read_text(encoding="utf-8"))
+        if args.carga:
+            dados["carga"] = json.loads(args.carga.read_text(encoding="utf-8"))
+        completar_com_a_analise(dados, args.saida.parent, args.dados.parent)
+        r = preencher(dados, args.saida, modelo=args.modelo, proposta=args.proposta)
+    except (OSError, TypeError, ValueError, KeyError) as exc:
         parser.exit(2, f"Erro ao preencher planilha: {exc}\n")
+    print(f"planilha: {r['planilha']} ({r['formulas']} fórmulas)\nmodelo: {r['modelo']}\nproposta para o órgão: {r['proposta']}\n"
+          f"composição de custos para o órgão: {r['composicao']}")
 
 
 if __name__ == "__main__":

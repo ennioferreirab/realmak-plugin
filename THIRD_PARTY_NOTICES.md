@@ -68,3 +68,9 @@ distribuído sob a licença MIT (mesmo texto de permissão e isenção transcrit
 A distância por estrada que `cidades_atendidas.py` calcula vem do serviço público OSRM
 (https://router.project-osrm.org), com dados do OpenStreetMap (ODbL). Só as coordenadas
 dos municípios são enviadas.
+
+## XlsxWriter (licença BSD-2-Clause)
+
+A planilha de proposta e exequibilidade é escrita com o XlsxWriter 3.3.6 (https://github.com/jmcnamara/XlsxWriter),
+copiado sem alteração para `plugins/realmak/skills/precificar-proposta-exequibilidade/scripts/_vendor/xlsxwriter/`, porque o
+ambiente dos agentes não instala pacotes. O texto da licença acompanha a cópia, em `_vendor/xlsxwriter/LICENSE.txt`.

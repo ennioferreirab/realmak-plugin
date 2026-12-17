@@ -21,6 +21,8 @@ def _n(x):
 UMA_VEZ = re.compile(r"mobiliza|implanta|inicial|vistoria|cadastr|transi", re.I)
 DEPOIS = re.compile(r"aprova|depois|ap[oó]s|do relat[oó]rio", re.I)  # pontual que vem depois de outra coisa: não é do mês 1
 IDS = re.compile(r"[A-Za-z]{1,4}-\d+")
+GRUPOS_COM_CUSTO = ("Execução", "SLA e penalidades", "Peças e materiais")  # exigência de habilitação não tem linha de custo
+APARELHO_UNICO = re.compile(r"aparelho|unidade|condensadora|evaporadora|ventilador|filtro|split|cassete|equipamento", re.I)
 
 
 def inventarios(D):
@@ -150,6 +152,7 @@ def _exigencias(D, escopo, horas):
             else:
                 achado["horas_ano"] += h
     justificadas = D.get("exigencias_sem_atividade") or {}
+    custo_ref = D.get("custo_ref")  # {exigência: [linhas de custo]}, escrito pela precificação (A-48, A-87)
     saida = []
     for r in D["requisitos"]:
         rid, grupo = r[0], r[1]
@@ -162,11 +165,39 @@ def _exigencias(D, escopo, horas):
             situacao = "justificada"
         else:
             situacao = "sem atividade"
+        custos = None
+        if isinstance(custo_ref, dict):
+            custos = [str(c) for c in (custo_ref.get(rid) or [])]
         saida.append({"id": rid, "grupo": grupo, "texto": r[2], "recursos": r[7],
                       "horas_mes": round(achado["horas_ano"] / 12, 2) if achado else 0.0,
                       "atividades": achado["atividades"] if achado else [], "situacao": situacao,
-                      "motivo": justificadas.get(rid, "")})
+                      "motivo": justificadas.get(rid, ""), "custos": custos,
+                      "precisa_de_custo": grupo in GRUPOS_COM_CUSTO,
+                      "sem_custo": custos is not None and grupo in GRUPOS_COM_CUSTO and not custos})
     return saida
+
+
+def _conferir_divisores(escopo, horas, detalhes_ap, jornada):
+    """A-86: unidade de tempo, divisor de aparelhos por dia e pessoas por atividade. Devolve a lista do que não bate."""
+    achados = []
+    for d in detalhes_ap:
+        qtd, pessoas = d["quantidade"], d["pessoas"]
+        if "dupla" in carga.sem_acento(str(d.get("perfil", ""))) and pessoas != 2:
+            achados.append(f"{d['grupo']}: o perfil fala em dupla, mas a conta usa {pessoas:g} pessoas")
+        for tipo, h in d["horas_visita"].items():
+            dia = d["dias_equipe"].get(tipo)
+            if h is None or qtd is None or dia is None or not pessoas:
+                continue
+            esperado = qtd * (h - (d.get("extra_h") or 0)) / (pessoas * jornada)
+            if abs(esperado - dia) > 0.05 * max(1.0, dia):
+                achados.append(f"{d['grupo']}, {tipo}: {dia:g} dias de equipe, mas as horas dão {esperado:.1f}")
+            if h > jornada:
+                achados.append(f"{d['grupo']}, {tipo}: {h:g} h por aparelho é mais que a jornada de {jornada:g} h (unidade de tempo?)")
+    for e, h in zip(escopo, horas, strict=False):
+        tempo = num(e[7])
+        if e[2] and h is not None and tempo is not None and tempo > 3 * jornada and APARELHO_UNICO.search(str(e[6])):
+            achados.append(f"{e[2][:60]}: {tempo:g} h por {e[6]} é mais de 3 jornadas para um só aparelho (unidade de tempo?)")
+    return achados
 
 
 def _tarefas_primeiro_ciclo(escopo, horas, detalhes_ap, flex):
@@ -287,6 +318,8 @@ def calcular(D, parametros=None, versoes=None):
     nb, gr = D.get("nobreaks", []), D.get("geradores", [])
     exigencias = _exigencias(D, escopo, reais)
     sem_atividade = [x["id"] for x in exigencias if x["situacao"] == "sem atividade"]
+    sem_custo = [x["id"] for x in exigencias if x["sem_custo"]]
+    divisores = _conferir_divisores(escopo, reais, detalhes_ap, jornada)
     busca_ok = isinstance(edital.get("busca"), str) and edital["busca"].strip() != ""
     equipe_do_edital_insuficiente = bool(edital.get("fixada")) and any(
         f["status"] == "REVER" for f in funcoes)
@@ -300,6 +333,8 @@ def calcular(D, parametros=None, versoes=None):
         ("Requisitos sem fonte", sum(1 for r in D["requisitos"] if r[2] and not r[3])),
         ("Requisitos sem risco", sum(1 for r in D["requisitos"] if r[2] and not r[8])),
         ("Exigências de execução sem atividade no escopo", len(sem_atividade)),
+        ("Exigências que precisam de custo e não têm linha de custo", len(sem_custo)),
+        ("Divisor de aparelhos por dia, pessoas ou unidade de tempo que não batem com as horas", len(divisores)),
         ("Atividades sem tipo de carga", sum(1 for e in escopo if e[2] and not e[1])),
         ("Atividades sem duração (horas parciais)", len(sem_duracao)),
         ("Atividades com zero hora por ano", sum(1 for h, e in zip(reais, escopo, strict=False) if e[2] and h == 0)),
@@ -345,6 +380,7 @@ def calcular(D, parametros=None, versoes=None):
         "primeiro_ciclo": primeiro,
         "agenda": agenda_saida,
         "exigencias": exigencias,
+        "divisores": divisores,
         "calendario": {"inicio": inicio.isoformat() if isinstance(inicio, date) else None,
                        "dias_uteis_ano": len(cal_ano), "dias_uteis_primeiro_mes": len(cal_mes)} if tem_calendario else None,
     }
