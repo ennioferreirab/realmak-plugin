@@ -43,6 +43,7 @@ O item `edital` responde em `analise/edital.json.visao_estrategica`, na ordem e 
 |---|---|---|
 | registro_precos | É registro de preços? | sempre; diz se permite adesão de outros órgãos e o limite |
 | local_execucao | Onde o serviço é executado? | sempre; cidade/UF e quantos locais; fora da capital, a distância |
+| especialidades | Quais profissionais o edital exige? | serviço com equipe técnica; engenheiro ou técnico, especialidade (mecânica, elétrica, industrial), quantos, conselho, quando cobra, se participa do serviço, quem temos e o que falta |
 | preventiva_pecas | A preventiva inclui peças? | ar-condicionado, VRF, chiller ou gerador; "inclui", "não inclui" ou "o edital não diz", por equipamento se mudar |
 | pecas_caras | Quem paga a troca de peças caras (compressor, bateria)? | ar-condicionado, VRF, chiller ou gerador |
 | preco_<servico> | Quanto o edital paga por <serviço>? | quando a seção 4 tem preço de referência para o serviço |

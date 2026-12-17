@@ -292,7 +292,7 @@
         },
         {
           "id": "score",
-          "titulo": "Score e nota",
+          "titulo": "Score",
           "modo": "script",
           "tier": "T0",
           "depende_de": [

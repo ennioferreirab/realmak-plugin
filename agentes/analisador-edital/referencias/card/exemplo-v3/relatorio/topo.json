@@ -1,0 +1,154 @@
+{
+  "versao": 2,
+  "score": 20,
+  "soma_contas": 52,
+  "decisao": {
+    "codigo": "nao_disputar_neste_preco",
+    "rotulo": "Não disputar neste preço",
+    "lance_recomendado": null
+  },
+  "falta_confirmar": false,
+  "falta_confirmar_motivo": "",
+  "limite_nota": {
+    "teto": 20,
+    "causa": "prejuizo_no_teto",
+    "texto": "Prejuízo no teto do edital"
+  },
+  "limitou": "As três contas somam 52, mas prejuízo no teto do edital limita a nota a 20.",
+  "contas": [
+    {
+      "chave": "lucro",
+      "rotulo": "Dá lucro?",
+      "pontos": 0,
+      "maximo": 40,
+      "justificativas": [
+        {
+          "sinal": "-",
+          "titulo": "O contrato dá prejuízo.",
+          "causa": "O edital paga até R$ 34.980 por mês e a margem fica em -2,1%, abaixo da mínima de 5%.",
+          "efeito_pontos": -40,
+          "numero": "-2,1%",
+          "destino": {
+            "tipo": "precificacao",
+            "ref": ""
+          }
+        }
+      ]
+    },
+    {
+      "chave": "participar",
+      "rotulo": "Podemos participar?",
+      "pontos": 22,
+      "maximo": 30,
+      "justificativas": [
+        {
+          "sinal": "-",
+          "titulo": "Atestado de VRF em nome de um técnico industrial.",
+          "causa": "Atestado de VRF em nome de um técnico industrial. Ver se um dos técnicos atuou no VRF do contrato que a empresa já tem; se atuou, pedir o atestado ao cliente e registrar no conselho.",
+          "efeito_pontos": -8,
+          "ref": "hab-002",
+          "destino": {
+            "tipo": "exigencia",
+            "ref": "hab-002"
+          }
+        },
+        {
+          "sinal": "+",
+          "titulo": "O resto da habilitação só pede emitir, assinar ou juntar.",
+          "causa": "Isso não tira ponto: a empresa tem o documento ou o emite pela internet.",
+          "efeito_pontos": 0
+        }
+      ]
+    },
+    {
+      "chave": "executar",
+      "rotulo": "Dá para executar?",
+      "pontos": 30,
+      "maximo": 30,
+      "justificativas": [
+        {
+          "sinal": "+",
+          "titulo": "As horas cabem.",
+          "causa": "O serviço pede 376 h por mês e a equipe entrega 429 h.",
+          "efeito_pontos": 0
+        },
+        {
+          "sinal": "+",
+          "titulo": "Equipe própria em Natal, sem subcontratar.",
+          "causa": "Já está no preço, então não tira ponto.",
+          "efeito_pontos": 0
+        }
+      ]
+    }
+  ],
+  "o_que_mudaria": {
+    "texto": "Cortar R$ 2,6 mil do custo mensal leva a margem a 5,3% e a nota de 20 para 92.",
+    "score_depois": 92
+  },
+  "sintese": "O preço no teto do edital dá prejuízo. Não disputar neste preço.",
+  "registro_precos": "Registro de preços sem adesão de outros órgãos; ata de 1 ano.",
+  "visao_estrategica": [
+    {
+      "id": "registro_precos",
+      "pergunta": "É registro de preços?",
+      "situacao": "sem_alerta",
+      "destaque": "Sim, sem adesão.",
+      "resposta": "Ata de 1 ano, prorrogável por mais 1 ano.",
+      "fonte": "Edital preâmbulo; Ata 3.2",
+      "exibir": true
+    },
+    {
+      "id": "local_execucao",
+      "pergunta": "Onde o serviço é executado?",
+      "situacao": "sem_alerta",
+      "destaque": "Natal/RN.",
+      "resposta": "Um único prédio do campus.",
+      "fonte": "Termo 5.2.1",
+      "exibir": true
+    },
+    {
+      "id": "especialidades",
+      "pergunta": "Quais profissionais o edital exige?",
+      "situacao": "atencao",
+      "destaque": "Engenheiro e técnico.",
+      "resposta": "Mecânico e industrial, com atestado de VRF, no serviço.",
+      "fonte": "Termo 9.6.31",
+      "exibir": true,
+      "profissionais": [
+        {
+          "funcao": "engenheiro",
+          "especialidade": "mecanica",
+          "especialidade_texto": "Engenheiro mecânico",
+          "quantidade": 1,
+          "conselho": "CREA",
+          "quando_cobra": "habilitacao",
+          "participa_do_servico": true,
+          "temos": "Um engenheiro mecânico com certidão de acervo de 1.140 TR de VRF.",
+          "falta": "Nada: o atestado e o registro estão comprovados.",
+          "fonte": "Termo 9.6.31.1"
+        },
+        {
+          "funcao": "tecnico",
+          "especialidade": "industrial",
+          "especialidade_texto": "Técnico industrial",
+          "quantidade": 1,
+          "conselho": "CRT",
+          "quando_cobra": "habilitacao",
+          "participa_do_servico": true,
+          "temos": "Dois técnicos registrados; nenhum com atestado de VRF.",
+          "falta": "Atestado de VRF em nome de um técnico industrial.",
+          "fonte": "Termo 9.6.31.2"
+        }
+      ]
+    }
+  ],
+  "trava": [
+    {
+      "motivo": "Prejuízo no teto do edital",
+      "causa": "prejuizo_no_teto"
+    }
+  ],
+  "avisos": [],
+  "hipotese_precificacao": "tributos 20,07%, hipótese do grupo: margem mínima 5%, margem calculada -2,1%",
+  "tip_score": "Dá lucro? 0/40\nPodemos participar? 22/30\nDá para executar? 30/30\nPrejuízo no teto do edital: a nota fica em até 20\ntributos 20,07%, hipótese do grupo: margem mínima 5%, margem calculada -2,1%"
+}

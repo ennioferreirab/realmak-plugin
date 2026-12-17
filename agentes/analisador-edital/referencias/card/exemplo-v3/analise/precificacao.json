@@ -1,0 +1,94 @@
+{
+  "versao": 1,
+  "gerado_em": "2026-12-17T21:00",
+  "empresa_precificada": "realmak",
+  "valor_estimado": 558493.91,
+  "valor_estimado_disputado": 419758.32,
+  "custo_mensal": 35709.0,
+  "preco_mensal": 34979.86,
+  "preco_global": 419758.32,
+  "bdi_pct": null,
+  "margem_pct": -2.1,
+  "tributos_pct": 20.07,
+  "exequivel": "nao",
+  "piso_sugerido": 38288.0,
+  "resumo": "No teto do edital o contrato perde dinheiro; só com as ferramentas próprias a margem passa da mínima.",
+  "vigencia_precificacao": {
+    "meses_iniciais": 12,
+    "prorrogavel_ate_meses": 24,
+    "mecanismo": "omisso",
+    "indice_ou_cct": null,
+    "data_base": null,
+    "clausula": "Ata 5.1",
+    "base_fechamento": "12 meses, valor mensal",
+    "recomendacao": "Sem índice de reajuste: tratar a ata como preço fechado.",
+    "linhas": [
+      {
+        "rotulo": "Vigência",
+        "texto": "12 meses, prorrogável até 24."
+      },
+      {
+        "rotulo": "Reajuste",
+        "texto": "O edital não fixa índice nem data-base."
+      }
+    ]
+  },
+  "cenarios": [
+    {
+      "nome": "Valor máximo do edital",
+      "preco_global": 419758.32,
+      "margem_pct": -2.1,
+      "exequivel": "nao",
+      "destaque": true
+    },
+    {
+      "nome": "Piso com margem mínima",
+      "preco_global": 459456.0,
+      "margem_pct": 5.0,
+      "exequivel": "nao",
+      "destaque": true,
+      "exequivel_motivo": "acima do valor orçado"
+    },
+    {
+      "nome": "Só com ferramentas próprias",
+      "preco_global": 419758.32,
+      "margem_pct": 5.3,
+      "exequivel": "sim",
+      "destaque": true
+    }
+  ],
+  "componentes": [
+    {
+      "componente": "tributos",
+      "valor_mensal": 7020.0,
+      "fonte": "base de custos",
+      "resumo": "Alíquota efetiva de serviço."
+    }
+  ],
+  "falta_confirmar": [
+    {
+      "id": "ferramentas",
+      "pergunta": "A empresa já tem as ferramentas?",
+      "detalhe": "Entraram como compra de R$ 30 mil, divididos em 12 meses.",
+      "custo_cai_mes": 2600,
+      "margem_de_pct": -2.1,
+      "margem_para_pct": 5.3
+    }
+  ],
+  "falta_confirmar_juntas": {
+    "custo_cai_mes": 2600,
+    "margem_de_pct": -2.1,
+    "margem_para_pct": 5.3,
+    "texto": "Com as ferramentas próprias o contrato passa da margem mínima."
+  },
+  "cotacoes_online": [],
+  "arquivos": [],
+  "decisao_preco": {
+    "codigo": "nao_disputar_neste_preco",
+    "lance_recomendado": null,
+    "titulo": "Sem preço para recomendar",
+    "perda_mes_no_teto": 735,
+    "acima_do_teto_pct": 9,
+    "texto": "No teto do edital o contrato perde R$ 735 por mês. Para ganhar 5%, o preço teria de passar do teto em 9%."
+  }
+}

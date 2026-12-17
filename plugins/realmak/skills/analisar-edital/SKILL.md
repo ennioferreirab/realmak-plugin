@@ -254,6 +254,7 @@ No JSON do card, grave em `edital.json.visao_estrategica` as respostas às pergu
 | --- | --- | --- |
 | `registro_precos` | É registro de preços? | sempre; diz se permite adesão de outros órgãos e o limite (a mesma resposta de `registro_precos`) |
 | `local_execucao` | Onde o serviço é executado? | sempre; cidade/UF e quantos locais; fora da capital, a distância |
+| `especialidades` | Quais profissionais o edital exige? | serviço com equipe técnica; engenheiro ou técnico, especialidade, quantos, conselho, quando cobra, se participa do serviço, quem temos e o que falta (ver "Especialidades" abaixo) |
 | `preventiva_pecas` | A preventiva inclui peças? | objeto com ar-condicionado, VRF, chiller ou gerador |
 | `pecas_caras` | Quem paga a troca de peças caras (compressor, bateria)? | idem |
 | `preco_<servico>` | Quanto o edital paga por <serviço>? (ex.: `preco_gerador`, "Quanto o edital paga pelos geradores?") | quando a direção tem preço de referência para o serviço |
@@ -306,6 +307,51 @@ Exemplo (dados ilustrativos):
 ```
 
 Os pontos da Visão estratégica (peças caras, combustível, chiller, preço) não se repetem em `atencao[]`.
+
+## Especialidades (visão estratégica)
+
+A pergunta `especialidades` ("Quais profissionais o edital exige?") vale para todo serviço com equipe técnica. Leia o termo de referência, o estudo técnico, o edital e a minuta atrás de engenheiro, técnico, responsável técnico, "formação profissional requerida", NR e registro em conselho. Grave em `profissionais[]` uma linha por profissional exigido, com:
+
+- `funcao` (`engenheiro` ou `tecnico`) e `especialidade` (`mecanica`, `eletrica`, `industrial` ou `outra`, com o nome em `especialidade_texto`), `quantidade` e `conselho` (CREA, CRT, CFT, CAU), tudo como o edital escreveu. Eletricista, técnico em refrigeração e outras especialidades só entram se o edital pedir; a norma citada sozinha (NR-10) não é exigência.
+- `quando_cobra`: na habilitação, na proposta, na assinatura do contrato ou só na execução. E `participa_do_servico`: o edital diz que o profissional participa do serviço (`true`), diz que não precisa (`false`) ou não diz (`null`). Quando os documentos divergem (ex.: o estudo técnico fala em engenheiro **ou** técnico e o termo, em engenheiro **e** técnico), grave a leitura mais rígida em `profissionais[]` e a divergência em `divergencias[]`.
+- `temos` e `falta`: quem a empresa tem para cada linha e o que falta, em linguagem comum. Antes de dizer que falta, procure no acervo, nos contratos e nos registros dos técnicos da empresa (skill `cerebro`); se a habilitação ainda não rodou, escreva "a conferir na habilitação" em vez de "não temos". Sem exigência de profissional: `profissionais: []` e `destaque: "O edital não exige."`.
+- `destaque`: o resumo em até 40 caracteres ("Engenheiro e técnico industrial."). `situacao: "atencao"` quando falta algo ou o vínculo é restrito.
+
+## Campos da leitura (análise v3)
+
+Estes campos são lidos do edital, do termo e dos anexos, sempre com a fonte, e **nunca presumidos** (sem resposta no documento: "o edital não diz", com o valor `null` ou o enum `edital_nao_diz`):
+
+- **Critério de julgamento** (`cabecalho.criterio_julgamento`): menor preço, maior desconto, melhor técnica, técnica e preço, maior lance.
+- **O estimado é limite?** (`cabecalho.valor_e_teto`): `e_limite: true` só quando o edital chama o valor de máximo aceitável ou manda desclassificar acima dele; `false` quando é só referência. Registro de preços em que o termo disputa um item e chama o outro de saldo conta como dúvida: grave `null`, diga o que o termo diz e use `divergencias[]`.
+- **Aceitabilidade** (`cabecalho.aceitabilidade`, opcional): preço máximo aceitável, o que o edital chama de preço inexequível (limite e se é só indício até diligência) e quando desclassifica. Sem isso, a análise não confunde inexequível com prejuízo.
+- **Unidade do lance e diferença entre lances** (`cabecalho.unidade_lance`, `cabecalho.diferenca_entre_lances`): lance sobre a mensalidade, o total, o item ou o desconto; e o intervalo mínimo entre lances, quando é tabela por faixa de valor, o valor da faixa que cai no item.
+- **Quantidade máxima e quantidade garantida** (`registro_precos.quantidade_maxima`, `quantidade_garantida`): em registro de preços, o que o órgão garante comprar. Coluna da ata em branco ou "valor meramente estimativo" é `ha_garantia: null` ("o edital não diz").
+- **Consórcio e subcontratação** (`consorcio`, `subcontratacao`): permitido, vedado, limite e parcela. Decide equipe local e carta de fabricante.
+- **Fase de cada exigência** (`habilitacao[].fase`): participação, habilitação, proposta, assinatura, implantação, execução, medição ou encerramento. Transição, devolução e aceite são encerramento; preposto e plano de trabalho, implantação. Com vários lotes ou locais, `lote` e `local`.
+- **Páginas lidas** (`documentos[].paginas_total` e `paginas_lidas`, `nao_lido[].paginas`): "1-56 de 63" é registrável; página sem texto não conta como lida.
+
+## Termo de referência contra contrato, em 14 temas
+
+Toda vez que houver termo de referência e minuta de contrato (e, se houver, ata, edital e estudo técnico), cruze **sempre** os 14 temas fixos, na ordem e com os `id` de `assets/temas-termo-contrato.json`, e grave em `edital.json.cruzamento_termo_contrato[]` (formato em `CONTRATO.md`, seção 5 da análise v3). Não é uma lista de curiosidades: cada linha diz o que cada documento fala, se igual, diverge, só um fala ou nenhum fala, o efeito prático e qual leitura a conta usa. Regras:
+
+1. **Leia os dois documentos por tema**, não por busca de palavra solta. Contrato que "remete ao termo" é `igual`; quem não trata o tema é `so_um_fala` ou `nenhum_fala`. Tema que não existe no objeto: `nao_se_aplica`.
+2. **Edital manda sobre a minuta** só quando o próprio edital diz (item de precedência). Sem regra de precedência, a conta usa a leitura mais rígida **que o objeto sustenta** e a outra fica como cenário; não adote rigor por padrão: Ennio quer estimativa realista, não conservadora demais.
+3. **Divergência com efeito em custo** (`diverge`) traz `custo_mes_termo` e `custo_mes_contrato` (reais por mês, ou `null` quando não muda o custo): o preposto no local, o plantão, o desconto por desempenho. Sem número, diga a faixa em `efeito`.
+4. **Explicação alternativa antes de apontar problema.** Modelo de contrato reaproveitado e cláusula não adaptada (campo em branco, "inserir distância") são explicação comum: teste-a e grave em `explicacao_alternativa` antes de listar como risco do edital.
+5. O tema que o termo e o contrato dizem igual não vira risco. Só o que muda a conta, o prazo ou o risco vai também em `atencao[]` (uma vez, sem repetir).
+
+## Divergências do edital, com os dois custos
+
+Quando o edital se contradiz (prazo, frequência, quantidade, equipe, local, unidade do lance), não escolha em silêncio: grave em `edital.json.divergencias[]` as duas leituras com fonte e o custo mensal de cada uma (`custo_mes`, `null` se não muda), qual a conta usa e por quê (`usada`, `motivo_da_escolha`) e a `explicacao_alternativa`. Se o prazo de esclarecimento ainda está aberto (confira a data em `prazos[]`), grave `pergunta_orgao` com a pergunta fechada que traz os dois trechos e pede a base que vale (modelo em `agentes/analisador-edital/referencias/MODELO-ESCLARECIMENTO.md`); com o prazo encerrado, `pergunta_orgao: null` e o fato dito em `motivo_da_escolha`. Quantidade diferente entre documentos continua risco médio em `atencao[]`.
+
+## Conferências da leitura
+
+Antes de gravar, confira e registre em `edital.json.conferencias_leitura` (uma observação por conferência que achou algo; `ok` quando bateu):
+
+1. **Modelo e local, item por item.** Quando houver inventário ou planilha por local, compare a **lista** (tombamento, modelo + local), não só o total: dois itens trocados de lugar somam o mesmo e escondem o erro. Conte por local e por família de equipamento de forma independente e compare a soma, os vencimentos e a distribuição.
+2. **Ordem de grandeza.** Teste se algum número está 10 ou 1.000 vezes maior ou menor que o esperado: valor lido contra a soma dos itens e contra o valor estimado do cabeçalho, e separador decimal (`1.234,56` contra `1,234.56`). O `validar_card.py` refaz a conta do valor estimado contra os blocos do objeto.
+3. **Fórmulas da planilha do órgão.** O texto extraído só dá o valor. Para planilha em Excel, rode `python3 /plugin-realmak/skills/analisar-edital/scripts/ler_planilha_orgao.py <arquivo.xlsx>`: ele lista as fórmulas e acusa soma que não cobre todas as linhas, total digitado à mão, número gravado como texto e item que é cópia de outro (`= outra célula`).
+4. **Explicação simples antes do problema.** Para cada achado, escreva em `explicacao_simples` a explicação mais comum e verificável (estoque próprio, modelo reaproveitado, equipe compartilhada, desconto documentado, arredondamento do órgão) antes de afirmar erro. Só então diga que é problema.
 
 ## Objeto em blocos de valor
 

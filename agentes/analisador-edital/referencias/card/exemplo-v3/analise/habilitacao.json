@@ -1,0 +1,128 @@
+{
+  "versao": 1,
+  "gerado_em": "2026-12-17T21:00",
+  "mais_aderente": "realmak",
+  "resultado": "Realmak precisa de um atestado de VRF em nome de técnico industrial.",
+  "empresas": [
+    {
+      "empresa": "realmak",
+      "aderencia": "media",
+      "resumo": "Falta o atestado de VRF do técnico industrial.",
+      "parecer": [
+        {
+          "rotulo": "Fecha",
+          "texto": "Atestado da empresa e engenheiro comprovados."
+        },
+        {
+          "rotulo": "Decidem",
+          "texto": "Atestado de VRF do técnico industrial."
+        }
+      ],
+      "exigencias": [
+        {
+          "id": "hab-001",
+          "rotulo": "Atestado de manutenção de VRF (132,35 TR)",
+          "exigencia": "Atestado da empresa em manutenção de VRF",
+          "fonte": "Termo",
+          "situacao": "atende",
+          "prova": "Certidão de acervo da empresa.",
+          "validade": "",
+          "grupo": "tecnica",
+          "nivel": "rotina",
+          "motivo": "",
+          "prova_curta": "certidão de acervo · 1.140 TR de VRF",
+          "entrega": "quando o pregoeiro pedir a habilitação",
+          "justificativa": {
+            "nivel_falta": "emitir",
+            "edital_pede": "Atestado da empresa em manutenção de VRF.",
+            "nivel_minimo": "132,35 TR e 1 ano de experiência; aceita somar atestados.",
+            "temos": "1.140 TR de VRF por 2 anos e meio, com certidão de acervo.",
+            "falta": "",
+            "como_resolver": [
+              "Deixar contrato, aditivos e certidão separados para a sessão."
+            ],
+            "efeito_pontos": 0,
+            "efeito_nota": "Não tira ponto: o documento existe."
+          },
+          "grupo_aviso": "certidoes_rotina",
+          "acao": {
+            "o_que": "Separar contrato, aditivos e certidão de acervo.",
+            "quem": "Equipe de licitações",
+            "ate": ""
+          }
+        },
+        {
+          "id": "hab-002",
+          "rotulo": "Técnico industrial com atestado de VRF",
+          "exigencia": "Técnico industrial com atestado de VRF",
+          "fonte": "Termo",
+          "situacao": "parcial",
+          "prova": "Registros no conselho e atestados da pasta.",
+          "validade": "",
+          "grupo": "tecnica",
+          "nivel": "atencao",
+          "motivo": "Nenhum técnico registrado tem atestado de VRF.",
+          "prova_curta": "dois técnicos registrados, nenhum com atestado de VRF",
+          "entrega": "quando o pregoeiro pedir a habilitação",
+          "justificativa": {
+            "nivel_falta": "terceiro",
+            "edital_pede": "1 técnico industrial com registro no conselho e atestado de manutenção de VRF, que participe do contrato.",
+            "nivel_minimo": "Só o tipo de sistema: VRF. O edital não fixa TR, tempo nem vínculo.",
+            "temos": "Dois técnicos registrados; um com atestado de self contained e split, outro sem atestado.",
+            "falta": "Atestado de VRF em nome de um técnico industrial.",
+            "como_resolver": [
+              "Ver se um dos técnicos atuou no VRF do contrato que a empresa já tem; se atuou, pedir o atestado ao cliente e registrar no conselho.",
+              "Se não, indicar técnico parceiro com atestado de VRF e a declaração de que participará."
+            ],
+            "efeito_pontos": -8,
+            "efeito_nota": "-8 pontos em Podemos participar?."
+          },
+          "acao": {
+            "o_que": "Pedir o atestado de VRF ou indicar técnico parceiro.",
+            "quem": "Responsável técnico",
+            "ate": ""
+          }
+        },
+        {
+          "id": "hab-003",
+          "rotulo": "Certidão do FGTS",
+          "exigencia": "Certificado de regularidade do FGTS",
+          "fonte": "Termo",
+          "situacao": "atende",
+          "prova": "Certificado do FGTS.",
+          "validade": "",
+          "grupo": "fiscal",
+          "nivel": "rotina",
+          "motivo": "",
+          "prova_curta": "certificado válido até 10/12/2026, antes da sessão",
+          "entrega": "quando o pregoeiro pedir a habilitação",
+          "justificativa": {
+            "nivel_falta": "emitir",
+            "edital_pede": "Certificado de regularidade do FGTS.",
+            "nivel_minimo": "Válido na data da sessão.",
+            "temos": "Certificado com validade até 10/12/2026.",
+            "falta": "Renovar o certificado pela internet.",
+            "como_resolver": [
+              "Emitir novo certificado no site da Caixa antes da sessão."
+            ],
+            "efeito_pontos": 0,
+            "efeito_nota": "Não tira ponto."
+          },
+          "grupo_aviso": "certidoes_rotina",
+          "acao": {
+            "o_que": "Renovar o certificado do FGTS pela internet.",
+            "quem": "Equipe de licitações",
+            "ate": ""
+          }
+        }
+      ],
+      "pendencias": [
+        {
+          "ref": "hab-002"
+        }
+      ]
+    }
+  ],
+  "emitiveis": [],
+  "perguntas_tecnico": []
+}

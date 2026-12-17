@@ -5,6 +5,8 @@ Uso: python3 skills/score/scripts/score.py <licitacao_id>
      python3 .../score.py --dados <pasta do agente> --so-exequivel
      python3 .../score.py --exemplo
 
+Versão 2 (17/12/2026): só o score de 0 a 100, com justificativas por conta e a decisão que acompanha o preço
+(`calcular_v2`; `calcular` e `motivos_nota` ficam para ler análise antiga).
 Três perguntas, em pontos, lidas das saídas da análise (`analise/*.json`, contrato
 do plano 2026-11-16-analise-edital-e-cotacao-sob-demanda.md):
   Podemos participar? (triagem)  aderência da empresa mais aderente em habilitacao.json
@@ -710,6 +712,479 @@ def calcular(pasta, params, fallbacks=()):
             "tip_score": "\n".join(tip)}
 
 
+
+# ---------------------------------------------------------------------------------------------------------------
+# Versão 2 (análise de edital v3, 17/12/2026): uma nota só (0 a 100), três contas com justificativas e a decisão
+# que acompanha o preço. Contrato em referencias/card/CONTRATO.md, "Análise de edital v3".
+# ---------------------------------------------------------------------------------------------------------------
+NIVEIS_FALTA = ("emitir", "terceiro", "sem_saida")
+TETO_TRAVA = 20
+MAX_TERCEIRO = 3  # a 4ª exigência que depende de terceiro não tira mais ponto
+JUST_TITULO_MAX, JUST_CAUSA_MAX, JUST_NUMERO_MAX, LIMITOU_MAX, MUDARIA_MAX, FALTA_MOTIVO_MAX = 80, 240, 40, 200, 200, 90
+DECISOES = {
+    "disputar": "Vale disputar",
+    "avaliar": "Avaliar com cuidado",
+    "nao_disputar_neste_preco": "Não disputar neste preço",
+    "nao_disputar": "Não disputar",
+}
+CAUSAS_PRECO = ("prejuizo_no_teto", "preco_acima_orcado", "preco_abaixo_do_piso")
+TEXTO_CAUSA = {
+    "prejuizo_no_teto": "Prejuízo no teto do edital",
+    "preco_acima_orcado": "Preço acima do valor orçado",
+    "preco_abaixo_do_piso": "Preço abaixo do piso do edital",
+    "sem_saida_habilitacao": "Habilitação sem saída a tempo",
+    "tecnica_nao_atende": "Análise técnica: não atende",
+}
+
+
+def _j(sinal, titulo, causa, efeito=0, numero=None, ref=None, destino=None):
+    item = {"sinal": sinal, "titulo": _curto(titulo, JUST_TITULO_MAX) + ".", "causa": _curto(causa, JUST_CAUSA_MAX) + ".",
+            "efeito_pontos": int(efeito)}
+    if numero:
+        item["numero"] = _curto(numero, JUST_NUMERO_MAX)
+    if ref:
+        item["ref"] = ref
+        item["destino"] = {"tipo": "exigencia", "ref": ref}
+    elif destino:
+        item["destino"] = destino
+    return item
+
+
+def _reais_mil(valor):
+    """R$ 39,5 mil por mês (acima de mil) ou R$ 530."""
+    if abs(valor) >= 1000:
+        return "R$ " + f"{abs(valor) / 1000:.1f}".replace(".", ",").replace(",0", "") + " mil"
+    return "R$ " + f"{abs(valor):.0f}"
+
+
+def _reais(valor):
+    return "R$ " + f"{abs(valor):,.0f}".replace(",", ".")
+
+
+def _edital_com_teto(edital):
+    """O estimado que o edital declara só como referência (`cabecalho.valor_e_teto.e_limite: false`) não é teto."""
+    cab = (edital or {}).get("cabecalho")
+    ve = cab.get("valor_e_teto") if isinstance(cab, dict) else None
+    if isinstance(ve, dict) and ve.get("e_limite") is False:
+        return {**edital, "cabecalho": {**cab, "valor_sigiloso": True}}
+    return edital
+
+
+def _a_fazer(x):
+    acao = x.get("acao") if isinstance(x.get("acao"), dict) else {}
+    return isinstance(x, dict) and (x.get("situacao") != "atende" or bool(acao.get("o_que")))
+
+
+def _nivel_falta(x):
+    just = x.get("justificativa") if isinstance(x.get("justificativa"), dict) else {}
+    return just.get("nivel_falta") if just.get("nivel_falta") in NIVEIS_FALTA else None
+
+
+def conta_participar(hab, tec, prec, maximo):
+    """(pontos, justificativas, trava|None, falta_confirmar|None). Só falta que depende de terceiro tira ponto."""
+    escolhida, _ = empresa_alvo_habilitacao(hab, tec, prec)
+    if not escolhida:
+        pontos = round(maximo / 2)
+        return pontos, [_j("-", "Habilitação ainda não analisada", "Sem a leitura das exigências, esta conta vale metade dos pontos",
+                           pontos - maximo)], None, "Habilitação ainda não analisada"
+    nome = NOMES_EMPRESA.get(escolhida.get("empresa"), escolhida.get("empresa") or "A empresa")
+    exigencias = [x for x in escolhida.get("exigencias") or [] if isinstance(x, dict)]
+    if not any(_nivel_falta(x) for x in exigencias) and not any(isinstance(x.get("justificativa"), dict) for x in exigencias):
+        # Habilitação sem os campos novos (análise antiga relida): vale a aderência.
+        fator = ADERENCIA.get(escolhida.get("aderencia"))
+        if fator is None:
+            pontos = round(maximo / 2)
+            return pontos, [_j("-", "Aderência não informada", f"A habilitação de {nome} não traz a aderência, e a conta vale metade",
+                               pontos - maximo)], None, "Aderência da habilitação não informada"
+        pontos = round(maximo * fator)
+        if escolhida.get("aderencia") == "alta":
+            return pontos, [_j("+", f"{nome} atende bem à habilitação", "As exigências do edital estão comprovadas")], None, None
+        titulo = {"media": f"{nome} atende parte da habilitação", "baixa": f"{nome} atende pouco da habilitação",
+                  "nao_atende": f"{nome} não atende à habilitação"}.get(escolhida.get("aderencia"), f"{nome}: habilitação")
+        causa = "Há exigências sem prova suficiente. Veja o plano por etapa"
+        trava = None
+        if escolhida.get("aderencia") == "nao_atende":
+            trava = {"causa": "sem_saida_habilitacao", "motivo": "Nenhuma empresa do grupo atende à habilitação"}
+        return pontos, [_j("-", titulo, causa, pontos - maximo)], trava, None
+
+    por_nivel = {n: [x for x in exigencias if _a_fazer(x) and _nivel_falta(x) == n] for n in NIVEIS_FALTA}
+    justificativas, trava = [], None
+    if por_nivel["sem_saida"]:
+        for i, x in enumerate(por_nivel["sem_saida"]):
+            just = x["justificativa"]
+            justificativas.append(_j("-", just.get("falta") or f"Sem saída: {x.get('rotulo')}", just.get("efeito_nota") or
+                                     "Não há caminho até a data da entrega",
+                                     -maximo if i == 0 else 0, ref=x.get("id") if _id_valido(x.get("id")) else None))
+        trava = {"causa": "sem_saida_habilitacao", "motivo": "Habilitação sem saída a tempo"}
+        return 0, justificativas, trava, None
+    por = round(maximo / 4)
+    tirados = 0
+    for i, x in enumerate(por_nivel["terceiro"]):
+        just = x["justificativa"]
+        efeito = -por if i < MAX_TERCEIRO else 0
+        tirados += -efeito
+        resolver = (just.get("como_resolver") or [""])[0] if isinstance(just.get("como_resolver"), list) else ""
+        causa = " ".join(p for p in (just.get("falta"), resolver) if isinstance(p, str) and p.strip()) or "Depende de terceiro"
+        titulo = just.get("falta") if isinstance(just.get("falta"), str) and len(just["falta"]) <= 70 else f"Falta {x.get('rotulo') or 'exigência'}"
+        justificativas.append(_j("-", titulo, causa, efeito, ref=x.get("id") if _id_valido(x.get("id")) else None))
+    if por_nivel["emitir"]:
+        justificativas.append(_j("+", "O resto da habilitação só pede emitir, assinar ou juntar",
+                                 "Isso não tira ponto: a empresa tem o documento ou o emite pela internet"))
+    elif not por_nivel["terceiro"]:
+        justificativas.append(_j("+", f"{nome} atende à habilitação", "As exigências do edital estão comprovadas"))
+    return maximo - tirados, justificativas, None, None
+
+
+def _id_valido(valor):
+    return isinstance(valor, str) and bool(re.fullmatch(r"hab-\d{3}(?:-\d{2})?", valor))
+
+
+def conta_executar(tec, maximo):
+    """(pontos, justificativas, trava|None, falta_confirmar|None)."""
+    tec = tec or {}
+    dim = tec.get("dimensionamento") if isinstance(tec.get("dimensionamento"), dict) else {}
+    horas = (f"O serviço pede {dim['carga_horas_mes']:.0f} h por mês e a equipe entrega {dim['horas_disponiveis_mes']:.0f} h"
+             if numero(dim.get("carga_horas_mes")) and numero(dim.get("horas_disponiveis_mes")) else None)
+    if tec.get("premissa_decisiva") is True:
+        pontos = round(maximo / 3)
+        motivo = premissa_motivo(tec) or "Capacidade depende de premissa sem confirmação"
+        return pontos, [_j("-", "A capacidade depende de uma premissa", motivo, pontos - maximo)], None, motivo
+    conclusao = tec.get("conclusao") or {}
+    viavel = conclusao.get("viavel")
+    if viavel not in VIAVEL:
+        pontos = round(maximo / 3)
+        return pontos, [_j("-", "Análise técnica sem conclusão", "Sem a conclusão técnica, esta conta vale um terço dos pontos",
+                           pontos - maximo)], None, "Análise técnica sem conclusão"
+    ressalvas = _ressalvas_com_preco(tec)
+    if viavel == "nao":
+        return 0, [_j("-", "A análise técnica diz que não dá para executar", (horas or "O serviço não cabe na equipe possível"), -maximo)], \
+            {"causa": "tecnica_nao_atende", "motivo": "Análise técnica: não atende"}, None
+    # Dificuldade que já está no preço não tira ponto de novo (decisão A de Ennio).
+    abertas = [r for r in ressalvas if not r[2]]
+    no_preco = [r for r in ressalvas if r[2]]
+    if viavel == "com_ressalvas" and (abertas or not ressalvas):
+        pontos = round(maximo * VIAVEL["com_ressalvas"])
+        justificativas = []
+        for i, (texto, ref, _) in enumerate(abertas or [("Execução possível, com ressalvas técnicas", None, False)]):
+            justificativas.append(_j("-", texto, "Condição para executar que ainda não está resolvida nem no preço",
+                                     (pontos - maximo) if i == 0 else 0, ref=ref))
+        if horas:
+            justificativas.append(_j("+", "As horas cabem", horas))
+        return pontos, justificativas, None, None
+    justificativas = []
+    if horas:
+        justificativas.append(_j("+", "As horas cabem", horas))
+    else:
+        justificativas.append(_j("+", "A análise técnica indica que dá para executar", "A equipe e o escopo fecham"))
+    for texto, ref, _ in no_preco:
+        justificativas.append(_j("+", texto, "Já está no preço, então não tira ponto", ref=ref))
+    return maximo, justificativas, None, None
+
+
+def _ressalvas_com_preco(tec):
+    """Como (texto, ref, no_preco): as ressalvas abertas e, de `conclusao.no_preco[]`, a dificuldade que o preço já paga."""
+    conclusao = (tec or {}).get("conclusao") or {}
+    saida = [(_curto(texto, JUST_TITULO_MAX), ref, False) for texto, ref in ressalvas_tecnicas(tec)]
+    for texto in conclusao.get("no_preco") or []:
+        if _limpo(texto):
+            saida.append((_curto(texto, JUST_TITULO_MAX), None, True))
+    return saida
+
+
+def teto_da_parte(prec, edital=None):
+    """Teto do que se disputa, ou None quando só se conhece o total do edital e a disputa é de parte dele."""
+    disputado = (prec or {}).get("valor_estimado_disputado")
+    if numero(disputado) and disputado > 0 and REGRA_PRECO["teto_do_preco"](prec, edital):
+        return disputado
+    if REGRA_PRECO["disputa_parcial"](prec or {}, edital):
+        return None
+    return REGRA_PRECO["teto_do_preco"](prec or {}, edital)
+
+
+def margem_de_referencia(prec, edital=None):
+    """Margem no teto do edital (o que o preço deixa se o órgão pagar o máximo) ou, sem teto conhecido, a do principal."""
+    prec = prec or {}
+    teto, tributos = teto_da_parte(prec, edital), tributos_da_precificacao(prec)
+    margem, preco = prec.get("margem_pct"), prec.get("preco_global")
+    if not numero(margem):
+        return None
+    if teto and tributos is not None and numero(preco) and preco > 0 and prec.get("tributos_pendente") is not True:
+        liquido = 100 - tributos
+        return liquido - (liquido - margem) * preco / teto
+    return margem
+
+
+def conta_lucro(prec, params, maximo, edital=None):
+    """(pontos, justificativas, trava|None, falta_confirmar|None, margem_ref)."""
+    if not prec:
+        pontos = round(maximo / 4)
+        return pontos, [_j("-", "O preço ainda não foi calculado", "Sem a precificação, esta conta vale um quarto dos pontos",
+                           pontos - maximo)], None, "Preço ainda não calculado", None
+    edital = _edital_com_teto(edital)
+    minima = params["precificacao"]["margem_minima_pct"]
+    situacao, texto_piso = piso_do_preco(prec, edital)
+    margem = margem_de_referencia(prec, edital)
+    destino = {"tipo": "precificacao", "ref": ""}
+    if situacao == "nao":
+        causa_trava = "preco_acima_orcado" if texto_piso == REGRA_PRECO["ACIMA_DO_ORCADO"] else "preco_abaixo_do_piso"
+        titulo = "O preço passa do valor orçado" if causa_trava == "preco_acima_orcado" else "O preço está abaixo do piso do edital"
+        return 0, [_j("-", titulo, texto_piso, -maximo, destino=destino)], \
+            {"causa": causa_trava, "motivo": TEXTO_CAUSA[causa_trava]}, None, margem
+    if margem is None:
+        pontos = round(maximo / 4)
+        return pontos, [_j("-", "A margem ainda não foi calculada", "Sem a margem, esta conta vale um quarto dos pontos",
+                           pontos - maximo, destino=destino)], None, "Margem ainda não calculada", None
+    if margem < 0:
+        causa = f"No teto do edital a margem fica em {pct(margem)}, abaixo da mínima do grupo ({pct(minima)})"
+        mensal = prec.get("preco_mensal")
+        if numero(mensal) and mensal > 0:
+            causa = f"O edital paga até {_reais(mensal)} por mês e a margem fica em {pct(margem)}, abaixo da mínima de {pct(minima)}"
+        return 0, [_j("-", "O contrato dá prejuízo", causa, -maximo, numero=pct(margem), destino=destino)], \
+            {"causa": "prejuizo_no_teto", "motivo": TEXTO_CAUSA["prejuizo_no_teto"]}, None, margem
+    falta = premissa_motivo(prec) if prec.get("premissa_decisiva") is True else None
+    if margem >= minima:
+        pontos = maximo
+        justificativas = [_j("+", "A margem passa da mínima", f"A margem é de {pct(margem)} e a mínima do grupo é {pct(minima)}",
+                             numero=pct(margem), destino=destino)]
+    else:
+        pontos = round(maximo / 2)
+        justificativas = [_j("-", "A margem fica abaixo da mínima", f"A margem é de {pct(margem)} e a mínima do grupo é {pct(minima)}",
+                             pontos - maximo, numero=pct(margem), destino=destino)]
+    if prec.get("premissa_decisiva") is True:
+        falta = falta or "Margem depende de premissa sem confirmação"
+        justificativas.append(_j("-", "A margem depende de um dado a confirmar", falta, 0, destino=destino))
+    if prec.get("tributos_pendente") is True:
+        justificativas.append(_j("-", "A alíquota de tributos está pendente", "Falta a confirmação contábil da alíquota", 0, destino=destino))
+    return pontos, justificativas, None, falta, margem
+
+
+def _pontos_lucro_por_margem(margem, minima, maximo):
+    return maximo if margem >= minima else round(maximo / 2) if margem >= 0 else 0
+
+
+def calcular_v2(pasta, params, fallbacks=()):
+    edital, hab, tec, prec = (ler(pasta, n) for n in ("edital", "habilitacao", "tecnica", "precificacao"))
+    maximos = params["score"]["pontos"]
+    pp, jp, tp, fp = conta_participar(hab, tec, prec, maximos["triagem"])
+    pe, je, te, fe = conta_executar(tec, maximos["lote"])
+    pl, jl, tl, fl, margem_ref = conta_lucro(prec, params, maximos["margem"], edital)
+    contas = [
+        {"chave": "lucro", "rotulo": "Dá lucro?", "pontos": pl, "maximo": maximos["margem"], "justificativas": jl},
+        {"chave": "participar", "rotulo": "Podemos participar?", "pontos": pp, "maximo": maximos["triagem"], "justificativas": jp},
+        {"chave": "executar", "rotulo": "Dá para executar?", "pontos": pe, "maximo": maximos["lote"], "justificativas": je},
+    ]
+    soma = pp + pe + pl
+    travas = [t for t in (tl, tp, te) if t]
+    avisos = []
+    alvo_hab, escolhida_diferente = empresa_alvo_habilitacao(hab, tec, prec)
+    if escolhida_diferente and (alvo_hab or {}).get("aderencia") == "nao_atende" and not tp:
+        avisos.append(f"Empresa escolhida ({NOMES_EMPRESA.get(alvo_hab.get('empresa'), alvo_hab.get('empresa'))}) não atende à habilitação; revisar antes de disputar")
+    situacao_piso, texto_piso = piso_do_preco(prec, _edital_com_teto(edital))
+    if situacao_piso == "aviso":
+        avisos.append(texto_piso)
+    if (prec or {}).get("tributos_pendente") is True:
+        motivo_trib = prec.get("tributos_pendente_motivo")
+        avisos.append(motivo_trib.strip() if isinstance(motivo_trib, str) and motivo_trib.strip() else "Alíquota tributária pendente de confirmação contábil")
+    # Uma conta de preço que reprova já limita; a primeira causa da lista dá o texto (preço, habilitação, técnica).
+    limite = None
+    score = soma
+    if travas:
+        score = min(soma, TETO_TRAVA)
+        causa = travas[0]["causa"]
+        limite = {"teto": TETO_TRAVA, "causa": causa, "texto": TEXTO_CAUSA[causa]}
+    falta_motivos = [m for m in (fp, fe, fl) if m]
+    falta = bool(falta_motivos) and not travas
+    decisao_codigo = ("nao_disputar_neste_preco" if limite and limite["causa"] in CAUSAS_PRECO else "nao_disputar" if limite
+                      else "disputar" if score >= params["score"]["faixas_nota"]["oportunidade"] else "avaliar")
+    lance = None
+    if not limite and prec and numero(prec.get("preco_mensal")):
+        lance = prec["preco_mensal"]
+    if limite:
+        limitou = f"As três contas somam {soma}, mas {limite['texto'][0].lower() + limite['texto'][1:]} limita a nota a {TETO_TRAVA}."
+        if soma <= TETO_TRAVA:
+            limitou = f"{limite['texto']} limita a nota a {TETO_TRAVA}."
+    else:
+        limitou = "A nota é a soma das três contas."
+        if falta:
+            limitou += f" Falta confirmar: {_curto(falta_motivos[0], FALTA_MOTIVO_MAX)}."
+    topo = {
+        "versao": 2, "score": score, "soma_contas": soma,
+        "decisao": {"codigo": decisao_codigo, "rotulo": DECISOES[decisao_codigo], "lance_recomendado": lance},
+        "falta_confirmar": falta, "falta_confirmar_motivo": _curto(falta_motivos[0], FALTA_MOTIVO_MAX) if falta else "",
+        "limite_nota": limite, "limitou": limitou, "contas": contas,
+    }
+    muda = _o_que_mudaria(prec, params, soma, pp + pe, maximos["margem"], travas, margem_ref)
+    if muda:
+        topo["o_que_mudaria"] = muda
+    if travas:
+        topo["sintese"] = ("O preço no teto do edital dá prejuízo. Não disputar neste preço."
+                           if decisao_codigo == "nao_disputar_neste_preco" else
+                           "A análise indica um impedimento para disputar. Confira o motivo antes de decidir.")
+    elif falta or decisao_codigo == "avaliar":
+        topo["sintese"] = "Confirme o que falta de habilitação, execução ou preço antes de decidir."
+    else:
+        topo["sintese"] = "Vale avaliar a disputa, considerando as condições de habilitação e preço."
+    hipotese = resumo_precificacao(prec or {}, params)
+    tip = [f"{c['rotulo']} {c['pontos']}/{c['maximo']}" for c in contas]
+    if limite:
+        tip.append(f"{limite['texto']}: a nota fica em até {TETO_TRAVA}")
+    tip.append(hipotese)
+    if fallbacks:
+        tip.append("Parâmetros padrão: " + ", ".join(fallbacks))
+    topo.update({"registro_precos": resumo_registro_precos(edital), "visao_estrategica": visao_estrategica(edital, tec, prec),
+                 "trava": [{"motivo": t["motivo"], "causa": t["causa"]} for t in travas] or None, "avisos": avisos,
+                 "hipotese_precificacao": hipotese, "tip_score": "\n".join(tip)})
+    return topo
+
+
+def _o_que_mudaria(prec, params, soma, outras, maximo_lucro, travas, margem_ref):
+    juntas = (prec or {}).get("falta_confirmar_juntas")
+    if not isinstance(juntas, dict) or not numero(juntas.get("custo_cai_mes")):
+        return None
+    preco = prec.get("preco_mensal")
+    depois = juntas.get("margem_para_pct")
+    if not numero(depois) and numero(preco) and preco > 0 and numero(margem_ref):
+        depois = margem_ref + juntas["custo_cai_mes"] / preco * 100
+    if not numero(depois):
+        return None
+    minima = params["precificacao"]["margem_minima_pct"]
+    restante = [t for t in travas if t["causa"] not in ("prejuizo_no_teto",)]
+    novo = outras + _pontos_lucro_por_margem(depois, minima, maximo_lucro)
+    if restante or depois < 0:
+        novo = min(novo, TETO_TRAVA)
+    if novo <= min(soma, TETO_TRAVA if travas else soma):
+        return None
+    return {"texto": f"Cortar {_reais_mil(juntas['custo_cai_mes'])} do custo mensal leva a margem a {pct(depois)} e a nota de "
+                     f"{min(soma, TETO_TRAVA) if travas else soma} para {novo}.", "score_depois": novo}
+
+
+def gravar_decisao_preco(pasta, params, topo):
+    """`decisao_preco` em analise/precificacao.json: sem lance recomendado quando o preço no teto dá prejuízo."""
+    prec = ler(pasta, "precificacao")
+    if prec is None:
+        return None
+    decisao = topo["decisao"]["codigo"]
+    nova = {"codigo": "nao_disputar_neste_preco" if decisao == "nao_disputar_neste_preco" else "disputar",
+            "lance_recomendado": topo["decisao"]["lance_recomendado"]}
+    if decisao == "nao_disputar_neste_preco":
+        edital = _edital_com_teto(ler(pasta, "edital"))
+        margem = margem_de_referencia(prec, edital)
+        preco, global_ = prec.get("preco_mensal"), prec.get("preco_global")
+        meses = global_ / preco if numero(preco) and preco > 0 and numero(global_) else None
+        teto_global = teto_da_parte(prec, edital)
+        teto_mensal = teto_global / meses if teto_global and meses else preco if numero(preco) else None
+        nova["titulo"] = "Sem preço para recomendar"
+        if numero(margem) and margem < 0 and teto_mensal:
+            perda = round(-margem / 100 * teto_mensal)
+            nova["perda_mes_no_teto"] = perda
+            texto = f"No teto do edital o contrato perde {_reais(perda)} por mês."
+            piso = prec.get("piso_sugerido")
+            if numero(piso) and teto_mensal and piso > teto_mensal:
+                acima = round((piso / teto_mensal - 1) * 100)
+                nova["acima_do_teto_pct"] = acima
+                minima = params["precificacao"]["margem_minima_pct"]
+                texto += f" Para ganhar {pct(minima)}, o preço teria de passar do teto em {acima}%."
+            nova["texto"] = texto
+        else:
+            nova["texto"] = topo["limite_nota"]["texto"] + ". Nenhum lance é recomendado."
+    if prec.get("decisao_preco") == nova:
+        return nova
+    prec["decisao_preco"] = nova
+    arquivo = pasta / "analise" / "precificacao.json"
+    temporario = arquivo.with_name(f".precificacao.{os.getpid()}.tmp")
+    temporario.write_text(json.dumps(prec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(temporario, arquivo)
+    return nova
+
+
+def validar_topo_v2(topo, tec=None):
+    """Problemas de um `topo.json` versão 2 (lista vazia = ok)."""
+    problemas = []
+    if not isinstance(topo.get("score"), int) or isinstance(topo.get("score"), bool) or not 0 <= topo["score"] <= 100:
+        problemas.append("score deve ser inteiro de 0 a 100")
+    for velho in ("nota", "rotulo", "motivos_nota", "termos"):
+        if velho in topo:
+            problemas.append(f"{velho}: não existe na versão 2 (só o score de 0 a 100)")
+    decisao = topo.get("decisao")
+    if not isinstance(decisao, dict) or decisao.get("codigo") not in DECISOES:
+        problemas.append("decisao.codigo deve ser disputar, avaliar, nao_disputar_neste_preco ou nao_disputar")
+    elif decisao["codigo"].startswith("nao_disputar") and decisao.get("lance_recomendado") is not None:
+        problemas.append("decisao: com 'não disputar' nenhum lance é recomendado (lance_recomendado null)")
+    elif _texto_ruim(decisao.get("rotulo")):
+        problemas.append("decisao.rotulo: código interno ou nome de arquivo no texto")
+    def texto(rotulo, valor, limite, obrigatorio=True):
+        if valor in (None, "") and not obrigatorio:
+            return
+        if not isinstance(valor, str) or not valor.strip():
+            problemas.append(f"{rotulo}: texto obrigatório")
+        elif len(valor) > limite:
+            problemas.append(f"{rotulo}: {len(valor)} caracteres (máximo {limite})")
+        elif PADROES_INTERNOS.search(valor):
+            problemas.append(f"{rotulo}: código interno ou nome de arquivo no texto")
+        elif CONTAGEM_PENDENCIAS.search(valor):
+            problemas.append(f"{rotulo}: tire o número de pendências do texto (a tela conta)")
+        elif re.search(r"\bnota\s+[1-5]\s+de\s+5\b|\b[1-5]\s*/\s*5\b", valor, re.IGNORECASE):
+            problemas.append(f"{rotulo}: a nota de 1 a 5 não existe mais")
+    texto("limitou", topo.get("limitou"), LIMITOU_MAX)
+    texto("sintese", topo.get("sintese"), 200, obrigatorio=False)
+    limite = topo.get("limite_nota")
+    if limite is not None and (not isinstance(limite, dict) or limite.get("causa") not in TEXTO_CAUSA):
+        problemas.append("limite_nota.causa inválida")
+    contas = topo.get("contas")
+    if not isinstance(contas, list) or [c.get("chave") for c in contas if isinstance(c, dict)] != ["lucro", "participar", "executar"]:
+        problemas.append("contas deve trazer lucro, participar e executar, nessa ordem")
+        return problemas
+    soma = 0
+    for c in contas:
+        chave = c["chave"]
+        pontos, maximo = c.get("pontos"), c.get("maximo")
+        if not isinstance(pontos, int) or not isinstance(maximo, int) or not 0 <= pontos <= maximo:
+            problemas.append(f"conta {chave}: pontos e maximo devem ser inteiros, com 0 <= pontos <= maximo")
+            continue
+        soma += pontos
+        js = c.get("justificativas")
+        if not isinstance(js, list) or not js:
+            problemas.append(f"conta {chave}: traga ao menos uma justificativa")
+            continue
+        efeitos = 0
+        for i, j in enumerate(js, 1):
+            rot = f"conta {chave}, justificativa {i}"
+            if not isinstance(j, dict) or j.get("sinal") not in ("+", "-"):
+                problemas.append(f"{rot}: sinal deve ser + ou -")
+                continue
+            texto(f"{rot}.titulo", j.get("titulo"), JUST_TITULO_MAX + 1)
+            texto(f"{rot}.causa", j.get("causa"), JUST_CAUSA_MAX + 1)
+            texto(f"{rot}.numero", j.get("numero"), JUST_NUMERO_MAX, obrigatorio=False)
+            ef = j.get("efeito_pontos")
+            if not isinstance(ef, int) or isinstance(ef, bool) or ef > 0:
+                problemas.append(f"{rot}: efeito_pontos deve ser inteiro, 0 ou negativo")
+            else:
+                efeitos += ef
+                if j["sinal"] == "+" and ef != 0:
+                    problemas.append(f"{rot}: justificativa a favor tem efeito_pontos 0")
+            ref = j.get("ref")
+            if ref is not None and not _id_valido(ref):
+                problemas.append(f"{rot}: ref deve ser o id da pendência (ex.: hab-019)")
+        if pontos != maximo + efeitos:
+            problemas.append(f"conta {chave}: {pontos} pontos não bate com {maximo} + efeitos ({efeitos})")
+    if topo.get("soma_contas") != soma:
+        problemas.append(f"soma_contas deve ser {soma}")
+    esperado = min(soma, TETO_TRAVA) if limite else soma
+    if isinstance(topo.get("score"), int) and topo["score"] != esperado:
+        problemas.append(f"score deve ser {esperado} (soma das contas{', limitada pela trava' if limite else ''})")
+    muda = topo.get("o_que_mudaria")
+    if muda is not None:
+        texto("o_que_mudaria.texto", (muda or {}).get("texto") if isinstance(muda, dict) else None, MUDARIA_MAX)
+    if topo.get("falta_confirmar") is True:
+        texto("falta_confirmar_motivo", topo.get("falta_confirmar_motivo"), FALTA_MOTIVO_MAX)
+    return problemas
+
+
+def _texto_ruim(valor):
+    return isinstance(valor, str) and bool(PADROES_INTERNOS.search(valor))
+
+
+
 def corrigir_exequivel(pasta, params):
     """Regrava em `analise/precificacao.json` o `exequivel` que diverge da regra. Devolve as trocas."""
     prec = ler(pasta, "precificacao")
@@ -735,6 +1210,8 @@ def main():
     parser.add_argument("--exemplo", action="store_true")
     parser.add_argument("--so-exequivel", action="store_true",
                         help="só regrava o `exequivel` de analise/precificacao.json pela regra de preço")
+    parser.add_argument("--v1", action="store_true",
+                        help="reproduz a conta antiga (nota de 1 a 5 e motivos_nota) para comparar com análise de antes de 17/12/2026")
     parser.add_argument("--validar", action="store_true",
                         help="só valida topo.json (motivos_nota) e a conclusão de tecnica.json; sai 1 se houver problema")
     args = parser.parse_args()
@@ -761,9 +1238,14 @@ def main():
             topo = None
         tec = ler(pasta, "tecnica")
         topo = topo if isinstance(topo, dict) else {}
-        problemas = validar_motivos_nota(topo.get("motivos_nota"), tec) + validar_ressalva_tecnica(tec)
+        problemas = []
+        if topo.get("versao") == 2:
+            problemas += validar_topo_v2(topo, tec)
+        else:  # análise antiga: nota de 1 a 5 e motivos curtos
+            problemas += validar_motivos_nota(topo.get("motivos_nota"), tec)
+            problemas += validar_motivo_registro(topo.get("motivos_nota"), ler(pasta, "edital"))
+        problemas += validar_ressalva_tecnica(tec)
         problemas += validar_premissa(tec, "tecnica") + validar_premissa(ler(pasta, "precificacao"), "precificacao")
-        problemas += validar_motivo_registro(topo.get("motivos_nota"), ler(pasta, "edital"))
         if isinstance(topo.get("sintese"), str) and PADROES_INTERNOS.search(topo["sintese"]):
             problemas.append("sintese: código interno ou nome de arquivo no texto")
         if isinstance(topo.get("sintese"), str) and CONTAGEM_PENDENCIAS.search(topo["sintese"]):
@@ -772,14 +1254,17 @@ def main():
         raise SystemExit(1 if problemas else 0)
     if not args.exemplo and not args.saida:  # com --saida é simulação: a análise não muda
         corrigir_exequivel(pasta, params)
-    topo = calcular(pasta, params, fallbacks)
+    topo = (calcular if args.v1 else calcular_v2)(pasta, params, fallbacks)
     if args.exemplo and not args.saida:
         print(json.dumps(topo, ensure_ascii=False, indent=2))
         return
     saida = args.saida or pasta / "relatorio" / "topo.json"
     saida.parent.mkdir(parents=True, exist_ok=True)
     saida.write_text(json.dumps(topo, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    print(json.dumps({"saida": str(saida), "score": topo["score"], "nota": topo["nota"]}, ensure_ascii=False))
+    if not args.exemplo and not args.saida and not args.v1:
+        gravar_decisao_preco(pasta, params, topo)
+    print(json.dumps({"saida": str(saida), "score": topo["score"],
+                      **({"nota": topo["nota"]} if args.v1 else {"decisao": topo["decisao"]["codigo"]})}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

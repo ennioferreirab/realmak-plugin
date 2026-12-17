@@ -3,8 +3,8 @@
   "agente": "analisador-edital",
   "titulo": "Analisador de Edital",
   "gerado_de": {
-    "plugin_versao": "0.45.0",
-    "fluxo_sha256": "a916f0da53c556b5c250465a3e4a2e723978123fd7b7d1be12e538257901b7d1"
+    "plugin_versao": "0.46.0",
+    "fluxo_sha256": "b0d240fda182c7128df693901f12fba31ac1540a9bee9ae240b372bc7b57d16a"
   },
   "resumo": "Analisa o edital, tria as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
   "etapas": [
@@ -146,6 +146,8 @@
               "skill_arquivos": [
                 "SKILL.md",
                 "agents/openai.yaml",
+                "assets/temas-termo-contrato.json",
+                "scripts/ler_planilha_orgao.py",
                 "scripts/validar_card.py"
               ],
               "tier": "T2",
@@ -911,7 +913,7 @@
             },
             {
               "id": "score",
-              "titulo": "Score e nota",
+              "titulo": "Score",
               "skill": "score",
               "skill_origem": "agente",
               "skill_caminho": "analisador-edital/skills/score/SKILL.md",

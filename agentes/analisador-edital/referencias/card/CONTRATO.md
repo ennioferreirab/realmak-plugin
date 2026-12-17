@@ -303,6 +303,7 @@ Lista na ordem fixa abaixo. A pergunta é o texto fixo da tabela (a IA não rees
 |---|---|---|
 | `registro_precos` | É registro de preços? | sempre |
 | `local_execucao` | Onde o serviço é executado? | sempre |
+| `especialidades` | Quais profissionais o edital exige? | serviço com equipe técnica; traz `profissionais[]` (seção 5 da análise v3) |
 | `preventiva_pecas` | A preventiva inclui peças? | objeto com ar-condicionado, VRF, chiller ou gerador |
 | `pecas_caras` | Quem paga a troca de peças caras (compressor, bateria)? | idem |
 | `preco_<servico>` | Quanto o edital paga por/pelo(s) <serviço>? (ex.: `preco_gerador`, "Quanto o edital paga pelos geradores?") | quando a Visão estratégica tem preço de referência para o serviço |
@@ -384,3 +385,121 @@ Todos são opcionais para leitura de análises antigas. O analisador preenche qu
 - `edital.json.vigencia`: objeto estruturado da vigência do contrato ou da ata (`{tipo, meses, prorrogavel_ate_meses, conta_a_partir_de, texto, fonte, mecanismo_correcao, indice, data_base_orcamento}`) ou `null` quando o edital, o TR e a minuta não informarem a vigência (nunca inventar). `tipo` é `"contrato"` ou `"ata"` (em ata de registro de preços, registrar a validade da ata); `meses` e `prorrogavel_ate_meses` são inteiros ou `null` (converter prazo em dias só quando for exato, como 365 dias = 12 meses; senão gravar `null` e explicar em `texto`); `conta_a_partir_de` é texto curto (`"assinatura"`, `"ordem de serviço"`, `"publicação do extrato"` etc.); `texto` traz trecho literal curto do edital; `fonte` segue o padrão dos demais campos (documento, item e página). Os três campos opcionais de correção (`mecanismo_correcao` em `"reajuste_indice"|"repactuacao"|"ambos"|"omisso"|"vedado"|null`, `indice` só com a sigla curta como `"IPCA"`, `"INPC"`, `"IST"`, `"CCT + IPCA"` ou `null` — sem parênteses, com detalhes em `texto` — e `data_base_orcamento` em `AAAA-MM-DD`, texto curto ou `null`) ficam `null` quando o edital for omisso.
 - `empresas[].exigencias[]`: conserve os mesmos `id` e `rotulo` do edital em todas as empresas. Para pauta antiga sem IDs, use a posição original (`hab-001`; em subitens, `hab-001-01`). Traga a pauta inteira, com `situacao: "verificar"` e motivo nas linhas não avaliadas. Só marque `risco_principal: true` quando a lacuna puder impedir a disputa e não for emitível. `acao.tipo` e `acao.onde` acrescentam categoria e órgão/portal à ação existente. Prefira ações a `emitiveis` nas saídas novas; mantenha a leitura do campo legado.
 - `precificacao.json`: `resumo` inclui obrigatoriamente a linha curta de vigência, reajuste, prorrogação e sensibilidade; `piso_sugerido` é mensal em reais; `sensibilidade[]` leva `rotulo` e `margem_pct` em pontos percentuais; `condicoes[]` leva `id` e `texto`; `pecas_grupos[]` leva `rotulo`, `itens` (contagem), `valor_anual` em reais (opcional sem base) e `situacao` (texto curto); `vigencia_precificacao` (objeto plano opcional) leva `meses_iniciais`, `prorrogavel_ate_meses`, `mecanismo` (mesmo enum de `edital.json.vigencia.mecanismo_correcao`), `indice_ou_cct`, `data_base`, `clausula`, `base_fechamento` (período e unidade do preço) e `recomendacao` (sensibilidade e orientação prática; em ata, citar contrato derivado e ausência de garantia de volume); `tributos_pendente` (`boolean`) e `tributos_pendente_motivo` (`string`) só são `true`/preenchidos quando não há nenhuma alíquota cadastrada (`aliquota == null`) (problemas sistêmicos do grupo são registrados via ferramenta `registrar_nota_urgente`, fora do JSON).
+
+### Análise de edital v3 (17/12/2026): nota só de 0 a 100, justificativas por conta, habilitação em campos
+
+Pedido de Ennio (decisões A a D, aprovadas em 17/12/2026), combinado com o realmak-crm, que faz a tela. **Tudo é aditivo.** Análise antiga (sem `relatorio/topo.json.versao`) continua válida e a tela a mostra como hoje: nota de 1 a 5, `motivos_nota`, `termos[]` e `nivel` das pendências. Análise nova traz `versao: 2` em `topo.json`. Textos para quem decide: sem código interno (`hab-NNN`), sem nome de arquivo, sem sigla sem explicar, frases curtas com número.
+
+#### 1. `relatorio/topo.json` (versão 2): uma nota só
+
+```json
+{"versao": 2, "score": 20, "soma_contas": 52,
+ "decisao": {"codigo": "disputar|avaliar|nao_disputar_neste_preco|nao_disputar", "rotulo": "Não disputar neste preço", "lance_recomendado": null},
+ "falta_confirmar": false, "falta_confirmar_motivo": "",
+ "limite_nota": {"teto": 20, "causa": "prejuizo_no_teto|sem_saida_habilitacao|tecnica_nao_atende|preco_acima_orcado|preco_abaixo_do_piso", "texto": "Prejuízo no teto do edital"},
+ "limitou": "As três contas somam 52, mas prejuízo no teto do edital limita a nota a 20.",
+ "contas": [{"chave": "lucro|participar|executar", "rotulo": "Dá lucro?", "pontos": 0, "maximo": 40,
+   "justificativas": [{"sinal": "-|+", "titulo": "O contrato dá prejuízo.", "causa": "Custo e tributos somam R$ 39,5 mil por mês e o edital paga até R$ 35,0 mil. A margem fica em -13%.",
+     "numero": "-13%", "efeito_pontos": -40, "ref": "hab-016", "destino": {"tipo": "exigencia|precificacao|tecnica|edital|etapa", "ref": ""}}]}],
+ "o_que_mudaria": {"texto": "Cortar R$ 6,3 mil do custo mensal leva a margem a 5% e a nota de 20 para 92.", "score_depois": 92},
+ "sintese": "", "registro_precos": null, "visao_estrategica": [], "trava": null, "avisos": [], "hipotese_precificacao": "", "tip_score": ""}
+```
+
+- `score`: inteiro de 0 a 100, **a única nota**. A nota de 1 a 5 (`nota`, `rotulo`) e a lista curta `motivos_nota` **não existem** na versão 2; a tela, o quadro de licitações e o filtro leem `score`. O gestor continua pedindo `orientacao` de 1 a 5 ao `decidir` por exigência do daemon: é campo interno, derivado do `score` (0 a 29 → 1, 30 a 54 → 2, 55 a 74 → 4, 75 ou mais → 5, trava → 1, `falta_confirmar` → 3), e nunca aparece em texto nem na tela.
+- `contas[]`: três contas, na ordem da tela: `lucro` ("Dá lucro?", máximo 40), `participar` ("Podemos participar?", 30) e `executar` ("Dá para executar?", 30). Os máximos vêm de `pesos_nota` do painel (reserva 30/30/40). `soma_contas` é a soma dos `pontos` das três.
+- `contas[].justificativas[]`: **quantas precisar, sem mínimo nem máximo.** Entram todas as que explicam os pontos, a favor e contra; não se completa a lista com detalhe que não mexe na nota nem se corta uma que mexe. Cada uma tem:
+  - `sinal`: `"-"` tirou pontos (ou é risco que pesa) e `"+"` confirma pontos cheios.
+  - `titulo` (até 80 caracteres): já diz o resultado ("O contrato dá prejuízo.", "A equipe é 59% do custo."). Nome de exigência sozinho não é título.
+  - `causa` (até 240 caracteres, uma ou duas frases): a causa, o número e o efeito.
+  - `numero` (opcional, até 40 caracteres): o número que decide, como a tela o destaca ("-13%", "R$ 39,5 mil por mês").
+  - `efeito_pontos`: inteiro, **0 ou negativo**; a tela escreve "-40 pontos" quando for diferente de 0. Efeito sempre em pontos aqui; o efeito em reais por mês fica na Precificação (item 5).
+  - `ref` (opcional): `id` `hab-NNN` da exigência que causou o efeito. `destino` (opcional): para onde "ver no plano" ou "ver na precificação" leva (mesmo formato de `edital.json.atencao[].destino`).
+  - **Regra de soma:** `pontos` da conta = `maximo` + soma dos `efeito_pontos` dela. `score.py --validar` confere.
+  - Dificuldade que já está no preço **não tira ponto de novo**: tem `efeito_pontos: 0` e vira, no máximo, uma justificativa `"+"` ("A equipe em Natal já está no preço"). Nome de exigência que a conta já paga em outra conta não é cobrado duas vezes (Ennio, decisão A).
+- `limitou` (até 200 caracteres): uma frase que diz o que limitou a nota. Sem trava: "A nota é a soma das três contas." Com trava: soma e causa.
+- `limite_nota` (ou `null` sem trava): `teto` (20), `causa` (enum) e `texto` curto. Prejuízo no teto do edital, habilitação sem saída a tempo (nenhuma empresa fecha), técnica "não atende", preço acima do orçado e preço abaixo do piso legal limitam o total a 20. "Inexequível" só aparece para o critério do edital (`preco_abaixo_do_piso`); prejuízo é "prejuízo".
+- `o_que_mudaria` (opcional): uma frase com o que levaria a nota ao alto e `score_depois`; sai de `precificacao.json.falta_confirmar_juntas` quando existir.
+- `falta_confirmar` (booleano) e `falta_confirmar_motivo` (até 90 caracteres, o que falta e o efeito): quando falta um dado para fechar a conta, a tela mostra "Falta confirmar" ao lado da nota. Substitui a nota 3, "Inconclusivo". O score continua visível.
+- `decisao` (a tela mostra `rotulo` no selo):
+  - `"disputar"` ("Vale disputar"): sem trava e `score` de 55 ou mais.
+  - `"avaliar"` ("Avaliar com cuidado"): sem trava e `score` abaixo de 55.
+  - `"nao_disputar_neste_preco"` ("Não disputar neste preço"): prejuízo no teto do edital, ou preço acima do orçado, ou abaixo do piso legal. **Nenhum lance é recomendado**: `lance_recomendado` é `null`.
+  - `"nao_disputar"` ("Não disputar"): trava que não é de preço (nenhuma empresa tem saída de habilitação a tempo, técnica "não atende").
+  - `lance_recomendado`: número (reais por mês) só em `disputar` e `avaliar`; em `nao_disputar_*` é `null`. O selo "Seguir" do gestor deixa de ser mostrado: o selo é `decisao.rotulo`.
+- **Conta "Dá para executar?"**: `tecnica.json.conclusao.viavel` `"sim"` dá 30; `"com_ressalvas"` dá 20 (1ª justificativa leva -10); `"nao"` dá 0 e é trava. A dificuldade que o preço já paga (equipe própria no local, subcontratação vedada com as duplas no custo) vai em `tecnica.json.conclusao.no_preco[]` (strings curtas), **não** em `ressalvas[]`: entra como justificativa `"+"` com efeito 0 e não tira ponto.
+- Mesmos campos de antes que continuam: `sintese`, `registro_precos`, `visao_estrategica`, `trava[]`, `avisos[]`, `hipotese_precificacao`, `tip_score`. `termos[]`, `nota`, `rotulo` e `motivos_nota` só existem em análise antiga.
+- O `score.py` grava uma versão determinística a cada execução (inclusive na nova precificação); o G3 do gestor reescreve `titulo`, `causa` e `numero` com a leitura final e pode acrescentar justificativas com `efeito_pontos: 0`, mas **não muda `pontos`, `efeito_pontos` nem `decisao`**.
+
+#### 2. Habilitação em campos, com nível de falta (`habilitacao.json`)
+
+`empresas[].exigencias[].justificativa` (opcional; em análise nova toda exigência a fazer a traz). Substitui os dois parágrafos corridos; `prova`, `prova_itens`, `motivo` e `acao` continuam como estão e a tela mostra os campos novos acima deles.
+
+```json
+"justificativa": {"nivel_falta": "emitir|terceiro|sem_saida",
+  "edital_pede": "1 técnico industrial com registro no conselho e atestado de responsabilidade técnica em manutenção de VRF. Ele tem de participar do contrato.",
+  "nivel_minimo": "Só o tipo de sistema: VRF. Sem mínimo de TR, de tempo ou de quantidade, e sem exigir vínculo com a empresa.",
+  "temos": "William Souza Rodrigues, com atestado de self contained e split. Tharick Ribeiro Bezerra, registrado e sem atestado.",
+  "falta": "Atestado de VRF em nome de um técnico industrial.",
+  "como_resolver": ["Ver se William ou Tharick atuou no VRF do tribunal. Se atuou, pedir o atestado e registrar no conselho.", "Se não, indicar técnico parceiro com atestado de VRF e a declaração de que participará."],
+  "efeito_pontos": -8, "efeito_nota": "-8 pontos em Podemos participar?. Sem essa falta, a nota continuaria em 20, porque o prejuízo é que a limita."}
+```
+
+- `nivel_falta` diz o que é preciso fazer, **não a dificuldade de obter**:
+  - `"emitir"` (chip "Rotina"): só emitir, assinar ou juntar. Inclui o atestado, a CAT ou a certidão de um serviço que a empresa já fez e está provado na pasta. **Não tira ponto.**
+  - `"terceiro"` (chip "Depende de terceiro"): precisa de parceiro, contratação ou atestado de um cliente. **Só este nível tira pontos de "Podemos participar?"**: `efeito_pontos` de 1/4 do máximo da conta por exigência (8 de 30 na reserva), até 3 exigências; a 4ª em diante tem `efeito_pontos: 0`.
+  - `"sem_saida"` (chip "Inabilita"): não há caminho até a data da entrega. Limita o total da nota a 20 (`limite_nota.causa = "sem_saida_habilitacao"`) e zera "Podemos participar?".
+- `edital_pede`, `nivel_minimo`, `temos`, `falta`, `como_resolver[]`, `efeito_nota`: texto de leitura. **`nivel_minimo` é obrigatório** (tipo de sistema, potência, tempo, quantidade e vínculo): se o edital não fixa, o texto diz "o edital não fixa". `temos` nomeia pessoas e documentos pelo nome comum (sem arquivo, sem `hab-NNN`). `falta` vazio quando `emitir` sem lacuna. `como_resolver` traz passos curtos; antes de sugerir pergunta ao órgão, confira se o prazo de esclarecimento ainda está aberto e escreva o fato se já acabou.
+- Antes de dizer que falta, a busca passou pelos contratos e registros dos técnicos da própria empresa (certidão de acervo, CAT, ART, registro de obra). `temos` diz o que foi achado.
+- **Compatibilidade.** O campo `nivel` antigo continua gravado e mapeado, para quem só lê `nivel`: `emitir` → `rotina` (com `grupo_aviso: "certidoes_rotina"` ou `"declaracoes"`), `terceiro` → `atencao`, `sem_saida` → `inabilita`. A tela nova lê `justificativa.nivel_falta` quando existir e `nivel` quando não existir.
+
+#### 3. Precificação: sem lance com prejuízo, efeito em reais por mês
+
+`precificacao.json` ganha, todos opcionais:
+
+```json
+"decisao_preco": {"codigo": "disputar|nao_disputar_neste_preco", "lance_recomendado": null,
+  "titulo": "Sem preço para recomendar",
+  "texto": "No teto do edital o contrato perde R$ 4.553 por mês. Para ganhar 5%, o preço teria de passar do teto em 24%.",
+  "perda_mes_no_teto": 4553, "acima_do_teto_pct": 24},
+"falta_confirmar": [{"id": "ferramentas", "pergunta": "A empresa já tem as ferramentas?", "detalhe": "Entraram como compra de R$ 30 mil, divididos em 12 meses.",
+  "custo_cai_mes": 2600, "margem_de_pct": -13.0, "margem_para_pct": -5.6}],
+"falta_confirmar_juntas": {"custo_cai_mes": 6313, "margem_de_pct": -13.0, "margem_para_pct": 5.0, "texto": "Uma só não tira o contrato do prejuízo."}
+```
+
+- `decisao_preco` (gravado pelo `score.py`, junto da regra do `exequivel`): com prejuízo no teto do edital, o código é `nao_disputar_neste_preco`, `lance_recomendado` é `null` e a tela troca o "Recomendado" por `titulo` e `texto` ("Sem preço para recomendar"). Sem prejuízo, `lance_recomendado` é o preço mensal sugerido. `perda_mes_no_teto` (reais por mês, positivo) e `acima_do_teto_pct` (quanto o preço na margem mínima passa do teto) alimentam o texto.
+- `falta_confirmar[]`: cada ponto de custo que ainda é estimativa, **cada linha sozinha, com o preço no teto do edital**: `pergunta` (título), `detalhe` (uma frase com o que entrou), `custo_cai_mes` (reais por mês, se a resposta for sim), `margem_de_pct` e `margem_para_pct` (margem do teto antes e depois, em pontos percentuais). O efeito é sempre em reais por mês e em margem de quanto para quanto, nunca em "pontos" soltos. Sem `margem_para_pct`, a tela e o `score.py` calculam `margem_de_pct + custo_cai_mes / preço mensal × 100`.
+- `falta_confirmar_juntas`: o efeito das respostas todas juntas (não é a soma simples se houver sobreposição) e uma frase.
+- A tela mostra a seção "O que falta confirmar no custo" quando houver `falta_confirmar[]`, e esconde o botão de "Nova precificação" sobre o título no celular (ajuste da tela).
+
+#### 4. Mapa de leitura da tela (resumo para o realmak-crm)
+
+| Bloco da tela | Campo |
+|---|---|
+| Selo e "Nota N de 100" | `topo.decisao.rotulo`, `topo.score`, "Falta confirmar" se `topo.falta_confirmar` |
+| "Por que N:" | `topo.limitou` |
+| Cada conta (barra, "N de M") | `topo.contas[]` com `pontos` e `maximo` |
+| Linhas da conta | `contas[].justificativas[]` (`titulo` em negrito, `efeito_pontos` em destaque quando ≠ 0, `causa`, "ver no plano/na precificação" pelo `destino`) |
+| "O que mudaria a nota" | `topo.o_que_mudaria.texto` |
+| Cartão de habilitação | `exigencias[].justificativa.*` e chip por `nivel_falta` |
+| Precificação | `precificacao.decisao_preco`, `falta_confirmar[]`, `falta_confirmar_juntas` |
+| Análise antiga | tudo como hoje (sem `versao: 2`) |
+
+#### 5. `edital.json`: especialidades, termo contra contrato, campos da leitura e conferências (recomendações 9, 31, 34, 37, 38)
+
+Todos opcionais para análise antiga; em análise com `gerado_em` de 17/12/2026 em diante o `validar_card.py` exige a presença (o conteúdo pode ser `null` ou "o edital não diz", com o motivo).
+
+- **`cabecalho.criterio_julgamento`**: `{tipo: "menor_preco|maior_desconto|melhor_tecnica|tecnica_e_preco|maior_lance|outro", texto, fonte}`. `cabecalho.criterio` (texto livre) continua.
+- **`cabecalho.valor_e_teto`**: `{e_limite: true|false|null, texto, fonte}`. `true` quando o edital chama o estimado de máximo aceitável; `false` quando é só referência (o `score.py` então não trata o estimado como teto); `null` quando o edital não diz.
+- **`cabecalho.aceitabilidade`** (opcional): `{preco_maximo, inexequivel, desclassifica, fonte}`, texto curto do que o edital diz sobre preço máximo aceitável, preço manifestamente inexequível (ex.: abaixo de 50% do orçado, só indício até diligência) e regra de desclassificação.
+- **`cabecalho.unidade_lance`**: `{unidade: "mensal|unitario|global|lote|item|desconto|outro", texto, fonte}`: sobre o que o lance é dado.
+- **`cabecalho.diferenca_entre_lances`**: `{valor, unidade, fonte}` (ex.: `{valor: 200, unidade: "reais na mensalidade"}`) ou `null`.
+- **`registro_precos.quantidade_maxima`** e **`registro_precos.quantidade_garantida`**: `{texto, fonte}` e `{ha_garantia: true|false|null, texto, fonte}`. Em registro de preços o órgão só garante o que escreve; "não encontrei" vira `ha_garantia: null` com o texto "o edital não diz".
+- **`consorcio`**: `{permitido: "sim|nao|edital_nao_diz", limite, fonte}`. **`subcontratacao`**: `{permitido: "sim|nao|parcial|edital_nao_diz", limite, parcela, fonte}`.
+- **`habilitacao[].fase`**: em que fase o edital cobra a exigência: `participacao|habilitacao|proposta|assinatura|implantacao|execucao|medicao|encerramento`. Opcionais `lote` e `local` quando o edital tem vários.
+- **Páginas lidas**: `documentos[].paginas_total` e `documentos[].paginas_lidas` (texto, ex.: `"1-56"`), e `nao_lido[].paginas` (as que ficaram de fora). `documentos[].sha256`, `versao` e `substitui` são preenchidos pelo daemon (a IA não calcula hash).
+- **Visão estratégica, pergunta nova `especialidades`** (sempre que o objeto for serviço com equipe técnica): vai em `visao_estrategica[]` com `id: "especialidades"`, `pergunta: "Quais profissionais o edital exige?"`, os campos de sempre (`situacao`, `destaque`, `resposta`, `fonte`, `exibir`) e mais `profissionais[]`: `{funcao: "engenheiro|tecnico", especialidade: "mecanica|eletrica|industrial|outra", especialidade_texto, quantidade, conselho, quando_cobra: "habilitacao|proposta|assinatura|execucao", participa_do_servico: true|false|null, temos, falta, fonte}`. `temos` diz quem a empresa tem (nome, conselho, atestado) e `falta` o que falta, em linguagem comum. Sem exigência de profissional: `situacao: "sem_alerta"`, `destaque: "O edital não exige."` e `profissionais: []`. Eletricista só aparece se o edital pedir.
+- **`cruzamento_termo_contrato[]`**: termo de referência contra minuta do contrato (e edital, e estudo técnico) em **14 temas fixos**, nesta ordem, com estes `id` (lista e o que olhar em `plugins/realmak/skills/analisar-edital/assets/temas-termo-contrato.json`): `frequencia_preventiva`, `prazo_atendimento`, `plantao_horario`, `dano_bem_orgao`, `pecas`, `garantia_servico`, `recebimento`, `medicao`, `descontos_desempenho`, `reajuste`, `repactuacao`, `multas`, `saida_contrato`, `transicao_preposto`. Cada linha: `{id, tema, termo: {texto, fonte}, contrato: {texto, fonte}, situacao: "igual|diverge|so_um_fala|nenhum_fala|nao_se_aplica", efeito, leitura_usada, custo_mes_termo, custo_mes_contrato, explicacao_alternativa}`. `leitura_usada` diz qual leitura a conta adota e por quê. `custo_mes_*` (reais por mês, número ou `null`) só nas divergências com efeito em custo. Sem minuta de contrato ou sem termo: `cruzamento_termo_contrato: null` e `cruzamento_motivo` diz qual documento falta.
+- **`divergencias[]`** (contradição do edital com os dois custos): cada conflito que a análise acha (prazo, frequência, quantidade, equipe, local): `{id, titulo, leitura_a: {texto, fonte, custo_mes}, leitura_b: {texto, fonte, custo_mes}, usada: "a|b", motivo_da_escolha, explicacao_alternativa, pergunta_orgao: {texto, prazo_esclarecimento, prazo_aberto} | null}`. Mostra as duas leituras e o custo de cada uma. `pergunta_orgao` só quando o prazo de esclarecimento ainda está aberto (`prazo_aberto: true`); com o prazo encerrado, vira `null` e o texto diz que acabou. `explicacao_alternativa`: a explicação simples que a análise testou antes de apontar problema (modelo reaproveitado, equipe compartilhada).
+- **`conferencias_leitura`**: `{modelo_local: "ok|divergente|nao_conferido", ordem_de_grandeza: "ok|suspeito|nao_conferido", formulas_planilha_orgao: "lidas|sem_formulas|nao_aplica", observacoes: [{tema, resultado: "ok|problema", explicacao_simples}]}`. Compara a lista de itens por modelo e local (não só totais), testa se algum número está 10 ou 1.000 vezes maior ou menor, lê as fórmulas da planilha do órgão e escreve a explicação simples antes de apontar problema. O `validar_card.py` refaz a conta de ordem de grandeza (valor estimado × soma dos blocos do objeto) e acusa fator 10, 100 ou 1.000.
+
+Plano de conferência da precificação (recomendação 5): o revisor compara, entre `precificacao.json` e a planilha recalculada, empresa, custo, mensal, global e piso; ver a skill `revisar-trabalho-dos-agentes`.
