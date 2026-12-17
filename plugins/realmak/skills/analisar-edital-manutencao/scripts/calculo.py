@@ -221,7 +221,8 @@ def _tarefas_primeiro_ciclo(escopo, horas, detalhes_ap, flex):
         familia = next((d for d in detalhes_ap if e[0] == "Preventiva" and f"de {d['grupo']}" in e[2]), None)
         if familia:
             tipo = next((t for t in carga.INTERVALO if f"Preventiva {t} de " in e[2]), None)
-            mes1 = familia["quantidade"] * familia["horas_visita"][tipo] if tipo in familia["calendario"][0] else 0.0
+            horas_visita = familia["horas_visita"].get(tipo)
+            mes1 = (familia["visitas_mes"][0].get(tipo, 0) * horas_visita) if horas_visita is not None else 0.0
         else:
             mes1 = h if pontual else h / 12
         if mes1 <= 0:
@@ -281,9 +282,15 @@ def calcular(D, parametros=None, versoes=None):
         mp = max(meses, key=lambda m: m["horas"])
         com_horas = [f for f in funcoes if f["h_por_pessoa"]]
         pessoas_total = sum(f["pessoas_usadas"] for f in com_horas)
+        por_pessoa = disp / pessoas_total if pessoas_total else None
         pesado = {"mes": mp["mes"], "visitas": mp["visitas"], "horas": mp["horas"], "capacidade": round(disp, 1),
                   "cabe": mp["horas"] <= disp + 1e-9, "media": round(req, 1),
-                  "pessoas_necessarias": carga.pessoas_para(mp["horas"], disp / pessoas_total) if pessoas_total else None}
+                  "pessoas_necessarias": carga.pessoas_para(mp["horas"], por_pessoa) if pessoas_total else None}
+        if not all(d["concentrada"] for d in detalhes_ap):
+            # Para comparar: todas as visitas maiores no mesmo mês (o que acontece se o órgão não deixar escalonar).
+            mc = max(carga.meses_do_ano(detalhes_ap, total, preventiva_ano, concentrado=True), key=lambda m: m["horas"])
+            pesado["se_concentrado"] = {"mes": mc["mes"], "horas": mc["horas"], "cabe": mc["horas"] <= disp + 1e-9,
+                                        "pessoas_necessarias": carga.pessoas_para(mc["horas"], por_pessoa) if pessoas_total else None}
 
     # 5. primeiro ciclo (calculado quando há aparelhos ou calendário) e agenda por profissional
     ciclo = D["testes"]["ciclo"]

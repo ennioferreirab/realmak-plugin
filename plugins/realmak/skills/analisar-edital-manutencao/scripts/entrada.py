@@ -65,6 +65,11 @@ def validar(dados):
         desconhecidas = [f for f in frequencias if f not in INTERVALOS]
         if not frequencias or desconhecidas:
             raise ValueError(f"{caminho}.frequencias: use {', '.join(INTERVALOS)}; recebeu {frequencias}.")
+        if g.get("concentrar_visitas") is not None and not isinstance(g["concentrar_visitas"], bool):
+            raise ValueError(f"{caminho}.concentrar_visitas: esperado true ou false.")
+        if g.get("concentrar_visitas") is True and not (isinstance(g.get("concentrar_fonte"), str) and g["concentrar_fonte"].strip()):
+            raise ValueError(f"{caminho}.concentrar_fonte: cite a cláusula em que o edital manda fazer todas as visitas no mesmo mês. "
+                             "Sem isso as visitas maiores são escalonadas pelos meses (anual em 12, semestral em 6, quadrimestral em 4).")
     for campo in ("parametros_edital", "parametros_card", "equipe_edital", "calendario", "agenda", "exigencias_sem_atividade"):
         if dados.get(campo) is not None and not isinstance(dados[campo], dict):
             raise ValueError(f"{campo}: esperado um objeto.")

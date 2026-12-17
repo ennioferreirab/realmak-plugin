@@ -780,11 +780,26 @@ SO_DECLARACAO = re.compile(r"^\s*(?:uma\s+|a\s+)?declara[cç](?:[aã]o|[oõ]es)\
 DECLARACAO_DE_TERCEIRO = re.compile(r"fabricante|emitid[ao]|expedid[ao]|fornecid[ao]|cliente|terceiro|seguradora|cart[oó]rio", re.IGNORECASE)
 
 
+# Garantia do contrato (caução, seguro-garantia, fiança) pedida só na assinatura não é habilitação: se vencer, a empresa
+# contrata o seguro ou a fiança e o custo já está no preço. É "só emitir" (decisão B), mesmo que a emissão seja de seguradora ou banco.
+GARANTIA_CONTRATUAL = re.compile(r"seguro[- ]garantia|garantia\s+(?:de\s+execu[cç][aã]o|contratual|de\s+\d+\s*%)|cau[cç][aã]o|fian[cç]a", re.IGNORECASE)
+NA_ASSINATURA = re.compile(r"assinatura", re.IGNORECASE)
+
+
+def so_garantia_na_assinatura(x):
+    just = x.get("justificativa") if isinstance(x.get("justificativa"), dict) else {}
+    texto = " ".join(str(v or "") for v in (x.get("rotulo"), just.get("edital_pede")))
+    na_assinatura = x.get("momento") == "contrato" or bool(NA_ASSINATURA.search(str(x.get("entrega") or "")))
+    return bool(GARANTIA_CONTRATUAL.search(texto)) and na_assinatura
+
+
 def _nivel_falta(x):
     just = x.get("justificativa") if isinstance(x.get("justificativa"), dict) else {}
     nivel = just.get("nivel_falta") if just.get("nivel_falta") in NIVEIS_FALTA else None
     pede = str(just.get("edital_pede") or "")
     if nivel == "terceiro" and SO_DECLARACAO.search(pede) and not DECLARACAO_DE_TERCEIRO.search(pede):
+        return "emitir"
+    if nivel == "terceiro" and so_garantia_na_assinatura(x):
         return "emitir"
     return nivel
 
@@ -954,11 +969,45 @@ def margem_do_lance(prec):
     return margem if numero(margem) else None
 
 
-def margem_da_premissa(prec):
-    """Margem se a premissa decisiva se confirmar no pior sentido da faixa testada; None sem premissa decisiva ou sem o número."""
+def testes_de_estresse(prec):
+    """[(rótulo, margem)] dos testes da `sensibilidade` que pioram a margem do lance (±20%, todos os custos sobem, uma pessoa a mais)."""
+    lance = margem_do_lance(prec)
+    saida = []
+    for t in (prec or {}).get("sensibilidade") or []:
+        if isinstance(t, dict) and numero(t.get("margem_pct")) and (lance is None or t["margem_pct"] < lance - 0.005):
+            saida.append((str(t.get("rotulo") or "Teste de estresse"), t["margem_pct"]))
+    return saida
+
+
+def premissa_e_estresse(prec):
+    """A `margem_premissa_pct` gravada é a de um teste da sensibilidade: é estresse, não o caso esperado sobre dado não confirmado."""
     prec = prec or {}
     pior = prec.get("margem_premissa_pct")
-    return pior if prec.get("premissa_decisiva") is True and numero(pior) else None
+    return numero(pior) and any(abs(m - pior) <= 0.015 for _, m in testes_de_estresse(prec))
+
+
+def premissa_decisiva(prec):
+    """Premissa decisiva de verdade: o caso esperado sobre dado não confirmado, não um teste de estresse da tabela."""
+    prec = prec or {}
+    return prec.get("premissa_decisiva") is True and not premissa_e_estresse(prec)
+
+
+def margem_da_premissa(prec):
+    """Margem no caso esperado do dado não confirmado; None sem premissa decisiva ou sem o número."""
+    prec = prec or {}
+    pior = prec.get("margem_premissa_pct")
+    return pior if premissa_decisiva(prec) and numero(pior) else None
+
+
+def penalidade_estresse(prec, minima, maximo):
+    """(pontos a tirar, quantos testes ficam abaixo da mínima, quantos testes, o pior) dos testes de estresse.
+
+    Teste de estresse só tira parte dos pontos, proporcional: no máximo 1/4 do peso, quando todos os testes ficam abaixo da mínima."""
+    testes = testes_de_estresse(prec)
+    abaixo = [t for t in testes if t[1] < minima]
+    if not abaixo:
+        return 0, 0, len(testes), None
+    return round(maximo / 4 * len(abaixo) / len(testes)), len(abaixo), len(testes), min(abaixo, key=lambda t: t[1])
 
 
 def conta_lucro(prec, params, maximo, edital=None):
@@ -995,7 +1044,8 @@ def conta_lucro(prec, params, maximo, edital=None):
     lance = margem_do_lance(prec)
     lance = margem_teto if lance is None else lance
     pior = margem_da_premissa(prec)
-    falta = premissa_motivo(prec) if prec.get("premissa_decisiva") is True else None
+    decisiva = premissa_decisiva(prec)
+    falta = premissa_motivo(prec) if decisiva else None
     ressalva = None
     if lance >= minima and (pior is None or pior >= minima):
         pontos = maximo
@@ -1017,9 +1067,17 @@ def conta_lucro(prec, params, maximo, edital=None):
         justificativas = [_j("-", titulo, f"A margem é de {pct(lance)} e a mínima do grupo é {pct(minima)}",
                              pontos - maximo, numero=pct(lance), destino=destino)]
         ressalva = f"A margem do lance é de {pct(lance)}, abaixo da mínima de {pct(minima)}"
-    if prec.get("premissa_decisiva") is True and not (lance >= minima and pior is not None and pior < minima):
+    if decisiva and not (lance >= minima and pior is not None and pior < minima):
         falta = falta or "Margem depende de premissa sem confirmação"
         justificativas.append(_j("-", "A margem depende de um dado a confirmar", falta, 0, destino=destino))
+    if pontos == maximo:
+        # A margem do lance passa da mínima: os testes de estresse tiram só parte dos pontos, proporcional, e não zeram a conta.
+        tira, abaixo, total, pior_teste = penalidade_estresse(prec, minima, maximo)
+        if tira:
+            pontos -= tira
+            justificativas.append(_j("-", "Em parte dos testes de estresse a margem fica abaixo da mínima",
+                                     f"Em {abaixo} de {total} testes a margem cai abaixo da mínima de {pct(minima)}; o pior é {pior_teste[0].split(' (')[0].lower()}, "
+                                     f"com {pct(pior_teste[1])}", -tira, numero=f"{abaixo} de {total}", destino=destino))
     if prec.get("tributos_pendente") is True:
         justificativas.append(_j("-", "A alíquota de tributos está pendente", "Falta a confirmação contábil da alíquota", 0, destino=destino))
     return pontos, justificativas, None, falta, margem_teto, ressalva
@@ -1072,6 +1130,9 @@ def calcular_v2(pasta, params, fallbacks=()):
             limitou = f"{limite['texto']} limita a nota a {TETO_TRAVA}."
     else:
         limitou = "A nota é a soma das três contas."
+        estresse = -sum(j["efeito_pontos"] for j in jl if j["titulo"].startswith("Em parte dos testes de estresse"))
+        if estresse:
+            limitou += f" Os testes de estresse tiram {estresse} pontos de lucro."
         if falta:
             limitou += f" Falta confirmar: {_curto(falta_motivos[0], FALTA_MOTIVO_MAX)}."
     decisao = {"codigo": decisao_codigo, "rotulo": DECISOES[decisao_codigo], "lance_recomendado": lance}

@@ -109,6 +109,61 @@ def test_premissa_decisiva_que_derruba_a_margem_tira_pontos_mesmo_com_o_lance_ac
     assert any("margem_premissa_pct" in e for e in VC["validar_precificacao_v3"](prec))
 
 
+SENSIBILIDADE_6817 = [
+    {"rotulo": "Nenhuma peça da verba usada", "margem_pct": 22.66},
+    {"rotulo": "Todos os custos sobem juntos (equipe, gasolina, peças, plantão)", "margem_pct": -4.05},
+    {"rotulo": "Verba de peças usada pela metade", "margem_pct": 12.96},
+    {"rotulo": "Custo das peças da verba 20% mais caro", "margem_pct": -0.04},
+    {"rotulo": "Uma pessoa a mais em campo", "margem_pct": 3.82},
+    {"rotulo": "Equipe 5% mais cara", "margem_pct": 5.42},
+    {"rotulo": "Plantão de R$ 1.000 por mês", "margem_pct": 5.66},
+    {"rotulo": "Gasolina 20% mais cara", "margem_pct": 6.13},
+]
+
+
+def test_teste_de_estresse_tira_parte_dos_pontos_e_nao_zera_o_lucro(analise):
+    """6817 (0.48.0): margem do lance 6,26% (verba toda usada), mas a 'premissa' era o teste das peças 20% mais caras: 0 de 40."""
+    gravar(analise, "precificacao", lance_misto(margem_pct=6.26, sensibilidade=SENSIBILIDADE_6817, premissa_decisiva=True,
+                                                premissa_motivo="Custo das peças da verba sem cotação firme: a +20%, a margem cai a -0,04%",
+                                                margem_premissa_pct=-0.04))
+    topo = calcular(analise)
+    lucro = conta(topo, "lucro")
+    assert lucro["pontos"] == 35  # 3 dos 6 testes que pioram a margem ficam abaixo da mínima: metade de 1/4 do peso
+    assert [j["efeito_pontos"] for j in lucro["justificativas"]] == [0, -5]
+    assert topo["decisao"]["rotulo"] == "Vale disputar" and not topo["falta_confirmar"]
+    assert SCORE["validar_topo_v2"](topo) == []
+
+
+def test_validador_recusa_teste_de_estresse_gravado_como_premissa_decisiva():
+    prec = lance_misto(margem_pct=6.26, sensibilidade=SENSIBILIDADE_6817, premissa_decisiva=True, premissa_motivo="Peças sem cotação: a margem cai a -0,04%",
+                       margem_premissa_pct=-0.04)
+    assert any("teste de estresse" in e for e in VC["validar_precificacao_v3"](prec))
+    prec["margem_premissa_pct"] = 3.7
+    assert not any("estresse" in e for e in VC["validar_precificacao_v3"](prec))
+
+
+def test_caso_esperado_sobre_dado_nao_confirmado_continua_tirando_pontos(analise):
+    """Premissa decisiva de verdade (fora da tabela de estresse): se ela se confirma e a margem cai abaixo da mínima, perde pontos."""
+    gravar(analise, "precificacao", lance_misto(margem_pct=6.26, sensibilidade=SENSIBILIDADE_6817, premissa_decisiva=True,
+                                                premissa_motivo="Salário do operador sem base: a R$ 3.500, a margem cai a 3,7%",
+                                                margem_premissa_pct=3.7))
+    topo = calcular(analise)
+    assert conta(topo, "lucro")["pontos"] == 20 and topo["falta_confirmar"]
+
+
+def test_garantia_do_contrato_pedida_so_na_assinatura_e_so_emitir_e_nao_tira_ponto(analise):
+    hab = json.loads((analise / "analise/habilitacao.json").read_text(encoding="utf-8"))
+    x = hab["empresas"][0]["exigencias"][1]  # a exigência de depende de terceiro do exemplo (-8)
+    x.update(rotulo="Garantia de execução de 5%", momento="contrato", entrega="na assinatura do contrato")
+    x["justificativa"]["edital_pede"] = "Garantia de 5% do valor anual, em caução, seguro-garantia, fiança ou título de capitalização."
+    gravar(analise, "habilitacao", hab)
+    assert conta(calcular(analise), "participar")["pontos"] == 30
+    assert any("garantia" in e for e in VC["validar_habilitacao"](hab))  # o validador manda corrigir o nível
+    x["momento"], x["entrega"] = "ate_convocacao", "na sessão"  # garantia de proposta, antes do contrato: segue como estava
+    gravar(analise, "habilitacao", hab)
+    assert conta(calcular(analise), "participar")["pontos"] == 22
+
+
 def test_margem_boa_do_lance_continua_vale_disputar(analise):
     prec = lance_misto()
     prec["margem_pct"] = 12.0
@@ -235,8 +290,9 @@ def test_carga_mes_a_mes_com_visita_quadrimestral_sai_completa_e_o_validador_ace
     assert r.returncode == 0, r.stdout + r.stderr
     assert "CARGA INCOMPLETA" not in r.stderr
     carga = json.loads((saida / "carga.json").read_text(encoding="utf-8"))
-    assert len(carga["meses"]) == 12 and carga["mes_pesado"]["mes"] == 12  # a anual substitui a quadrimestral no mês 12
-    assert [m["visitas"] for m in carga["meses"]][3] == ["quadrimestral"]
+    assert len(carga["meses"]) == 12 and carga["mes_pesado"]["cabe"]  # visitas escalonadas: nenhum mês passa da média
+    assert carga["mes_pesado"]["se_concentrado"]["mes"] == 12  # todas no mesmo mês, só para comparar
+    assert {f["distribuicao"] for f in carga["familias"]} == {"escalonada"}
     assert carga["familias"] and carga["tipos_de_visita"] and carga["parametros"] and carga["versoes"]
     assert VC["validar_carga"](carga) == []
     explicadas = {f["funcao"]: f["motivo"] for f in carga["por_funcao"]}
@@ -251,6 +307,18 @@ def test_carga_vazia_como_a_do_6817_e_recusada():
     for campo in ("meses", "mes_pesado", "familias", "tipos_de_visita", "parametros", "versoes", "Engenheiro"):
         assert campo in erros
     assert VC["validar_carga"]({**vazia, "exige_calendario": False, "por_funcao": []}) == []  # sem preventiva, não há calendário
+
+
+def test_carga_concentrada_sem_a_clausula_do_edital_e_recusada(tmp_path):
+    saida = tmp_path / "analise"
+    r = subprocess.run([sys.executable, str(MANUTENCAO / "scripts/gerar_analise.py"), str(dados_quadrimestral(tmp_path)), str(saida)],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    carga = json.loads((saida / "carga.json").read_text(encoding="utf-8"))
+    carga["familias"][0]["distribuicao"] = "concentrada"
+    assert any("concentradas" in e for e in VC["validar_carga"](carga))
+    carga["familias"][0]["concentrada_fonte"] = "TR 5.3"
+    assert VC["validar_carga"](carga) == []
 
 
 def test_dados_sem_equipamentos_sao_recusados(tmp_path):

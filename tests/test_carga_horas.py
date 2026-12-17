@@ -80,14 +80,46 @@ def test_card_6822_cassetes_dao_376_horas_por_mes_com_tres_pessoas():
     assert funcoes["Engenheiro"]["status"] == "fora da capacidade"  # visita e laudo, sem horas na conta das duplas
 
 
-def test_mes_mais_pesado_testa_a_visita_anual_de_todos_no_mesmo_mes():
+def test_visitas_sem_mes_fixo_no_edital_sao_escalonadas_e_o_mes_pesado_vem_da_distribuicao():
+    """6817: o edital não fixa o mês de cada aparelho; anual, semestral e trimestral de todos no mês 12 não é o plano."""
     c = calcular(card_6822())
+    horas = [m["horas"] for m in c["meses"]]
+    assert max(horas) < 1.01 * c["num"]["req"] and c["mes_pesado"]["cabe"]  # cada mês fica na média
+    assert horas[0] == min(horas)  # o primeiro mês, com plano e inventário, recebe o mês mais leve
+    assert sum(horas) == pytest.approx(12 * c["num"]["req"], abs=0.5)  # o total do ano não muda
+    assert c["aparelhos"][0]["visitas_ano"] == {"mensal": 8, "trimestral": 2, "semestral": 1, "anual": 1}
+    assert sum(sum(v.values()) for v in c["aparelhos"][0]["visitas_mes"]) == 237 * 12  # cada aparelho é visitado todo mês
+    assert c["mes_pesado"]["se_concentrado"]["mes"] == 12 and not c["mes_pesado"]["se_concentrado"]["cabe"]
+    assert ("Mês mais pesado acima da capacidade da equipe (1 = não cabe)", 0, "OK") in c["checks"]
+
+
+def test_poucos_aparelhos_da_visita_anual_caem_em_meses_diferentes():
+    c = calcular(dados([], [{"grupo": "self", "quantidade": 4, "frequencias": ["mensal", "anual"]}],
+                       [["Técnico", 1, 176, 0, ""], ["Ajudante", 1, 176, 0, ""]]))
+    anuais = [m.get("anual", 0) for m in c["aparelhos"][0]["visitas_mes"]]
+    assert sorted(anuais) == [0] * 8 + [1] * 4
+
+
+def test_so_concentra_quando_o_edital_manda_o_mes_pesado_testa_a_visita_anual_de_todos_no_mesmo_mes():
+    d = card_6822()
+    d["aparelhos"][0].update(concentrar_visitas=True, concentrar_fonte="TR 5.3: todas as visitas anuais em dezembro")
+    c = calcular(d)
     pesado = c["mes_pesado"]
-    assert pesado["mes"] == 12 and pesado["visitas"] == ["anual"]
+    assert pesado["mes"] == 12 and pesado["visitas"] == ["anual"] and "se_concentrado" not in pesado
     assert pesado["horas"] == pytest.approx(689.3, abs=0.1)  # 237 x 2 h + o resto do mês
     assert not pesado["cabe"]
     assert ("Mês mais pesado acima da capacidade da equipe (1 = não cabe)", 1, "ALERTA") in c["checks"]
     assert c["primeiro_ciclo"]["carga"] < c["primeiro_ciclo"]["capacidade"]  # o mês 1 só tem a mensal
+
+
+def test_concentrar_sem_a_clausula_do_edital_e_recusado():
+    sys.path.insert(0, str(SKILLS / "analisar-edital-manutencao/scripts"))
+    import entrada  # noqa: PLC0415
+
+    dados_ok = json.loads((SKILLS / "analisar-edital-manutencao/assets/exemplo-dados-v3.json").read_text(encoding="utf-8"))
+    dados_ok["aparelhos"][0]["concentrar_visitas"] = True
+    with pytest.raises(ValueError, match="concentrar_fonte"):
+        entrada.validar(dados_ok)
 
 
 def test_visita_maior_soma_quando_o_parametro_manda():

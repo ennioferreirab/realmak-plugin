@@ -24,7 +24,7 @@ def test_marcadores_de_carga_chegam_ao_painel_ao_relatorio_e_ao_md(tmp_path):
     dados = json.loads(EXEMPLO.read_text(encoding="utf-8"))
     saidas, pasta = gerar(tmp_path, dados)
     for nome, html in saidas.items():
-        for esperado in ("Mês a mês", "Mês mais pesado: mês 12", "Agenda por profissional", "Técnico 1", "Aparelhos por família",
+        for esperado in ("Mês a mês", "Mês mais pesado: mês", "Agenda por profissional", "Técnico 1", "Aparelhos por família",
                          "Horas por tipo de visita", "Corretiva por falha", "Base desta análise", "Mudou desde a rodada anterior"):
             assert esperado in html, f"{nome}: {esperado}"
     painel = saidas["analise-manutencao.html"]
