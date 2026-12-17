@@ -10,7 +10,7 @@
   "parametros": {
     "horas_mes": 176.0,
     "dias_uteis_mes": 21,
-    "km_por_litro": 10,
+    "km_por_litro": 12,
     "dias_rota_mes": 22,
     "preco_litro": 6.0
   },

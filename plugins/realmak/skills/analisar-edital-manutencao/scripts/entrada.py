@@ -2,6 +2,8 @@
 
 import re
 
+INTERVALOS = ("mensal", "bimestral", "trimestral", "semestral", "anual")
+
 
 def _lista(valor, caminho):
     if not isinstance(valor, list):
@@ -49,6 +51,30 @@ def validar(dados):
     for i, linha in enumerate(servico):
         if not isinstance(linha, str):
             _tamanho(linha, f"dados_servico[{i}]", 3)
+
+    aparelhos = dados.get("aparelhos", [])
+    _lista(aparelhos, "aparelhos")
+    for i, g in enumerate(aparelhos):
+        caminho = f"aparelhos[{i}]"
+        if not isinstance(g, dict) or not isinstance(g.get("grupo"), str) or not g["grupo"].strip():
+            raise ValueError(f"{caminho}.grupo: esperado o nome da família de aparelhos.")
+        if not isinstance(g.get("quantidade"), (int, float)) or isinstance(g.get("quantidade"), bool) or g["quantidade"] < 0:
+            raise ValueError(f"{caminho}.quantidade: esperado número (aparelhos da família).")
+        frequencias = g.get("frequencias")
+        _lista(frequencias, f"{caminho}.frequencias")
+        desconhecidas = [f for f in frequencias if f not in INTERVALOS]
+        if not frequencias or desconhecidas:
+            raise ValueError(f"{caminho}.frequencias: use {', '.join(INTERVALOS)}; recebeu {frequencias}.")
+    for campo in ("parametros_edital", "parametros_card", "equipe_edital", "calendario", "agenda", "exigencias_sem_atividade"):
+        if dados.get(campo) is not None and not isinstance(dados[campo], dict):
+            raise ValueError(f"{campo}: esperado um objeto.")
+    edital = dados.get("equipe_edital")
+    if edital is not None:
+        for campo in ("busca", "fonte"):
+            if campo in edital and not isinstance(edital[campo], str):
+                raise ValueError(f"equipe_edital.{campo}: esperado texto.")
+        if "minimo" in edital and not isinstance(edital["minimo"], dict):
+            raise ValueError("equipe_edital.minimo: esperado {função: número de pessoas}.")
 
     inventario = dados.get("inventario", [])
     _lista(inventario, "inventario")

@@ -680,7 +680,14 @@
    2,
    176,
    50,
-   "Férias, feriados, treinamento e reserva para picos"
+   "Férias, feriados e treinamento"
+  ],
+  [
+   "Engenheiro responsável (rateado nas horas indiretas)",
+   1,
+   0,
+   0,
+   "Responsabilidade técnica e gestão; não entra na capacidade dos técnicos"
   ]
  ],
  "testes": {
@@ -1529,5 +1536,22 @@
   "Definir escala de plantão 24x7, base de atendimento e parque de equipamento reserva.",
   "Precificar com a skill precificar-proposta-exequibilidade, incluindo garantia de 3%, diesel e consumíveis conforme P-01 e P-05.",
   "Acompanhar no SISLOG as respostas aos pedidos de esclarecimento até 16/11."
- ]
+ ],
+ "equipe_edital": {
+  "busca": "TR, ETP e anexos lidos: o edital não fixa equipe de campo, só atestado por item (R-30, R-31)",
+  "fixada": false,
+  "minimo": {},
+  "fonte": ""
+ },
+ "exigencias_sem_atividade": {
+  "R-08": "Só o canal de abertura do chamado; sem hora própria, o custo é o do sobreaviso (R-07)",
+  "R-09": "Relatório de cada corretiva já está nas 4 h de cada chamado (R-07)",
+  "R-10": "Transporte para reparo entra na linha do equipamento reserva (R-17)",
+  "R-12": "Aviso de ausência: regra de conduta, sem hora",
+  "R-26": "Condição de pagamento: vai para a precificação (caixa)",
+  "R-27": "Reajuste: vai para a precificação",
+  "R-28": "Garantia de execução: vai para a precificação",
+  "R-29": "Proibição de subcontratar: sem hora",
+  "R-33": "Vigência do contrato: vale para todas as linhas"
+ }
 }

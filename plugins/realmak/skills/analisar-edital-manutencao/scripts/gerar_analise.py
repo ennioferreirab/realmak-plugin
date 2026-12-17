@@ -1,7 +1,10 @@
 """Gera as saídas da análise de manutenção a partir de um arquivo de dados JSON.
 
 Uso:
-    python gerar_analise.py dados.json pasta_de_saida
+    python gerar_analise.py dados.json pasta_de_saida [--instrucoes instrucoes_ia.json]
+
+Os parâmetros de negócio (minutos e aparelhos por dia por pessoa, taxa de falha) vêm de `instrucoes_ia.json`
+(`--instrucoes`; sem ele, `fontes/instrucoes_ia.json` ao lado da pasta `analise/`; sem esse, a reserva da skill).
 
 Saídas na pasta: analise-manutencao.html (painel com abas e filtros),
 analise-manutencao-relatorio.html (relatório para impressão), analise-manutencao.pdf
@@ -18,6 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 import calculo  # noqa: E402
+import carga  # noqa: E402
 import entrada  # noqa: E402
 import fontes  # noqa: E402
 import painel  # noqa: E402
@@ -61,8 +65,56 @@ def gerar_pdf(html, pdf):
     return False
 
 
+def resumo(calc):
+    """Linhas do que a conta calculou além do total mensal: parâmetros, funções, mês mais pesado, ciclo e agenda."""
+    linhas = []
+    if calc["aparelhos"]:
+        usados = {c: p for c, p in calc["parametros"].items() if c.startswith(("preventiva.", "corretiva.", "equipe."))}
+        linhas.append("parâmetros: " + "; ".join(f"{c}={p['valor']:g}" if isinstance(p["valor"], (int, float)) else f"{c}={p['valor']}"
+                                                  + f" ({p['origem']})" for c, p in sorted(usados.items())))
+        avisos = sorted({p["aviso"] for p in usados.values() if p.get("aviso")})
+        linhas += [f"aviso: {a}" for a in avisos]
+        for d in calc["aparelhos"]:
+            dias = ", ".join(f"{t} {v:g} dias" for t, v in d["dias_equipe"].items())
+            falhas = f" · falhas {d['falhas_mes']:g} por mês ({d['falhas_faixa'][0]} a {d['falhas_faixa'][1]})" if "falhas_mes" in d else ""
+            linhas.append(f"{d['grupo']}: {d['quantidade']:g} aparelhos, {d['pessoas']:g} pessoas em campo · {dias}{falhas}")
+    for f in calc["por_funcao"]:
+        if not (f["demanda_h_mes"] or f["oferta_h_mes"]):
+            continue
+        linhas.append(f"função {f['funcao']}: precisa {f['demanda_h_mes']:.1f} h/mês, equipe dá {f['oferta_h_mes']:.1f} h "
+                      f"({f['pessoas_equipe']:g} pessoas; a carga pede {f['pessoas_necessarias'] if f['pessoas_necessarias'] is not None else '—'}) · {f['status']}")
+    if calc["limita"]:
+        linhas.append(f"função que limita: {calc['limita']} · capacidade {'OK' if calc['capacidade_ok'] else 'REVER'}")
+    mp = calc["mes_pesado"]
+    if mp:
+        linhas.append(f"mês mais pesado: mês {mp['mes']} ({', '.join(mp['visitas']) or 'sem visita maior'}) {mp['horas']:.1f} h contra "
+                      f"{mp['capacidade']:.1f} h · {'cabe' if mp['cabe'] else 'não cabe: espalhar a visita maior pelos meses'}")
+    pc = calc["primeiro_ciclo"]
+    if pc:
+        linhas.append(f"primeiro ciclo: {pc['carga']:.1f} h contra {pc['capacidade']:.1f} h · {pc['resultado']}")
+    ag = calc["agenda"]
+    if ag:
+        trava = ag["trava"]
+        linhas.append(f"agenda: termina em {ag['termina_em']}" + (f"; trava {trava['profissional']} (último dia {trava['ultimo_dia']})" if trava else ""))
+        linhas += [f"agenda, ponto a verificar: {p}" for p in ag["pontos_a_verificar"]]
+    ed = calc["equipe_edital"]
+    linhas.append("equipe do edital: " + (f"fixada ({ed['fonte']})" if ed["fixada"] else "não fixa equipe" if ed["busca"] else "busca NÃO registrada"))
+    sem = [x["id"] for x in calc["exigencias"] if x["situacao"] == "sem atividade"]
+    if sem:
+        linhas.append("exigências de execução sem atividade: " + ", ".join(sem))
+    if calc["parcial"]["atividades_sem_duracao"]:
+        linhas.append(f"horas PARCIAIS: {len(calc['parcial']['atividades_sem_duracao'])} atividade(s) sem duração: "
+                      + "; ".join(calc["parcial"]["atividades_sem_duracao"][:5]))
+    return linhas
+
+
 def main(argv):
-    if len(argv) != 3:
+    instrucoes = None
+    if "--instrucoes" in argv:
+        i = argv.index("--instrucoes")
+        instrucoes = argv[i + 1] if i + 1 < len(argv) else None
+        argv = argv[:i] + argv[i + 2:]
+    if len(argv) != 3 or (instrucoes is None and "--instrucoes" in sys.argv):
         print(__doc__)
         return 2
     try:
@@ -75,7 +127,11 @@ def main(argv):
     saida = Path(argv[2])
     try:
         rota = fontes.contexto(saida)
-        calc = calculo.calcular(dados)
+        pasta_agente = saida.resolve().parent if saida.name == "analise" else None
+        parametros, versoes = (None, None)
+        if dados.get("aparelhos"):
+            parametros, versoes = carga.resolver_parametros(dados, pasta_agente, instrucoes)
+        calc = calculo.calcular(dados, parametros, versoes)
         html_rel, md_rel = relatorio.render(dados, calc, rota=rota)
         html_painel = painel.render(dados, calc, rota=rota)
     except ValueError as exc:
@@ -90,7 +146,10 @@ def main(argv):
     alertas = [c for c in calc["checks"] if c[2] == "ALERTA"]
     print(
         f"carga {n['req']:.1f} h/mês · disponível {n['disp']:.1f} h/mês · cobertura {n['cob'] * 100:.1f}% · folga {n['folga']:.1f} h"
+        + (" · PARCIAL (há atividade sem duração)" if n["parcial"] else "")
     )
+    for linha in resumo(calc):
+        print(linha)
     print("checks: " + ("OK" if not alertas else "; ".join(f"{a[0]} ({a[1]})" for a in alertas)))
     print(
         "pdf: "

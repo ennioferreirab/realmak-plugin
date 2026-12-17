@@ -13,9 +13,24 @@
     {"descricao": "Gerador, hora de corretiva", "valor": 250, "valor_max": 350, "unidade": "por hora"}
   ],
   "produtividade": [
-    {"descricao": "Preventiva, 1 dupla", "valor": 15, "unidade": "aparelhos por dia"},
     {"descricao": "Lavagem, 2 ajudantes", "valor": 10, "unidade": "aparelhos por dia"},
     {"descricao": "Dias de trabalho", "valor": 21, "unidade": "por mês"}
   ],
-  "reserva_fonte": "Valor de reserva: o mesmo da carga inicial dos Parâmetros do grupo (painel do CRM). Vale só quando fontes/instrucoes_ia.json (versão 2) e a ferramenta regras_grupo não trazem o parâmetro."
+  "negocio": [
+    {"chave": "preventiva.mensal_min", "rotulo": "Preventiva mensal: minutos por aparelho", "valor": 25, "unidade": "minutos por aparelho", "tipo_servico": "ar_condicionado_pequeno_medio"},
+    {"chave": "preventiva.bimestral_min", "rotulo": "Preventiva bimestral: minutos por aparelho", "valor": 25, "unidade": "minutos por aparelho", "tipo_servico": "ar_condicionado_pequeno_medio"},
+    {"chave": "preventiva.trimestral_min", "rotulo": "Preventiva trimestral: minutos por aparelho", "valor": 25, "unidade": "minutos por aparelho", "tipo_servico": "ar_condicionado_pequeno_medio"},
+    {"chave": "preventiva.semestral_min", "rotulo": "Preventiva semestral: minutos por aparelho", "valor": 55, "unidade": "minutos por aparelho", "tipo_servico": "ar_condicionado_pequeno_medio"},
+    {"chave": "preventiva.anual_min", "rotulo": "Preventiva anual: minutos por aparelho", "valor": 90, "unidade": "minutos por aparelho", "tipo_servico": "ar_condicionado_pequeno_medio"},
+    {"chave": "preventiva.mensal_dia_pessoa", "rotulo": "Preventiva mensal: aparelhos por dia por pessoa", "valor": 16, "unidade": "aparelhos por dia por pessoa", "tipo_servico": "ar_condicionado_pequeno_medio"},
+    {"chave": "preventiva.bimestral_dia_pessoa", "rotulo": "Preventiva bimestral: aparelhos por dia por pessoa", "valor": 16, "unidade": "aparelhos por dia por pessoa", "tipo_servico": "ar_condicionado_pequeno_medio"},
+    {"chave": "preventiva.trimestral_dia_pessoa", "rotulo": "Preventiva trimestral: aparelhos por dia por pessoa", "valor": 16, "unidade": "aparelhos por dia por pessoa", "tipo_servico": "ar_condicionado_pequeno_medio"},
+    {"chave": "preventiva.semestral_dia_pessoa", "rotulo": "Preventiva semestral: aparelhos por dia por pessoa", "valor": 7, "unidade": "aparelhos por dia por pessoa", "tipo_servico": "ar_condicionado_pequeno_medio"},
+    {"chave": "preventiva.anual_dia_pessoa", "rotulo": "Preventiva anual: aparelhos por dia por pessoa", "valor": 4, "unidade": "aparelhos por dia por pessoa", "tipo_servico": "ar_condicionado_pequeno_medio"},
+    {"chave": "preventiva.visita_maior_substitui_mensal", "rotulo": "Visita maior entra no lugar da mensal", "valor": "sim", "unidade": "", "tipo_servico": "ar_condicionado_pequeno_medio"},
+    {"chave": "corretiva.falha_mensal_pct", "rotulo": "Corretiva: aparelhos com falha por mês", "valor": 5, "unidade": "% dos aparelhos por mês", "tipo_servico": "ar_condicionado_pequeno_medio"},
+    {"chave": "corretiva.horas", "rotulo": "Corretiva: horas de trabalho por falha", "valor": 8, "unidade": "horas de trabalho por corretiva", "tipo_servico": "ar_condicionado_pequeno_medio"},
+    {"chave": "equipe.dupla_pessoas", "rotulo": "Dupla: pessoas (cada uma faz um aparelho)", "valor": 2, "unidade": "pessoas", "tipo_servico": "ar_condicionado_pequeno_medio"}
+  ],
+  "reserva_fonte": "Valor de reserva: o mesmo da carga inicial dos Parâmetros do grupo (painel do CRM). Vale só quando fontes/instrucoes_ia.json (versão 2) e a ferramenta regras_grupo não trazem o parâmetro. `negocio` traz os parâmetros de negócio com chave estável por tipo de serviço (Ennio, 17/12/2026; anual a 4 por dia e visita maior no lugar da mensal são padrão inicial)."
 }

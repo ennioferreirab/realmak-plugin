@@ -22,7 +22,7 @@ Se o trabalho for feito na plataforma de licitações, leia a skill `licitacao` 
 
 ## Regras do grupo (painel do CRM)
 
-Margem mínima, tributos padrão, preços de referência e produtividade da equipe são `parametros` do painel do CRM, e `empresas_disputam` diz quais empresas disputam. Leia nesta ordem: (1) `fontes/instrucoes_ia.json` (`versao: 2`), dentro da plataforma; (2) a ferramenta MCP `regras_grupo` (mesmo JSON), fora dela ou sem o arquivo; (3) a reserva em [assets/parametros-grupo.json](assets/parametros-grupo.json), igual à carga inicial do painel, avisando o usuário em uma linha que as regras do painel não estavam disponíveis. Arquivo `versao: 1` ou parâmetro ausente ou inválido: vale a reserva daquele parâmetro. `python3 scripts/regras_grupo.py <pasta do agente ou arquivo.json>` mostra o que vale e de onde vem cada valor. Só Realmak, AForça, Nortfort e UNA disputam; a Sublime só quando o usuário a escolhe à mão. Brasil todo: a região do edital não limita a precificação. A produtividade da direção (`parametros.produtividade`) vale acima das táticas da Luciene.
+Margem mínima, tributos padrão, preços de referência e produtividade da equipe são `parametros` do painel do CRM, e `empresas_disputam` diz quais empresas disputam. Leia nesta ordem: (1) `fontes/instrucoes_ia.json` (`versao: 2`), dentro da plataforma; (2) a ferramenta MCP `regras_grupo` (mesmo JSON), fora dela ou sem o arquivo; (3) a reserva em [assets/parametros-grupo.json](assets/parametros-grupo.json), igual à carga inicial do painel, avisando o usuário em uma linha que as regras do painel não estavam disponíveis. Arquivo `versao: 1` ou parâmetro ausente ou inválido: vale a reserva daquele parâmetro. `python3 scripts/regras_grupo.py <pasta do agente ou arquivo.json>` mostra o que vale e de onde vem cada valor. Os números de negócio têm chave estável em `parametros.negocio` (`preventiva.semestral_min`, `preventiva.semestral_dia_pessoa`, `corretiva.falha_mensal_pct`, `corretiva.horas`, `equipe.dupla_pessoas` e as demais), por tipo de serviço (hoje `ar_condicionado_pequeno_medio`). Ordem de quem vale: edital > ajuste no card > tipo de serviço > padrão do grupo > reserva da skill (com aviso); a skill `analisar-edital-manutencao` já os usa na conta de horas, e a precificação não refaz o tempo por aparelho nem a taxa de falha. `instrucoes_versao` e `parametros_versao` do arquivo são os números de versão que a análise aponta. Só Realmak, AForça, Nortfort e UNA disputam; a Sublime só quando o usuário a escolhe à mão. Brasil todo: a região do edital não limita a precificação. A produtividade da direção (`parametros.produtividade`) vale acima das táticas da Luciene.
 
 ## Instruções do grupo para a Precificação
 
@@ -160,10 +160,10 @@ Regras da consulta:
 A base se atualiza na plataforma (Cadastros › Custos). A ingestão abaixo lê a folha no formato antigo, sem vínculo, adicionais nem itens de encargo, e o envio substitui a base inteira: use só quando o analista pedir. Para a folha nesse formato, rode a ingestão com a planilha original (`.xls` precisa do LibreOffice instalado):
 
 ```bash
-uv run --with openpyxl python scripts/ingerir_custos.py TODOS_FUNCIONARIOS_2026.xls pasta-saida --competencia 2026-01
+uv run --with openpyxl python scripts/ingerir_custos.py TODOS_FUNCIONARIOS_2026.xls pasta-saida --competencia 2026-01 --base-atual base-atual.json
 ```
 
-Saem `base-custos.json` (o que a skill consulta) e `base-custos.xlsx` (a mesma base para conferência, com a aba Alertas). Confira os alertas e a aba Tributos, depois envie os dois arquivos para a plataforma (a skill `licitacao` diz como). Não grave a base dentro do plugin nem num repositório.
+`--base-atual` é o `base` que `precificacao_base_custos` devolve hoje: a ingestão mantém o `km_por_litro` dele e não regrava o que alguém ajustou na plataforma (sem ele, `km_por_litro` nasce em 12). Saem `base-custos.json` (o que a skill consulta) e `base-custos.xlsx` (a mesma base para conferência, com a aba Alertas). Confira os alertas e a aba Tributos, depois envie os dois arquivos para a plataforma (a skill `licitacao` diz como). Não grave a base dentro do plugin nem num repositório.
 
 A base é dado interno do grupo. Na proposta e nos anexos da licitação entra só a composição usada no preço, nunca a base inteira nem as faixas das outras empresas.
 
@@ -229,7 +229,7 @@ Duas regras valem para os três blocos:
 
 ## Passo 2: cenários e exequibilidade
 
-Use o dimensionamento do órgão (TR, ETP e planilhas) no cenário-base, com as fontes da análise técnica. Confira a equipe e as horas da planilha de custo contra a equipe de referência do órgão e a base documentada, em vez de só herdar a análise técnica: a equipe de referência é o cenário-base do preço, e equipe diferente, maior ou menor, entra só como cenário alternativo, com motivo, diferença de custo e efeito no prazo de atendimento. Se a referência não cobrir a carga ou o prazo, mostre a conta e deixe a escolha para a pessoa. Equipe mínima obrigatória do edital e equipe escolhida por pedido humano no card prevalecem sobre a referência. Se a análise técnica tiver usado **(P)** ou **(R)** onde há dado do órgão, corrija o dimensionamento antes de fechar o preço. Use **(P)** do agente para lacuna documental e identifique a fonte ou a razão da hipótese.
+Use o dimensionamento do órgão (TR, ETP e planilhas) no cenário-base, com as fontes da análise técnica. Confira a equipe e as horas da planilha de custo contra a equipe de referência do órgão e a base documentada, em vez de só herdar a análise técnica: a equipe de referência é o cenário-base do preço, e equipe diferente, maior ou menor, entra só como cenário alternativo, com motivo, diferença de custo e efeito no prazo de atendimento. Se a referência não cobrir a carga ou o prazo, mostre a conta e deixe a escolha para a pessoa. Equipe mínima obrigatória do edital e equipe escolhida por pedido humano no card prevalecem sobre a referência: a análise técnica registra a busca em `equipe_edital` (confira antes de montar a aba Custos MO) e, havendo equipe fixada, é ela que tem custo, com a conta de horas e a cobertura dela. Se a análise técnica tiver usado **(P)** ou **(R)** onde há dado do órgão, corrija o dimensionamento antes de fechar o preço. Use **(P)** do agente para lacuna documental e identifique a fonte ou a razão da hipótese.
 
 Quando uma **(P)** ou **(R)** muda o tamanho da equipe ou a recomendação, calcule-a apenas como cenário alternativo. Se faltar insumo decisivo para um preço-base conclusivo, diga qual condição falta e deixe o resultado condicionado. A hipótese isolada não sustenta “inexequível”, recomendação de não disputar nem nota 1 por trava. Por isso, com premissa decisiva, inclua sempre em `cenarios[]` um cenário otimista, cobrando o máximo do edital com os custos incertos no menor valor defensável: se nem ele der lucro, a nota é 1. Nos dados do card, sinalize `premissa_decisiva: true`, com `premissa_motivo` (até 90 caracteres: o que falta confirmar e o efeito na margem), se a conclusão-base ainda depender de uma **(P)** decisiva. É decisiva a premissa que (a) muda o tamanho da equipe ou a recomendação, ou (b) é custo ou insumo sem cotação ou comprovação e, sozinha e dentro da faixa testada na sensibilidade, leva a margem operacional do cenário-base para abaixo da margem mínima do grupo (`margem_minima_pct`, de `parametros` ou da reserva) ou muda a decisão de disputar ou o lance. Teste uma premissa por vez, variando só ela, e cite no `resumo` cada premissa decisiva com a faixa e a margem que resulta. Propague a marca da análise técnica se o custo ainda usar a equipe condicionada por essa mesma premissa. Uma hipótese que afeta só o cenário alternativo não torna o cenário-base inconclusivo. Quando a incerteza for relevante, acrescente um cenário conservador e um crítico. Faça sensibilidade para os vetores que mais mexem no resultado: volume de corretivas, peças, horas técnicas, tributos, reajuste, mobilização e prazo de pagamento.
 
@@ -258,6 +258,19 @@ Grave também o que o piso de exequibilidade sobre o valor orçado precisa para 
 - `valor_estimado_disputado`: o orçado dos itens ou lotes que a empresa disputa, no mesmo período do `preco_global`. Na disputa do objeto inteiro, é o próprio `valor_estimado`. Se o preço cobre só parte e o edital não traz o orçado dela, não grave o campo e grave `escopo_parcial: true`.
 - `julgamento_por_preco: false` quando não há disputa de preço (credenciamento, preço fixado pelo órgão).
 - `servico_engenharia`: `true` para obra ou serviço de engenharia (inexequível abaixo de 75% do orçado, Lei 14.133/2021, art. 59, §4º); `false` para bens e serviços em geral (abaixo de 50% é só indício, a confirmar em diligência: vira aviso e não torna o preço inexequível, IN Seges/ME 73/2022, art. 34).
+
+## Viabilidade por local (antes do preço)
+
+Antes de formar o preço, faça a conta básica de cada local de atendimento (também com um local só): aparelhos por tipo e capacidade (TR), horas por mês, pessoas, km de ida e volta, litros a 12 km por litro, gasolina, horas de estrada e, quando houver, pedágio e diária. Monte `locais.json` com os números da análise técnica e rode:
+
+```bash
+python scripts/cidades_atendidas.py --viabilidade locais.json --base base-custos.json --uf RN --saida analise/viabilidade.json
+```
+
+- Formato de `locais.json` e das saídas: ver o início do script. `km_mes` informado vale (ex.: rodagem dentro da cidade); sem ele, o km sai da rota até o local, ida e volta, `viagens_mes` vezes.
+- O consumo é o `parametros.km_por_litro` da base (padrão do grupo: 12). O preço do litro é o `preco_litro` da base: não use outro.
+- A saída traz `dados_servico`: as linhas "Viabilidade: <local>" prontas para o relatório. Local sem cabimento (horas acima da equipe, km sem rota) é ponto de atenção, não preço.
+- Nada de custo de administração da empresa nesta conta nem no preço.
 
 ## Cidades atendidas
 

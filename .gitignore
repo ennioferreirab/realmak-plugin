@@ -12,6 +12,9 @@ build/
 data/
 *.log
 
+# Commit do plugin gravado pelo deploy do Stage (scripts/vps/deploy.sh), lido pelo daemon de agentes
+plugins/realmak/.commit
+
 # Base de custos real da precificação (dado interno; fica na plataforma)
 base-custos.json
 base-custos.xlsx
