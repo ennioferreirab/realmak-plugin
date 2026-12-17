@@ -134,6 +134,25 @@ def cotacoes_da_pasta(saida):
     return {"data": fonte.get("data_pesquisa"), "observacao": fonte.get("observacao_pesquisa") or "", "pecas": pecas}
 
 
+def rastreio_da_rodada(saida):
+    """Números de versão que a rodada já gravou em `checklist.json` (ao lado de `analise/`), no formato de `base_analise`."""
+    raiz = Path(saida).resolve().parent if Path(saida).name == "analise" else None
+    try:
+        r = json.loads((raiz / "checklist.json").read_text(encoding="utf-8")).get("rastreio") if raiz else None
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(r, dict):
+        return {}
+    plugin = r.get("plugin") if isinstance(r.get("plugin"), dict) else {}
+    saida_ = {}
+    if plugin.get("versao"):
+        saida_["versao_plugin"] = str(plugin["versao"]) + (f" · commit {plugin['commit']}" if plugin.get("commit") else "")
+    for chave, rotulo in (("custos", "base nº"), ("instrucoes", "nº"), ("parametros", "nº")):
+        if r.get(chave) is not None:
+            saida_[f"versao_{chave}"] = f"{rotulo} {r[chave]}"
+    return saida_
+
+
 def com_preco(funcao, *args, preco, **kw):
     """Passa `preco=` só a quem aceita (o painel pode ainda não aceitar)."""
     if "preco" in inspect.signature(funcao).parameters:
@@ -186,16 +205,21 @@ def main(argv):
         if dados.get("aparelhos"):
             parametros, versoes = carga.resolver_parametros(dados, pasta_agente, instrucoes)
         calc = calculo.calcular(dados, parametros, versoes)
-        dados.setdefault("base_analise", {}).setdefault("versao_plugin", visao_carga.versao_plugin())
+        base_analise = dados.setdefault("base_analise", {})
+        for chave, valor in rastreio_da_rodada(saida).items():
+            base_analise.setdefault(chave, valor)
+        base_analise.setdefault("versao_plugin", visao_carga.versao_plugin())
         html_rel, md_rel = com_preco(relatorio.render, dados, calc, rota=rota, preco=preco)
         html_painel = com_preco(painel.render, dados, calc, rota=rota, preco=preco)
     except ValueError as exc:
         print(f"Erro ao gerar análise: {exc}", file=sys.stderr)
         return 2
+    carga_json = visao_carga.carga_para_planilha(dados, calc)
+    faltas = visao_carga.carga_incompleta(carga_json, dados.get("escopo"))
     saida.mkdir(parents=True, exist_ok=True)
     (saida / "analise-manutencao-relatorio.html").write_text(html_rel, encoding="utf-8")
     (saida / "analise-manutencao.md").write_text(md_rel, encoding="utf-8")
-    (saida / "carga.json").write_text(json.dumps(visao_carga.carga_para_planilha(dados, calc), ensure_ascii=False, indent=1), encoding="utf-8")
+    (saida / "carga.json").write_text(json.dumps(carga_json, ensure_ascii=False, indent=1), encoding="utf-8")
     (saida / "analise-manutencao.html").write_text(html_painel, encoding="utf-8")
     pdf = gerar_pdf(saida / "analise-manutencao-relatorio.html", saida / "analise-manutencao.pdf")
     n = calc["num"]
@@ -206,6 +230,8 @@ def main(argv):
     )
     for linha in resumo(calc):
         print(linha)
+    if faltas:  # o validador (validar_card.py) recusa a análise com a carga assim
+        print("CARGA INCOMPLETA: " + "; ".join(faltas), file=sys.stderr)
     print("checks: " + ("OK" if not alertas else "; ".join(f"{a[0]} ({a[1]})" for a in alertas)))
     print(
         "pdf: "

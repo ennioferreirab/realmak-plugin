@@ -2,7 +2,7 @@
 
 import re
 
-INTERVALOS = ("mensal", "bimestral", "trimestral", "semestral", "anual")
+INTERVALOS = ("mensal", "bimestral", "trimestral", "quadrimestral", "semestral", "anual")
 
 
 def _lista(valor, caminho):
@@ -86,6 +86,9 @@ def validar(dados):
         _lista(linhas, f"{caminho}.linhas")
         for j, linha in enumerate(linhas):
             _tamanho(linha, f"{caminho}.linhas[{j}]", 5)
+    if dados.get("escopo") and not (inventario or dados.get("aparelhos") or dados.get("nobreaks") or dados.get("geradores")):
+        raise ValueError("Sem equipamentos: informe `inventario` (um grupo por categoria do edital) ou `aparelhos`. "
+                         "Sem eles a aba Equipamentos do painel e o inventário do relatório saem vazios.")
 
 
 # Selo da conclusão (decisão de Ennio, 21/11/2026: a tela monta, o modelo só escreve dados). O selo e a cor só aceitam

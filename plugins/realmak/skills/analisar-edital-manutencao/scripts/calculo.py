@@ -121,6 +121,9 @@ def _por_funcao(escopo, horas, equipe, edital):
         linhas = base.get(f, [])
         pessoas = sum(q["pessoas"] for q in linhas)
         unitario = (sum(q["pessoas"] * q["unitario"] for q in linhas) / pessoas) if pessoas else 0
+        diferentes = len({round(q["unitario"], 1) for q in linhas if q["pessoas"]}) > 1
+        composicao = ("média de " + " e ".join(f"{q['pessoas']:g} × {q['unitario']:.0f} h ({q['nome']})" for q in linhas if q["pessoas"])
+                      if diferentes else "")
         minimo = num(minimos.get(f))
         efetivas = usadas.get(f, 0)
         total = oferta.get(f, 0)
@@ -136,7 +139,7 @@ def _por_funcao(escopo, horas, equipe, edital):
                       "pessoas_necessarias": carga.pessoas_para(d, unitario) if capacidade_declarada else None,
                       "fte": round(d / unitario, 2) if capacidade_declarada else None,
                       "cobertura": round(total / d, 2) if d else None, "folga_h": round(total - d, 2),
-                      "minimo_edital": minimo, "status": status})
+                      "minimo_edital": minimo, "status": status, "composicao": composicao})
     return saida, flex
 
 

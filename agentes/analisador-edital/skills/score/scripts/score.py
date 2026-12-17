@@ -775,9 +775,18 @@ def _a_fazer(x):
     return isinstance(x, dict) and (x.get("situacao") != "atende" or bool(acao.get("o_que")))
 
 
+# Declaração que a própria empresa assina é "só emitir" (decisão B), mesmo que a prova venha depois do contrato.
+SO_DECLARACAO = re.compile(r"^\s*(?:uma\s+|a\s+)?declara[cç](?:[aã]o|[oõ]es)\b", re.IGNORECASE)
+DECLARACAO_DE_TERCEIRO = re.compile(r"fabricante|emitid[ao]|expedid[ao]|fornecid[ao]|cliente|terceiro|seguradora|cart[oó]rio", re.IGNORECASE)
+
+
 def _nivel_falta(x):
     just = x.get("justificativa") if isinstance(x.get("justificativa"), dict) else {}
-    return just.get("nivel_falta") if just.get("nivel_falta") in NIVEIS_FALTA else None
+    nivel = just.get("nivel_falta") if just.get("nivel_falta") in NIVEIS_FALTA else None
+    pede = str(just.get("edital_pede") or "")
+    if nivel == "terceiro" and SO_DECLARACAO.search(pede) and not DECLARACAO_DE_TERCEIRO.search(pede):
+        return "emitir"
+    return nivel
 
 
 def conta_participar(hab, tec, prec, maximo):
@@ -902,60 +911,118 @@ def teto_da_parte(prec, edital=None):
 
 
 def margem_de_referencia(prec, edital=None):
-    """Margem no teto do edital (o que o preço deixa se o órgão pagar o máximo) ou, sem teto conhecido, a do principal."""
+    """Margem no teto do edital (o que o preço deixa se o órgão pagar o máximo) ou, sem teto conhecido, a do principal.
+
+    É a margem da trava de prejuízo no teto (decisão C), não a da nota: a nota usa a do lance (`margem_do_lance`)."""
     prec = prec or {}
     teto, tributos = teto_da_parte(prec, edital), tributos_da_precificacao(prec)
     margem, preco = prec.get("margem_pct"), prec.get("preco_global")
     if not numero(margem):
         return None
-    if teto and tributos is not None and numero(preco) and preco > 0 and prec.get("tributos_pendente") is not True:
+    if teto and tributos is not None and numero(preco) and preco > 0 and prec.get("tributos_pct") is not None and prec.get("tributos_pendente") is not True:
+        misto = _lance_misto(prec)
+        if misto:
+            # Lance com a verba de peças: a verba é fixa, só o preço dos serviços sobe até o teto. Na forma dos serviços,
+            # margem = (preço × (1 − tributos dos serviços) − custo efetivo) ÷ preço.
+            ts, tp, verba, mensal, meses = misto
+            custo_ef = prec["custo_mensal"] - verba * (ts - tp) / 100 if numero(prec.get("custo_mensal")) else None
+            preco_teto = teto / meses
+            if custo_ef is not None and preco_teto > 0:
+                return ((preco_teto * (1 - ts / 100) - custo_ef) / preco_teto) * 100
         liquido = 100 - tributos
         return liquido - (liquido - margem) * preco / teto
     return margem
 
 
+def _lance_misto(prec):
+    """(tributos dos serviços %, das peças %, verba por mês, preço mensal, meses) quando o lance soma a verba de peças; senão None."""
+    if (prec or {}).get("lance_inclui_pecas") is not True:
+        return None
+    servicos, pecas = prec.get("servicos"), prec.get("pecas_no_lance")
+    if not isinstance(servicos, dict) or not isinstance(pecas, dict):
+        return None
+    ts, tp, verba = servicos.get("tributos_pct"), pecas.get("tributos_pct"), pecas.get("preco_mensal")
+    mensal, glob = prec.get("preco_mensal"), prec.get("preco_global")
+    if not all(numero(v) for v in (ts, tp, verba, mensal, glob)) or mensal <= 0 or glob <= 0:
+        return None
+    return ts, tp, verba, mensal, glob / mensal
+
+
+def margem_do_lance(prec):
+    """Margem do preço recomendado (o lance total, com a verba de peças quando o edital a soma)."""
+    margem = (prec or {}).get("margem_pct")
+    return margem if numero(margem) else None
+
+
+def margem_da_premissa(prec):
+    """Margem se a premissa decisiva se confirmar no pior sentido da faixa testada; None sem premissa decisiva ou sem o número."""
+    prec = prec or {}
+    pior = prec.get("margem_premissa_pct")
+    return pior if prec.get("premissa_decisiva") is True and numero(pior) else None
+
+
 def conta_lucro(prec, params, maximo, edital=None):
-    """(pontos, justificativas, trava|None, falta_confirmar|None, margem_ref)."""
+    """(pontos, justificativas, trava|None, falta_confirmar|None, margem_ref, ressalva|None).
+
+    A nota usa a margem do LANCE (o preço recomendado, com a verba de peças quando o edital a soma), não a do teto. Premissa
+    decisiva que derruba essa margem abaixo da mínima do grupo tira pontos e deixa a decisão em "disputar com ressalva".
+    A trava de prejuízo continua olhando o teto do edital (decisão C)."""
     if not prec:
         pontos = round(maximo / 4)
         return pontos, [_j("-", "O preço ainda não foi calculado", "Sem a precificação, esta conta vale um quarto dos pontos",
-                           pontos - maximo)], None, "Preço ainda não calculado", None
+                           pontos - maximo)], None, "Preço ainda não calculado", None, None
     edital = _edital_com_teto(edital)
     minima = params["precificacao"]["margem_minima_pct"]
     situacao, texto_piso = piso_do_preco(prec, edital)
-    margem = margem_de_referencia(prec, edital)
+    margem_teto = margem_de_referencia(prec, edital)
     destino = {"tipo": "precificacao", "ref": ""}
     if situacao == "nao":
         causa_trava = "preco_acima_orcado" if texto_piso == REGRA_PRECO["ACIMA_DO_ORCADO"] else "preco_abaixo_do_piso"
         titulo = "O preço passa do valor orçado" if causa_trava == "preco_acima_orcado" else "O preço está abaixo do piso do edital"
         return 0, [_j("-", titulo, texto_piso, -maximo, destino=destino)], \
-            {"causa": causa_trava, "motivo": TEXTO_CAUSA[causa_trava]}, None, margem
-    if margem is None:
+            {"causa": causa_trava, "motivo": TEXTO_CAUSA[causa_trava]}, None, margem_teto, None
+    if margem_teto is None:
         pontos = round(maximo / 4)
         return pontos, [_j("-", "A margem ainda não foi calculada", "Sem a margem, esta conta vale um quarto dos pontos",
-                           pontos - maximo, destino=destino)], None, "Margem ainda não calculada", None
-    if margem < 0:
-        causa = f"No teto do edital a margem fica em {pct(margem)}, abaixo da mínima do grupo ({pct(minima)})"
+                           pontos - maximo, destino=destino)], None, "Margem ainda não calculada", None, None
+    if margem_teto < 0:
+        causa = f"No teto do edital a margem fica em {pct(margem_teto)}, abaixo da mínima do grupo ({pct(minima)})"
         mensal = prec.get("preco_mensal")
         if numero(mensal) and mensal > 0:
-            causa = f"O edital paga até {_reais(mensal)} por mês e a margem fica em {pct(margem)}, abaixo da mínima de {pct(minima)}"
-        return 0, [_j("-", "O contrato dá prejuízo", causa, -maximo, numero=pct(margem), destino=destino)], \
-            {"causa": "prejuizo_no_teto", "motivo": TEXTO_CAUSA["prejuizo_no_teto"]}, None, margem
+            causa = f"O edital paga até {_reais(mensal)} por mês e a margem fica em {pct(margem_teto)}, abaixo da mínima de {pct(minima)}"
+        return 0, [_j("-", "O contrato dá prejuízo", causa, -maximo, numero=pct(margem_teto), destino=destino)], \
+            {"causa": "prejuizo_no_teto", "motivo": TEXTO_CAUSA["prejuizo_no_teto"]}, None, margem_teto, None
+    lance = margem_do_lance(prec)
+    lance = margem_teto if lance is None else lance
+    pior = margem_da_premissa(prec)
     falta = premissa_motivo(prec) if prec.get("premissa_decisiva") is True else None
-    if margem >= minima:
+    ressalva = None
+    if lance >= minima and (pior is None or pior >= minima):
         pontos = maximo
-        justificativas = [_j("+", "A margem passa da mínima", f"A margem é de {pct(margem)} e a mínima do grupo é {pct(minima)}",
-                             numero=pct(margem), destino=destino)]
+        justificativas = [_j("+", "A margem passa da mínima", f"A margem do lance é de {pct(lance)} e a mínima do grupo é {pct(minima)}",
+                             numero=pct(lance), destino=destino)]
+    elif lance >= minima:
+        # O lance passa da mínima, mas a premissa decisiva a derruba: tira pontos e liga a ressalva.
+        pontos = _pontos_lucro_por_margem(pior, minima, maximo)
+        motivo = falta or "Margem depende de premissa sem confirmação"
+        justificativas = [
+            _j("+", "A margem do lance passa da mínima", f"A margem é de {pct(lance)} e a mínima do grupo é {pct(minima)}",
+               numero=pct(lance), destino=destino),
+            _j("-", "A premissa a confirmar derruba a margem", f"{motivo}. Nesse caso a margem fica em {pct(pior)}, abaixo da mínima de {pct(minima)}",
+               pontos - maximo, numero=pct(pior), destino=destino)]
+        ressalva = f"Se a premissa se confirmar, a margem fica em {pct(pior)}, abaixo da mínima de {pct(minima)}"
     else:
-        pontos = round(maximo / 2)
-        justificativas = [_j("-", "A margem fica abaixo da mínima", f"A margem é de {pct(margem)} e a mínima do grupo é {pct(minima)}",
-                             pontos - maximo, numero=pct(margem), destino=destino)]
-    if prec.get("premissa_decisiva") is True:
+        pontos = _pontos_lucro_por_margem(lance, minima, maximo)
+        titulo = "A margem do lance fica abaixo da mínima" if lance >= 0 else "O lance dá prejuízo"
+        justificativas = [_j("-", titulo, f"A margem é de {pct(lance)} e a mínima do grupo é {pct(minima)}",
+                             pontos - maximo, numero=pct(lance), destino=destino)]
+        ressalva = f"A margem do lance é de {pct(lance)}, abaixo da mínima de {pct(minima)}"
+    if prec.get("premissa_decisiva") is True and not (lance >= minima and pior is not None and pior < minima):
         falta = falta or "Margem depende de premissa sem confirmação"
         justificativas.append(_j("-", "A margem depende de um dado a confirmar", falta, 0, destino=destino))
     if prec.get("tributos_pendente") is True:
         justificativas.append(_j("-", "A alíquota de tributos está pendente", "Falta a confirmação contábil da alíquota", 0, destino=destino))
-    return pontos, justificativas, None, falta, margem
+    return pontos, justificativas, None, falta, margem_teto, ressalva
 
 
 def _pontos_lucro_por_margem(margem, minima, maximo):
@@ -967,7 +1034,7 @@ def calcular_v2(pasta, params, fallbacks=()):
     maximos = params["score"]["pontos"]
     pp, jp, tp, fp = conta_participar(hab, tec, prec, maximos["triagem"])
     pe, je, te, fe = conta_executar(tec, maximos["lote"])
-    pl, jl, tl, fl, margem_ref = conta_lucro(prec, params, maximos["margem"], edital)
+    pl, jl, tl, fl, margem_ref, ressalva = conta_lucro(prec, params, maximos["margem"], edital)
     contas = [
         {"chave": "lucro", "rotulo": "Dá lucro?", "pontos": pl, "maximo": maximos["margem"], "justificativas": jl},
         {"chave": "participar", "rotulo": "Podemos participar?", "pontos": pp, "maximo": maximos["triagem"], "justificativas": jp},
@@ -998,7 +1065,7 @@ def calcular_v2(pasta, params, fallbacks=()):
                       else "disputar" if score >= params["score"]["faixas_nota"]["oportunidade"] else "avaliar")
     lance = None
     if not limite and prec and numero(prec.get("preco_mensal")):
-        lance = prec["preco_mensal"]
+        lance = prec["preco_mensal"]  # o lance total do sistema do órgão (com a verba de peças, quando o edital a soma)
     if limite:
         limitou = f"As três contas somam {soma}, mas {limite['texto'][0].lower() + limite['texto'][1:]} limita a nota a {TETO_TRAVA}."
         if soma <= TETO_TRAVA:
@@ -1007,9 +1074,13 @@ def calcular_v2(pasta, params, fallbacks=()):
         limitou = "A nota é a soma das três contas."
         if falta:
             limitou += f" Falta confirmar: {_curto(falta_motivos[0], FALTA_MOTIVO_MAX)}."
+    decisao = {"codigo": decisao_codigo, "rotulo": DECISOES[decisao_codigo], "lance_recomendado": lance}
+    if ressalva and not limite and decisao_codigo == "disputar":
+        decisao.update({"rotulo": "Disputar com ressalva", "com_ressalva": True, "ressalva": ressalva})
+        limitou = f"A nota é a soma das três contas. {ressalva}, e isso tira {maximos['margem'] - pl} pontos de lucro."
     topo = {
         "versao": 2, "score": score, "soma_contas": soma,
-        "decisao": {"codigo": decisao_codigo, "rotulo": DECISOES[decisao_codigo], "lance_recomendado": lance},
+        "decisao": decisao,
         "falta_confirmar": falta, "falta_confirmar_motivo": _curto(falta_motivos[0], FALTA_MOTIVO_MAX) if falta else "",
         "limite_nota": limite, "limitou": limitou, "contas": contas,
     }
@@ -1020,6 +1091,8 @@ def calcular_v2(pasta, params, fallbacks=()):
         topo["sintese"] = ("O preço no teto do edital dá prejuízo. Não disputar neste preço."
                            if decisao_codigo == "nao_disputar_neste_preco" else
                            "A análise indica um impedimento para disputar. Confira o motivo antes de decidir.")
+    elif decisao.get("com_ressalva"):
+        topo["sintese"] = "Vale disputar com ressalva: a margem fica abaixo da mínima do grupo. Veja o motivo no preço antes de decidir."
     elif falta or decisao_codigo == "avaliar":
         topo["sintese"] = "Confirme o que falta de habilitação, execução ou preço antes de decidir."
     else:
@@ -1066,6 +1139,8 @@ def gravar_decisao_preco(pasta, params, topo):
     decisao = topo["decisao"]["codigo"]
     nova = {"codigo": "nao_disputar_neste_preco" if decisao == "nao_disputar_neste_preco" else "disputar",
             "lance_recomendado": topo["decisao"]["lance_recomendado"]}
+    if topo["decisao"].get("ressalva"):
+        nova["ressalva"] = topo["decisao"]["ressalva"]
     if decisao == "nao_disputar_neste_preco":
         edital = _edital_com_teto(ler(pasta, "edital"))
         margem = margem_de_referencia(prec, edital)

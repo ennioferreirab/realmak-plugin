@@ -83,6 +83,17 @@ MARCA_NAO_INFORMADA_RE = re.compile(r"marca\s+n[aã]o\s+informada\s+no\s+edital"
 NIVEIS_PENDENCIA = ("inabilita", "atencao", "rotina")
 GRUPOS_AVISO = ("certidoes_rotina", "declaracoes")
 DECLARACAO_RE = re.compile(r"\bdeclara[cç](?:[aã]o|[oõ]es)\b", re.IGNORECASE)
+# O que o edital pede é só uma declaração que a própria empresa assina ("Declaração de que possui ou instalará escritório..."):
+# é "só emitir" mesmo que a prova venha depois do contrato. Declaração de fabricante, cliente ou terceiro não entra.
+SO_DECLARACAO_RE = re.compile(r"^\s*(?:uma\s+|a\s+)?declara[cç](?:[aã]o|[oõ]es)\b", re.IGNORECASE)
+DECLARACAO_DE_TERCEIRO_RE = re.compile(r"fabricante|emitid[ao]|expedid[ao]|fornecid[ao]|cliente|terceiro|seguradora|cart[oó]rio", re.IGNORECASE)
+
+
+def so_declaracao(edital_pede: object) -> bool:
+    texto = str(edital_pede or "")
+    return bool(SO_DECLARACAO_RE.search(texto)) and not DECLARACAO_DE_TERCEIRO_RE.search(texto)
+
+
 # Nunca é rotina (salvo declaração da própria empresa): o que decide a habilitação ou depende de terceiro.
 NUNCA_ROTINA_RE = re.compile(
     r"atestado|\bCATs?\b|\bCAOs?\b|acervo|credenciament|solidariedade|fabricante|autoriza[cç][aã]o"
@@ -853,6 +864,11 @@ def _validar_justificativas(empresa: dict, e: int, obrigatoria: bool) -> list[st
             for k, passo in enumerate(passos):
                 erros += _texto_simples(passo, f"{nome}.como_resolver[{k}]", 240)
         erros += _texto_simples(just.get("efeito_nota"), f"{nome}.efeito_nota", 240)
+        if nivel == "terceiro" and so_declaracao(just.get("edital_pede")):
+            erros.append(
+                f"{nome}: o edital pede só uma declaração que a própria empresa assina; é nivel_falta 'emitir' (0 pontos), "
+                "mesmo que a prova (escritório, equipe, local) venha depois do contrato. O custo da estrutura vai no preço, não na nota"
+            )
         efeito = just.get("efeito_pontos")
         if not isinstance(efeito, int) or isinstance(efeito, bool) or efeito > 0:
             erros.append(f"{nome}.efeito_pontos deve ser inteiro, 0 ou negativo")
@@ -1003,6 +1019,8 @@ def validar_edital_v3(edital: dict) -> list[str]:
     ul = campo("cabecalho.unidade_lance", cab.get("unidade_lance"))
     if isinstance(ul, dict) and ul.get("unidade") not in UNIDADES_LANCE:
         erros.append(f"cabecalho.unidade_lance.unidade deve ser um de {', '.join(UNIDADES_LANCE)}")
+    if isinstance(ul, dict) and ul.get("inclui_pecas") not in (True, False, None):
+        erros.append("cabecalho.unidade_lance.inclui_pecas deve ser true (o edital manda somar a verba de peças no lance), false ou null")
     ac = cab.get("aceitabilidade")
     if ac is not None and (not isinstance(ac, dict) or not _texto(ac.get("fonte"))):
         erros.append("cabecalho.aceitabilidade: objeto com preco_maximo, inexequivel, desclassifica e fonte (ou ausente)")
@@ -1074,6 +1092,14 @@ def validar_precificacao_v3(prec: dict) -> list[str]:
                 f"custo_mensal deve ser o custo sem tributos: com custo {custo:,.0f}, preço {preco:,.0f} e tributos {trib}% a margem seria "
                 f"{esperada:.1f}%, mas margem_pct é {margem}. Tire os tributos (e a margem) do custo_mensal; eles entram uma vez, no preço"
             )
+    erros += validar_lance_com_pecas(prec)
+    if prec.get("premissa_decisiva") is True:
+        pior, base = prec.get("margem_premissa_pct"), prec.get("margem_pct")
+        if _numero_edital(pior) is None:
+            erros.append("premissa_decisiva exige margem_premissa_pct: a margem (em pontos percentuais) se a premissa decisiva "
+                         "se confirmar no pior sentido da faixa testada; o score tira pontos quando ela cai abaixo da mínima do grupo")
+        elif _numero_edital(base) is not None and pior > base + 0.01:
+            erros.append(f"margem_premissa_pct ({pior}) deve ser a do pior caso: menor ou igual à margem_pct ({base})")
     for i, f in enumerate(prec.get("falta_confirmar") or []):
         n = f"falta_confirmar[{i}]"
         if not isinstance(f, dict):
@@ -1088,6 +1114,94 @@ def validar_precificacao_v3(prec: dict) -> list[str]:
     juntas = prec.get("falta_confirmar_juntas")
     if juntas is not None and (not isinstance(juntas, dict) or _numero_edital(juntas.get("custo_cai_mes")) is None):
         erros.append("falta_confirmar_juntas: {custo_cai_mes, margem_de_pct, margem_para_pct, texto}")
+    return erros
+
+
+FORA_DO_LANCE_RE = re.compile(r"fora d[oa] lance|n[ãa]o entra(?:m)? no lance|s[óo] os? servi[çc]os", re.IGNORECASE)
+
+
+def validar_lance_com_pecas(prec: dict) -> list[str]:
+    """Edital que manda somar a verba de peças no lance (`lance_inclui_pecas: true`): preço, teto, faixas, custo e margem do
+    arquivo são do lance TOTAL (serviços + verba de peças), e os serviços ficam como detalhe em `servicos`."""
+    if prec.get("lance_inclui_pecas") is not True:
+        return []
+    erros: list[str] = []
+    servicos, pecas = prec.get("servicos"), prec.get("pecas_no_lance")
+    campos = ("preco_mensal", "preco_global", "custo_mensal", "tributos_pct")
+    for nome, bloco in (("servicos", servicos), ("pecas_no_lance", pecas)):
+        if not isinstance(bloco, dict) or any(_numero_edital(bloco.get(c)) is None for c in campos):
+            erros.append(f"lance_inclui_pecas: {nome} deve trazer {', '.join(campos)} (números)")
+    if erros:
+        return erros
+    if not _texto(pecas.get("fonte")):
+        erros.append("pecas_no_lance.fonte obrigatória: a cláusula do edital que manda somar a verba de peças no lance")
+    preco, glob, custo, trib = (prec.get(c) for c in ("preco_mensal", "preco_global", "custo_mensal", "tributos_pct"))
+    soma = lambda c: servicos[c] + pecas[c]  # noqa: E731
+    for c, valor in (("preco_mensal", preco), ("preco_global", glob), ("custo_mensal", custo)):
+        if _numero_edital(valor) is None or abs(valor - soma(c)) > max(1.0, abs(valor) * 0.0005):
+            erros.append(f"lance_inclui_pecas: {c} do arquivo ({valor}) deve ser serviços + peças ({soma(c):.2f}), o lance total do sistema do órgão")
+    if _numero_edital(trib) is not None and preco and abs(trib - (servicos["tributos_pct"] * servicos["preco_mensal"] + pecas["tributos_pct"] * pecas["preco_mensal"]) / preco) > 0.1:
+        erros.append("lance_inclui_pecas: tributos_pct do arquivo deve ser a alíquota média do lance total (tributos dos serviços e das peças ponderados pelo preço)")
+    verba = pecas["preco_mensal"]
+    for i, faixa in enumerate(prec.get("faixas_lance") or []):
+        if isinstance(faixa, dict) and _numero_edital(faixa.get("preco_mensal")) is not None and faixa["preco_mensal"] <= verba:
+            erros.append(f"faixas_lance[{i}]: preço de R$ {faixa['preco_mensal']:,.0f} não passa da verba de peças (R$ {verba:,.0f}): a faixa tem de ser do lance total")
+        if isinstance(faixa, dict) and faixa.get("tipo") == "alvo" and _numero_edital(faixa.get("preco_mensal")) is not None and abs(faixa["preco_mensal"] - preco) > 1:
+            erros.append("faixas_lance: o preço-alvo deve ser o preco_mensal do arquivo (lance total)")
+    teto = prec.get("valor_estimado_disputado")
+    for faixa in prec.get("faixas_lance") or []:
+        if isinstance(faixa, dict) and faixa.get("tipo") == "teto" and _numero_edital(teto) and _numero_edital(faixa.get("preco_global")) is not None \
+                and abs(faixa["preco_global"] - teto) > teto * 0.01:
+            erros.append("faixas_lance: o teto deve ser o valor orçado do que se disputa (serviços + verba de peças), não só os serviços")
+    for i, c in enumerate(prec.get("cenarios") or []):
+        if isinstance(c, dict) and _numero_edital(c.get("preco_mensal")) is not None and c["preco_mensal"] <= verba:
+            erros.append(f"cenarios[{i}]: preço de R$ {c['preco_mensal']:,.0f} não passa da verba de peças: o cenário tem de ser do lance total")
+    decisao = prec.get("decisao_preco")
+    if isinstance(decisao, dict) and decisao.get("codigo") == "disputar" and _numero_edital(decisao.get("lance_recomendado")) is not None \
+            and abs(decisao["lance_recomendado"] - preco) > 1:
+        erros.append("decisao_preco.lance_recomendado deve ser o preco_mensal do arquivo (lance total)")
+    textos = [("resumo", prec.get("resumo")), ("recomendacao", prec.get("recomendacao"))] + [
+        (f"condicoes[{i}].texto", c.get("texto")) for i, c in enumerate(prec.get("condicoes") or []) if isinstance(c, dict)] + [
+        (f"componentes[{i}].{k}", c.get(k)) for i, c in enumerate(prec.get("componentes") or []) if isinstance(c, dict) for k in ("fonte", "resumo")] + [
+        (f"faixas_lance[{i}].explicacao", c.get("explicacao")) for i, c in enumerate(prec.get("faixas_lance") or []) if isinstance(c, dict)]
+    for nome, texto in textos:
+        if isinstance(texto, str) and FORA_DO_LANCE_RE.search(texto):
+            erros.append(f"{nome}: diz que a verba de peças fica fora do lance, mas lance_inclui_pecas é true (o lance do sistema soma serviços e peças)")
+    return erros
+
+
+def validar_lance_x_edital(edital: dict, prec: dict) -> list[str]:
+    """O que o edital diz sobre peças no lance (`cabecalho.unidade_lance.inclui_pecas`) e o que a precificação grava têm de bater."""
+    ul = ((edital or {}).get("cabecalho") or {}).get("unidade_lance")
+    quer = ul.get("inclui_pecas") if isinstance(ul, dict) else None
+    tem = prec.get("lance_inclui_pecas") is True
+    if quer is True and not tem:
+        return ["precificacao.json: o edital manda somar a verba de peças no lance (cabecalho.unidade_lance.inclui_pecas), "
+                "então preço, teto, faixas e margem são do lance total: grave lance_inclui_pecas, servicos e pecas_no_lance"]
+    if quer is False and tem:
+        return ["precificacao.json: lance_inclui_pecas é true, mas o edital diz que o lance não soma peças (cabecalho.unidade_lance.inclui_pecas false)"]
+    return []
+
+
+def validar_carga(carga: dict) -> list[str]:
+    """`analise/carga.json`: com preventiva no escopo, a carga sai mês a mês, e os campos que o painel lê não saem vazios."""
+    if not isinstance(carga, dict):
+        return ["carga.json deve ser um objeto"]
+    exige = carga.get("exige_calendario")
+    if exige is None:  # arquivo sem a marca: vale a regra quando há carga
+        exige = bool(carga.get("necessario_h_mes"))
+    erros: list[str] = []
+    if exige:
+        if len(carga.get("meses") or []) != 12:
+            erros.append("carga.json: meses vazio ou incompleto; a carga sai mês a mês, do calendário de visitas (use `aparelhos` no gerar_analise.py)")
+        if not carga.get("mes_pesado"):
+            erros.append("carga.json: mes_pesado vazio")
+        for campo in ("familias", "tipos_de_visita", "parametros", "versoes"):
+            if not carga.get(campo):
+                erros.append(f"carga.json: {campo} vazio")
+    for f in carga.get("por_funcao") or []:
+        if isinstance(f, dict) and f.get("demanda_h_mes") and not f.get("oferta_h_mes") and not f.get("motivo"):
+            erros.append(f"carga.json: {f.get('funcao')} tem trabalho e 0 h de oferta, sem explicação (motivo)")
     return erros
 
 
@@ -2060,6 +2174,22 @@ def validar_composicao_e_cidades(prec: dict) -> list[str]:
 
 
 ORIGENS_PECA = ("conferido", "anuncio", "percentual", "sem_preco")
+LIMITE_CUSTO_PECA = 2.0  # custo acima de 2× o máximo do edital: pesquisar de novo e conferir produto e unidade
+
+
+def validar_conferencia_do_custo(peca: dict, nome: str) -> list[str]:
+    """Peça com custo acima de 2× o máximo do edital só entra no preço depois de pesquisada de novo, com produto e unidade conferidos."""
+    maximo, custo = peca.get("maximo_edital"), peca.get("custo_unitario")
+    if not (_numero(maximo) and _numero(custo) and maximo > 0) or custo <= LIMITE_CUSTO_PECA * maximo:
+        return []
+    razao = custo / maximo
+    conf = peca.get("conferencia")
+    if (isinstance(conf, dict) and conf.get("pesquisado_de_novo") is True and conf.get("mesmo_produto") is True
+            and conf.get("mesma_unidade") is True and _texto(conf.get("base")) and len(conf["base"]) <= 200):
+        return []
+    return [f"{nome} ({peca.get('nome')}): custo R$ {custo:,.2f} é {razao:.1f}× o máximo do edital (R$ {maximo:,.2f}). Pesquise de novo e confira se é o mesmo "
+            "produto e a mesma unidade (kit, pacote, metro, BTU) antes de usar; depois grave conferencia {pesquisado_de_novo: true, "
+            "mesmo_produto: true, mesma_unidade: true, base: \"o que foi conferido\"}, ou troque pelo custo certo"]
 
 
 def validar_pecas_itens(prec: dict) -> list[str]:
@@ -2088,6 +2218,7 @@ def validar_pecas_itens(prec: dict) -> list[str]:
             continue
         if p.get("maximo_edital") is not None and not positivo(p["maximo_edital"]):
             erros.append(f"{nome}.maximo_edital deve ser número ou null")
+        erros += validar_conferencia_do_custo(p, nome)
         somas[p.get("grupo")] = somas.get(p.get("grupo"), 0) + p["quantidade_anual"] * p["custo_unitario"]
     for grupo, soma in somas.items():
         total = grupos.get(grupo)
@@ -2180,6 +2311,48 @@ def validar_preco_na_planilha(edital: object, extraidos: Path) -> list[str]:
     return erros
 
 
+EXIGE_QUANTITATIVO_RE = re.compile(
+    r"SER[ÁA]\s+exigida\s+a\s+comprova[çc][ãa]o\s+de\s+quantitativos?\s+m[ií]nimos?\s+nos\s+atestados", re.IGNORECASE)
+QUANTITATIVO_NA_LEITURA_RE = re.compile(r"\d+\s*%[^.]{0,120}quantitativ|quantitativ[^.]{0,120}\d+\s*%|quantitativos? m[ií]nimos? (?:de|em) \d", re.IGNORECASE)
+
+
+def validar_quantitativo_nos_documentos(edital: object, extraidos: Path) -> list[str]:
+    """O Termo de Justificativas (ou qualquer anexo) diz que SERÁ exigido quantitativo mínimo nos atestados, e a leitura não o traz.
+
+    Foi a regressão do 6817: o anexo exigia 50% dos quantitativos (Anexo XIII, item 14) e a análise escreveu "sem quantitativo mínimo"."""
+    if not isinstance(edital, dict) or not extraidos.is_dir():
+        return []
+    lido = json.dumps([edital.get("habilitacao"), edital.get("divergencias"), edital.get("atencao")], ensure_ascii=False)
+    if QUANTITATIVO_NA_LEITURA_RE.search(lido):
+        return []
+    achados: list[str] = []
+    for arquivo in sorted(extraidos.rglob("*.txt")):
+        if "agents" in arquivo.relative_to(extraidos).parts:
+            continue  # arquivo enviado pela equipe, não é do órgão
+        pagina, texto = 1, []
+        marcas: list[tuple[int, int]] = []
+        for linha in arquivo.read_text(encoding="utf-8", errors="ignore").splitlines():
+            marca = PAGINA_TEXTO_RE.match(linha)
+            if marca:
+                pagina = int(marca.group(1))
+                continue
+            marcas.append((sum(len(t) + 1 for t in texto), pagina))
+            texto.append(linha.strip())
+        corrido = " ".join(texto)
+        for m in EXIGE_QUANTITATIVO_RE.finditer(corrido):
+            if re.search(r"(?:N[ÃA]O|\(\s*\))\s*$", corrido[max(0, m.start() - 12) : m.start()], re.IGNORECASE):
+                continue  # alternativa do modelo que não foi marcada
+            pag = next((pg for ini, pg in reversed(marcas) if ini <= m.start()), 1)
+            achados.append(f"{arquivo.name}, p. {pag}")
+    if not achados:
+        return []
+    return [
+        f"habilitacao: {'; '.join(achados[:3])} diz que será exigida a comprovação de quantitativos mínimos nos atestados, e a leitura do edital "
+        "não traz esse quantitativo (nem o percentual ou a quantidade, nem a divergência com o termo de referência). Leia o item de qualificação "
+        "técnica de todos os anexos, grave o mínimo em habilitacao[] e, se um documento diz 'sem quantitativo', registre a contradição em divergencias[]"
+    ]
+
+
 def validar_pasta(pasta: Path) -> dict[str, list[str]]:
     pasta_agente = pasta.parent
     alvos = {
@@ -2213,10 +2386,21 @@ def validar_pasta(pasta: Path) -> dict[str, list[str]]:
         saida["edital.json"] += validar_preco_na_planilha(
             json.loads((pasta / "edital.json").read_text(encoding="utf-8")), pasta.resolve().parents[2] / "extraidos"
         )
+    if "edital.json" in saida:
+        saida["edital.json"] += validar_quantitativo_nos_documentos(
+            json.loads((pasta / "edital.json").read_text(encoding="utf-8")), pasta.resolve().parents[2] / "extraidos"
+        )
     if "tecnica.json" in saida and "edital.json" in saida:
         saida["tecnica.json"] += validar_registro_no_relatorio(
             json.loads((pasta / "edital.json").read_text(encoding="utf-8")), pasta
         )
+    if "precificacao.json" in saida and "edital.json" in saida:
+        saida["precificacao.json"] += validar_lance_x_edital(
+            json.loads((pasta / "edital.json").read_text(encoding="utf-8")),
+            json.loads((pasta / "precificacao.json").read_text(encoding="utf-8")),
+        )
+    if (pasta / "carga.json").exists():
+        saida["carga.json"] = validar_carga(json.loads((pasta / "carga.json").read_text(encoding="utf-8")))
     if "habilitacao.json" in saida and "edital.json" in saida:
         saida["habilitacao.json"] += validar_risco_x_nivel(
             json.loads((pasta / "edital.json").read_text(encoding="utf-8")),

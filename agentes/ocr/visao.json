@@ -3,7 +3,7 @@
   "agente": "ocr",
   "titulo": "Leitor de imagens",
   "gerado_de": {
-    "plugin_versao": "0.47.2",
+    "plugin_versao": "0.48.0",
     "fluxo_sha256": null
   },
   "resumo": "Antes da análise, olha as primeiras páginas das licitações que são só imagem para ver objeto, valor e compatibilidade; se servir, transcreve tudo para texto.",

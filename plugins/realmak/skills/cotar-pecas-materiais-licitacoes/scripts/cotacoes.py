@@ -8,11 +8,15 @@ Uso:
     {"data": "AAAA-MM-DD", "observacao": "texto opcional",
      "pecas": [{"grupo": "Condensadora", "peca": "Placa principal EBR70130106", "serve_em": "ARUV160LT3",
                 "quantidade": 1, "quem_paga": "verba|mensalidade|edital não diz", "tipo": "exata|parecida",
-                "unidades_pacote": 1, "impostos_pct": 0, "frete": null,
+                "unidades_pacote": 1, "impostos_pct": 0, "frete": null, "maximo_edital": 720.43,
+                "conferencia": {"pesquisado_de_novo": true, "mesmo_produto": true, "mesma_unidade": true, "base": "o que foi conferido"},
                 "lojas": [{"loja": "Refriparts", "preco": 1122.68, "url": "https://...", "como": "página|busca",
                            "data": "AAAA-MM-DD", "frete": null, "prazo_dias": null}],
                 "estimativa_manual": {"valor": 80, "base": "faixa de R$ 70 a R$ 90 em filtro análogo"}}]}
 
+`maximo_edital` é o preço unitário que o edital paga pela peça. Custo posto acima de 2× esse máximo só é aceito com `conferencia`
+(a peça foi pesquisada de novo e o produto e a unidade batem com os do edital); sem ela o script recusa, para a pesquisa não levar
+ao preço um anúncio de outro produto, de outra capacidade ou de pacote.
 Peça sem loja com preço entra como estimativa (`estimativa_manual`) e, sem ela, fica "a cotar", sem alarde.
 A estimativa de peça com loja é o preço do meio entre as lojas (mediana), não o mais caro: a conta é realista.
 O custo posto é o preço mais impostos e frete, dividido pelas unidades do pacote.
@@ -30,6 +34,7 @@ from pathlib import Path
 from statistics import median
 
 TIPOS = ("exata", "parecida")
+LIMITE_MAXIMO_EDITAL = 2.0  # custo acima de 2× o máximo do edital pede nova pesquisa e conferência do produto e da unidade
 QUEM_PAGA = ("verba", "mensalidade", "edital não diz")
 COMO = ("página", "busca")
 # Página de resultado de busca ou de categoria não prova preço de um produto.
@@ -89,10 +94,24 @@ def normalizar_peca(p, i):
             raise ValueError(f"{nome}.estimativa_manual: diga a base da estimativa.")
     else:
         estimativa, base = None, ""
+    maximo = numero(p.get("maximo_edital"), f"{nome}.maximo_edital", positivo=True)
+    custo = custo_posto(estimativa, unidades, impostos, frete) if estimativa else None
+    conferencia = p.get("conferencia") if isinstance(p.get("conferencia"), dict) else None
+    acima = bool(maximo and custo and custo > LIMITE_MAXIMO_EDITAL * maximo)
+    if acima and not (conferencia and conferencia.get("pesquisado_de_novo") is True and conferencia.get("mesmo_produto") is True
+                      and conferencia.get("mesma_unidade") is True and str(conferencia.get("base") or "").strip()):
+        raise ValueError(f"{nome} ({p['peca'].strip()}): custo de R$ {custo:,.2f} é {custo / maximo:.1f}× o máximo do edital (R$ {maximo:,.2f}). "
+                         "Pesquise de novo e confira se é o mesmo produto e a mesma unidade (kit, pacote, capacidade) antes de usar; "
+                         "depois grave `conferencia` {pesquisado_de_novo, mesmo_produto, mesma_unidade, base}.")
     saida = {"grupo": p.get("grupo") or "", "peca": p["peca"].strip(), "serve_em": p.get("serve_em") or "", "quantidade": p.get("quantidade"),
              "tipo": tipo if lojas else "a_cotar", "quem_paga": quem, "lojas": lojas, "menor_preco": menor, "estimativa": estimativa,
              "estimativa_base": base, "unidades_pacote": unidades, "impostos_pct": impostos, "frete": frete,
-             "custo_posto": custo_posto(estimativa, unidades, impostos, frete) if estimativa else None}
+             "custo_posto": custo}
+    if maximo:
+        saida["maximo_edital"] = maximo
+        saida["acima_do_dobro_do_maximo"] = acima
+    if conferencia:
+        saida["conferencia"] = conferencia
     if "linha_planilha" in p:
         saida["linha_planilha"] = p["linha_planilha"]
     return saida

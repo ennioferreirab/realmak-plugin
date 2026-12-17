@@ -17,7 +17,9 @@ import unicodedata
 from pathlib import Path
 
 JORNADA_H = 8.0
-INTERVALO = {"mensal": 1, "bimestral": 2, "trimestral": 3, "semestral": 6, "anual": 12}  # em meses
+INTERVALO = {"mensal": 1, "bimestral": 2, "trimestral": 3, "quadrimestral": 4, "semestral": 6, "anual": 12}  # em meses
+# A visita quadrimestral não tem número próprio no painel do CRM: vale o da trimestral (rotina). O mês fica no calendário.
+PARAMETRO_DE = {"quadrimestral": "trimestral"}
 PERFIL_PREVENTIVA = "Técnico ou ajudante"
 PERFIL_CORRETIVA = "Técnico e ajudante (dupla)"
 FUNCOES = ("Técnico", "Ajudante", "Engenheiro")
@@ -99,6 +101,7 @@ def horas_por_visita(tipo, P, jornada=JORNADA_H):
 
     Normal: jornada ÷ aparelhos por dia por pessoa. Se o edital (ou o card) fixa o tempo por aparelho e não o ritmo
     por dia, vale o tempo: minutos ÷ 60, sem folga de deslocamento."""
+    tipo = PARAMETRO_DE.get(tipo, tipo)
     dia, minutos = valor(P, f"preventiva.{tipo}_dia_pessoa"), valor(P, f"preventiva.{tipo}_min")
     usa_minutos = minutos is not None and (dia is None or _rank(P, f"preventiva.{tipo}_min") < _rank(P, f"preventiva.{tipo}_dia_pessoa"))
     if usa_minutos:
@@ -205,11 +208,15 @@ def expandir_aparelhos(D, P, jornada=JORNADA_H):
             if not vezes[tipo]:
                 continue
             horas, base = horas_por_visita(tipo, P, jornada)
+            informada = num((g.get("horas_visita") or {}).get(tipo))  # horas de jornada por aparelho que o edital fixa, sem parâmetro do grupo
+            if informada is not None:
+                horas, base = informada, "informada"
             extra = num(g.get("extra_h_visita")) or 0  # só o que o ritmo por dia não cobre (acesso, deslocamento interno)
             if horas is not None:
                 horas += extra
-            dia = valor(P, f"preventiva.{tipo}_dia_pessoa")
-            minutos = valor(P, f"preventiva.{tipo}_min")
+            tipo_p = PARAMETRO_DE.get(tipo, tipo)
+            dia = valor(P, f"preventiva.{tipo_p}_dia_pessoa") if informada is None else (jornada / informada if informada else None)
+            minutos = valor(P, f"preventiva.{tipo_p}_min") if informada is None else None
             det["horas_visita"][tipo], det["base"][tipo], det["minutos"][tipo] = horas, base, minutos
             if dia and minutos:
                 det["servico_h_dia"][tipo] = round(dia * minutos / 60, 2)

@@ -197,7 +197,7 @@ def test_fontes_do_card_em_relatorios_exportados(tmp_path, monkeypatch):
     assert dados["justificativa"] in markdown
     script = re.search(r"<script>(.*?)</script>", painel, re.S)[1]
     fixo = re.sub(r"^const DADOS=.*;$", "const DADOS=null;", script, flags=re.M)
-    assert hashlib.sha256(fixo.encode()).hexdigest() == "8d0507003f286f412ecf16572da94d11948eb5819955b397ecdc3318feffd2be"
+    assert hashlib.sha256(fixo.encode()).hexdigest() == "e7f3c9ebb653df38f2b3a3361c37fbb441114be5481a564345a5d6a0994f3e26"
 
 
 def test_fontes_fornecimento_idempotentes(tmp_path, monkeypatch):

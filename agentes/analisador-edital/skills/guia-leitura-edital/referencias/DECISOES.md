@@ -11,6 +11,7 @@ Registro das regras decididas com o usuário. A mais recente vale; decisões sub
 | 5 | 2026-10-15 | Divergência entre documentos: citar os dois, marcar ⚠️; precedência pelo que o edital disser, senão edital sobre anexos, e a divergência vira ponto de esclarecimento. | Evitar escolher o valor errado em silêncio. | Claude (a validar) | a validar |
 | 6 | 2026-10-19 | Na seção 1, aviso de tipo vindo só do nome do arquivo apenas quando a leitura não confirmou o documento; TR embutido continua avisado. | Aviso técnico sem efeito na decisão nos dois casos do piloto. Fonte: plano `docs/superpowers/plans/2026-10-19-aprimorar-skills-precificacao.md` e auditoria R1. | Claude (a confirmar), pelo plano de Ennio | vigente |
 | 7 | 2026-10-19 | R3b: skill cortada; números de medição e arquitetura transitória do CRM saem. Regras de leitura, páginas não extraídas e conflito de documentos mantidos. | Revisão adversarial R3b, §2.5. | Main (Contract R3b) | vigente |
+| 8 | 2026-12-17 | Arquivo enviado pela equipe ou por agente ao card (pasta `agents/`, como a proposta da própria empresa) é `documento_interno`: aparece em `documentos`, mas nunca entra na busca das informações do edital nem como planilha de preços do órgão. | No card 6817 a proposta da Realmak foi classificada como planilha de preços do edital e ficou em primeiro lugar no mapa. | Ennio (revisão do 6817) | vigente |
 
 ## Perguntas em aberto
 

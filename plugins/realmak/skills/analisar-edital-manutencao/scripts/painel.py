@@ -241,6 +241,17 @@ def resposta(D, calc, preco):
     return titulo, "".join(selos), linha1, " ".join(avisos)
 
 
+def frase_cenarios(cen):
+    """Melhor e pior cenário pelo nome de cada um; margens iguais não têm melhor nem pior."""
+    if not cen:
+        return ""
+    melhor, pior = max(cen, key=lambda c: c["margem"]), min(cen, key=lambda c: c["margem"])
+    if abs(melhor["margem"] - pior["margem"]) < 5e-5:
+        return f"Os {len(cen)} cenários testados dão a mesma margem, de {pc(melhor['margem'])}."
+    return (f'Melhor cenário: {html_esc(melhor["nome"])}, margem de {pc(melhor["margem"])}. '
+            f'Pior: {html_esc(pior["nome"])}, margem de {pc(pior["margem"])}.')
+
+
 def aba_resumo(D, calc, preco):
     n, v = calc["num"], conta_preco(preco)
     eq = [q for q in D.get("equipe", []) if num(q[2]) and q[2] > 0]
@@ -252,9 +263,12 @@ def aba_resumo(D, calc, preco):
         (f"{br(n['folga'])} h", "Folga por mês" if n["folga"] >= 0 else "Falta por mês",
          pct(abs(n["folga"]), n["disp"]), mi([(abs(n["folga"]), "p3" if n["folga"] >= 0 else "p4")], n["disp"] or 1)),
     ]
-    total = (v.get("teto") or 0) * (v.get("meses") or 12) + (v.get("verba") or 0)
+    misto = num(v.get("verba.m"))  # lance que soma serviços e verba de peças: teto e lance já são o total do sistema do órgão
+    total = (v.get("teto") or 0) * (v.get("meses") or 12) + (0 if misto else (v.get("verba") or 0))
     if v.get("teto"):
-        cartoes.append((rs(v["teto"]), "Mensalidade máxima", f"{(v['teto'] * (v.get('meses') or 12)) / total * 100:.0f}% do valor total" if total else "",
+        detalhe = (f"serviços {rs(v['teto.srv'])} + verba de peças {rs(v['verba.m'])}" if misto and num(v.get("teto.srv"))
+                   else f"{(v['teto'] * (v.get('meses') or 12)) / total * 100:.0f}% do valor total" if total else "")
+        cartoes.append((rs(v["teto"]), "Mensalidade máxima" + (" no sistema do órgão" if misto else ""), detalhe,
                         mi([(v["teto"] * (v.get("meses") or 12), "p1")], total)))
     for k in [] if v.get("teto") else D.get("kpis_extras", []):
         cartoes.append((html_esc(str(k[0])), html_esc(str(k[1])), html_esc(str(k[2])), ""))
@@ -269,13 +283,12 @@ def aba_resumo(D, calc, preco):
     corpo = fita(cartoes[:8])
     if v.get("teto") and num(v.get("custo")):
         lu = v["lucro"]
-        frase = (f'Faltam <b>{rs(-lu)}</b> por mês no lance.' if lu < 0 else f"Sobram <b>{rs(lu)}</b> por mês no lance.")
+        # A cor segue o sinal do valor: sobra é verde, falta é vermelha.
+        frase = (f'Faltam <b class="ru">{rs(-lu)}</b> por mês no lance.' if lu < 0 else f'Sobram <b class="ok">{rs(lu)}</b> por mês no lance.')
+        if misto and num(v.get("lance.srv")):
+            frase += f' O lance soma serviços ({rs(v["lance.srv"])}) e verba de peças ({rs(v["verba.m"])}) por mês.'
         cen = [c for c in preco.get("cenarios", []) if num(c.get("margem"))]
-        extra = ""
-        if cen:
-            b, p = max(cen, key=lambda c: c["margem"]), min(cen, key=lambda c: c["margem"])
-            extra = (f'Melhor cenário: {html_esc(b["nome"])}, margem de {pc(b["margem"])}. '
-                     f'Pior: {html_esc(p["nome"])}, margem de {pc(p["margem"])}.')
+        extra = frase_cenarios(cen)
         barras = hbar([("Valor máximo do edital", v["teto"], "p1"), ("Para não ter prejuízo", v["zero"], "p4"),
                        (f"Para ter {pc(v.get('marg.min') or 0, 0)} de margem", v["piso"], "p4")], max(v["teto"], v["zero"], v["piso"]))
         corpo += ('<div class="cx fx"><div><h3>O preço fecha?</h3><p class="gr">' + frase + f'</p><p class="lg">{extra}</p>'
@@ -608,7 +621,7 @@ def aba_dimensionamento(D, calc):
         corpo += H("Horas por função", pl("horas por função", (("Função", 14, 0), ("Pessoas", 8, 1), ("Precisa por mês, h", 12, 1), ("Tem por mês, h", 12, 1),
                    ("Uso", 18, 0), ("Pessoas que a carga pede", 10, 1), ("Mínimo do edital", 8, 1), ("Situação", 18, 0)), lin, busca=False, mw=860),
                    "Horas que cada função faz por mês contra o que a equipe dá. O trabalho de 'técnico ou ajudante' se divide entre os dois, "
-                   "e tarefa em dupla conta as horas das duas pessoas. " + vc.limita(calc))
+                   "e tarefa em dupla conta as horas das duas pessoas. " + limpa(vc.explicacao_funcoes(funcoes)) + " " + vc.limita(calc))
     mes_lin, mes_txt = vc.meses(calc)
     if mes_lin:
         mx = max(m["horas"] for m in mes_lin) or 1

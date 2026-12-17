@@ -16,7 +16,7 @@ main{max-width:1528px;margin:0 auto;padding:20px 24px 48px}h2{font-size:16px;fon
 .kp,.cx{background:var(--ca);border:1px solid var(--bo);border-radius:6px}.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--li);overflow:hidden}.kp div{background:var(--ca);padding:14px 16px;display:flex;flex-direction:column}.kp span{color:var(--t2);font-size:13px}.kp b{font-size:26px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}.kp+h2{margin-top:24px}
 .mi{display:flex;gap:2px;height:5px;border-radius:2px;background:var(--p5);overflow:hidden;margin:6px 0 8px}.p0{background:var(--p0)}.p1{background:var(--p1)}.p2{background:var(--p2)}.p3{background:var(--p3)}.p4{background:var(--p4)}.p5{background:var(--p5)}
 .cx{padding:16px}.cx+.cx{margin-top:12px}.dois>.cx+.cx{margin-top:0}.dois{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}.dois.sim{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);margin:0 0 12px}.meio{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:0 20px;margin:0}
-.fx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px 32px;align-items:center;margin-top:12px}.fx h3{margin-bottom:4px}.gr{font-size:16px;margin:0 0 4px}.gr b{color:var(--ru)}
+.fx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px 32px;align-items:center;margin-top:12px}.fx h3{margin-bottom:4px}.gr{font-size:16px;margin:0 0 4px}.gr b.ru{color:var(--ru)}.gr b.ok{color:var(--ok)}
 .hz{list-style:none;margin:0;padding:0}.hz li{display:grid;grid-template-columns:minmax(110px,190px) 1fr 84px;gap:12px;align-items:center;padding:6px 0}.hz i{height:14px;background:var(--ntf);border-radius:2px;overflow:hidden}.hz b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .lr{margin:0;padding-left:18px}.lr li{margin:6px 0}.lr b{font-weight:600}mark{background:none;color:inherit;font-weight:600}
 .ck{list-style:none;margin:0;padding:0}.ck li{border-top:1px solid var(--li)}.ck li:first-child{border-top:0}.ck label{display:grid;grid-template-columns:18px 1fr minmax(0,118px);gap:10px;padding:8px 0;cursor:pointer}.ck input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--pr)}.ck small{text-align:right}.ck em{display:block;font-style:normal;font-size:12.5px;color:var(--t3)}.ck.sn{margin:8px 0 14px}.ck.sn label{grid-template-columns:18px 1fr}
@@ -110,7 +110,7 @@ if(P){
  let X=null;try{X=XLCalc(JSON.parse(JSON.stringify(P.abas)))}catch(e){X=null}
  const get=k=>{const n=nome(P.nomes[k]);if(!n)return P.valores[k];if(!X)return P.valores[k];const v=X.val(n.aba,n.cel[0]);return typeof v==='number'?v:P.valores[k]};
  const faixa=k=>{const n=nome(P.nomes[k]);return n&&X?n.cel.map(c=>X.val(n.aba,c)):null};
- const en=P.entradas||[],cs=$$('[data-e]'),la=cs.find(c=>en[c.dataset.e].nome==='lance'),de=$('[data-desc]');
+ const en=P.entradas||[],cs=$$('[data-e]'),la=cs.find(c=>['lance','lance.sis'].includes(en[c.dataset.e].nome)),de=$('[data-desc]');
  const valorDe=(e,c)=>e.tipo==='simnao'?(c.checked?'Sim':'Não'):le(c.value);
  function preco(){
   if(X)en.forEach((e,i)=>{const c=cs.find(x=>+x.dataset.e===i);if(c&&e.aba)X.muda(e.aba,e.celula,valorDe(e,c))});

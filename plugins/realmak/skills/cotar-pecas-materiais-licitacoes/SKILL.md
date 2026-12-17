@@ -125,6 +125,8 @@ Antes da entrega:
 
 Na análise de manutenção, o painel e a planilha leem a pesquisa por peça, não só o menor preço. Para cada peça, procure **mais de uma loja** quando houver, e grave por loja: nome, preço cheio, link da página do produto, data, se o preço foi visto na página ou só no resultado da busca (`como`), e frete e prazo quando a loja informar. Diga também se a peça é **exata** ou **parecida** (modelo conferido ou a confirmar na placa do equipamento). Peça sem loja com preço entra com a melhor estimativa justificável (`estimativa_manual`, com a base) ou fica "a cotar", sem alarde e sem número inventado.
 
+**Custo acima de 2× o máximo do edital.** Informe `maximo_edital` (o preço unitário que o edital paga pela peça) em cada peça da pesquisa. Se o custo posto passar de 2× esse máximo, o script recusa até a peça ser pesquisada de novo e conferida: é o mesmo produto (marca e modelo, capacidade em BTU, tipo de gás) e a mesma unidade (unidade, kit, pacote, metro)? Dois anúncios de pacote ou de peça de outra capacidade foram a causa dos 10 itens do card 6817 com custo de 2 a 5 vezes o máximo. Com a conferência feita, grave `conferencia: {"pesquisado_de_novo": true, "mesmo_produto": true, "mesma_unidade": true, "base": "o que foi conferido"}`. Se não é o mesmo produto ou a mesma unidade, troque o preço pelo da peça certa, ou deixe a peça "a cotar" com a estimativa justificada.
+
 Monte `pesquisa.json` e rode o script, que confere os links (recusa página de busca ou categoria), calcula o **menor preço**, a **estimativa** (o preço do meio entre as lojas, para a conta ser realista e não a mais cara), o **custo posto** (preço mais impostos e frete, dividido pelas unidades da embalagem) e a cobertura:
 
 ```bash
