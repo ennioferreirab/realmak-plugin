@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import calcular_ficha  # noqa: E402
 import cautela  # noqa: E402
 
 ID = re.compile(r"^(hab-\d+)(?:-\d+)?$")
@@ -54,6 +55,20 @@ def main(argv: list[str]) -> int:
     comparacao = pasta.parent / "fontes" / "habilitacao" / argv[2] / "comparacao.json"
     if comparacao.exists():  # modo ficha: nenhuma linha da pesquisa some nem se funde com outra
         ids = {x.get("id") for e in parcial.get("empresas") or [parcial] for x in e.get("exigencias") or []}
+        arquivo = comparacao.with_name("calculos.json")
+        dados = json.loads(arquivo.read_text(encoding="utf-8")) if arquivo.exists() else {}
+        quant = dados.get("quantidades") or {}
+        contas = {c["id"]: c for c in (quant.get("calculos", []) if isinstance(quant, dict) else quant)}
+        linhas = {x.get("id"): x for e in parcial.get("empresas") or [parcial] for x in e.get("exigencias") or []}
+        for chave, regra in calcular_ficha.bases_do_edital(pasta.parent).items():
+            ref = calcular_ficha.referencia(chave, regra)
+            conta, linha = contas.get(chave, {}), linhas.get(chave, {})
+            if conta.get("referencia_edital") != ref or conta.get("requerido") != calcular_ficha.requerido(ref):
+                erros.append(f"{chave}: refaça a conta com a base do edital")
+            elif calcular_ficha.texto_minimo(conta) not in linha.get("exigencia", ""):
+                erros.append(f"{chave}: preserve o mínimo da montagem")
+            elif conta.get("depende_interpretacao") and linha.get("situacao") != "verificar":
+                erros.append(f"{chave}: a divergência muda o resultado, mantenha verificar")
         pesquisa = json.loads(comparacao.read_text(encoding="utf-8")).get("linhas") or []
         erros += [f"a linha {x.get('id')} da pesquisa sumiu do arquivo: não funda linhas, cada uma tem o seu nível e a sua pendência"
                   for x in pesquisa if x.get("id") and x["id"] not in ids]

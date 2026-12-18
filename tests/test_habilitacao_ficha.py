@@ -8,6 +8,8 @@ import json
 import runpy
 from pathlib import Path
 
+import pytest
+
 RAIZ = Path(__file__).resolve().parents[1]
 SKILL = RAIZ / "plugins/realmak/skills/analisar-habilitacao"
 MODO = runpy.run_path(str(SKILL / "scripts/modo_ficha.py"))
@@ -275,3 +277,44 @@ def test_cobertura_acusa_linha_da_pesquisa_fundida_e_atende_com_pendencia(tmp_pa
     assert COBERTURA["main"](["x", str(agente / "analise"), "realmak"]) == 1
     saida = capsys.readouterr().out
     assert "hab-005 da pesquisa sumiu" in saida and "cautela: hab-004" in saida
+
+
+def test_base_comum_nao_aceita_inventario_nem_minimo_da_empresa(tmp_path):
+    pasta = _pasta(tmp_path, LINHAS)
+    arquivo = pasta / "analise/edital.json"
+    edital = json.loads(arquivo.read_text())
+    edital["habilitacao"][2]["exigencia"] = "Atestado de manutenção de 50% do licitado"
+    arquivo.write_text(json.dumps(edital))
+    entrada = {"exigencias": [{"id": "hab-003", "minimo": 16, "base": 31}],
+               "linhas": [linha("atestado", "self_contained", 14, capacidade={"valor": 10, "unidade": "TR"})]}
+    with pytest.raises(SystemExit, match="sem base comum"):
+        CALC["calcular_quantidades"](entrada, pasta)
+
+    regra = {"fonte": "Anexo XIII, item 14 e TR 9 a 12", "percentual": 50,
+             "tipos": ["self_contained", "splitao", "chiller", "fancoil"],
+             "capacidade": {"min": 5, "max": 20, "unidade": "TR"},
+             "itens": [{"item": i, "quantidade": q, "min": a, "max": b}
+                       for i, q, a, b in [(9, 4, 5, 10), (10, 15, 15, 20), (11, 6, 15, 20), (12, 2, 10, 20)]],
+             "itens_em_duvida": [{"item": 26, "quantidade": 2, "min": 10, "max": 20}],
+             "divergencia": "Confirmar a inclusão dos dois fan coils da corretiva."}
+    legado = pasta / "fontes/bases_habilitacao.json"
+    legado.write_text(json.dumps({"hab-003": regra}))
+    conta = CALC["calcular_quantidades"](entrada, pasta)
+    c = conta["calculos"][0]
+    assert (c["requerido"], c["referencia_edital"]["base"], c["resultado"]) == (14, 27, "indeterminado")
+    assert c["referencia_edital"]["minimo_alternativo"] == 15
+    dados = pasta / "fontes/habilitacao/realmak/calculos.json"
+    dados.write_text(json.dumps({"quantidades": conta}))
+    parcial, *_ = MONTAR["montar"](pasta, "realmak")
+    item = parcial["empresas"][0]["exigencias"][2]
+    assert item["situacao"] == "verificar" and "14 ou 15" in item["motivo"]
+    c["requerido"] = 16
+    dados.write_text(json.dumps({"quantidades": conta}))
+    with pytest.raises(SystemExit, match="diferente do edital"):
+        MONTAR["montar"](pasta, "realmak")
+
+    edital["bases_habilitacao"] = {"hab-003": regra}
+    regra["itens"].append({"item": "inventário", "quantidade": 2, "min": 30, "max": 30})
+    arquivo.write_text(json.dumps(edital))
+    with pytest.raises(SystemExit, match="faixa"):
+        CALC["calcular_quantidades"](entrada, pasta)

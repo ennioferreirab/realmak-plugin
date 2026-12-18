@@ -17,6 +17,8 @@ Leia `analise/edital.json`, o manifesto, o resumo disponível e o mapa de leitur
 
 ## Modo ficha (desligado por padrão)
 
+**Antes da triagem**, leia `edital.json.bases_habilitacao` e as ressalvas de `atencao`. Em edital antigo com atestado percentual sem essa chave, faça a conferência uma vez pelo formato de analisar-edital/SKILL.md e grave apenas o mapa de IDs em `fontes/bases_habilitacao.json` antes de comparar as empresas. Confira com `python3 /plugin-realmak/skills/analisar-habilitacao/scripts/calcular_ficha.py bases agents/analisador-edital`. Use os IDs, mínimos, fontes e divergências retornados em `minimo_exigido` para todas as empresas. Não substitua a planilha pelo total do inventário. Se a alternativa mudar a seleção, mantenha a empresa para verificação.
+
 Antes de pesquisar, rode `python3 /plugin-realmak/skills/analisar-habilitacao/scripts/modo_ficha.py agents/analisador-edital`. Com `"modo": "ficha"`, a triagem usa a ficha de habilitação de cada empresa (`cerebro_ficha(empresa, data)`, 1 a 3 chamadas por empresa) em vez dos 4 passos de pesquisa acima, e as contas de quantidade vêm de `calcular_ficha.py`: veja [references/ficha.md](../../../plugins/realmak/skills/analisar-habilitacao/references/ficha.md). A saída é a mesma. Com `"atual"` (o padrão), nada muda.
 
 ## Saída (`fontes/triagem_cerebro.json`)

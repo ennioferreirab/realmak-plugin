@@ -133,6 +133,12 @@ Se a análise ficar longa para a conversa, entregue primeiro "Atenção" e "Praz
 
 A seção Habilitação lista o que o edital exige. No JSON do card, separe em `habilitacao[]` cada documento exigido, na ordem do edital e com a fonte. Mantenha as formas alternativas de comprovar o mesmo requisito na mesma entrada. Ela não diz se a empresa atende: isso é trabalho da skill `analisar-habilitacao`.
 
+**Atestado com percentual do quantitativo licitado.** Grave uma única memória de cálculo em `edital.json`, raiz `bases_habilitacao`, com um ID por grupo/lote e a fonte do percentual e das quantidades. Exemplo de estrutura (substitua pelos dados deste edital):
+```json
+{"bases_habilitacao":{"hab-012-02":{"fonte":"Anexo XIII §14 e TR itens 9 a 12","percentual":50,"unidade":"un","tipos":["self_contained","splitao","chiller","fancoil"],"capacidade":{"min":5,"max":20,"unidade":"TR"},"itens":[{"item":"9","quantidade":4,"min":5,"max":10},{"item":"10","quantidade":15,"min":15,"max":20},{"item":"11","quantidade":6,"min":15,"max":20},{"item":"12","quantidade":2,"min":10,"max":20}],"itens_em_duvida":[{"item":"26","quantidade":2,"min":10,"max":20}],"divergencia":"O item 26 prevê serviços corretivos. Confirmar se os dois fan coils do inventário entram na base. Os dois equipamentos de 30 TR estão fora da faixa."}}}
+```
+Use a tabela licitada na unidade da exigência. Confronte com inventário e anexos, sem somar serviços a aparelhos nem contar o mesmo aparelho em preventiva e corretiva. Havendo faixa, registre min e max de cada item na unidade da faixa. Exclua capacidades fora dela. Isole acréscimos controversos em `itens_em_duvida` e explique em `divergencia` e `atencao`. Sem base comprovável, sinalize para conferência, nunca invente um mínimo. Confira com `python3 /plugin-realmak/skills/analisar-habilitacao/scripts/calcular_ficha.py bases agents/analisador-edital`. Use o resultado em todas as seções.
+
 ## Prazos
 
 - **Impugnação:** use o prazo do edital. Se o edital não disser, a regra geral é até 3 dias úteis antes da sessão (Lei 14.133, art. 164). Conte os dias úteis excluindo fins de semana e feriados nacionais, e diga que os feriados locais não foram conferidos.
