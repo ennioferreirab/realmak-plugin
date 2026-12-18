@@ -14,6 +14,9 @@ Regras (CONTRATO.md):
   sim|nao|edital_nao_diz (null quando não é registro de preços) e `resumo` curto, por extenso, sem a sigla.
   Com `registro_precos`, o relatório da técnica traz a resposta (manutenção: item "Registro de preços" em
   `leitura_rapida` de `dados-analise.json`; fornecimento: `ident.registro_precos` de `dados-fornecimento.json`).
+- edital.json: `cabecalho.portal_sessao.cadastro_previo` {exige, regra, data_limite AAAA-MM-DD ou "", fonte, url_cadastro}
+  sempre presente na análise nova com portal identificado; com `exige: true`, também a linha em `prazos[]` (mesma data)
+  e o ponto em `atencao[]`. Análise antiga sem o campo segue válida.
 - habilitacao.json (empresas[].exigencias[]) e indice-envio.json (itens[]): `depende_lance` booleano; item da
   etapa proposta que carrega preço (proposta ajustada, planilha, anexo com preço) precisa de `depende_lance: true`.
 - habilitacao.json, níveis das pendências (empresa que já usa `nivel`): toda pendência a fazer tem `nivel`
@@ -44,6 +47,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
 from statistics import median
@@ -715,8 +719,75 @@ def prazo_do_certame(titulo: object) -> bool:
     return isinstance(titulo, str) and bool(PRAZO_CERTAME_RE.search(titulo)) and not EXCECAO_PRAZO_RE.search(titulo)
 
 
+CADASTRO_PREVIO_DESDE = "2026-12-17T23:00"  # `cadastro_previo` obrigatório na análise gerada a partir daqui
+DATA_ISO_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+CADASTRO_RE = re.compile(r"cadastr|credenciament|registro cadastral|habilita[çc][ãa]o pr[ée]via", re.IGNORECASE)
+
+
+def _data_iso(valor: object) -> bool:
+    if not isinstance(valor, str) or not DATA_ISO_RE.match(valor):
+        return False
+    try:
+        date.fromisoformat(valor)
+    except ValueError:
+        return False
+    return True
+
+
+def validar_cadastro_previo(edital: dict) -> list[str]:
+    """`cabecalho.portal_sessao.cadastro_previo`: exigência de cadastro no portal antes da sessão (CONTRATO.md).
+
+    Obrigatório na análise nova com portal identificado; análise antiga sem o campo segue válida (a tela usa `prazos[]`).
+    Com `exige: true`, a linha em `prazos[]` e o ponto em `atencao[]` continuam sendo gravados.
+    """
+    cab = edital.get("cabecalho") if isinstance(edital.get("cabecalho"), dict) else {}
+    portal = cab.get("portal_sessao")
+    if not isinstance(portal, dict):
+        return []  # sem portal identificado não há onde gravar; o aviso em `avisos` já cobre
+    gerado = edital.get("gerado_em")
+    nova = isinstance(gerado, str) and gerado >= CADASTRO_PREVIO_DESDE
+    cad = portal.get("cadastro_previo")
+    if cad is None:
+        return ["cabecalho.portal_sessao.cadastro_previo obrigatório: {exige, regra, data_limite, fonte, url_cadastro}; "
+                "procure no edital o prazo de cadastro no portal antes da sessão (exige false quando o edital não fixa prazo)"] if nova else []
+    if not isinstance(cad, dict):
+        return ["cabecalho.portal_sessao.cadastro_previo deve ser um objeto"]
+    nome = "cabecalho.portal_sessao.cadastro_previo"
+    erros: list[str] = []
+    exige = cad.get("exige")
+    if exige not in (True, False):
+        erros.append(f"{nome}.exige deve ser true ou false")
+    for campo in ("regra", "data_limite", "fonte", "url_cadastro"):
+        if not isinstance(cad.get(campo), str):
+            erros.append(f"{nome}.{campo} deve ser texto (\"\" quando não houver)")
+    data_limite = cad.get("data_limite")
+    if isinstance(data_limite, str) and data_limite != "" and not _data_iso(data_limite):
+        erros.append(f"{nome}.data_limite deve ser AAAA-MM-DD válida, ou \"\" quando o edital não permite calcular (e a regra explica)")
+    url = cad.get("url_cadastro")
+    if isinstance(url, str) and url != "" and not url.startswith(("http://", "https://")):
+        erros.append(f"{nome}.url_cadastro deve começar com http:// ou https://, ou ser \"\"")
+    if exige is True:
+        if not _texto(cad.get("regra")):
+            erros.append(f"{nome}.regra obrigatória com exige true (a regra do edital em uma frase; sem data calculada, diga por quê)")
+        if not _texto(cad.get("fonte")):
+            erros.append(f"{nome}.fonte obrigatória com exige true (item do edital, ex.: 'Edital 2.1.1')")
+        textos_prazos = [p for p in edital.get("prazos") or [] if isinstance(p, dict) and CADASTRO_RE.search(
+            " ".join(str(p.get(c) or "") for c in ("prazo", "observacao")))]
+        if not textos_prazos:
+            erros.append("prazos[]: com cadastro_previo.exige true, grave também a linha do prazo de cadastro no portal")
+        elif _data_iso(data_limite) and not any(str(p.get("data") or "").startswith(data_limite) for p in textos_prazos):
+            erros.append(f"prazos[]: a linha do cadastro deve ter a mesma data do cadastro_previo.data_limite ({data_limite})")
+        if not any(isinstance(a, dict) and CADASTRO_RE.search(f"{a.get('titulo') or ''} {a.get('ponto') or ''}")
+                   for a in edital.get("atencao") or []):
+            erros.append("atencao[]: com cadastro_previo.exige true, grave também o ponto de atenção do cadastro no portal")
+    elif exige is False and data_limite not in ("", None):
+        erros.append(f"{nome}.data_limite deve ser \"\" quando exige é false")
+    return erros
+
+
 def validar_edital(edital: dict) -> list[str]:
     erros: list[str] = []
+    erros += validar_cadastro_previo(edital)
     conv = edital.get("convocacao")
     if conv is not None:
         if not isinstance(conv, dict) or conv.get("modo") not in MODOS_CONVOCACAO:
