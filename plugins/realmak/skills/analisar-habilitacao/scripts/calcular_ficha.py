@@ -3,7 +3,8 @@
 validade das certidões na data da sessão e índices contábeis. Entrada e saída em JSON.
 
 Uso:
-  python3 calcular_ficha.py quantidades <entrada.json>
+  python3 calcular_ficha.py bases <pasta do agente>
+  python3 calcular_ficha.py quantidades <entrada.json> [pasta do agente]
   python3 calcular_ficha.py certidoes   <entrada.json>
   python3 calcular_ficha.py indices     <entrada.json>
 (ou `-` para ler o JSON do stdin). Formatos em references/ficha.md.
@@ -27,8 +28,10 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sys
 from datetime import date
+from pathlib import Path
 
 DIAS_MES = 30.4375
 BTU_POR_TR = 12000.0
@@ -87,6 +90,92 @@ def requerido(exigencia: dict):
     if exigencia.get("unidade", "un") == "un":
         return int(math.ceil(round(valor, 9)))
     return _limpo(math.ceil(round(valor * 100, 9)) / 100)
+
+
+def bases_do_edital(pasta: Path) -> dict:
+    """A leitura do edital prevalece. Só a triagem dos cards antigos prepara a referência comum."""
+    arquivo = pasta / "analise/edital.json"
+    if not arquivo.exists():
+        raise SystemExit(f"Não encontrei {arquivo}. Indique a pasta do agente.")
+    edital = json.loads(arquivo.read_text(encoding="utf-8"))
+    bases = edital.get("bases_habilitacao")
+    legado = pasta / "fontes/bases_habilitacao.json"
+    if bases is None and legado.exists():
+        bases = json.loads(legado.read_text(encoding="utf-8"))
+    bases = bases or {}
+    ids = {e["id"] for e in edital.get("habilitacao", [])}
+    for e in edital.get("habilitacao", []):
+        texto = str(e.get("exigencia", "")).lower()
+        if ("atestado" in texto and re.search(r"\d\s*%\s*(?:d[ao]s?\s+)?(?:licitad|quantitativ|quantidade|total de equipamentos)", texto)
+                and not any(k == e["id"] or k.startswith(e["id"] + "-") for k in bases)):
+            raise SystemExit(f"{e['id']}: atestado percentual sem base comum. Confira a planilha antes da triagem.")
+    for chave, regra in bases.items():
+        if chave not in ids and chave.rsplit("-", 1)[0] not in ids:
+            raise SystemExit(f"{chave}: base sem exigência no edital")
+        pct = _num(regra.get("percentual"))
+        if not regra.get("tipos") or not regra.get("fonte") or not regra.get("itens") or not pct or not 0 < pct <= 100:
+            raise SystemExit(f"{chave}: faltam tipos, fonte, itens ou percentual válido no edital")
+        vistos = set()
+        for item in regra["itens"] + regra.get("itens_em_duvida", []):
+            qtd = _num(item.get("quantidade"))
+            ref = str(item.get("item") or "").strip()
+            if not ref or ref in vistos or not qtd or not math.isfinite(qtd) or qtd <= 0:
+                raise SystemExit(f"{chave}: item repetido ou quantidade inválida na planilha: {ref}")
+            vistos.add(ref)
+            faixa = regra.get("capacidade")
+            if faixa:
+                limites = [item.get("min"), item.get("max")]
+                if any(_num(v) is None or not math.isfinite(float(v)) or _fora_da_faixa(float(v), faixa) for v in limites) or float(limites[0]) > float(limites[1]):
+                    raise SystemExit(f"{chave}: confira a faixa do item {ref} na unidade da exigência")
+            if regra.get("unidade", "un") == "un" and not qtd.is_integer():
+                raise SystemExit(f"{chave}: quantidade fracionária de equipamentos")
+        if regra.get("itens_em_duvida") and not regra.get("divergencia"):
+            raise SystemExit(f"{chave}: explique a divergência entre as fontes")
+    return bases
+
+
+def referencia(chave: str, regra: dict) -> dict:
+    total = _limpo(sum(_num(i["quantidade"]) for i in regra["itens"]))
+    dados = {**regra, "id": chave, "base": total}
+    dados.pop("minimo", None)
+    dados.pop("minimo_alternativo", None)
+    dados.setdefault("unidade", "un")
+    if regra.get("itens_em_duvida"):
+        alternativa = total + sum(_num(i["quantidade"]) for i in regra["itens_em_duvida"])
+        dados["minimo_alternativo"] = requerido({**dados, "base": alternativa})
+    return dados
+
+
+def texto_minimo(conta: dict) -> str:
+    ref = conta["referencia_edital"]
+    return f"Mínimo de {conta['requerido']} {conta['unidade']} ({ref['percentual']}% de {ref['base']})."
+
+
+def calcular_quantidades(entrada: dict, pasta: Path | None) -> dict:
+    bases = bases_do_edital(pasta) if pasta is not None else {}
+    contas = []
+    for ex in entrada["exigencias"]:
+        chave = ex["id"]
+        regra = bases.get(chave)
+        if regra is not None:
+            comum = referencia(chave, regra)
+            # O mínimo nunca vem do modelo da empresa, nem de uma conta anterior.
+            ex = {**ex, **comum}
+            ex.pop("minimo", None)
+        elif any(chave.startswith(k + "-") or k.startswith(chave + "-") for k in bases):
+            raise SystemExit(f"{chave}: use os ids da base comum do edital")
+        elif ex.get("percentual") is not None and pasta is not None:
+            raise SystemExit(f"{chave}: percentual sem base comum. Confira os itens licitados na triagem.")
+        conta = quantidade(ex, entrada.get("linhas", []))
+        if regra is not None:
+            conta["referencia_edital"] = comum
+            if regra.get("divergencia"):
+                conta["conta"] += ". Ressalva: " + regra["divergencia"]
+            if conta["requerido"] <= conta["provado"] < comum.get("minimo_alternativo", conta["requerido"]):
+                conta["resultado"] = "indeterminado"
+                conta["depende_interpretacao"] = True
+        contas.append(conta)
+    return {"calculos": contas}
 
 
 def meses_somados(intervalos: list[tuple[date, date]]) -> float:
@@ -250,7 +339,14 @@ def indices(entrada: dict) -> dict:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 3 or argv[1] not in ("quantidades", "certidoes", "indices"):
+    if len(argv) == 3 and argv[1] == "bases":
+        bases = bases_do_edital(Path(argv[2]))
+        referencias = {k: referencia(k, v) for k, v in bases.items()}
+        for regra in referencias.values():
+            regra["requerido"] = requerido(regra)
+        print(json.dumps(referencias, ensure_ascii=False, indent=1))
+        return 0
+    if (len(argv) != 3 and not (len(argv) == 4 and argv[1] == "quantidades")) or argv[1] not in ("quantidades", "certidoes", "indices"):
         print(__doc__, file=sys.stderr)
         return 2
     if argv[2] == "-":
@@ -260,7 +356,12 @@ def main(argv: list[str]) -> int:
             bruto = arquivo.read()
     entrada = json.loads(bruto)
     if argv[1] == "quantidades":
-        saida = {"calculos": [quantidade(e, entrada.get("linhas", [])) for e in entrada.get("exigencias", [])]}
+        pasta = Path(argv[3]) if len(argv) == 4 else Path(".")
+        if (pasta / "agents/analisador-edital/analise/edital.json").exists():
+            pasta = pasta / "agents/analisador-edital"
+        if len(argv) == 3 and not (pasta / "analise/edital.json").exists():
+            pasta = None  # utilitário avulso, sem card
+        saida = calcular_quantidades(entrada, pasta)
     elif argv[1] == "certidoes":
         saida = certidoes(entrada)
     else:

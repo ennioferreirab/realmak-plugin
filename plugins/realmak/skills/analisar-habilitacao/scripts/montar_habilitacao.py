@@ -253,6 +253,19 @@ def montar_linha(base: dict, lin: dict, ordem: int, ctx: dict, rev: dict) -> tup
         acao = {"o_que": _corta(f"Concluir a {GUIA.get(motivos[0]['tipo'], 'ação')} pendente antes de entregar.", 120),
                 "quem": "Equipe de licitações", "ate": "", "tipo": TIPO_ACAO.get(motivos[0]["tipo"], "decidir"), "onde": ""}
 
+    if calculo and calculo.get("referencia_edital"):
+        ref = calculo["referencia_edital"]
+        fonte = ref["fonte"]
+        exigencia += " " + calcular_ficha.texto_minimo(calculo)
+        if ref.get("divergencia"):
+            exigencia += " " + ref["divergencia"]
+        if calculo.get("depende_interpretacao"):
+            situacao = "verificar"
+            motivo = f"Comprovado {calculo['provado']}. Confirmar se o mínimo é {calculo['requerido']} ou {ref['minimo_alternativo']}."
+            acao = {"o_que": motivo, "quem": "Equipe de licitações", "ate": "", "tipo": "decidir", "onde": ""}
+        elif calculo.get("resultado") != "atende":
+            situacao = cautela.limitar(situacao, "parcial")
+
     # --- nível e agrupamento
     a_fazer = situacao != "atende" or bool(acao)
     grupo = base.get("grupo") or "juridica"
@@ -369,6 +382,12 @@ def montar(pasta: Path, alias: str, agora: datetime | None = None) -> tuple[dict
     calculos = _json(dados / "calculos.json", {}) or {}
     quant = calculos.get("quantidades") or {}
     quant = {c.get("id"): c for c in (quant.get("calculos") if isinstance(quant, dict) else quant) or [] if isinstance(c, dict)}
+    ids = {lin.get("id") for lin in comp["linhas"]}
+    for chave, regra in calcular_ficha.bases_do_edital(pasta).items():
+        ref = calcular_ficha.referencia(chave, regra)
+        conta = quant.get(chave, {})
+        if chave not in ids or conta.get("referencia_edital") != ref or conta.get("requerido") != calcular_ficha.requerido(ref):
+            raise SystemExit(f"{chave}: cálculo ausente ou diferente do edital. Refazer quantidades antes de montar {alias}.")
     downloads = _json(dados / "downloads.json", {}) or {}
     links, nomes = {}, {}
     for ex in downloads.get("exigencias") or []:
