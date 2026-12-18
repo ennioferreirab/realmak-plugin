@@ -193,7 +193,8 @@ def test_fontes_do_card_em_relatorios_exportados(tmp_path, monkeypatch):
     for doc, itens in (("TR", ["9.31.2", "9.35.1", "9.35.2"]), ("ETP", ["1.2", "1.4"])):
         for item in itens:
             href = f'https://crm.example/realmak_licitacao/fonte/45?documento={doc}&amp;item={item}"'
-            assert href in painel and href in relatorio
+            assert href in relatorio
+    assert "Fontes citadas" not in painel
     assert dados["justificativa"] in markdown
     script = re.search(r"<script>(.*?)</script>", painel, re.S)[1]
     fixo = re.sub(r"^const DADOS=.*;$", "const DADOS=null;", script, flags=re.M)
