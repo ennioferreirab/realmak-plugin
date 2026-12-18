@@ -18,6 +18,8 @@ quantidades: {"exigencias":[{id, tipos[], unidade, minimo? | percentual+base, pe
   - `capacidade` na exigência (ex.: 9 a 80 mil BTU/h, 5 a 20 TR) filtra pela capacidade unitária da linha (BTU/h e TR se convertem,
     1 TR = 12.000 BTU/h); fora da faixa vai para `descartadas`; linha sem capacidade lida vai para `nao_lidos`;
   - `status` ausente com `quantidade` numérica vale `verificado` (a ficha só traz quantidade verificada);
+  - `duvida: true` na linha (equivalência de tipo em aberto, ex.: "split VRF" contando como VRF) tira a linha de `provado` e a lista
+    em `com_duvida`; se só com ela a conta fecha, o resultado é `parcial` (decisão do técnico), nunca `atende`;
   - tempo: períodos dos contratos que entraram na conta, sobrepostos contam uma vez (períodos somados).
 """
 
@@ -105,6 +107,7 @@ def quantidade(exigencia: dict, linhas: list[dict]) -> dict:
     contam: dict[tuple, dict] = {}
     descartadas: list[dict] = []
     nao_lidos: list[dict] = []
+    com_duvida: list[dict] = []
     for linha in linhas:
         if str(linha.get("tipo", "")).strip().lower() not in tipos:
             continue
@@ -124,6 +127,8 @@ def quantidade(exigencia: dict, linhas: list[dict]) -> dict:
             nao_lidos.append({**ref, "status": "sem capacidade lida"})
         elif faixa and _fora_da_faixa(cap, faixa):
             descartadas.append({**ref, "quantidade": qtd, "motivo": f"capacidade {_limpo(cap)} {faixa.get('unidade')} fora da faixa"})
+        elif linha.get("duvida") is True:
+            com_duvida.append({**ref, "quantidade": qtd, "motivo": linha.get("motivo_duvida")})
         elif linha.get("titular_ok") is False:
             descartadas.append({**ref, "quantidade": qtd, "motivo": "documento de outro titular"})
         elif str(linha.get("unidade", "")).strip().lower() != unidade:
@@ -159,9 +164,11 @@ def quantidade(exigencia: dict, linhas: list[dict]) -> dict:
     meses_min = _num(exigencia.get("periodo_minimo_meses"))
     qtd_ok = (provado > 0) if minimo is None else provado >= minimo
     meses_ok = None if meses_min is None else meses >= meses_min
+    duvida_total = sum(d["quantidade"] for d in com_duvida)
+    fecha_so_com_duvida = bool(com_duvida) and not qtd_ok and minimo is not None and provado + duvida_total >= minimo
     if qtd_ok and meses_ok is not False:
         resultado = "atende"
-    elif qtd_ok:
+    elif fecha_so_com_duvida or qtd_ok:
         resultado = "parcial"
     elif nao_lidos:
         resultado = "indeterminado"
@@ -180,6 +187,7 @@ def quantidade(exigencia: dict, linhas: list[dict]) -> dict:
         "id": exigencia.get("id"), "unidade": unidade, "requerido": minimo, "provado": provado,
         "saldo": None if minimo is None else _limpo(provado - minimo), "conta": f"{soma} = {provado} contra {contra}",
         "resultado": resultado, "parcelas": parcelas, "descartadas": descartadas, "nao_lidos": nao_lidos,
+        "com_duvida": com_duvida, "fecha_so_com_duvida": fecha_so_com_duvida,
         "meses": meses, "meses_minimo": meses_min, "meses_ok": meses_ok, "contratos_sem_periodo": sem_periodo,
     }
 
