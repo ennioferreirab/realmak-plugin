@@ -141,14 +141,14 @@ def test_linha_de_equivalencia_duvidosa_nao_conta_e_deixa_parcial():
     assert calcular(ex, firme)["resultado"] == "atende"
 
 
-def test_cobertura_pede_linha_de_cada_exigencia_e_declaracao_do_edital():
+def test_cobertura_pede_linha_de_cada_exigencia_e_avisa_declaracao_sem_linha():
     cob = runpy.run_path(str(SKILL / "scripts/conferir_cobertura.py"))["conferir"]
     edital = {"habilitacao": [{"id": "hab-001", "rotulo": "Ato"}, {"id": "hab-002", "rotulo": "CNPJ"}, {"id": "hab-003", "rotulo": "FGTS"}],
               "declaracoes": [{"declaracao": "Declaração de ciência da LGPD (Anexo X)", "fonte": "Edital Anexo X (p. 115)"}]}
     parcial = {"empresas": [{"exigencias": [{"id": "hab-001-01", "rotulo": "Ato constitutivo"}, {"id": "hab-001-02", "rotulo": "Procuração"},
                                               {"id": "hab-003", "rotulo": "FGTS"}]}]}
-    erros = cob(edital, parcial)
-    assert len(erros) == 2 and "hab-002" in erros[0] and "LGPD" in erros[1]
+    erros, avisos = cob(edital, parcial)
+    assert len(erros) == 1 and "hab-002" in erros[0] and len(avisos) == 1 and "LGPD" in avisos[0]
     parcial["empresas"][0]["exigencias"] += [{"id": "hab-002", "rotulo": "CNPJ"},
                                              {"id": "hab-020", "rotulo": "Declaração de ciência da LGPD", "fonte": "Edital Anexo X (p. 115)"}]
-    assert cob(edital, parcial) == []
+    assert cob(edital, parcial) == ([], [])
