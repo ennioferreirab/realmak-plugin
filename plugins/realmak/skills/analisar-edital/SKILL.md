@@ -221,6 +221,27 @@ Identifique o portal onde ocorre a sessão pública (disputa eletrônica) e o n�
 - **Fonte (`fonte`):** item ou página do edital/aviso (ex.: `Edital 2.3`, `Edital 1.1`), ou `"PNCP"` quando vier dos metadados da contratação.
 - **Portal não identificado:** se nem o edital nem os metadados do PNCP identificarem o portal, grave `portal_sessao: null` e registre aviso em `avisos` informando a ausência — nunca invente portal nem URL.
 
+### Cadastro prévio no portal
+
+Todo edital tem de responder: **o licitante precisa estar cadastrado, credenciado ou registrado no portal da sessão antes da sessão ou das propostas, com prazo fixado?** Já houve prazo perdido por isso (card 6847: cadastro no SIGA até o 3º dia útil antes das propostas, achado só por acaso). A resposta vai sempre em `cabecalho.portal_sessao.cadastro_previo`, mesmo quando é "não".
+
+1. **Procure no edital** (preâmbulo, seção de participação, credenciamento, habilitação e anexos): "participação", "credenciamento", "cadastramento", "cadastro", "registro cadastral", "habilitação prévia", "inscrição no sistema/portal", "previamente cadastrado", "até o ... dia útil anterior". Confira todas as ocorrências, não só a primeira. Cadastro em portal que o edital manda fazer **depois** (para assinar o contrato, ou SICAF genérico sem prazo) não conta; só prazo fixado **antes** da sessão ou das propostas.
+2. **Grave** o objeto, sempre presente quando `portal_sessao` não é `null`:
+
+```json
+"cadastro_previo": {"exige": true, "regra": "até o 3º dia útil anterior à data de recebimento das propostas",
+  "data_limite": "2026-12-15", "fonte": "Edital 2.1.1", "url_cadastro": "https://www.compras.rj.gov.br"}
+```
+
+- `exige`: `true` quando o edital fixa prazo de cadastro, credenciamento ou registro no portal antes da sessão ou das propostas (qualquer portal); `false` quando não fixa prazo (então `regra` e `fonte` podem dizer "o edital não fixa prazo de cadastro", `data_limite` e `url_cadastro` vão `""`).
+- `regra`: a regra do edital em uma frase, com as palavras do edital. Se houver feriado local ou ponto facultativo que o script não conta e que não foi conferido, diga na `regra` (ex.: "feriado estadual não conferido").
+- `data_limite`: `AAAA-MM-DD`, **calculada pelo script, não de cabeça**: `python3 /plugin-realmak/skills/analisar-edital/scripts/dias_uteis.py --antes <data das propostas ou da sessão> --dias <N>` (`--depois` para contar para frente, `--corridos` para dias corridos, `--feriado AAAA-MM-DD` para feriado local confirmado, repetível). O script conta segunda a sexta, sem a data de partida, e pula os feriados nacionais (inclui Sexta-feira Santa). Se a saída trouxer `facultativos_na_janela` (Carnaval, Corpus Christi), confira o calendário do órgão e repita com `--feriado` se valer. Exemplo do 6847: `--antes 2026-12-18 --dias 3` dá `2026-12-15`. Use `""` quando o edital não permitir calcular (data das propostas indefinida, prazo em "dias" sem partida) e explique na `regra`.
+- `fonte`: item do edital (`Edital 2.1.1`).
+- `url_cadastro`: a URL **citada no edital** para o cadastro; se não houver, a página inicial do portal; só `http://` ou `https://` (acrescente `https://` ao endereço sem protocolo, como `www.compras.rj.gov.br`); `""` se nada constar. Não procure na internet.
+
+3. **Com `exige: true`, grave também** a linha em `prazos[]` (`prazo` com "cadastro" no texto, ex.: "Cadastro no SIGA", `data` igual à `data_limite`, `grupo: "sessao"`) e o ponto em `atencao[]` (título curto com o cadastro e o prazo, `fonte`, `o_que_fazer`: quem cadastra e onde). O `validar_card.py` confere as três.
+4. **Sem portal identificado** (`portal_sessao: null`) não há onde gravar o objeto; se o edital fixa esse cadastro, o próprio edital nomeia o portal: identifique-o e grave `portal_sessao`.
+
 ## Registro de preços e adesão à ata
 
 Em toda licitação, qualquer que seja o objeto, responda com a fonte (documento, item e página):
@@ -403,7 +424,7 @@ Nesse caso, use um único ponto por exigência, sempre com `destino {"tipo": "ex
 Depois de gravar `edital.json`, rode `python3 /plugin-realmak/skills/analisar-edital/scripts/validar_card.py <pasta analise/>` e corrija o que listar (convocação, atenção, micro-prazos, registro de preços, Visão estratégica, blocos do objeto e texto de leitura).
 
 No cabeçalho (`cabecalho`), mantenha o campo texto livre `portal` e preencha também:
-- `portal_sessao` (`{nome, url, id_no_portal, fonte}` ou `null` com aviso em `avisos` quando não identificado), seguindo as regras de [Portal da sessão pública](#portal-da-sessão-pública).
+- `portal_sessao` (`{nome, url, id_no_portal, fonte}` ou `null` com aviso em `avisos` quando não identificado), seguindo as regras de [Portal da sessão pública](#portal-da-sessão-pública), e dentro dele `cadastro_previo` (`{exige, regra, data_limite, fonte, url_cadastro}`), conforme [Cadastro prévio no portal](#cadastro-prévio-no-portal).
 - `valor_estimado`, `valor_sigiloso` e os campos opcionais aditivos `valor_estimado_fonte` (texto curto com documento e cláusula/página, ex.: `"Edital 2.1; TR anexo I p. 4"`, ou `null`) e `valor_estimado_escopo` (`"global"`, `"lote"`, `"item"` ou `null`). Regra: `valor_estimado` deve trazer o valor **global** do certame quando o edital o informa; sem total explícito, grave a **soma dos lotes**, com `valor_estimado_escopo: "global"` e `valor_estimado_fonte` indicando que é soma (ex.: `"Soma dos lotes 1–3 (TR anexo I, p. 4)"`). Use `"lote"` ou `"item"` apenas quando o documento só informar parte do certame sem permitir soma global. Em orçamento sigiloso (`valor_sigiloso: true`), deixe `valor_estimado: null`, `valor_estimado_escopo: null` e cite a cláusula do sigilo em `valor_estimado_fonte`.
 
 Na raiz do JSON (ao lado de `prazos`), preencha `vigencia` (`{tipo: "contrato"|"ata", meses: int|null, prorrogavel_ate_meses: int|null, conta_a_partir_de: string, texto: string, fonte: string, mecanismo_correcao: "reajuste_indice"|"repactuacao"|"ambos"|"omisso"|"vedado"|null, indice: string|null, data_base_orcamento: string|null}` ou `null` quando não constar no edital, TR ou minuta). Os três campos de correção (`mecanismo_correcao`, `indice`, `data_base_orcamento`) são opcionais e ficam `null` quando o edital for omisso.

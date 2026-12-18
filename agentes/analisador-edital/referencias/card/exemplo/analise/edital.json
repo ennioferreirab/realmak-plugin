@@ -19,7 +19,14 @@
    "nome": "Compras.gov.br",
    "url": "https://www.gov.br/compras/",
    "id_no_portal": "UASG 999999 / PE 90012/2026",
-   "fonte": "Edital 1.1"
+   "fonte": "Edital 1.1",
+   "cadastro_previo": {
+    "exige": false,
+    "regra": "O edital não fixa prazo de cadastro prévio no portal.",
+    "data_limite": "",
+    "fonte": "Edital 1.1",
+    "url_cadastro": ""
+   }
   }
  },
  "convocacao": {
