@@ -37,7 +37,7 @@ def lance_misto(**mudancas):
         "versao": 1, "empresa_precificada": "realmak", "lance_inclui_pecas": True, "servicos": servicos, "pecas_no_lance": pecas,
         "valor_estimado": 2396385.29, "valor_estimado_disputado": 2396385.29, "servico_engenharia": True,
         "custo_mensal": round(custo, 2), "preco_mensal": round(preco, 2), "preco_global": round(preco * 12, 2),
-        "tributos_pct": round(tributos, 2), "margem_pct": round(margem, 2), "margem_minima_pct": 5,
+        "tributos_pct": round(tributos, 2), "margem_pct": round(margem, 2), "margem_minima_pct": 3,
         "vigencia_precificacao": {"meses_iniciais": 12},
         "faixas_lance": [
             {"tipo": "teto", "rotulo": "Teto do edital", "preco_mensal": 199698.77, "preco_global": 2396385.29, "lucro_mensal": 1, "margem_pct": 1,
@@ -85,7 +85,7 @@ def test_nota_de_lucro_usa_a_margem_do_lance_e_a_decisao_vira_ressalva(analise):
     gravar(analise, "precificacao", lance_misto())
     topo = calcular(analise)
     lucro = conta(topo, "lucro")
-    assert lucro["pontos"] == 20  # margem de 2,2% do lance, abaixo da mínima de 5%: metade dos pontos
+    assert lucro["pontos"] == 20  # margem de 2,2% do lance, abaixo da mínima de 3%: metade dos pontos
     assert lucro["justificativas"][0]["numero"] == "2,23%"  # não a margem do teto (33,55%)
     assert topo["decisao"]["codigo"] == "disputar" and topo["decisao"]["rotulo"] == "Disputar com ressalva"
     assert topo["decisao"]["lance_recomendado"] == pytest.approx(170050.74, abs=0.01)
@@ -95,15 +95,15 @@ def test_nota_de_lucro_usa_a_margem_do_lance_e_a_decisao_vira_ressalva(analise):
 
 def test_premissa_decisiva_que_derruba_a_margem_tira_pontos_mesmo_com_o_lance_acima_da_minima(analise):
     prec = lance_misto(lance_inclui_pecas=False)  # sem o total: a margem do arquivo é a do lance
-    prec.update(margem_pct=22.4, premissa_decisiva=True, premissa_motivo="Verba toda usada ao custo de varejo: margem de 3,2%")
+    prec.update(margem_pct=22.4, premissa_decisiva=True, premissa_motivo="Verba toda usada ao custo de varejo: margem de 2,7%")
     gravar(analise, "precificacao", prec)
     assert conta(calcular(analise), "lucro")["pontos"] == 40  # sem o número da premissa, nada muda
-    prec["margem_premissa_pct"] = 3.2
+    prec["margem_premissa_pct"] = 2.7
     gravar(analise, "precificacao", prec)
     topo = calcular(analise)
     assert conta(topo, "lucro")["pontos"] == 20
-    assert topo["decisao"]["rotulo"] == "Disputar com ressalva" and "3,2%" in topo["decisao"]["ressalva"]
-    assert any("3,2%" in j.get("numero", "") for j in conta(topo, "lucro")["justificativas"])
+    assert topo["decisao"]["rotulo"] == "Disputar com ressalva" and "2,7%" in topo["decisao"]["ressalva"]
+    assert any("2,7%" in j.get("numero", "") for j in conta(topo, "lucro")["justificativas"])
     # o validador exige o número quando a premissa é decisiva
     del prec["margem_premissa_pct"]
     assert any("margem_premissa_pct" in e for e in VC["validar_precificacao_v3"](prec))
@@ -128,8 +128,8 @@ def test_teste_de_estresse_tira_parte_dos_pontos_e_nao_zera_o_lucro(analise):
                                                 margem_premissa_pct=-0.04))
     topo = calcular(analise)
     lucro = conta(topo, "lucro")
-    assert lucro["pontos"] == 35  # 3 dos 6 testes que pioram a margem ficam abaixo da mínima: metade de 1/4 do peso
-    assert [j["efeito_pontos"] for j in lucro["justificativas"]] == [0, -5]
+    assert lucro["pontos"] == 37  # 2 dos 6 testes que pioram a margem ficam abaixo da mínima: metade de 1/4 do peso
+    assert [j["efeito_pontos"] for j in lucro["justificativas"]] == [0, -3]
     assert topo["decisao"]["rotulo"] == "Vale disputar" and not topo["falta_confirmar"]
     assert SCORE["validar_topo_v2"](topo) == []
 
@@ -145,8 +145,8 @@ def test_validador_recusa_teste_de_estresse_gravado_como_premissa_decisiva():
 def test_caso_esperado_sobre_dado_nao_confirmado_continua_tirando_pontos(analise):
     """Premissa decisiva de verdade (fora da tabela de estresse): se ela se confirma e a margem cai abaixo da mínima, perde pontos."""
     gravar(analise, "precificacao", lance_misto(margem_pct=6.26, sensibilidade=SENSIBILIDADE_6817, premissa_decisiva=True,
-                                                premissa_motivo="Salário do operador sem base: a R$ 3.500, a margem cai a 3,7%",
-                                                margem_premissa_pct=3.7))
+                                                premissa_motivo="Salário do operador sem base: a R$ 3.500, a margem cai a 2,7%",
+                                                margem_premissa_pct=2.7))
     topo = calcular(analise)
     assert conta(topo, "lucro")["pontos"] == 20 and topo["falta_confirmar"]
 

@@ -36,7 +36,7 @@
    "fonte": "Estimativa"
   },
   "margem_minima": {
-   "valor": 0.05,
+   "valor": 0.03,
    "fonte": "Parâmetros do grupo"
   },
   "dias_uteis": 21,

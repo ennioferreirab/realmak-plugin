@@ -483,9 +483,9 @@ def frase_do_preco(preco):
     if margem is not None:
         t += f", margem de {pct(margem)}"
     t += "."
-    piso, teto = _v(preco, "piso"), _v(preco, "teto")
-    if piso is not None and teto is not None:
-        t += f" O menor lance com a margem mínima é {reais(piso)}; o teto do edital é {reais(teto)}."
+    teto = _v(preco, "teto")
+    if teto is not None:
+        t += f" O teto do edital é {reais(teto)}."
     return t
 
 
@@ -501,18 +501,18 @@ def s_preco(D, calc, preco):
     s = Secao("Preço e margem")
     if not preco or _v(preco, "lance") is None:
         return s.vazio(SEM_PRECO)
-    lance, teto, zero, piso = (_v(preco, k) for k in ("lance", "teto", "zero", "piso"))
+    lance, teto, zero = (_v(preco, k) for k in ("lance", "teto", "zero"))
     lucro, margem, minimo = _v(preco, "lucro"), _v(preco, "margem"), _v(preco, "marg.min")
     s.add("cards", [
         ("Resultado por mês", reais(lucro), "prejuízo neste lance" if (lucro or 0) < 0 else "sobra depois de custos e tributos"),
         ("Margem", pct(margem), f"mínimo do grupo: {pct(minimo, 0)}" if minimo is not None else ""),
-        ("Menor lance com a margem mínima", reais(piso), f"teto do edital: {reais(teto)}" if teto is not None else ""),
+        ("Sem lucro nem prejuízo", reais(zero), f"teto do edital: {reais(teto)}" if teto is not None else ""),
         ("Lance testado", reais(lance), ""),
     ])
     barras = [(r, v, c, reais(v)) for r, v, c in (
-        ("Teto do edital", teto, "p5"), ("Sem lucro nem prejuízo", zero, "p4"), ("Piso com a margem mínima", piso, "p1"),
+        ("Teto do edital", teto, "p5"), ("Sem lucro nem prejuízo", zero, "p4"),
         ("Lance testado", lance, "po" if (lucro or 0) >= 0 else "pr")) if v is not None]
-    s.add("h3", "Três preços para comparar, por mês")
+    s.add("h3", "Preços para comparar, por mês")
     s.add("bars", barras)
     if _v(preco, "verba.m") is not None and _v(preco, "lance.srv") is not None:
         s.add("nota", f"O lance do sistema do órgão soma os serviços ({reais(_v(preco, 'lance.srv'))}) e a verba de peças ({reais(_v(preco, 'verba.m'))} por mês); "

@@ -33,13 +33,13 @@ def margem_do_score(pasta):
 
 def test_margem_minima_vem_do_parametro_e_a_versao_1_mantem_a_reserva(tmp_path):
     assert margem_do_score(agente(tmp_path / "v2", v2(margem_minima_pct=8))) == 8
-    assert margem_do_score(agente(tmp_path / "v1", {"versao": 1, "triagem": []})) == 5
-    assert margem_do_score(agente(tmp_path / "sem-arquivo")) == 5
-    assert margem_do_score(agente(tmp_path / "invalida", v2(margem_minima_pct="alta"))) == 5
+    assert margem_do_score(agente(tmp_path / "v1", {"versao": 1, "triagem": []})) == 3
+    assert margem_do_score(agente(tmp_path / "sem-arquivo")) == 3
+    assert margem_do_score(agente(tmp_path / "invalida", v2(margem_minima_pct="alta"))) == 3
     # a reserva vale só para o parâmetro que faltou: os pesos do painel seguem valendo
     params = SCORE["parametros"](RAIZ / "agentes/analisador-edital",
                                  agente(tmp_path / "parcial", v2(pesos_nota={"triagem": 50, "lote": 20, "margem": 30})))[0]
-    assert params["precificacao"]["margem_minima_pct"] == 5
+    assert params["precificacao"]["margem_minima_pct"] == 3
     assert params["score"]["pontos"] == {"triagem": 50, "lote": 20, "margem": 30}
 
 
@@ -90,14 +90,14 @@ def test_pedido_de_precificacao_usa_a_margem_do_arquivo(tmp_path):
     (pasta / "fontes/instrucoes_ia.json").unlink()
     subprocess.run(cmd, check=True, capture_output=True)
     reserva = json.loads(saida.read_text(encoding="utf-8"))
-    assert reserva["margem_minima_pct"] == 5 and reserva["exequivel"] == "sim"
-    assert ap.MARGEM_MINIMA_GRUPO == 5
+    assert reserva["margem_minima_pct"] == 3 and reserva["exequivel"] == "sim"
+    assert ap.MARGEM_MINIMA_GRUPO == 3
 
 
 def test_arquivo_ilegivel_nao_derruba_a_leitura(tmp_path):
     (tmp_path / "fontes").mkdir()
     (tmp_path / "fontes/instrucoes_ia.json").write_text("{ não é json", encoding="utf-8")
-    assert regras_grupo.margem_minima(tmp_path) == 5
+    assert regras_grupo.margem_minima(tmp_path) == 3
 
 
 def test_arquivo_versao_3_traz_parametros_de_negocio_sem_perder_margem_do_painel(tmp_path):

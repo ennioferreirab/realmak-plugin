@@ -90,11 +90,12 @@ def test_preco_aparece_com_decisao_caixa_e_versoes(tmp_path):
     dados = json.loads((MANUTENCAO / "assets/exemplo-dados-v3.json").read_text(encoding="utf-8"))
     html, md = gerar(dados, tmp_path, preco_exemplo())
     assert "Não disputar neste preço" in html
-    assert "Menor lance com a margem mínima" in html and "R$ 38.288" in html
+    assert "Menor lance com a margem mínima" not in html and "Piso com a margem mínima" not in html  # sem piso seguro (18/12/2026)
+    assert "R$ 38.288" not in html
     assert "no mês 1" in html and "Antes do início" in html
     assert "sem registro" in html  # instruções sem número gravado
     assert "Planilha recalculada e conferida" in html
-    assert "R$ 38.288" in md
+    assert "R$ 38.288" not in md
 
 
 def test_campos_novos_do_v3_chegam_ao_relatorio(tmp_path):

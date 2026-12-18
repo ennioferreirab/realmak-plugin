@@ -25,7 +25,7 @@
         {
           "sinal": "-",
           "titulo": "O contrato dá prejuízo.",
-          "causa": "O edital paga até R$ 34.980 por mês e a margem fica em -2,1%, abaixo da mínima de 5%.",
+          "causa": "O edital paga até R$ 34.980 por mês e a margem fica em -2,1%, abaixo da mínima de 3%.",
           "efeito_pontos": -40,
           "numero": "-2,1%",
           "destino": {
@@ -149,6 +149,6 @@
     }
   ],
   "avisos": [],
-  "hipotese_precificacao": "tributos 20,07%, hipótese do grupo: margem mínima 5%, margem calculada -2,1%",
-  "tip_score": "Dá lucro? 0/40\nPodemos participar? 22/30\nDá para executar? 30/30\nPrejuízo no teto do edital: a nota fica em até 20\ntributos 20,07%, hipótese do grupo: margem mínima 5%, margem calculada -2,1%"
+  "hipotese_precificacao": "tributos 20,07%, hipótese do grupo: margem mínima 3%, margem calculada -2,1%",
+  "tip_score": "Dá lucro? 0/40\nPodemos participar? 22/30\nDá para executar? 30/30\nPrejuízo no teto do edital: a nota fica em até 20\ntributos 20,07%, hipótese do grupo: margem mínima 3%, margem calculada -2,1%"
 }
