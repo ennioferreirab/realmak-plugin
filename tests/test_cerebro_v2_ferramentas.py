@@ -487,11 +487,11 @@ RAIZ = Path(__file__).resolve().parents[1]
 def test_versao_plugin_0_18_0_consistente():
     claude = json.loads((RAIZ / "plugins/realmak/.claude-plugin/plugin.json").read_text(encoding="utf-8"))
     codex = json.loads((RAIZ / "plugins/realmak/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
-    assert claude["version"] == "0.53.0"
-    assert codex["version"] == "0.53.0"
+    assert claude["version"] == "0.53.1"
+    assert codex["version"] == "0.53.1"
     for visao_path in sorted((RAIZ / "agentes").glob("*/visao.json")):
         visao = json.loads(visao_path.read_text(encoding="utf-8"))
-        assert visao["gerado_de"]["plugin_versao"] == "0.53.0", visao_path
+        assert visao["gerado_de"]["plugin_versao"] == "0.53.1", visao_path
 
 
 def test_skills_usam_somente_v2_sem_ferramentas_v1():
@@ -531,8 +531,9 @@ def test_skills_usam_somente_v2_sem_ferramentas_v1():
 
 def test_agente_json_lista_ferramentas_v2_sem_leitura_v1():
     leitura_v1 = {"cerebro_buscar", "cerebro_fatos", "cerebro_esquema", "cerebro_consulta", "cerebro_provas"}
-    # cerebro_ficha e cerebro_ficha_gravar entram no agente.json depois que o daemon do CRM as expuser (FERRAMENTAS em manifesto.ts)
-    leitura_v2 = TODAS_V2 - {"cerebro_enviar", "cerebro_envios", "cerebro_comentar", "cerebro_comentarios", "cerebro_ficha", "cerebro_ficha_gravar"}
+    # cerebro_ficha e cerebro_ficha_gravar: só o analisador-edital (habilitação por ficha); o daemon as expõe desde o realmak-crm #597
+    ficha = {"cerebro_ficha", "cerebro_ficha_gravar"}
+    leitura_v2 = TODAS_V2 - {"cerebro_enviar", "cerebro_envios", "cerebro_comentar", "cerebro_comentarios"} - ficha
     agentes_com_cerebro = {"analisador-edital", "montagem-proposta"}
     for manifesto_path in sorted((RAIZ / "agentes").glob("*/agente.json")):
         manifesto = json.loads(manifesto_path.read_text(encoding="utf-8"))
@@ -541,3 +542,5 @@ def test_agente_json_lista_ferramentas_v2_sem_leitura_v1():
         if manifesto.get("acao") in agentes_com_cerebro:
             assert ferramentas >= leitura_v2, f"{manifesto_path} deve listar todas as 10 ferramentas v2 de leitura"
             assert "cerebro_empresas" in ferramentas
+        if manifesto.get("acao") == "analisador-edital":
+            assert ficha <= ferramentas, "analisador-edital precisa de cerebro_ficha e cerebro_ficha_gravar"

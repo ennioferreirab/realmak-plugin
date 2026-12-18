@@ -22,7 +22,9 @@
     "cerebro_rt_comprovado",
     "cerebro_documentos_da_entidade",
     "cerebro_documentos_ligados",
-    "cerebro_buscar_entidades"
+    "cerebro_buscar_entidades",
+    "cerebro_ficha",
+    "cerebro_ficha_gravar"
   ],
   "thinking": "high",
   "chat_card": true
