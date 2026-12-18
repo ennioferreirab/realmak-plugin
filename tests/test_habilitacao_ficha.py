@@ -127,3 +127,15 @@ def test_capacidades_diferentes_do_mesmo_contrato_somam_e_a_copia_nao():
     r = calcular(ex, [linha("atestado", "split", 60, "C1", capacidade=cap(12000)), linha("atestado", "split", 40, "C1", capacidade=cap(18000)),
                       linha("cat", "split", 60, "C1", capacidade=cap(12000))])
     assert r["provado"] == 100 and r["resultado"] == "atende" and len(r["descartadas"]) == 1
+
+
+def test_linha_de_equivalencia_duvidosa_nao_conta_e_deixa_parcial():
+    """Caso 6822/Nortfort: 27 + 104 = 131 TR de VRF contra 132,35; só com o "split VRF" do DAPRON (91,66) passa de 222 TR."""
+    ex = {"id": "hab-013", "tipos": ["vrf"], "unidade": "tr", "minimo": 132.35}
+    linhas = [linha("dgp", "vrf", 27, "C1", unidade="tr"), linha("dgp", "vrf", 104, "C1", unidade="tr", capacidade={"valor": 104, "unidade": "TR"}),
+              linha("dgp", "vrf", 91.66, "C1", unidade="tr", capacidade={"valor": 91.66, "unidade": "TR"}, duvida=True, motivo_duvida="split VRF")]
+    r = calcular(ex, linhas)
+    assert r["provado"] == 131 and r["resultado"] == "parcial" and r["fecha_so_com_duvida"] is True and r["com_duvida"][0]["quantidade"] == 91.66
+    firme = [dict(x) for x in linhas]
+    firme[2].pop("duvida")
+    assert calcular(ex, firme)["resultado"] == "atende"
