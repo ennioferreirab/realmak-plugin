@@ -7,6 +7,8 @@ description: "Use quando a equipe de licitações pedir para analisar ou conferi
 
 O resultado é uma comparação das empresas do grupo que disputam diante das exigências de habilitação do edital: qual atende melhor e o que falta a cada uma. A skill ordena as empresas; quem escolhe a que vai disputar é a analista. A skill não declara nenhuma empresa habilitada e não envia nada.
 
+> **Fluxo automático: rode isto antes de tudo.** `python3 /plugin-realmak/skills/analisar-habilitacao/scripts/modo_ficha.py agents/analisador-edital` (na pasta da licitação). Se devolver `"modo": "ficha"`, **a pesquisa é a ficha da empresa** (`cerebro_ficha`): siga [references/ficha.md](references/ficha.md) e pule as seções de busca e de arquivamento destas instruções (Triagem por empresa e lote, Onde procurar, Arquivar e conferir os originais, Localização sem julgamento); as regras de classificação, atestados, nível e saída do card continuam valendo. Se devolver `"atual"`, o script falhar ou a ficha da empresa não responder, siga a skill como está.
+
 ## Empresas avaliadas
 
 Avalie sempre as empresas que disputam (`empresas_disputam` das regras do grupo: `fontes/instrucoes_ia.json` `versao: 2`, depois a ferramenta `regras_grupo`; sem nenhum dos dois, a reserva abaixo, com aviso de uma linha), cada uma na sua seção, mesmo que o analista cite só uma. Se ele pedir para avaliar apenas uma ou algumas, avalie essas e diga quais ficaram de fora. A Sublime não disputa: só entra quando `empresa_escolhida` (o usuário a escolheu à mão no card) a nomeia.

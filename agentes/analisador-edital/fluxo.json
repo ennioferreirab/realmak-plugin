@@ -60,7 +60,7 @@
           "modo": "skill",
           "tier": "T2",
           "skill": "cerebro",
-          "passos": "triagem SQL nas 4 empresas ativas (realmak, nortfort, aforca, una; nunca sublime) cruzando edital, balanço, atestados e certidões",
+          "passos": "triagem SQL nas 4 empresas ativas (realmak, nortfort, aforca, una; nunca sublime) cruzando edital, balanço, atestados e certidões. Modo ficha (modo_ficha.py): references/ficha.md.",
           "saida": "fontes/triagem_cerebro.json",
           "depende_de": [
             "edital"
@@ -89,7 +89,7 @@
           "tier": "T1",
           "empresa": "aforca",
           "skill": "analisar-habilitacao",
-          "passos": "pesquisa e localização somente para aforca com base em analise/edital.json e fontes/triagem_cerebro.json; certidões emitíveis em 1 SQL",
+          "passos": "pesquisa e localização somente para aforca com base em analise/edital.json e fontes/triagem_cerebro.json; certidões emitíveis em 1 SQL. Modo ficha (modo_ficha.py): references/ficha.md.",
           "saida": "fontes/habilitacao/aforca/candidatos.json"
         },
         {
@@ -111,7 +111,7 @@
           "tier": "T2",
           "empresa": "aforca",
           "skill": "analisar-habilitacao",
-          "passos": "cruzamento documental somente para aforca: ler texto extraído e conferir trechos decisivos ou sem texto no original indicado em caminho",
+          "passos": "cruzamento documental somente para aforca: ler texto extraído e conferir trechos decisivos ou sem texto no original indicado em caminho. Modo ficha (modo_ficha.py): references/ficha.md.",
           "saida": "analise/habilitacao/aforca.json",
           "depende_de": [
             "baixar-habilitacao-aforca"
@@ -125,7 +125,7 @@
           "tier": "T1",
           "empresa": "realmak",
           "skill": "analisar-habilitacao",
-          "passos": "pesquisa e localização somente para realmak com base em analise/edital.json e fontes/triagem_cerebro.json; certidões emitíveis em 1 SQL",
+          "passos": "pesquisa e localização somente para realmak com base em analise/edital.json e fontes/triagem_cerebro.json; certidões emitíveis em 1 SQL. Modo ficha (modo_ficha.py): references/ficha.md.",
           "saida": "fontes/habilitacao/realmak/candidatos.json"
         },
         {
@@ -147,7 +147,7 @@
           "tier": "T2",
           "empresa": "realmak",
           "skill": "analisar-habilitacao",
-          "passos": "cruzamento documental somente para realmak: ler texto extraído e conferir trechos decisivos ou sem texto no original indicado em caminho",
+          "passos": "cruzamento documental somente para realmak: ler texto extraído e conferir trechos decisivos ou sem texto no original indicado em caminho. Modo ficha (modo_ficha.py): references/ficha.md.",
           "saida": "analise/habilitacao/realmak.json",
           "depende_de": [
             "baixar-habilitacao-realmak"
@@ -161,7 +161,7 @@
           "tier": "T1",
           "empresa": "una",
           "skill": "analisar-habilitacao",
-          "passos": "pesquisa e localização somente para una com base em analise/edital.json e fontes/triagem_cerebro.json; certidões emitíveis em 1 SQL",
+          "passos": "pesquisa e localização somente para una com base em analise/edital.json e fontes/triagem_cerebro.json; certidões emitíveis em 1 SQL. Modo ficha (modo_ficha.py): references/ficha.md.",
           "saida": "fontes/habilitacao/una/candidatos.json"
         },
         {
@@ -183,7 +183,7 @@
           "tier": "T2",
           "empresa": "una",
           "skill": "analisar-habilitacao",
-          "passos": "cruzamento documental somente para una: ler texto extraído e conferir trechos decisivos ou sem texto no original indicado em caminho",
+          "passos": "cruzamento documental somente para una: ler texto extraído e conferir trechos decisivos ou sem texto no original indicado em caminho. Modo ficha (modo_ficha.py): references/ficha.md.",
           "saida": "analise/habilitacao/una.json",
           "depende_de": [
             "baixar-habilitacao-una"
@@ -197,7 +197,7 @@
           "tier": "T1",
           "empresa": "nortfort",
           "skill": "analisar-habilitacao",
-          "passos": "pesquisa e localização somente para nortfort com base em analise/edital.json e fontes/triagem_cerebro.json; certidões emitíveis em 1 SQL",
+          "passos": "pesquisa e localização somente para nortfort com base em analise/edital.json e fontes/triagem_cerebro.json; certidões emitíveis em 1 SQL. Modo ficha (modo_ficha.py): references/ficha.md.",
           "saida": "fontes/habilitacao/nortfort/candidatos.json"
         },
         {
@@ -219,7 +219,7 @@
           "tier": "T2",
           "empresa": "nortfort",
           "skill": "analisar-habilitacao",
-          "passos": "cruzamento documental somente para nortfort: ler texto extraído e conferir trechos decisivos ou sem texto no original indicado em caminho",
+          "passos": "cruzamento documental somente para nortfort: ler texto extraído e conferir trechos decisivos ou sem texto no original indicado em caminho. Modo ficha (modo_ficha.py): references/ficha.md.",
           "saida": "analise/habilitacao/nortfort.json",
           "depende_de": [
             "baixar-habilitacao-nortfort"
