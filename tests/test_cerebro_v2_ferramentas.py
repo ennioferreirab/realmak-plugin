@@ -32,6 +32,8 @@ TODAS_V2 = {
     "cerebro_envios",
     "cerebro_comentar",
     "cerebro_comentarios",
+    "cerebro_ficha",
+    "cerebro_gravar_ficha",
 }
 
 CONTRATO_ESQUEMAS = {
@@ -529,7 +531,7 @@ def test_skills_usam_somente_v2_sem_ferramentas_v1():
 
 def test_agente_json_lista_ferramentas_v2_sem_leitura_v1():
     leitura_v1 = {"cerebro_buscar", "cerebro_fatos", "cerebro_esquema", "cerebro_consulta", "cerebro_provas"}
-    leitura_v2 = TODAS_V2 - {"cerebro_enviar", "cerebro_envios", "cerebro_comentar", "cerebro_comentarios"}
+    leitura_v2 = TODAS_V2 - {"cerebro_enviar", "cerebro_envios", "cerebro_comentar", "cerebro_comentarios", "cerebro_ficha", "cerebro_gravar_ficha"}
     agentes_com_cerebro = {"analisador-edital", "montagem-proposta"}
     for manifesto_path in sorted((RAIZ / "agentes").glob("*/agente.json")):
         manifesto = json.loads(manifesto_path.read_text(encoding="utf-8"))

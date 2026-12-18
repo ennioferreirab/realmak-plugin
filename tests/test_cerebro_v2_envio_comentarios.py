@@ -310,3 +310,22 @@ async def test_erros_contrato_1_9_envio_e_comentarios(
         res = await call_tool(c, ferramenta, args, token)
     assert res["isError"]
     assert trecho in res["content"][0]["text"]
+
+
+async def test_cerebro_ficha_e_gravar_ficha_sobre_v2(monkeypatch):
+    async with servidor(monkeypatch) as (c, mock, token):
+        ficha = mock.get(f"{V2}/cerebro/ficha").mock(
+            return_value=httpx.Response(200, json={"contrato_versao": "1.11", "fonte": "cerebro", "empresa": "AFORCA", "atestados": {"total": 1, "itens": []}, "lacunas": []})
+        )
+        grava = mock.post(f"{V2}/cerebro/ficha/dado").mock(
+            return_value=httpx.Response(201, json={"contrato_versao": "1.11", "fonte": "cerebro", "documento": DOC_ID, "item": 2, "gravado": [{"campo": "servico_quantidade", "grupo_idx": 2, "id": 7}]})
+        )
+        lida = result_data(await call_tool(c, "cerebro_ficha", {"empresa": "aforca", "data": "2026-12-18", "secao": "atestados", "servico": "btu", "detalhe": True}, token))
+        assert lida["atestados"]["total"] == 1
+        q = ficha.calls[0].request.url.params
+        assert dict(q) == {"empresa": "aforca", "data": "2026-12-18", "secao": "atestados", "servico": "btu", "detalhe": "1"}
+        gravada = result_data(
+            await call_tool(c, "cerebro_gravar_ficha", {"empresa": "aforca", "documento": DOC_ID, "item": 2, "quantidade": 3, "unidade": "un", "pagina": 1, "trecho": " Balcão - 03 unidades "}, token)
+        )
+        assert gravada["gravado"][0]["campo"] == "servico_quantidade"
+        assert json.loads(grava.calls[0].request.content) == {"empresa": "aforca", "documento": DOC_ID, "pagina": 1, "trecho": "Balcão - 03 unidades", "item": 2, "quantidade": 3, "unidade": "un"}

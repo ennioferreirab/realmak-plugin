@@ -558,8 +558,69 @@ async def cerebro_comentarios(
     return dumps(await _chamar_v2(client_v2().comentarios_v2(params)))
 
 
+async def cerebro_ficha(
+    empresa: Annotated[str, Field(min_length=1, description=EMPRESA_V2_DESC)],
+    data: Annotated[str | None, Field(description="Data de referência AAAA-MM-DD (padrão hoje): a validade das certidões e dos registros é calculada nela.")] = None,
+    secao: Annotated[Literal["atestados", "tecnico", "financeiro", "certidoes", "juridico"] | None, Field(description="Só uma seção da ficha (padrão: todas).")] = None,
+    servico: Annotated[str | None, Field(description="Atestados cujo objeto ou itens contêm o texto (ex.: 'btu', 'câmara frigorífica') ou o tipo (ex.: 'ar_condicionado', 'chiller', 'gerador').")] = None,
+    documento: Annotated[str | None, Field(description="`doc-…` de um atestado: devolve todos os itens dele (quantidade, unidade, capacidade, página).")] = None,
+    limite: Annotated[int | None, Field(ge=1, le=100, description="Atestados e acervo por página (1 a 100, padrão 20).")] = None,
+    deslocamento: Annotated[int | None, Field(ge=0, description="Paginação dos atestados e do acervo.")] = None,
+    detalhe: Annotated[bool | None, Field(description="Traz todos os itens de cada atestado da página (use com `servico`): entrada da conta de quantidade e percentual por tipo.")] = None,
+) -> str:
+    """Ficha de habilitação da empresa no Cérebro: o que ela TEM, já medido, com documento e página de cada dado. Atestados com QUANTIDADE por tipo e capacidade (`quantidades`, `maior_quantidade_por_tipo`, `quantidade_status` e o motivo quando não há quantidade impressa), responsáveis técnicos e registro no conselho, balanço por exercício com LC/SG/LG, certidões com validade na data, contrato social e sócios. Documento novo entra sozinho; certidão vencida muda de situação pela `data`. Dado `não verificado` nunca vira número nem 'não consta'."""
+    params = _montar_parametros(
+        {"empresa": empresa.strip()},
+        (
+            ("data", data.strip() if data else None),
+            ("secao", secao),
+            ("servico", servico.strip() if servico else None),
+            ("documento", documento.strip() if documento else None),
+            ("limite", limite),
+            ("deslocamento", deslocamento),
+            ("detalhe", 1 if detalhe else None),
+        ),
+    )
+    return dumps(await _chamar_v2(client_v2().ficha(params)))
+
+
+async def cerebro_gravar_ficha(
+    empresa: Annotated[str, Field(min_length=1, description=EMPRESA_V2_DESC)],
+    documento: Annotated[str, Field(min_length=1, description="`doc-…` do documento onde o dado foi lido.")],
+    pagina: Annotated[int | None, Field(ge=1, description="Página do documento onde o dado está (obrigatória, menos com `sem_quantidade_motivo`).")] = None,
+    trecho: Annotated[str | None, Field(max_length=1500, description="Cópia LITERAL de 3 a 1500 caracteres da página, com o número gravado como impresso. O servidor recusa trecho que não esteja na página ou que não traga o número.")] = None,
+    item: Annotated[int | None, Field(ge=0, description="Item de atestado que já existe (número `item` da ficha): preenche a quantidade dele.")] = None,
+    descricao: Annotated[str | None, Field(max_length=300, description="Item NOVO do atestado (sem `item`): descrição como impressa.")] = None,
+    quantidade: Annotated[float | None, Field(ge=0, description="Quantidade impressa daquele item (03 vira 3).")] = None,
+    unidade: Annotated[str | None, Field(max_length=20, description="un (padrão), serv, m², m³, m, h, mês, posto, pontos…")] = None,
+    capacidade: Annotated[float | None, Field(ge=0, description="Capacidade unitária impressa no item (ex.: 12000).")] = None,
+    capacidade_unidade: Annotated[str | None, Field(max_length=20, description="BTU/h, TR, kVA, kW…")] = None,
+    campo: Annotated[str | None, Field(max_length=60, description="Dado avulso permitido: realizavel_longo_prazo, indice_lg, indice_sg, indice_lc (balanço) e capital_social (contrato social).")] = None,
+    valor_num: Annotated[float | None, Field(description="Valor numérico do `campo` avulso.")] = None,
+    sem_quantidade_motivo: Annotated[str | None, Field(min_length=5, max_length=500, description="O atestado não imprime quantidade: o motivo (substitui o motivo calculado). Não exige página nem trecho.")] = None,
+) -> str:
+    """Grava na ficha da empresa um dado que a análise leu no original e a ficha não tinha (ex.: a quantidade de um item de atestado), para a próxima licitação já achar pronto. O servidor confere que o `trecho` está literalmente na `pagina` e traz o número; entra como correção da camada humana (origem 'extraído pela IA', autor 'análise'), só acrescenta e vale na hora em `cerebro_ficha`, `cerebro_provar` e na busca. Use `item` (item existente) ou `descricao` (item novo); `campo`+`valor_num` para os dados avulsos; `sem_quantidade_motivo` para registrar por que o atestado não tem quantidade."""
+    corpo = _montar_parametros(
+        {"empresa": empresa.strip(), "documento": documento.strip()},
+        (
+            ("pagina", pagina),
+            ("trecho", trecho.strip() if trecho else None),
+            ("item", item),
+            ("descricao", descricao.strip() if descricao else None),
+            ("quantidade", quantidade),
+            ("unidade", unidade.strip() if unidade else None),
+            ("capacidade", capacidade),
+            ("capacidade_unidade", capacidade_unidade.strip() if capacidade_unidade else None),
+            ("campo", campo.strip() if campo else None),
+            ("valor_num", valor_num),
+            ("sem_quantidade_motivo", sem_quantidade_motivo.strip() if sem_quantidade_motivo else None),
+        ),
+    )
+    return dumps(await _chamar_v2(client_v2().gravar_ficha(corpo)))
+
+
 V2_INSTRUCOES = """Cérebro v2 (contrato 1.9):
-Toda interação com o cérebro usa exclusivamente `cerebro_empresas` e estas 14 ferramentas v2. Todas exigem `empresa` (sem empresa padrão — pergunte à pessoa se não souber) e consultam/escrevem no Acervo apenas nas empresas permitidas.
+Toda interação com o cérebro usa exclusivamente `cerebro_empresas` e estas 16 ferramentas v2. Todas exigem `empresa` (sem empresa padrão — pergunte à pessoa se não souber) e consultam/escrevem no Acervo apenas nas empresas permitidas.
 - cerebro_buscar_entidades(empresa, tipo?, papel?, consulta?, limite?, deslocamento?): lista ou busca pessoas (funcionários, RTs, sócios, representantes), órgãos, empresas, contratos, atas e registros técnicos. Aceita `empresa="todas"` para o grupo. Para listar funcionários/pessoas/RTs/sócios, comece sempre por aqui (`tipo="pessoa"`, `papel="funcionario"` | `"rt"` | `"representante"`) e depois aprofunde com `cerebro_relacoes` ou `cerebro_documentos_da_entidade` usando o id `entidade`.
 - cerebro_mapa(empresa): mostra as pastas/grupos do Acervo (JURIDICO, FISCAL, ECONOMICO, TECNICO, CONTRATOS, ATAS) e a contagem de documentos da empresa.
 - cerebro_habilitacao(empresa, data): monta a ficha de habilitação da empresa na data de referência (`AAAA-MM-DD`), por grupo e com lacunas explícitas.
@@ -573,7 +634,9 @@ Toda interação com o cérebro usa exclusivamente `cerebro_empresas` e estas 14
 - cerebro_enviar(empresa, nome|nomes, conteudo_texto|conteudo_base64?, comentario?, acao?, substitui_sha256?): envia arquivo ou pasta para `ENTRADA/<EMPRESA>/` no Acervo v2 (nunca apaga nem sobrescreve).
 - cerebro_envios(empresa, limite?, sha256?, envio_id?): acompanha o andamento dos envios (`recebido`, `organizado`, `revisao`, `recusado`).
 - cerebro_comentar(empresa, texto, documento|sha256): registra comentário na camada humana do documento no Acervo v2 (prefira `documento` `doc-…` para evitar 409 em arquivos divididos em partes).
-- cerebro_comentarios(empresa, documento|sha256): lista todos os comentários registrados para o documento no Acervo v2."""
+- cerebro_comentarios(empresa, documento|sha256): lista todos os comentários registrados para o documento no Acervo v2.
+- cerebro_ficha(empresa, data?, secao?, servico?, documento?, limite?, deslocamento?, detalhe?): ficha de habilitação da empresa (atestados com quantidade por tipo, técnico, financeiro com índices, certidões com validade, jurídico), com documento e página de cada dado.
+- cerebro_gravar_ficha(empresa, documento, pagina, trecho, item|descricao, quantidade, ...): grava na ficha um dado lido no original (trecho literal e número conferidos pelo servidor)."""
 
 FERRAMENTAS_V2_LEITURA = (
     cerebro_habilitacao,
@@ -588,11 +651,13 @@ FERRAMENTAS_V2_LEITURA = (
     cerebro_buscar_entidades,
     cerebro_envios,
     cerebro_comentarios,
+    cerebro_ficha,
 )
 
 FERRAMENTAS_V2_ESCRITA = (
     cerebro_enviar,
     cerebro_comentar,
+    cerebro_gravar_ficha,
 )
 
 FERRAMENTAS_V2 = (*FERRAMENTAS_V2_LEITURA, *FERRAMENTAS_V2_ESCRITA)

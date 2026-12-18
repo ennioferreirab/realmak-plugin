@@ -65,7 +65,7 @@ def explicar_erro(exc: Exception) -> str:
 
 
 INSTRUCOES_V2 = """Cérebros das empresas do grupo (Realmak, AForça, Nortfort, UNA, Sublime, Alfa — Cérebro v2):
-- Toda interação com o cérebro usa exclusivamente `cerebro_empresas` e as 14 ferramentas v2 (leitura, envio e comentários).
+- Toda interação com o cérebro usa exclusivamente `cerebro_empresas` e as 16 ferramentas v2 (leitura, envio e comentários).
 - Comece com `cerebro_empresas` sem argumentos (`{}`) uma vez por conversa para ver as empresas liberadas no Acervo.
 - Nas demais ferramentas `cerebro_*`, `empresa` é obrigatória e não existe empresa padrão (nunca assuma `realmak` por padrão).
   Use o alias minúsculo da empresa do grupo: realmak, aforca, nortfort, una, sublime ou alfa (ou `todas` em `cerebro_buscar_entidades`; nunca `brain`).

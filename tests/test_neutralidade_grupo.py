@@ -37,6 +37,8 @@ FERRAMENTAS_CEREBRO_V2 = {
     "cerebro_envios",
     "cerebro_comentar",
     "cerebro_comentarios",
+    "cerebro_ficha",
+    "cerebro_gravar_ficha",
 }
 
 FERRAMENTAS_V1_REMOVIDAS = {
