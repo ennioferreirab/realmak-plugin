@@ -12,7 +12,8 @@ quantidades: {"exigencias":[{id, tipos[], unidade, minimo? | percentual+base, pe
               "linhas":[{documento, contrato?, tipo, quantidade, unidade, capacidade?{valor,unidade}, pagina, status?, periodo?{inicio,fim}, titular_ok?}]}
   - só conta linha `status: "verificado"` com número; "não lido" nunca vira zero: fica em `nao_lidos` e o resultado
     é `indeterminado` enquanto ele puder fechar a conta (abrir o original);
-  - o mesmo contrato e tipo em dois documentos (atestado e CAT) conta uma vez, pelo maior valor;
+  - o mesmo contrato, tipo e capacidade em dois documentos (atestado e CAT) conta uma vez, pelo maior valor; capacidades
+    diferentes do mesmo tipo e contrato somam;
   - unidade diferente da exigida ou `titular_ok: false` não conta (vai para `descartadas`, com o motivo);
   - `capacidade` na exigência (ex.: 9 a 80 mil BTU/h, 5 a 20 TR) filtra pela capacidade unitária da linha (BTU/h e TR se convertem,
     1 TR = 12.000 BTU/h); fora da faixa vai para `descartadas`; linha sem capacidade lida vai para `nao_lidos`;
@@ -130,7 +131,10 @@ def quantidade(exigencia: dict, linhas: list[dict]) -> dict:
         elif qtd < 0:
             descartadas.append({**ref, "quantidade": qtd, "motivo": "quantidade negativa"})
         else:
-            chave = (linha.get("contrato") or linha.get("documento"), str(linha.get("tipo")).strip().lower())
+            # mesmo contrato, tipo e capacidade em outro documento (atestado e CAT, cópia, adendo) é o mesmo serviço;
+            # capacidades diferentes do mesmo tipo (12.000 e 18.000 BTU/h) são aparelhos diferentes e somam
+            chave = (linha.get("contrato") or linha.get("documento"), str(linha.get("tipo")).strip().lower(),
+                     None if cap_valor is None else (_limpo(_num(cap_valor)), str(cap_unidade or "").strip().lower()))
             nova = {**ref, "contrato": linha.get("contrato"), "quantidade": qtd, "periodo": linha.get("periodo")}
             atual = contam.get(chave)
             if atual is None:

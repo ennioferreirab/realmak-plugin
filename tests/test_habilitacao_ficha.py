@@ -119,3 +119,11 @@ def test_status_ausente_com_numero_vale_verificado():
     ex = {"id": "x", "tipos": ["split"], "unidade": "un", "minimo": 5}
     sem_status = {k: v for k, v in linha("a", "split", 6, "C1").items() if k != "status"}
     assert calcular(ex, [sem_status])["resultado"] == "atende"
+
+
+def test_capacidades_diferentes_do_mesmo_contrato_somam_e_a_copia_nao():
+    ex = {"id": "x", "tipos": ["split"], "unidade": "un", "minimo": 100}
+    cap = lambda v: {"valor": v, "unidade": "BTU/h"}  # noqa: E731
+    r = calcular(ex, [linha("atestado", "split", 60, "C1", capacidade=cap(12000)), linha("atestado", "split", 40, "C1", capacidade=cap(18000)),
+                      linha("cat", "split", 60, "C1", capacidade=cap(12000))])
+    assert r["provado"] == 100 and r["resultado"] == "atende" and len(r["descartadas"]) == 1
