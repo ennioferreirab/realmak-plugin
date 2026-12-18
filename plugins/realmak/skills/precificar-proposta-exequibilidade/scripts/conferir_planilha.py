@@ -118,7 +118,7 @@ def igual(a, b, tol=1e-6):
 
 
 def comparar_card(valores, card, empresa_modelo, tolerancia):
-    """Empresa, custo, mensal, global, margem e piso: planilha contra o card."""
+    """Empresa, custo, mensal, global e margem: planilha contra o card (e o piso, só em análise antiga que o grava)."""
     itens = []
 
     def item(campo, planilha, esperado, tol, unidade="R$"):
@@ -146,7 +146,8 @@ def comparar_card(valores, card, empresa_modelo, tolerancia):
         item("preco_global", round(g("lance") * meses, 2), card.get("preco_global"), max(tolerancia, tolerancia * meses), "R$")
     if g("margem") is not None:
         item("margem_pct", g("margem") * 100, card.get("margem_pct"), 0.01, "pontos percentuais")
-    item("piso_sugerido", g("piso"), card.get("piso_sugerido"), tolerancia)
+    if card.get("piso_sugerido") is not None:  # análise antiga; a nova não grava o piso (Ennio, 18/12/2026)
+        item("piso_sugerido", g("piso"), card.get("piso_sugerido"), tolerancia)
     emp = card.get("empresa_precificada")
     if emp and empresa_modelo:
         itens.append({"campo": "empresa", "planilha": empresa_modelo, "card": emp, "ok": emp == empresa_modelo})
@@ -294,7 +295,7 @@ def resumo(r):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("planilha", type=Path)
-    ap.add_argument("--card", type=Path, help="analise/precificacao.json, para comparar empresa, custo, mensal, global, margem e piso")
+    ap.add_argument("--card", type=Path, help="analise/precificacao.json, para comparar empresa, custo, mensal, global e margem")
     ap.add_argument("--proposta", type=Path, help="proposta comercial separada, para conferir que não leva dado interno")
     ap.add_argument("--modelo", type=Path, help="planilha-modelo.json a atualizar com o resultado (padrão: ao lado da planilha, se existir)")
     ap.add_argument("--saida", type=Path, help="onde gravar validacao.json (padrão: ao lado da planilha)")

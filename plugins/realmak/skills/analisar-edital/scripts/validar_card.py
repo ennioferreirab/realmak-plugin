@@ -635,7 +635,7 @@ def validar_texto_precificacao(prec: dict) -> list[str]:
         destacados = sum(1 for c in cenarios if c.get("destaque") is True)
         if destacados != min(3, len(cenarios)):
             erros.append(
-                f"cenarios: marque destaque true em exatamente {min(3, len(cenarios))} (teto, piso sugerido e crítico); "
+                f"cenarios: marque destaque true em exatamente {min(3, len(cenarios))} (teto, preço-alvo e crítico); "
                 f"hoje {destacados}"
             )
         for i, cen in enumerate(cenarios if novo else []):
@@ -2168,6 +2168,7 @@ def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
     return erros
 
 
+# `piso_seguro` e "Piso seguro" saíram da precificação nova (18/12/2026), mas análise antiga que os grava continua válida.
 TIPOS_FAIXA = ("teto", "alvo", "piso_seguro", "equilibrio")
 TIPOS_TESTE = ("otimista", "conservador", "critico")
 LANCES_BASE = ("Preço-alvo", "Piso seguro")

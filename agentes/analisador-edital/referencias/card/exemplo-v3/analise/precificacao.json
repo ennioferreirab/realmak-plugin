@@ -11,7 +11,6 @@
   "margem_pct": -2.1,
   "tributos_pct": 20.07,
   "exequivel": "nao",
-  "piso_sugerido": 38288.0,
   "resumo": "No teto do edital o contrato perde dinheiro; só com as ferramentas próprias a margem passa da mínima.",
   "vigencia_precificacao": {
     "meses_iniciais": 12,
@@ -40,14 +39,6 @@
       "margem_pct": -2.1,
       "exequivel": "nao",
       "destaque": true
-    },
-    {
-      "nome": "Piso com margem mínima",
-      "preco_global": 459456.0,
-      "margem_pct": 5.0,
-      "exequivel": "nao",
-      "destaque": true,
-      "exequivel_motivo": "acima do valor orçado"
     },
     {
       "nome": "Só com ferramentas próprias",
@@ -88,7 +79,7 @@
     "lance_recomendado": null,
     "titulo": "Sem preço para recomendar",
     "perda_mes_no_teto": 735,
-    "acima_do_teto_pct": 9,
-    "texto": "No teto do edital o contrato perde R$ 735 por mês. Para ganhar 5%, o preço teria de passar do teto em 9%."
+    "acima_do_teto_pct": 7,
+    "texto": "No teto do edital o contrato perde R$ 735 por mês. Para ganhar 3%, o preço teria de passar do teto em 7%."
   }
 }

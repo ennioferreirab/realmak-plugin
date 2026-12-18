@@ -1,5 +1,5 @@
 {
-  "margem_minima_pct": 5,
+  "margem_minima_pct": 3,
   "tributos_padrao_pct": 15,
   "valor_minimo_disputa": 100000,
   "janela_precos_anos": 2,
@@ -32,5 +32,5 @@
     {"chave": "corretiva.horas", "rotulo": "Corretiva: horas de trabalho por falha", "valor": 8, "unidade": "horas de trabalho por corretiva", "tipo_servico": "ar_condicionado_pequeno_medio"},
     {"chave": "equipe.dupla", "rotulo": "Dupla (cada pessoa faz um aparelho)", "valor": 2, "unidade": "pessoas", "tipo_servico": "ar_condicionado_pequeno_medio"}
   ],
-  "reserva_fonte": "Valor de reserva: o mesmo da carga inicial dos Parâmetros do grupo (painel do CRM). Vale só quando fontes/instrucoes_ia.json (versão 2) e a ferramenta regras_grupo não trazem o parâmetro. `negocio` traz os parâmetros de negócio com chave estável por tipo de serviço (Ennio, 17/12/2026; anual a 4 por dia e visita maior no lugar da mensal são padrão inicial)."
+  "reserva_fonte": "Valor de reserva: o mesmo da carga inicial dos Parâmetros do grupo (painel do CRM; margem mínima 3% desde 18/12/2026, Parâmetros do grupo nº 4). Vale só quando fontes/instrucoes_ia.json (versão 2) e a ferramenta regras_grupo não trazem o parâmetro. `negocio` traz os parâmetros de negócio com chave estável por tipo de serviço (Ennio, 17/12/2026; anual a 4 por dia e visita maior no lugar da mensal são padrão inicial)."
 }

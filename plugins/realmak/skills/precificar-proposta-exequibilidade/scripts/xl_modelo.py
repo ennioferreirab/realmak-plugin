@@ -13,7 +13,11 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import regras_grupo  # noqa: E402
 from xl_base import Aba, E, L  # noqa: E402
+
+# Margem mínima quando os dados não trazem a do painel: a reserva dos Parâmetros do grupo (nada de percentual fixo aqui).
+MARGEM_MINIMA_RESERVA = float(regras_grupo.reserva()["margem_minima_pct"]) / 100
 
 NOMES_ABAS = [
     "Resumo Executivo", "Proposta Comercial", "Itens do Edital", "Premissas", "Tempo Parque e Carga", "Custos MO",
@@ -139,7 +143,7 @@ def montar(dados):
     lance_srv0 = (lance0 - verba_valor / meses) if inclui else lance0
 
     def tot(x):
-        """Nos textos e fórmulas que mostram o resultado, lance, teto, lucro, margem, zero e piso passam a ser os do sistema do órgão."""
+        """Nos textos e fórmulas que mostram o resultado, lance, teto, lucro, margem, zero e piso (conferência) passam a ser os do sistema do órgão."""
         if not inclui:
             return x
         if isinstance(x, str):
@@ -162,7 +166,7 @@ def montar(dados):
     r1.cartoes(tot([
         (1, 1, "Resultado por mês", "=«lucro»", "R", '=IF(«lucro»<0,"prejuízo neste lance","sobra depois de custos e tributos")'),
         (2, 3, "Margem", "=«margem»", "p", '="mínimo do grupo: "&FIXED(«marg.min»*100,0)&"%"'),
-        (4, 5, "Menor lance com a margem mínima", "=«piso»", "R", '=IF(«teto»>0,"teto do edital: R$ "&FIXED(«teto»,0),"teto do edital não informado")'),
+        (4, 5, "Sem lucro nem prejuízo", "=«zero»", "R", '=IF(«teto»>0,"teto do edital: R$ "&FIXED(«teto»,0),"teto do edital não informado")'),
         (6, 6, "Equipe em campo", "=«pessoas»", '0" pessoas"', '=IF(«cob»>=1,"sobram ","faltam ")&FIXED(ABS(«h.tem»-«h.tot»),0)&" horas por mês"'),
     ]))
     r1.secao("Teste aqui")
@@ -196,7 +200,6 @@ def montar(dados):
         ["Lucro por mês", "=«lucro»", None, sit("«lucro»>=0", tok="ganha", tru="perde"), L("BDI e Preço")],
         ["Lucro no contrato", "=«lucro»*«meses»", None, sit("«lucro»>=0", tok="ganha", tru="perde"), L("Exequibilidade")],
         ["Preço sem lucro nem prejuízo", "=«zero»", "=«teto»", sit("OR(«teto»=0,«zero»<=«teto»)", tok="cabe no teto", tru="acima do teto"), L("BDI e Preço")],
-        ["Piso com a margem mínima", "=«piso»", "=«teto»", sit("OR(«teto»=0,«piso»<=«teto»)", tok="cabe no teto", tru="acima do teto"), L("BDI e Preço")],
         ["Maior falta de caixa", "=«cx.min»", "=«caixa»", sit("AND(«caixa»>0,«caixa»+«cx.min»>=0)", "«caixa»=0", tok="cabe", tal="informar o caixa livre", tru="falta caixa"), L("Exequibilidade")],
     ]))
     r1.r -= 1
@@ -223,10 +226,10 @@ def montar(dados):
              sit("C{r}>=«marg.min»", "C{r}>=0", tok="atinge", tal="abaixo do mínimo", tru="prejuízo"), "Paga só com peça autorizada; custo de varejo pesquisado"],
             ["Lance no sistema do órgão", "=«lance.sis»", "=«margem.sis»", sit("C{r}>=«marg.min»", "C{r}>=0", tok="atinge", tal="abaixo do mínimo", tru="prejuízo"),
              "O que se digita no sistema: total de 12 meses ÷ 12"]])
-    r1.secao("Três preços para comparar")
-    a, z, _ = r1.tab(["Preço por mês", "R$"], "tR", tot([["Teto do edital", "=«teto»"], ["Sem lucro nem prejuízo", "=«zero»"], ["Piso com a margem mínima", "=«piso»"], ["Lance testado", "=«lance»"]]))
-    r1.graf.append(dict(tipo="bar", nome="Três preços e o lance, em R$ por mês", cat=f"A{a}:A{z}", val=f"B{a}:B{z}", em=f"C{a - 1}", ate=z + 5, min=0,
-                        cor=["#9AA3AD", "#C08008", "#514279", "#2F9E6A"]))
+    r1.secao("Preços para comparar")
+    a, z, _ = r1.tab(["Preço por mês", "R$"], "tR", tot([["Teto do edital", "=«teto»"], ["Sem lucro nem prejuízo", "=«zero»"], ["Lance testado", "=«lance»"]]))
+    r1.graf.append(dict(tipo="bar", nome="Preços e o lance, em R$ por mês", cat=f"A{a}:A{z}", val=f"B{a}:B{z}", em=f"C{a - 1}", ate=z + 5, min=0,
+                        cor=["#9AA3AD", "#C08008", "#2F9E6A"]))
     r1.r += 5
     r1.secao("Para quem preenche")
     r1.tab(["Passo", "Aba"], "tl", [["1. Edital e parâmetros", L("Premissas")], ["2. Itens e preço máximo", L("Itens do Edital")], ["3. Equipamentos, tempos e falhas", L("Equipamentos")],
@@ -377,7 +380,7 @@ def montar(dados):
                                        else "Sem custo informado: igual à verba, peça sem lucro (estimativa)"), "vb.custo", ""),
            ("Tributos sobre a venda de peças", E(P("verba_pecas_tributos") if P("verba_pecas_tributos") is not None else "=«trib.pct»"), "p2", "da venda de peças",
             "b" if P("verba_pecas_tributos") is not None else "s", F("verba_pecas_tributos") or "Base de custos; sem alíquota própria vale a dos serviços", "trib.pec", "")] if inclui else []),
-        ("Margem mínima", E(P("margem_minima", 0.05)), "p", "do preço", "g", F("margem_minima") or "Parâmetros do grupo", "marg.min", "margem_minima_pct"),
+        ("Margem mínima", E(P("margem_minima", MARGEM_MINIMA_RESERVA)), "p", "do preço", "g", F("margem_minima") or "Parâmetros do grupo", "marg.min", "margem_minima_pct"),
         ("Contingência", E(P("contingencia", 0)), "p", "do custo direto", "s", F("contingencia") or "Estimativa", "cont.pct", "contingencia_pct"),
         ("Caixa livre da empresa", E(P("caixa_livre")), "2", "R$", "p", "Financeiro. Sem ele, a falta de caixa só informa", "caixa", ""),
     ], False)
@@ -665,12 +668,10 @@ def montar(dados):
             ["Tributos no sistema", f"=«trib»+{B(3)}", "Tributos dos serviços mais os da verba"],
             ["Teto dos serviços", f"=«teto.sis»-{B(1)}", "Teto no sistema menos a verba de peças por mês"],
             ["Sem lucro nem prejuízo no sistema", f"=ROUNDUP(MAX(0,(«custo»-{B(6)})/(1-«trib.pct»))+{B(1)},2)", "Preço total em que o lucro no sistema é zero"],
-            ["Piso com a margem mínima no sistema", f"=ROUNDUP(MAX(0,(«custo»-{B(6)}+«marg.min»*{B(1)})/(1-«trib.pct»-«marg.min»))+{B(1)},2)",
-             "Menor lance total que ainda atinge a margem mínima"],
             ["Limite do edital: abaixo dele o preço é inexequível", "=«inex»*«teto.sis»", "Fração do teto no sistema; é o único limite de preço mínimo do edital"]])
         r8.c[B(8)]["f"] = "p"
         for k, nome in ((0, "lance.srv"), (1, "verba.m"), (4, "vbc.m"), (3, "trib.vb"), (6, "lucro.vb"), (7, "lucro.sis"), (8, "margem.sis"), (9, "custo.sis"),
-                        (10, "trib.sis"), (11, "teto.srv"), (12, "zero.sis"), (13, "piso.sis"), (14, "lim.sis")):
+                        (10, "trib.sis"), (11, "teto.srv"), (12, "zero.sis"), (13, "lim.sis")):
             nm(r8, nome, B(k))
         r8.nota("Os serviços e a verba de peças aparecem juntos porque o edital manda lançar o total no sistema. A verba só é paga com peça autorizada pelo fiscal: "
                 "a margem do sistema supõe a verba toda usada ao custo de varejo informado.")
@@ -678,15 +679,11 @@ def montar(dados):
     a, z, _ = r8.tab(["Limite", "Por mês", "Situação"], "t2s", [
         ["Teto do edital", "=«teto»", ""],
         ["Sem lucro nem prejuízo", "=ROUNDUP(«custo»/(1-«trib.pct»),2)", sit("OR(«teto»=0,B{r}<=«teto»)", tok="cabe no teto", tru="acima do teto")],
-        ["Piso com a margem mínima", "=ROUNDUP(«custo»/(1-«trib.pct»-«marg.min»),2)", sit("OR(«teto»=0,B{r}<=«teto»)", tok="cabe no teto", tru="acima do teto")],
-        ["Um centavo abaixo do piso", "=«piso»-0.01", sit("(B{r}*(1-«trib.pct»)-«custo»)/B{r}<«marg.min»", tok="já não atinge", tru="rever o arredondamento")],
-        ["Lance seguinte, abaixo do piso", "=«piso»-«decr»", '=IF(«decr»=0,"! informar a diferença entre lances","! margem de "&FIXED((B{r}*(1-«trib.pct»)-«custo»)/B{r}*100,1)&"%")'],
         ["Quanto o custo precisa cair no teto", "=IF(«teto»=0,0,MAX(0,«custo»-«teto»*(1-«trib.pct»-«marg.min»)))", sit("B{r}=0", "TRUE", tok="nada", tal="para a margem mínima")],
         ["Economia para o órgão", "=«teto»-«lance»", ""]])
     nm(r8, "zero", f"B{a + 1}")
-    nm(r8, "piso", f"B{a + 2}")
     r8.r -= 1
-    a, _, _ = r8.tab(None, "tps", [["Maior desconto possível com a margem mínima", tot("=IF(«teto»=0,0,1-«piso»/«teto»)"), sit("B{r}>=0", tok="há espaço", tru="sem espaço")],
+    a, _, _ = r8.tab(None, "tps", [["Maior desconto possível sem prejuízo", tot("=IF(«teto»=0,0,1-«zero»/«teto»)"), sit("B{r}>=0", tok="há espaço", tru="sem espaço")],
                                    ["Acréscimo sobre o custo direto (BDI): lance ÷ (equipe + operação + peças) − 1", "=IF(«cd»=0,0,«lance»/«cd»-1)", ""]])
     nm(r8, "desc.max", f"B{a}")
     r8.secao("Tabela de lances")
@@ -698,7 +695,7 @@ def montar(dados):
            [[E(x / 1000), tot("=ROUNDDOWN(«teto»*(1-A{r}),2)"), "=IF(B{r}=0,0,D{r}/B{r})", lucro_lance, "=ROUND(B{r}*«meses»,2)",
              sit("C{r}>=«marg.min»", "C{r}>=0", tok="atinge a margem", tal="lucro abaixo do mínimo", tru="prejuízo")] for x in (0, 10, 25, 50, 75, 100, 125, 150, 200, 250, 300)])
     nm(r8, "tab.lances", f"A{r8.r - 12}:E{r8.r - 2}")
-    r8.nota("Antes de cada lance: o preço unitário cabe no máximo, a equipe continua a mesma e o total por 12 meses fecha ao centavo. O piso é arredondado para cima, para a margem nunca ficar abaixo da mínima.")
+    r8.nota("Antes de cada lance: o preço unitário cabe no máximo, a equipe continua a mesma e o total por 12 meses fecha ao centavo.")
 
     # ------------------------------------------------------------------ 9 Exequibilidade
     r9 = nova("Exequibilidade", "con", [36, 17, 17, 17, 17, 21, 17, 17, 22], "O contrato se paga?",
@@ -1033,6 +1030,16 @@ def montar(dados):
         return [n, r, e, f or f'=IF(ABS(B{{r}}-C{{r}})<={tol},"✓ certo","✕ corrigir")', L(ab)]
 
     hd = ["Teste", "Resultado", "Esperado", "Situação", "Onde corrigir"]
+    # Só para conferir a conta: não é faixa de lance nem aparece nas telas. O nome `piso` fica porque o painel (script fixo) o lê.
+    r14.secao("Preço de referência da conta")
+    ref = [["Preço que atinge a margem mínima, só para conferir", "=ROUNDUP(«custo»/(1-«trib.pct»-«marg.min»),2)"]]
+    if inclui:
+        ref.append(["Preço total no sistema que atinge a margem mínima, só para conferir",
+                    "=ROUNDUP(MAX(0,(«custo»-«lucro.vb»+«marg.min»*«verba.m»)/(1-«trib.pct»-«marg.min»))+«verba.m»,2)"])
+    a, _, _ = r14.tab(None, "tR", ref)
+    nm(r14, "piso", f"B{a}")
+    if inclui:
+        nm(r14, "piso.sis", f"B{a + 1}")
     r14.secao("A conta está certa?")
     testes = [
         ck("Equipamentos iguais aos do edital", "=«eq.total»", P("parque_total") if P("parque_total") is not None else "=«eq.total»", None, "Equipamentos"),
@@ -1045,15 +1052,15 @@ def montar(dados):
         ck("Saldo final do caixa igual ao lucro do contrato", "=«cx.fim»", "=«lucro»*«meses»", None, "Exequibilidade"),
         ck("Horas por função somam o total", "=«h.funcoes»", "=«h.tot»", None, "Tempo Parque e Carga"),
         ck("Tributos e margem abaixo de 100%", "=«trib.pct»+«marg.min»", 1, '=IF(AND(«trib.pct»>=0,«marg.min»>=0,B{r}<C{r}),"✓ certo","✕ corrigir")', "Premissas"),
-        ck("Um centavo abaixo do piso já não atinge a margem", "=IF(«piso»<=0.01,0,((«piso»-0.01)*(1-«trib.pct»)-«custo»)/(«piso»-0.01))", "=«marg.min»", '=IF(B{r}<C{r},"✓ certo","✕ corrigir")', "BDI e Preço"),
-        ck("Piso com a margem mínima atinge a margem", "=IF(«piso»=0,0,(«piso»*(1-«trib.pct»)-«custo»)/«piso»)", "=«marg.min»", '=IF(B{r}>=C{r}-0.0000001,"✓ certo","✕ corrigir")', "BDI e Preço"),
+        ck("Um centavo abaixo do preço de referência já não atinge a margem", "=IF(«piso»<=0.01,0,((«piso»-0.01)*(1-«trib.pct»)-«custo»)/(«piso»-0.01))", "=«marg.min»", '=IF(B{r}<C{r},"✓ certo","✕ corrigir")', "BDI e Preço"),
+        ck("Preço de referência atinge a margem mínima", "=IF(«piso»=0,0,(«piso»*(1-«trib.pct»)-«custo»)/«piso»)", "=«marg.min»", '=IF(B{r}>=C{r}-0.0000001,"✓ certo","✕ corrigir")', "BDI e Preço"),
     ]
     if inclui:
         testes += [
             ck("Serviços e verba de peças somam o lance no sistema", "=«lance.srv»+«verba.m»", "=«lance.sis»", None, "BDI e Preço"),
             ck("Margem no sistema bate com custo e tributos do sistema", "=IF(«lance.sis»=0,0,(«lance.sis»-«trib.sis»-«custo.sis»)/«lance.sis»)", "=«margem.sis»",
                '=IF(ABS(B{r}-C{r})<=0.000001,"✓ certo","✕ corrigir")', "BDI e Preço"),
-            ck("Piso no sistema atinge a margem mínima", "=IF(«piso.sis»=0,0,((«piso.sis»-«verba.m»)*(1-«trib.pct»)-«custo»+«verba.m»*(1-«trib.pec»)-«vbc.m»)/«piso.sis»)",
+            ck("Preço de referência no sistema atinge a margem mínima", "=IF(«piso.sis»=0,0,((«piso.sis»-«verba.m»)*(1-«trib.pct»)-«custo»+«verba.m»*(1-«trib.pec»)-«vbc.m»)/«piso.sis»)",
                "=«marg.min»", '=IF(B{r}>=C{r}-0.0000001,"✓ certo","✕ corrigir")', "BDI e Preço"),
         ]
     if visitas:
@@ -1064,7 +1071,7 @@ def montar(dados):
             r14.c[f"B{k}"]["f"] = r14.c[f"C{k}"]["f"] = "0"
         if r14.c[f"A{k}"]["v"] == "Tributos e margem abaixo de 100%":
             r14.c[f"B{k}"]["f"] = r14.c[f"C{k}"]["f"] = "p2"
-        if r14.c[f"A{k}"]["v"].startswith(("Um centavo", "Piso com", "Piso no sistema", "Margem no sistema")):
+        if r14.c[f"A{k}"]["v"].startswith(("Um centavo", "Preço de referência", "Margem no sistema")):
             r14.c[f"B{k}"]["f"] = r14.c[f"C{k}"]["f"] = "p2"
         if r14.c[f"A{k}"]["v"] == "Horas por função somam o total":
             r14.c[f"B{k}"]["f"] = r14.c[f"C{k}"]["f"] = "1"

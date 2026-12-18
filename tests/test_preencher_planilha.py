@@ -171,7 +171,9 @@ def test_exemplo_do_repositorio_gera_conferido(tmp_path):
     dados = json.loads((SKILL / "assets/exemplo-planilha-dados.json").read_text(encoding="utf-8"))
     resultado, modelo = gerar(dados, tmp_path, "proposta-realmak.xlsx")
     assert modelo["valores"]["margem"] == pytest.approx(-0.0211, abs=1e-4)  # prejuízo de 2,1% no teto, como na análise
-    assert modelo["valores"]["piso"] == pytest.approx(38296.87, abs=0.01)
+    assert modelo["valores"]["piso"] == pytest.approx(37301.24, abs=0.01)  # só conferência, com a margem mínima de 3%
+    visivel = json.dumps({k: v for k, v in modelo["abas"].items() if k != "Checks"}, ensure_ascii=False)
+    assert "iso com a margem" not in visivel and "Menor lance com a margem" not in visivel  # sem piso seguro (18/12/2026)
     r = conferir_planilha.conferir(resultado["planilha"], {"empresa_precificada": "realmak", "preco_mensal": 34979.86}, resultado["proposta"])
     assert r["estado"] in ("conferida", "pendente") and not r["erros"]
 

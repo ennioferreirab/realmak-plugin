@@ -67,30 +67,30 @@ def test_cenario_alternativo_nao_substitui_base(tmp_path):
 
 
 @pytest.mark.parametrize(("margem", "pontos", "motivo"), [
-    (7.19, 40, "Margem 7,19% (mínima 5%)"),
-    (5, 40, "Margem 5% (mínima 5%)"),
-    (4.82, 20, "Margem 4,82%, abaixo da mínima de 5%"),
+    (7.19, 40, "Margem 7,19% (mínima 3%)"),
+    (3, 40, "Margem 3% (mínima 3%)"),
+    (2.82, 20, "Margem 2,82%, abaixo da mínima de 3%"),
     (-0.99, 0, "Margem negativa (-0,99%)"),
 ])
 def test_score_usa_a_minima_do_grupo_e_ignora_a_gravada_na_precificacao(tmp_path, margem, pontos, motivo):
     result = calcular(tmp_path, precificacao={"tributos_pct": 19.29, "margem_pct": margem, "margem_minima_pct": 10.0})
     termo = result["termos"][-1]
     assert (termo["pontos"], termo["motivo"]) == (pontos, motivo)
-    assert result["hipotese_precificacao"].startswith("tributos 19,29%, hipótese do grupo: margem mínima 5%")
+    assert result["hipotese_precificacao"].startswith("tributos 19,29%, hipótese do grupo: margem mínima 3%")
 
 
 def test_analise_antiga_no_limite_com_margem_acima_da_minima_vira_sim(tmp_path):
     antiga = {"exequivel": "no_limite", "margem_pct": 5.1, "margem_minima_pct": 10.0, "premissa_decisiva": False}
     assert SCORE["classificar_preco"](antiga, SCORE["PADRAO"]) == "sim"
     result = calcular(tmp_path, precificacao=antiga)
-    assert result["termos"][-1] == {"rotulo": "Dá lucro?", "pontos": 40, "maximo": 40, "motivo": "Margem 5,1% (mínima 5%)"}
-    assert {"sinal": "+", "texto": "Margem de 5,1%, acima da mínima de 5%"} in result["motivos_nota"]
+    assert result["termos"][-1] == {"rotulo": "Dá lucro?", "pontos": 40, "maximo": 40, "motivo": "Margem 5,1% (mínima 3%)"}
+    assert {"sinal": "+", "texto": "Margem de 5,1%, acima da mínima de 3%"} in result["motivos_nota"]
     assert not any("no limite" in m["texto"] for m in result["motivos_nota"])
 
 
 @pytest.mark.parametrize(("gravado", "margem", "classe", "pontos", "trava"), [
-    ("nao", 5, "sim", 40, False),
-    ("sim", 4.99, "no_limite", 20, False),
+    ("nao", 3, "sim", 40, False),
+    ("sim", 2.99, "no_limite", 20, False),
     ("nao", 0, "no_limite", 20, False),
     ("sim", -0.01, "nao", 0, True),
     ("nao", None, None, 10, False),
@@ -213,7 +213,7 @@ def test_mao_de_obra_no_objeto_nao_conta_como_obra():
 
 @pytest.mark.parametrize(("preco", "orcado", "margem", "classe"), [
     (749_999, 1_000_000, None, "nao"),  # o piso vale mesmo sem margem
-    (900_000, 1_000_000, 3, "no_limite"),
+    (900_000, 1_000_000, 2, "no_limite"),
     (100_000, None, 7, "sim"),  # sem valor orçado só a margem decide
     (None, 1_000_000, 7, "sim"),
     (0, 1_000_000, 7, "sim"),
@@ -250,7 +250,7 @@ def test_agents_md_do_repositorio_define_todos_os_parametros_sem_mudar_a_conta()
 def test_margem_minima_vem_so_do_arquivo_do_grupo(tmp_path):
     (tmp_path / "AGENTS.md").write_text("```yaml\nprecificacao:\n  margem_minima_pct: 10\n```\n", encoding="utf-8")
     params, fallbacks = SCORE["parametros"](tmp_path)
-    assert params["precificacao"]["margem_minima_pct"] == 5
+    assert params["precificacao"]["margem_minima_pct"] == 3
     assert "precificacao.margem_minima_pct" not in fallbacks
 
 
@@ -277,12 +277,12 @@ def test_saida_antiga_deriva_tributos_do_componente_mensal(tmp_path):
         "preco_mensal": 38633.33, "margem_pct": 4.82,
         "componentes": [{"componente": "tributos", "valor_mensal": 7452.37}],
     })
-    assert result["hipotese_precificacao"] == "tributos 19,29%, hipótese do grupo: margem mínima 5%, margem calculada 4,82%"
+    assert result["hipotese_precificacao"] == "tributos 19,29%, hipótese do grupo: margem mínima 3%, margem calculada 4,82%"
 
 
 def test_score_preserva_aliquota_zero_e_coloca_fallback_como_hipotese(tmp_path):
     result = calcular(tmp_path, precificacao={"tributos_pct": 0})
-    assert result["hipotese_precificacao"] == "tributos 0%, hipótese do grupo: margem mínima 5%"
+    assert result["hipotese_precificacao"] == "tributos 0%, hipótese do grupo: margem mínima 3%"
 
 
 def test_score_sinaliza_tributos_pendente_com_motivo_e_padrao(tmp_path):
@@ -470,7 +470,7 @@ PRECO_6604 = {
     "cenarios": [
         {"nome": "Teto", "margem_pct": -5.87, "exequivel": "no_limite"},
         {"nome": "Equipe menor", "margem_pct": 6.41, "exequivel": "no_limite"},
-        {"nome": "Margem curta", "margem_pct": 3.0, "exequivel": "sim"},
+        {"nome": "Margem curta", "margem_pct": 2.0, "exequivel": "sim"},
         {"nome": "Sem margem", "exequivel": "no_limite"},
     ],
 }
@@ -529,7 +529,7 @@ ORCADO = 1_000_000
 @pytest.mark.parametrize(("preco", "margem", "rotulo", "motivo"), [
     (1_100_000, 10.0, "nao", "acima do valor orçado"),
     (ORCADO, 10.0, "sim", None),
-    (ORCADO + 0.48, 3.0, "no_limite", None),  # arredondamento do preço mensal
+    (ORCADO + 0.48, 2.0, "no_limite", None),  # arredondamento do preço mensal
     (ORCADO + 2, 10.0, "nao", "acima do valor orçado"),
 ])
 def test_cenario_acima_do_orcado_e_nao(tmp_path, preco, margem, rotulo, motivo):

@@ -66,7 +66,7 @@ Escrito por `preencher_planilha.py` ao lado do `.xlsx`. O painel recalcula o lan
 }
 ```
 
-**Lance que soma a verba de peças** (`premissas.lance_inclui_pecas`, desde 0.48.0): o modelo traz `"inclui_pecas": true` e os nomes públicos `lance`, `teto`, `lucro`, `margem`, `zero` e `piso` valem o lance **total** do sistema do órgão (serviços + verba de peças ÷ meses); a entrada do painel é `lance.sis`. Os de serviços saem como `lance.srv`, `teto.srv`, `lucro.srv` e `margem.srv`, e `verba.m`, `vbc.m` (custo das peças da verba), `custo.sis`, `trib.sis` e `lim.sis` (limite do edital, único) completam a conta. O painel e o relatório mostram o total e deixam os serviços como detalhe.
+**Lance que soma a verba de peças** (`premissas.lance_inclui_pecas`, desde 0.48.0): o modelo traz `"inclui_pecas": true` e os nomes públicos `lance`, `teto`, `lucro`, `margem`, `zero` e `piso` (esse é só de conferência: fica na aba Checks e o painel não o mostra) valem o lance **total** do sistema do órgão (serviços + verba de peças ÷ meses); a entrada do painel é `lance.sis`. Os de serviços saem como `lance.srv`, `teto.srv`, `lucro.srv` e `margem.srv`, e `verba.m`, `vbc.m` (custo das peças da verba), `custo.sis`, `trib.sis` e `lim.sis` (limite do edital, único) completam a conta. O painel e o relatório mostram o total e deixam os serviços como detalhe.
 
 Margem é fração (0,05 = 5%). Valores em reais por mês, salvo `cx.*` e `verba` (reais).
 

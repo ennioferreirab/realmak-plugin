@@ -289,8 +289,7 @@ def aba_resumo(D, calc, preco):
             frase += f' O lance soma serviços ({rs(v["lance.srv"])}) e verba de peças ({rs(v["verba.m"])}) por mês.'
         cen = [c for c in preco.get("cenarios", []) if num(c.get("margem"))]
         extra = frase_cenarios(cen)
-        barras = hbar([("Valor máximo do edital", v["teto"], "p1"), ("Para não ter prejuízo", v["zero"], "p4"),
-                       (f"Para ter {pc(v.get('marg.min') or 0, 0)} de margem", v["piso"], "p4")], max(v["teto"], v["zero"], v["piso"]))
+        barras = hbar([("Valor máximo do edital", v["teto"], "p1"), ("Para não ter prejuízo", v["zero"], "p4")], max(v["teto"], v["zero"]))
         corpo += ('<div class="cx fx"><div><h3>O preço fecha?</h3><p class="gr">' + frase + f'</p><p class="lg">{extra}</p>'
                   '<button type="button" class="bt" data-ir="1">Abrir preço e cenários</button></div>' + barras + "</div>")
     else:
@@ -408,7 +407,7 @@ def aba_preco(D, preco):
            + '<button type="button" class="bt" data-volta>Voltar ao valor máximo</button></div>'
            '<div class="cx"><h3>Resultado <span class="pc" data-es aria-live="polite"></span></h3><div class="kv">'
            + kv("margem", "Margem") + kv("lucro", "Resultado por mês") + kv("ano", "Resultado no contrato") + kv("desc", "Desconto")
-           + kv("zero", "Para não ter prejuízo", "por mês") + kv("piso", "Para ter a margem mínima", "por mês")
+           + kv("zero", "Para não ter prejuízo", "por mês")
            + kv("caixa", "Dinheiro necessário") + kv("trib", "Tributos por mês")
            + '</div><h4>Para onde vai o dinheiro, por mês</h4><ul class="hz" data-bar></ul></div></div>')
     cx = ('<div class="cx"><h3>Caixa mês a mês, acumulado, em R$ mil</h3><div class="cm" data-cx></div>'

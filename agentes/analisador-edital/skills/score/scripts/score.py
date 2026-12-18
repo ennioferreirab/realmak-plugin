@@ -1214,11 +1214,13 @@ def gravar_decisao_preco(pasta, params, topo):
             perda = round(-margem / 100 * teto_mensal)
             nova["perda_mes_no_teto"] = perda
             texto = f"No teto do edital o contrato perde {_reais(perda)} por mês."
-            piso = prec.get("piso_sugerido")
-            if numero(piso) and teto_mensal and piso > teto_mensal:
-                acima = round((piso / teto_mensal - 1) * 100)
+            minima = params["precificacao"]["margem_minima_pct"]
+            custo, tributos = prec.get("custo_mensal"), prec.get("tributos_pct")
+            # Preço que daria a margem mínima vigente, calculado aqui (não depende de `piso_sugerido`, que saiu da precificação).
+            necessario = custo / (1 - tributos / 100 - minima / 100) if numero(custo) and numero(tributos) and tributos / 100 + minima / 100 < 1 else None
+            if numero(necessario) and teto_mensal and necessario > teto_mensal:
+                acima = round((necessario / teto_mensal - 1) * 100)
                 nova["acima_do_teto_pct"] = acima
-                minima = params["precificacao"]["margem_minima_pct"]
                 texto += f" Para ganhar {pct(minima)}, o preço teria de passar do teto em {acima}%."
             nova["texto"] = texto
         else:

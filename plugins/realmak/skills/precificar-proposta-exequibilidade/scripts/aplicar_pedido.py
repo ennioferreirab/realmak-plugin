@@ -427,15 +427,13 @@ def calcular(atual, pedido, agora=None, edital=None, margem_minima=None):
     margem_anterior = margem_do_preco(anterior, custo, tributos / 100)
     exeq_anterior, _ = classificar(margem_anterior, atual, anterior * meses, margem_minima, edital)
 
-    # Preço na margem mínima e no piso sobre o orçado (quando comparável), como referências fixas.
-    piso = preco_pela_margem(custo, tributos / 100, margem_minima / 100)
+    # Referências fixas: o pedido, o preço-alvo anterior e (quando comparável) o limite do edital sobre o orçado.
+    # Não há mais cenário nem faixa de "piso seguro" (Ennio, 18/12/2026): ficam teto, preço-alvo e zero a zero.
     cenarios = [
         {"nome": f"Pedido: {rotulo}", "preco_mensal": round(preco, 2), "preco_global": round(preco_global, 2),
          "margem_pct": round(margem, 2), "exequivel": exequivel, "origem": "pedido"},
         {"nome": "Preço-alvo anterior", "preco_mensal": round(anterior, 2), "preco_global": round(anterior * meses, 2),
          "margem_pct": round(margem_anterior, 2), "exequivel": exeq_anterior, "origem": "anterior"},
-        {"nome": f"Margem mínima ({pct(margem_minima)})", "preco_mensal": round(piso, 2), "preco_global": round(piso * meses, 2),
-         "margem_pct": round(margem_minima, 2), "exequivel": classificar(margem_minima, atual, piso * meses, margem_minima, edital)[0]},
     ]
     base_piso = base_do_piso(atual, edital)
     if base_piso and base_piso[3]:
@@ -449,7 +447,7 @@ def calcular(atual, pedido, agora=None, edital=None, margem_minima=None):
 
     # Cenários de risco da rodada anterior (conservador, crítico...): o custo deles sai da própria margem gravada
     # (custo = preço x (1 - tributos - margem)) e é avaliado de novo no preço do pedido. Os que têm o custo de hoje
-    # (base, piso, teto) já estão cobertos pelos cenários fixos acima.
+    # (base, teto) já estão cobertos pelos cenários fixos acima.
     vistos = set()
     for velho in atual.get("cenarios") or []:
         if not isinstance(velho, dict) or velho.get("origem") in ("pedido", "anterior"):
@@ -488,7 +486,7 @@ def calcular(atual, pedido, agora=None, edital=None, margem_minima=None):
         (f["preco_mensal"] for f in faixas or [] if isinstance(f, dict) and f.get("tipo") == "teto"
          and _positivo(f.get("preco_mensal"))), None)
     if isinstance(faixas, list):
-        precos = {"teto": teto_mensal, "alvo": preco, "piso_seguro": piso, "equilibrio": custo / (1 - tributos / 100)}
+        precos = {"teto": teto_mensal, "alvo": preco, "equilibrio": custo / (1 - tributos / 100)}
         novo["faixas_lance"] = recalcular_faixas(faixas, precos, anterior, custo, tributos / 100, meses, teto_mensal)
     custo_total, tributos_total = custo, tributos
     if misto:  # volta do cálculo dos serviços ao lance total
@@ -506,6 +504,7 @@ def calcular(atual, pedido, agora=None, edital=None, margem_minima=None):
 
     # Saíram do card (15/12/2026): os testes de risco e a linha "Efeito na margem". A rodada nova não os regrava.
     novo.pop("testes_risco", None)
+    novo.pop("piso_sugerido", None)  # o piso seguro saiu (Ennio, 18/12/2026); análise antiga com ele segue válida
     linhas = (novo.get("vigencia_precificacao") or {}).get("linhas")
     if isinstance(linhas, list):
         novo["vigencia_precificacao"]["linhas"] = [
@@ -528,7 +527,6 @@ def calcular(atual, pedido, agora=None, edital=None, margem_minima=None):
         "tributos_pct": round(tributos_total, 2),
         "margem_minima_pct": margem_minima,
         "exequivel": exequivel,
-        "piso_sugerido": round(piso, 2),
         "cenarios": cenarios,
         "sensibilidade": sens,
         "pedido": copy.deepcopy(pedido),
