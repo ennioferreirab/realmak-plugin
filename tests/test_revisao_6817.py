@@ -223,19 +223,22 @@ def test_peca_acima_do_dobro_do_maximo_exige_nova_pesquisa_e_conferencia():
     assert VC["validar_pecas_itens"](barato) == []  # até 2× o máximo, nada a conferir
 
 
-def test_cotacoes_recusa_custo_acima_do_dobro_sem_conferencia(tmp_path):
+def test_cotacoes_anuncio_acima_do_dobro_sem_conferencia_fica_fora_da_mediana(tmp_path):
     def pesquisa(**extra):
         return {"data": "2026-12-17", "pecas": [{"peca": "Filtro secador", "tipo": "exata", "maximo_edital": 9.98,
                                                   "lojas": [{"loja": "A", "preco": 44.95, "url": "https://a.com.br/produto/filtro", "como": "página"}], **extra}]}
     arq, saida = tmp_path / "p.json", tmp_path / "c.json"
     arq.write_text(json.dumps(pesquisa()), encoding="utf-8")
     r = subprocess.run([sys.executable, str(COTACOES), str(arq), str(saida)], capture_output=True, text=True)
-    assert r.returncode == 2 and "4.5× o máximo" in r.stderr
+    assert r.returncode == 0 and "fora da mediana" in r.stdout and "4.5× o máximo" in r.stdout
+    peca = json.loads(saida.read_text(encoding="utf-8"))["pecas"][0]
+    assert peca["regra_custo"] == "sem_anuncio" and peca["custo_posto"] == round(9.98 * 1.05, 2)  # o anúncio de outro produto não puxa o custo
     conferida = pesquisa(conferencia={"pesquisado_de_novo": True, "mesmo_produto": True, "mesma_unidade": True, "base": "Filtro de 1/4 solda, unidade."})
     arq.write_text(json.dumps(conferida), encoding="utf-8")
     r = subprocess.run([sys.executable, str(COTACOES), str(arq), str(saida)], capture_output=True, text=True)
     assert r.returncode == 0
-    assert json.loads(saida.read_text(encoding="utf-8"))["pecas"][0]["acima_do_dobro_do_maximo"] is True
+    peca = json.loads(saida.read_text(encoding="utf-8"))["pecas"][0]
+    assert peca["acima_do_dobro_do_maximo"] is True and peca["regra_custo"] == "anuncio_unico"
 
 
 # ---------------------------------------------------------------------------------------------- 4: declaração que só se assina
