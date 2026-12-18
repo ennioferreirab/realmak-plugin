@@ -49,7 +49,7 @@ Na análise manual ou na fase automática de pesquisa, consulte as ferramentas d
 
 Se o pedido nomear um alias, trabalhe somente com a empresa indicada, mesmo quando a empresa do card for outra.
 
-Atestados percentuais: use os IDs e mínimos de `calcular_ficha.py bases agents/analisador-edital` (edital ou referência comum da triagem em cards antigos). Preserve a fonte e a divergência na pesquisa, conclusão e consolidação. Não recalcule pelo inventário. Quando a divergência mudar a decisão, marque verificar.
+Atestados percentuais: use os IDs e mínimos de `python3 /plugin-realmak/skills/analisar-habilitacao/scripts/calcular_ficha.py bases agents/analisador-edital` (edital ou referência comum da triagem em cards antigos). Preserve a fonte e a divergência na pesquisa, conclusão e consolidação. Não recalcule pelo inventário. Quando a divergência mudar a decisão, marque verificar.
 
 1. **Pesquisa e localização (T1).** Monte a pauta comum do edital e grave o `candidatos.json` antes da primeira busca, com o alias literal do item e todas as exigências, inicialmente com listas vazias. Depois de cada busca, acrescente os candidatos e as tentativas às entradas correspondentes. Mantenha o JSON válido e preserve os achados já gravados se uma busca falhar ou o prazo terminar. Use as regras de **Localização sem julgamento** abaixo.
 2. **Preparação de leitura pelo daemon (T0).** O daemon resolve as refs, localiza os originais na montagem somente leitura e extrai texto sem OCR. A etapa guarda o texto extraído, sem copiar o binário do acervo. A saída `downloads.json` mantém os campos de aquisição usados pelo card.
