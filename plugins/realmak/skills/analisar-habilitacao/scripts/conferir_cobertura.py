@@ -3,7 +3,8 @@
 `hab-NNN-NN`) e toda declaração de `declaracoes[]` do `edital.json`.
 
 Uso: python3 conferir_cobertura.py <pasta analise/> <alias>      (lê analise/habilitacao/<alias>.json)
-Sai com 1 e lista a linha de `habilitacao[]` que falta; 0 quando cobre. Declaração de `declaracoes[]` sem linha vira só "aviso":
+Sai com 1 e lista a linha de `habilitacao[]` que falta, a linha `atende` com ação pendente (cautela.py) e, no modo ficha, a linha da
+pesquisa que sumiu do arquivo; 0 quando cobre. Declaração de `declaracoes[]` sem linha vira só "aviso":
 declaração que se anexa (documento) é uma linha própria; passo no portal (clicar, marcar) nunca vira exigência. Não julga o conteúdo.
 """
 
@@ -13,6 +14,9 @@ import json
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cautela  # noqa: E402
 
 ID = re.compile(r"^(hab-\d+)(?:-\d+)?$")
 
@@ -46,6 +50,13 @@ def main(argv: list[str]) -> int:
     edital = json.loads((pasta / "edital.json").read_text(encoding="utf-8"))
     parcial = json.loads((pasta / "habilitacao" / f"{argv[2]}.json").read_text(encoding="utf-8"))
     erros, avisos = conferir(edital, parcial)
+    erros += cautela.linhas_fora_da_regra(parcial)  # linha com ação pendente não fica "atende"
+    comparacao = pasta.parent / "fontes" / "habilitacao" / argv[2] / "comparacao.json"
+    if comparacao.exists():  # modo ficha: nenhuma linha da pesquisa some nem se funde com outra
+        ids = {x.get("id") for e in parcial.get("empresas") or [parcial] for x in e.get("exigencias") or []}
+        pesquisa = json.loads(comparacao.read_text(encoding="utf-8")).get("linhas") or []
+        erros += [f"a linha {x.get('id')} da pesquisa sumiu do arquivo: não funda linhas, cada uma tem o seu nível e a sua pendência"
+                  for x in pesquisa if x.get("id") and x["id"] not in ids]
     for e in [*erros, *avisos]:
         print(e)
     print("cobertura: OK" if not erros else f"cobertura: {len(erros)} pendência(s)")

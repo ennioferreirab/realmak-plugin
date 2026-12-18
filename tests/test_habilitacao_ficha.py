@@ -152,3 +152,126 @@ def test_cobertura_pede_linha_de_cada_exigencia_e_avisa_declaracao_sem_linha():
     parcial["empresas"][0]["exigencias"] += [{"id": "hab-002", "rotulo": "CNPJ"},
                                              {"id": "hab-020", "rotulo": "Declaração de ciência da LGPD", "fonte": "Edital Anexo X (p. 115)"}]
     assert cob(edital, parcial) == ([], [])
+
+
+# --- montagem da parcial pelo script e regra de cautela (ciclo 2) ---
+
+MONTAR = runpy.run_path(str(SKILL / "scripts/montar_habilitacao.py"))
+CAUTELA = runpy.run_path(str(SKILL / "scripts/cautela.py"))
+COBERTURA = runpy.run_path(str(SKILL / "scripts/conferir_cobertura.py"))
+
+
+def _pasta(tmp_path, linhas, calculos=None, revisao=None):
+    edital = {"habilitacao": [
+        {"id": "hab-001", "rotulo": "Certidão do FGTS", "grupo": "fiscal", "exigencia": "Certificado de regularidade do FGTS.",
+         "fonte": "Edital Anexo II 1.3 (p. 83)"},
+        {"id": "hab-002", "rotulo": "Sem registro no Cadin", "grupo": "juridica", "exigencia": "Comprovante de que não consta no Cadin.",
+         "fonte": "Edital 9.7 (p. 30)"},
+        {"id": "hab-003", "rotulo": "Atestado de refrigeração", "grupo": "tecnica", "exigencia": "Atestados com 94 aparelhos, com CAT ou ART.",
+         "fonte": "TR 14.2.2.1 (p. 49)"},
+        {"id": "hab-004", "rotulo": "Escritório a até 50 km", "grupo": "tecnica",
+         "exigencia": "Declaração de que possui ou instalará escritório a até 50 km.", "fonte": "Edital 5.4.1 (p. 12)"},
+        {"id": "hab-005", "rotulo": "Registro no CREA-SP", "grupo": "tecnica", "exigencia": "Registro da empresa no CREA-SP.",
+         "fonte": "TR 8.5.1.3 (p. 40)"},
+        {"id": "hab-006", "rotulo": "Cursos de NR", "grupo": "tecnica", "exigencia": "Certificados de NR-12 e NR-15 da equipe.",
+         "fonte": "TR 9.3.1 (p. 44)"},
+    ], "declaracoes": [{"declaracao": "Declaração do art. 7º da Constituição", "tipo": "padrao", "fonte": "Anexo V (p. 89)"}], "atencao": []}
+    agente = tmp_path / "agente"
+    (agente / "analise").mkdir(parents=True)
+    (agente / "analise/edital.json").write_text(json.dumps(edital))
+    dados = agente / "fontes/habilitacao/realmak"
+    dados.mkdir(parents=True)
+    (dados / "comparacao.json").write_text(json.dumps({"empresa": "realmak", "data": "2026-12-15", "linhas": linhas}))
+    (dados / "calculos.json").write_text(json.dumps(calculos or {}))
+    (dados / "downloads.json").write_text(json.dumps({"exigencias": [{"candidatos": [
+        {"id": "doc-fgts", "url": "/brain/abrir/Realmak/aaa"}, {"id": "doc-at", "url": "/brain/abrir/Realmak/bbb"}]}]}))
+    if revisao:
+        (dados / "revisao.json").write_text(json.dumps(revisao))
+    return agente
+
+
+LINHAS = [
+    {"id": "hab-001", "resultado": "so_emitir", "documento": "doc-fgts", "pagina": 1, "validade": "2026-12-09",
+     "valor": "FGTS vence em 09/12/2026, antes da sessão; emite pela internet.", "documento_nome": "Certificado do FGTS"},
+    {"id": "hab-002", "resultado": "so_emitir", "valor": "Sanções regulares em 22/09/2026; Cadin a consultar antes da assinatura.",
+     "pendencia": {"tipo": "consultar", "o_que": "Consultar o Cadin antes da assinatura.", "onde": "Banco Central"}},
+    {"id": "hab-003", "resultado": "atende", "documento": "doc-at", "pagina": 1, "valor": "Atestados com CAT somam 21 aparelhos.", "abrir": True},
+    {"id": "hab-004", "resultado": "so_emitir", "valor": "Sem escritório no Rio; a declaração promete instalar em até 60 dias da vigência."},
+    {"id": "hab-005", "resultado": "so_emitir", "documento": "doc-at", "pagina": 2,
+     "valor": "Registro só no CREA-DF; o visto do CREA-SP é pedido depois da assinatura, em 60 dias."},
+    {"id": "hab-006", "resultado": "nao_responde", "valor": "Certificados de NR-12 e NR-15 não aparecem na ficha."},
+    {"id": "decl-01", "resultado": "declaracao", "valor": "Modelo do edital; a empresa assina."},
+]
+CALCULOS = {"quantidades": {"calculos": [{"id": "hab-003", "unidade": "un", "requerido": 94, "provado": 21, "resultado": "parcial"}]}}
+
+
+def test_montagem_uma_linha_por_linha_da_pesquisa_e_cautela_nos_casos_reais(tmp_path):
+    agente = _pasta(tmp_path, LINHAS, CALCULOS)
+    parcial, _, erros, _ = MONTAR["montar"](agente, "realmak")
+    por_id = {x["id"]: x for x in parcial["empresas"][0]["exigencias"]}
+    assert list(por_id) == [lin["id"] for lin in LINHAS]  # nenhuma linha some nem se funde
+    # certidão que vence antes da sessão: emitir pela internet, continua atende (rotina)
+    assert por_id["hab-001"]["situacao"] == "atende" and por_id["hab-001"]["nivel"] == "rotina"
+    assert por_id["hab-001"]["acao"]["tipo"] == "emitir" and "Certificado do FGTS /brain/abrir/Realmak/aaa" in por_id["hab-001"]["prova"]
+    # Cadin a consultar (6817 hab-017): a consulta ainda não foi feita
+    assert por_id["hab-002"]["situacao"] == "verificar"
+    # quantidade vem do script: 21 de 94 nunca é atende e nesta técnica inabilita
+    assert por_id["hab-003"]["situacao"] == "parcial" and por_id["hab-003"]["nivel"] == "inabilita"
+    assert "21 de 94" in por_id["hab-003"]["motivo"]
+    # declaração que promete escritório depois (6817 hab-013) e visto do CREA-SP depois da assinatura (7724 hab-023)
+    assert por_id["hab-004"]["situacao"] == "parcial"
+    assert por_id["hab-005"]["situacao"] == "parcial" and "visto" in por_id["hab-005"]["motivo"].lower()
+    # a ficha não responde (NR-12 e NR-15, 6817 hab-021): nunca atende
+    assert por_id["hab-006"]["situacao"] == "verificar"
+    # declaração-modelo a assinar segue atende com rotina
+    assert por_id["decl-01"]["situacao"] == "atende" and por_id["decl-01"]["grupo_aviso"] == "declaracoes"
+    assert not [e for e in erros if "cautela" in e or "sumiu" in e or "falta a linha" in e]
+
+
+def test_revisao_so_restringe_e_subir_nao_responde_exige_prova_do_original(tmp_path):
+    revisao = {"linhas": {"hab-003": {"situacao": "atende"}, "hab-006": {"situacao": "atende"},
+                          "hab-002": {"situacao": "atende"}}}
+    agente = _pasta(tmp_path, LINHAS, CALCULOS, revisao)
+    parcial, *_ = MONTAR["montar"](agente, "realmak")
+    por_id = {x["id"]: x["situacao"] for x in parcial["empresas"][0]["exigencias"]}
+    assert por_id["hab-003"] == "parcial" and por_id["hab-006"] == "verificar" and por_id["hab-002"] == "verificar"
+    revisao["linhas"]["hab-006"]["prova_original"] = {"documento": "doc-at", "pagina": 3}
+    agente = _pasta(tmp_path / "b", LINHAS, CALCULOS, revisao)
+    parcial, *_ = MONTAR["montar"](agente, "realmak")
+    assert {x["id"]: x["situacao"] for x in parcial["empresas"][0]["exigencias"]}["hab-006"] == "atende"
+    # revisão que restringe vale
+    agente = _pasta(tmp_path / "c", LINHAS, CALCULOS, {"linhas": {"hab-001": {"situacao": "parcial", "motivo": "Conferir a validade."}}})
+    parcial, *_ = MONTAR["montar"](agente, "realmak")
+    assert {x["id"]: x["situacao"] for x in parcial["empresas"][0]["exigencias"]}["hab-001"] == "parcial"
+
+
+def test_cautela_acha_atende_com_pendencia_no_arquivo_final_e_nao_pega_certidao_nem_prazo_de_experiencia():
+    casos = {
+        "sem escritório; instalará em até 60 dias da vigência": "condicionada",
+        "Cadin a consultar na assinatura": "consultar",
+        "visto do CREA-SP a pedir após a assinatura": "visto",
+        "ART só depois da assinatura": "condicionada",
+        "só dá para assinar depois de receber os projetos": "condicionada",
+    }
+    for texto, tipo in casos.items():
+        assert tipo in {a["tipo"] for a in CAUTELA["detectar"](texto)}, texto
+    for texto in ("FGTS vence antes da sessão; emitir pela internet", "experiência de 71 meses em contrato contínuo",
+                  "Atestado de 24 meses de contrato", "sanções consultadas e regulares em 22/09/2026"):
+        assert CAUTELA["detectar"](texto) == [], texto
+    parcial = {"empresas": [{"exigencias": [
+        {"id": "hab-013", "rotulo": "Escritório", "situacao": "atende", "motivo": "Declaração a assinar; instalará em 60 dias da vigência"},
+        {"id": "hab-001", "rotulo": "FGTS", "situacao": "atende", "motivo": "", "acao": {"o_que": "Emitir a certidão pela internet."}}]}]}
+    erros = CAUTELA["linhas_fora_da_regra"](parcial)
+    assert len(erros) == 1 and "hab-013" in erros[0]
+
+
+def test_cobertura_acusa_linha_da_pesquisa_fundida_e_atende_com_pendencia(tmp_path, capsys):
+    agente = _pasta(tmp_path, LINHAS, CALCULOS)
+    parcial, *_ = MONTAR["montar"](agente, "realmak")
+    parcial["empresas"][0]["exigencias"] = [x for x in parcial["empresas"][0]["exigencias"] if x["id"] != "hab-005"]
+    parcial["empresas"][0]["exigencias"][3]["situacao"] = "atende"  # hab-004 solto à mão
+    (agente / "analise/habilitacao").mkdir(parents=True)
+    (agente / "analise/habilitacao/realmak.json").write_text(json.dumps(parcial))
+    assert COBERTURA["main"](["x", str(agente / "analise"), "realmak"]) == 1
+    saida = capsys.readouterr().out
+    assert "hab-005 da pesquisa sumiu" in saida and "cautela: hab-004" in saida
