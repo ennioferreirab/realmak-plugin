@@ -1,6 +1,6 @@
 # Habilitação por ficha (caminho novo, desligado por padrão)
 
-A habilitação parte da **ficha de habilitação** de cada empresa no Cérebro (`cerebro_habilitacao(empresa, data, formato="ficha")`) em vez de pesquisar documento por documento a cada edital. A leitura do edital não muda: as exigências vêm de `analise/edital.json`, lido pelo modelo forte. Nada aqui muda o contrato do card: as saídas (`candidatos.json`, `downloads.json`, `analise/habilitacao/<alias>.json`, `analise/habilitacao.json`) são as mesmas.
+A habilitação parte da **ficha de habilitação** de cada empresa no Cérebro (`cerebro_ficha`) em vez de pesquisar documento por documento a cada edital. A leitura do edital não muda: as exigências vêm de `analise/edital.json`, lido pelo modelo forte. Nada aqui muda o contrato do card: as saídas (`candidatos.json`, `downloads.json`, `analise/habilitacao/<alias>.json`, `analise/habilitacao.json`) são as mesmas.
 
 ## 1. Qual caminho vale
 
@@ -15,23 +15,31 @@ python3 /plugin-realmak/skills/analisar-habilitacao/scripts/modo_ficha.py agents
 
 Ordem da chave: arquivo `agents/analisador-edital/habilitacao_modo.json` do card (teste), variável `REALMAK_HABILITACAO_MODO` do daemon, `modo-padrao.json` da skill (repositório, hoje `atual`). Só o Líder Realmak liga o padrão, por PR. Erro ao rodar o script vale `atual`. Em dúvida, `atual`.
 
-## 2. O que a ficha entrega (formato combinado com o realmak-brain; ver DECISOES.md #39)
+## 2. O que a ficha entrega (ferramenta `cerebro_ficha`; formato do realmak-brain, DECISOES.md #39)
 
-Cada campo vem como `{valor, pagina, trecho, status}` com `documento` (id) e `link_original`; `status` é `verificado`, `não lido`, `não consta` ou `não verificado`. Seções: `fiscal[]` e `juridico[]` (`chave`, `emissao`, `validade`, `situacao`, `emitivel_na_hora`), `economico` (balanços por exercício com as contas), `conselho` (registro da empresa e `profissionais[]` com `papel`, vínculo e certidão do conselho), `atestados[]` (inclui CAT e CAO; `contrato`, `periodo`, `profissional`, `itens[]` com `tipo_equipamento`, `quantidade`, `unidade`, `pagina`, `status`), `credenciamentos[]`, `cobertura` e `lacunas[]`.
+`cerebro_ficha(empresa, data, secao?, servico?, documento?, limite?, deslocamento?)` devolve o que a empresa **tem**, já medido, cada dado com `documento` (`doc-…`) e `pagina`. `data` é a da sessão (sem data, hoje): validade e vencimento das certidões são calculados nela. Seções: `atestados`, `tecnico`, `financeiro`, `certidoes`, `juridico`, mais `lacunas`.
 
-**De onde vem a ficha.** (1) `fontes/ficha/<alias>.json`, quando existir: ficha de teste entregue na pasta do card, no mesmo formato; nunca existe em análise real. (2) A ferramenta `cerebro_habilitacao(..., formato="ficha")`. Sem nenhuma das duas, caminho atual para essa empresa.
+- `atestados.itens[]`: `documento`, `orgao`, `periodo{inicio,fim}`, `numero_contrato`, `cat`, `art`, `objeto`, `quantidade_status` (`completa`, `parcial`, `sem_quantidade`) e `motivo_sem_quantidade`, `quantidades[]` por `tipo` com `unidade`, `capacidade{valor,unidade}`, `quantidade`, `paginas`, e `itens_sem_quantidade`. A ficha **não soma entre atestados** (cópias e adendos repetem o contrato): quem soma é `calcular_ficha.py`, que conta cada contrato e tipo uma vez. `atestados.maior_quantidade_por_tipo` é só pista. Paginar com `limite` (até 100) e `deslocamento`, ou filtrar com `servico` (texto ou id do tipo, ex.: `ar_condicionado`); `documento` traz todos os itens de um atestado.
+- `tecnico`: responsáveis técnicos com registro e vigência, registro da PJ e dos profissionais no conselho com validade, acervo (CAT/CAO).
+- `financeiro`: balanço por exercício (ativo, passivo, patrimônio líquido, receita, resultado) e `indices` LC, SG, LG. LG só é exato com o realizável a longo prazo; sem ele a ficha traz o declarado ou um `limite_inferior`: não decida só por ele (abra o balanço e grave o RLP).
+- `certidoes[]`: uma por série vigente, com `emissao`, `validade_ate`, `situacao` (`vigente`, `vencida`, `validade não determinada`), `dias_para_vencer`.
+- `juridico`: contrato social vigente (capital, sócios, administradores, CNAE), atos e modelos de declaração.
+
+Campo `não verificado` nunca vira valor nem "não consta".
+
+**De onde vem a ficha.** (1) `fontes/ficha/<alias>.json`, quando existir: ficha de teste entregue na pasta do card, no mesmo formato (nunca existe em análise real). (2) A ferramenta `cerebro_ficha`. Sem nenhuma das duas, caminho atual para essa empresa.
 
 Regras de leitura da ficha:
 
-- **`verificado` com documento e página** é prova da ficha. Cite documento e página em `prova` (as regras de redação de [SKILL.md](../SKILL.md) valem: sem nome de arquivo no texto, links só na linha `Cópias:`).
-- **`não lido` ou `não verificado`** não é "não tem": a ficha não responde. Vai para a abertura do original (seção 4).
-- **`não consta`** só vale como "falta" quando a `cobertura` da ficha cobre o grupo (atestados lidos por inteiro). Cobertura parcial: trate como `não lido`.
+- **Dado com documento e página** é prova da ficha. Cite documento e página em `prova` (as regras de redação de [SKILL.md](../SKILL.md) valem: sem nome de arquivo no texto, links só na linha `Cópias:`).
+- **Atestado `sem_quantidade` ou `parcial`, balanço sem RLP, certidão com `validade não determinada`, seção em `lacunas`**: a ficha não responde. Vai para a abertura do original (seção 4). Nunca é "não tem".
+- **Ausência** (a empresa não tem o documento) só vale como "falta" quando a ficha e uma busca dirigida (`cerebro_buscar_fichas` ou `cerebro_buscar_texto`) concordam.
 - Ficha de uma empresa nunca serve a outra. Confira o CNPJ do documento.
-- Sem a ferramenta, sem o parâmetro `formato` ou sem resposta (erro, ficha vazia, empresa sem ficha): **volte ao caminho atual para essa empresa** e diga em uma linha em `pesquisa_incompleta` ou `resultado` por que a ficha não valeu. Nunca invente prova nem marque `atende` sem ficha.
+- Sem a ferramenta, com erro, ficha vazia ou empresa sem ficha: **volte ao caminho atual para essa empresa** e diga em uma linha em `pesquisa_incompleta` por que a ficha não valeu. Nunca invente prova nem marque `atende` sem ficha.
 
 ## 3. Como cada item roda no modo ficha
 
-**`triagem-cerebro`** (E1): para as 4 empresas ativas, 1 chamada por empresa a `cerebro_habilitacao(empresa, data da sessão, formato="ficha")` (sem data da sessão: hoje). Cruze cada exigência eliminatória de `edital.json` com a ficha e grave o mesmo `fontes/triagem_cerebro.json` de [cerebro.md](../../../../agentes/analisador-edital/referencias/cerebro.md) (`exigencias`, `empresas_alvo`, `pistas` com os documentos e páginas da ficha). As quantidades e percentuais saem de `calcular_ficha.py quantidades`, não de conta de cabeça. Todas as empresas que a triagem indicar continuam sendo avaliadas (a segunda é estratégica).
+**`triagem-cerebro`** (E1): para as 4 empresas ativas, 1 a 3 chamadas por empresa a `cerebro_ficha(empresa, data da sessão)` (sem data da sessão: hoje; use `servico` e `limite` se os atestados forem muitos). Cruze cada exigência eliminatória de `edital.json` com a ficha e grave o mesmo `fontes/triagem_cerebro.json` de [cerebro.md](../../../../agentes/analisador-edital/referencias/cerebro.md) (`exigencias`, `empresas_alvo`, `pistas` com os documentos e páginas da ficha). As quantidades e percentuais saem de `calcular_ficha.py quantidades`, não de conta de cabeça. Todas as empresas que a triagem indicar continuam sendo avaliadas (a segunda é estratégica).
 
 **`pesquisa-habilitacao-<alias>`** (E2, T1): monte a pauta comum como sempre. Busque a ficha da empresa **uma vez**. Para cada linha da pauta, classifique contra a ficha em `atende`, `falta`, `so_emitir` ou `nao_responde`, com documento e página. Grave `candidatos.json` no mesmo formato, mas:
 
@@ -55,7 +63,7 @@ Quando o original abrir um dado que a ficha não tinha (quantidade por tipo, per
 ]}
 ```
 
-Quando a ferramenta `cerebro_gravar_ficha` existir no agente (só depois de o realmak-brain e o realmak-crm a implantarem; confira em `ferramentas` de `agente.json`), grave o mesmo conteúdo com ela, em lote, uma vez por empresa. **Em teste (card de teste, `habilitacao_modo.json` do card) só o arquivo local; nada vai ao Acervo.** O dado novo grava `verificado` só quando o trecho literal e a página foram conferidos no original.
+Quando `cerebro_ficha_gravar` estiver no agente (confira em `ferramentas` de `agente.json`; entra só depois de o realmak-crm expor a ferramenta no daemon), grave cada dado com ela: `documento`, `item` (ou `descricao` de item novo), `quantidade`, `unidade`, `capacidade`, `pagina` e `trecho` literal (o servidor confere o trecho na página; erro 422 = trecho ou número fora da página, corrija e releia). **Em teste (card de teste, `habilitacao_modo.json` do card) só o arquivo local; nada vai ao Acervo.** O dado novo grava `verificado` só quando o trecho literal e a página foram conferidos no original.
 
 ## 5. Regras que não mudam
 

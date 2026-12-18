@@ -101,3 +101,21 @@ def test_indices_acima_de_1_nao_aceita_igual_a_1():
     assert r["indices"]["lg"]["valor"] == 1 and r["indices"]["lg"]["ok"] is False  # LG = 200/200
     assert r["indices"]["sg"]["valor"] == 2 and r["indices_ok"] is False
     assert CALC["indices"]({"operador": ">=", "balancos": [b]})["balancos"][0]["indices_ok"] is True
+
+
+def test_faixa_de_capacidade_filtra_e_converte_tr_em_btu():
+    ex = {"id": "x", "tipos": ["self_contained", "chiller"], "unidade": "un", "minimo": 2, "capacidade": {"min": 5, "max": 20, "unidade": "tr"}}
+    r = calcular(ex, [
+        linha("a", "self_contained", 13, "C1", capacidade={"valor": 120000, "unidade": "BTU/h"}),  # 10 TR: conta
+        linha("b", "chiller", 5, "C2", capacidade={"valor": 85, "unidade": "TR"}),  # fora da faixa
+        linha("c", "self_contained", 4, "C3"),  # sem capacidade lida: não confirma
+    ])
+    assert r["provado"] == 13 and r["resultado"] == "atende"
+    assert r["descartadas"][0]["documento"] == "b" and "fora da faixa" in r["descartadas"][0]["motivo"]
+    assert r["nao_lidos"][0]["documento"] == "c"
+
+
+def test_status_ausente_com_numero_vale_verificado():
+    ex = {"id": "x", "tipos": ["split"], "unidade": "un", "minimo": 5}
+    sem_status = {k: v for k, v in linha("a", "split", 6, "C1").items() if k != "status"}
+    assert calcular(ex, [sem_status])["resultado"] == "atende"

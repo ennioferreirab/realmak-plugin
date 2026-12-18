@@ -17,7 +17,7 @@ Leia `analise/edital.json`, o manifesto, o resumo disponível e o mapa de leitur
 
 ## Modo ficha (desligado por padrão)
 
-Antes de pesquisar, rode `python3 /plugin-realmak/skills/analisar-habilitacao/scripts/modo_ficha.py agents/analisador-edital`. Com `"modo": "ficha"`, a triagem usa a ficha de habilitação de cada empresa (`cerebro_habilitacao(empresa, data, formato="ficha")`, 1 chamada por empresa) em vez dos 4 passos de pesquisa acima, e as contas de quantidade vêm de `calcular_ficha.py`: veja [references/ficha.md](../../../plugins/realmak/skills/analisar-habilitacao/references/ficha.md). A saída é a mesma. Com `"atual"` (o padrão), nada muda.
+Antes de pesquisar, rode `python3 /plugin-realmak/skills/analisar-habilitacao/scripts/modo_ficha.py agents/analisador-edital`. Com `"modo": "ficha"`, a triagem usa a ficha de habilitação de cada empresa (`cerebro_ficha(empresa, data)`, 1 a 3 chamadas por empresa) em vez dos 4 passos de pesquisa acima, e as contas de quantidade vêm de `calcular_ficha.py`: veja [references/ficha.md](../../../plugins/realmak/skills/analisar-habilitacao/references/ficha.md). A saída é a mesma. Com `"atual"` (o padrão), nada muda.
 
 ## Saída (`fontes/triagem_cerebro.json`)
 

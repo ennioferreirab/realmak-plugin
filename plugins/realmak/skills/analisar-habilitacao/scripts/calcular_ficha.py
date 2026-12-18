@@ -8,12 +8,15 @@ Uso:
   python3 calcular_ficha.py indices     <entrada.json>
 (ou `-` para ler o JSON do stdin). Formatos em references/ficha.md.
 
-quantidades: {"exigencias":[{id, tipos[], unidade, minimo? | percentual+base, periodo_minimo_meses?}],
-              "linhas":[{documento, contrato?, tipo, quantidade, unidade, pagina, status, periodo?{inicio,fim}, titular_ok?}]}
+quantidades: {"exigencias":[{id, tipos[], unidade, minimo? | percentual+base, periodo_minimo_meses?, capacidade?{min,max,unidade}}],
+              "linhas":[{documento, contrato?, tipo, quantidade, unidade, capacidade?{valor,unidade}, pagina, status?, periodo?{inicio,fim}, titular_ok?}]}
   - só conta linha `status: "verificado"` com número; "não lido" nunca vira zero: fica em `nao_lidos` e o resultado
     é `indeterminado` enquanto ele puder fechar a conta (abrir o original);
   - o mesmo contrato e tipo em dois documentos (atestado e CAT) conta uma vez, pelo maior valor;
   - unidade diferente da exigida ou `titular_ok: false` não conta (vai para `descartadas`, com o motivo);
+  - `capacidade` na exigência (ex.: 9 a 80 mil BTU/h, 5 a 20 TR) filtra pela capacidade unitária da linha (BTU/h e TR se convertem,
+    1 TR = 12.000 BTU/h); fora da faixa vai para `descartadas`; linha sem capacidade lida vai para `nao_lidos`;
+  - `status` ausente com `quantidade` numérica vale `verificado` (a ficha só traz quantidade verificada);
   - tempo: períodos dos contratos que entraram na conta, sobrepostos contam uma vez (períodos somados).
 """
 
@@ -25,6 +28,7 @@ import sys
 from datetime import date
 
 DIAS_MES = 30.4375
+BTU_POR_TR = 12000.0
 
 
 def _data(valor) -> date | None:
@@ -45,6 +49,27 @@ def _num(valor):
 
 def _limpo(x: float):
     return int(x) if float(x).is_integer() else round(x, 4)
+
+
+def _capacidade(valor, unidade, alvo: str):
+    """Capacidade unitária na unidade da exigência (BTU/h e TR se convertem); None se não der para comparar."""
+    v = _num(valor)
+    if v is None:
+        return None
+    de = str(unidade or "").strip().lower().replace("/h", "").replace("btus", "btu")
+    para = str(alvo or "").strip().lower().replace("/h", "").replace("btus", "btu")
+    if de == para:
+        return v
+    if de == "tr" and para == "btu":
+        return v * BTU_POR_TR
+    if de == "btu" and para == "tr":
+        return v / BTU_POR_TR
+    return None
+
+
+def _fora_da_faixa(cap: float, faixa: dict) -> bool:
+    minimo, maximo = _num(faixa.get("min")), _num(faixa.get("max"))
+    return (minimo is not None and cap < minimo) or (maximo is not None and cap > maximo)
 
 
 def requerido(exigencia: dict):
@@ -84,8 +109,20 @@ def quantidade(exigencia: dict, linhas: list[dict]) -> dict:
             continue
         ref = {"documento": linha.get("documento"), "tipo": linha.get("tipo"), "pagina": linha.get("pagina")}
         qtd = _num(linha.get("quantidade"))
-        if linha.get("status") != "verificado" or qtd is None:
-            nao_lidos.append({**ref, "status": linha.get("status")})
+        faixa = exigencia.get("capacidade")
+        cap_linha = linha.get("capacidade")
+        if isinstance(cap_linha, dict):
+            cap_valor, cap_unidade = cap_linha.get("valor"), cap_linha.get("unidade")
+        else:
+            cap_valor, cap_unidade = cap_linha, linha.get("capacidade_unidade")
+        status = linha.get("status") or ("verificado" if qtd is not None else "não lido")
+        cap = _capacidade(cap_valor, cap_unidade, faixa.get("unidade")) if faixa else None
+        if status != "verificado" or qtd is None:
+            nao_lidos.append({**ref, "status": status})
+        elif faixa and cap is None:
+            nao_lidos.append({**ref, "status": "sem capacidade lida"})
+        elif faixa and _fora_da_faixa(cap, faixa):
+            descartadas.append({**ref, "quantidade": qtd, "motivo": f"capacidade {_limpo(cap)} {faixa.get('unidade')} fora da faixa"})
         elif linha.get("titular_ok") is False:
             descartadas.append({**ref, "quantidade": qtd, "motivo": "documento de outro titular"})
         elif str(linha.get("unidade", "")).strip().lower() != unidade:
