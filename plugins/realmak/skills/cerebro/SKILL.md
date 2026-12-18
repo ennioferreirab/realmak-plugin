@@ -9,6 +9,8 @@ Cada cérebro guarda o que a respectiva empresa sabe sobre si: pessoas, atestado
 
 As ferramentas `cerebro_*` vêm do conector MCP do grupo. O nome completo pode ter um prefixo, conforme o aplicativo e o nome dado ao conector (por exemplo, `realmak`, `licitacoes-grupo` ou `galeed-local`). Use as ferramentas que o conector conectado apresenta; não invente o prefixo. Elas usam o acesso de quem está conversando, concedido no Galeed.
 
+No item `triagem-cerebro` do fluxo do analisador-edital, antes de pesquisar, rode `python3 /plugin-realmak/skills/analisar-habilitacao/scripts/modo_ficha.py agents/analisador-edital`. Com `"modo": "ficha"` siga [analisar-habilitacao/references/ficha.md](../analisar-habilitacao/references/ficha.md) (ficha da empresa em 1 chamada, contas em script); com `"atual"` ou sem fluxo, nada muda.
+
 ## Via única de leitura: Cérebro v2
 
 **Toda consulta de leitura no cérebro deve usar exclusivamente as 10 ferramentas do Cérebro v2 abaixo.** Não tente nem sugira ferramentas de leitura antigas — se a v2 não cobrir algo que a pessoa pediu, diga isso explicitamente ao usuário, sem inventar dados nem tentar outra via.

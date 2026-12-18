@@ -15,6 +15,10 @@ Leia `analise/edital.json`, o manifesto, o resumo disponível e o mapa de leitur
 3. **Certidões e sanções:** use `cerebro_habilitacao(empresa, data)` e `cerebro_buscar_fichas(empresa, tipo="certidao", validade_em=...)` para verificar certidões recentes e eventual sanção ou impedimento vigente.
 4. **Histórico no órgão e objeto semelhante:** use `cerebro_buscar_entidades`, `cerebro_documentos_da_entidade`, `cerebro_buscar_fichas` e `cerebro_buscar_texto` para registrar contratos ou atas anteriores relevantes no mesmo órgão ou objeto.
 
+## Modo ficha (desligado por padrão)
+
+Antes de pesquisar, rode `python3 /plugin-realmak/skills/analisar-habilitacao/scripts/modo_ficha.py agents/analisador-edital`. Com `"modo": "ficha"`, a triagem usa a ficha de habilitação de cada empresa (`cerebro_habilitacao(empresa, data, formato="ficha")`, 1 chamada por empresa) em vez dos 4 passos de pesquisa acima, e as contas de quantidade vêm de `calcular_ficha.py`: veja [references/ficha.md](../../../plugins/realmak/skills/analisar-habilitacao/references/ficha.md). A saída é a mesma. Com `"atual"` (o padrão), nada muda.
+
 ## Saída (`fontes/triagem_cerebro.json`)
 
 Grave `fontes/triagem_cerebro.json` com:

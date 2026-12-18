@@ -43,6 +43,8 @@ Na análise manual ou na fase automática de pesquisa, consulte as ferramentas d
 
 ## Etapas do fluxo automático
 
+**Chave da ficha (primeiro passo de todo item de habilitação do fluxo).** Rode `python3 /plugin-realmak/skills/analisar-habilitacao/scripts/modo_ficha.py agents/analisador-edital`. Com `"modo": "atual"` (o padrão do repositório, sempre que o script falhar ou faltar), siga as etapas abaixo como estão. Só com `"modo": "ficha"` siga [references/ficha.md](references/ficha.md): a exigência é comparada com a ficha de habilitação da empresa no Cérebro, as contas saem de `scripts/calcular_ficha.py` e só o que a ficha não responde abre original. Saídas e contrato do card não mudam. A conversa manual (sem fluxo) segue sempre o caminho atual.
+
 Se o pedido nomear um alias, trabalhe somente com a empresa indicada, mesmo quando a empresa do card for outra.
 
 1. **Pesquisa e localização (T1).** Monte a pauta comum do edital e grave o `candidatos.json` antes da primeira busca, com o alias literal do item e todas as exigências, inicialmente com listas vazias. Depois de cada busca, acrescente os candidatos e as tentativas às entradas correspondentes. Mantenha o JSON válido e preserve os achados já gravados se uma busca falhar ou o prazo terminar. Use as regras de **Localização sem julgamento** abaixo.

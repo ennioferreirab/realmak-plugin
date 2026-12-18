@@ -1,0 +1,73 @@
+# Habilitação por ficha (caminho novo, desligado por padrão)
+
+A habilitação parte da **ficha de habilitação** de cada empresa no Cérebro (`cerebro_habilitacao(empresa, data, formato="ficha")`) em vez de pesquisar documento por documento a cada edital. A leitura do edital não muda: as exigências vêm de `analise/edital.json`, lido pelo modelo forte. Nada aqui muda o contrato do card: as saídas (`candidatos.json`, `downloads.json`, `analise/habilitacao/<alias>.json`, `analise/habilitacao.json`) são as mesmas.
+
+## 1. Qual caminho vale
+
+No começo de cada item de habilitação (`triagem-cerebro`, `pesquisa-habilitacao-*`, `habilitacao-*`, `habilitacao`), rode na pasta da licitação:
+
+```bash
+python3 /plugin-realmak/skills/analisar-habilitacao/scripts/modo_ficha.py agents/analisador-edital
+```
+
+- `{"modo": "atual", ...}`: siga a skill como sempre e **ignore este arquivo**.
+- `{"modo": "ficha", ...}`: siga as seções abaixo.
+
+Ordem da chave: arquivo `agents/analisador-edital/habilitacao_modo.json` do card (teste), variável `REALMAK_HABILITACAO_MODO` do daemon, `modo-padrao.json` da skill (repositório, hoje `atual`). Só o Líder Realmak liga o padrão, por PR. Erro ao rodar o script vale `atual`. Em dúvida, `atual`.
+
+## 2. O que a ficha entrega (formato combinado com o realmak-brain; ver DECISOES.md #39)
+
+Cada campo vem como `{valor, pagina, trecho, status}` com `documento` (id) e `link_original`; `status` é `verificado`, `não lido`, `não consta` ou `não verificado`. Seções: `fiscal[]` e `juridico[]` (`chave`, `emissao`, `validade`, `situacao`, `emitivel_na_hora`), `economico` (balanços por exercício com as contas), `conselho` (registro da empresa e `profissionais[]` com `papel`, vínculo e certidão do conselho), `atestados[]` (inclui CAT e CAO; `contrato`, `periodo`, `profissional`, `itens[]` com `tipo_equipamento`, `quantidade`, `unidade`, `pagina`, `status`), `credenciamentos[]`, `cobertura` e `lacunas[]`.
+
+**De onde vem a ficha.** (1) `fontes/ficha/<alias>.json`, quando existir: ficha de teste entregue na pasta do card, no mesmo formato; nunca existe em análise real. (2) A ferramenta `cerebro_habilitacao(..., formato="ficha")`. Sem nenhuma das duas, caminho atual para essa empresa.
+
+Regras de leitura da ficha:
+
+- **`verificado` com documento e página** é prova da ficha. Cite documento e página em `prova` (as regras de redação de [SKILL.md](../SKILL.md) valem: sem nome de arquivo no texto, links só na linha `Cópias:`).
+- **`não lido` ou `não verificado`** não é "não tem": a ficha não responde. Vai para a abertura do original (seção 4).
+- **`não consta`** só vale como "falta" quando a `cobertura` da ficha cobre o grupo (atestados lidos por inteiro). Cobertura parcial: trate como `não lido`.
+- Ficha de uma empresa nunca serve a outra. Confira o CNPJ do documento.
+- Sem a ferramenta, sem o parâmetro `formato` ou sem resposta (erro, ficha vazia, empresa sem ficha): **volte ao caminho atual para essa empresa** e diga em uma linha em `pesquisa_incompleta` ou `resultado` por que a ficha não valeu. Nunca invente prova nem marque `atende` sem ficha.
+
+## 3. Como cada item roda no modo ficha
+
+**`triagem-cerebro`** (E1): para as 4 empresas ativas, 1 chamada por empresa a `cerebro_habilitacao(empresa, data da sessão, formato="ficha")` (sem data da sessão: hoje). Cruze cada exigência eliminatória de `edital.json` com a ficha e grave o mesmo `fontes/triagem_cerebro.json` de [cerebro.md](../../../../agentes/analisador-edital/referencias/cerebro.md) (`exigencias`, `empresas_alvo`, `pistas` com os documentos e páginas da ficha). As quantidades e percentuais saem de `calcular_ficha.py quantidades`, não de conta de cabeça. Todas as empresas que a triagem indicar continuam sendo avaliadas (a segunda é estratégica).
+
+**`pesquisa-habilitacao-<alias>`** (E2, T1): monte a pauta comum como sempre. Busque a ficha da empresa **uma vez**. Para cada linha da pauta, classifique contra a ficha em `atende`, `falta`, `so_emitir` ou `nao_responde`, com documento e página. Grave `candidatos.json` no mesmo formato, mas:
+
+- exigência que a ficha responde por inteiro: `candidatos: []` e, em `tentativas`, `{"via": "ficha", "consulta": "<chave da ficha>", "resultado": "<o que a ficha mostra, com documento e página>"}`; o documento da prova entra como candidato (`ref` devolvida pela ficha ou por `cerebro_buscar_fichas`) **só** se for atestado, CAT, balanço ou ato que decide uma eliminatória (o T2 confere o trecho decisivo no original);
+- exigência que a ficha não responde: candidatos com `ref` e `motivo`, como no caminho atual, mas só para esse ponto (use `cerebro_buscar_fichas`, `cerebro_buscar_texto` ou `cerebro_documentos_da_entidade` dirigidos a ele);
+- contas: grave `fontes/habilitacao/<alias>/calculos.json` com a saída de `calcular_ficha.py` (quantidades, certidoes, indices). O modelo copia as linhas da ficha para a entrada do script (só os `itens[]` dos tipos que a exigência pede), roda o script e grava o resultado; não soma de cabeça.
+
+**`baixar-habilitacao-<alias>`**: o daemon baixa só os candidatos. Pouca coisa para baixar é o ganho.
+
+**`habilitacao-<alias>`** (E2, T2): leia `candidatos.json`, `calculos.json` e a ficha (busque de novo; 1 chamada). Abra os originais só do que a ficha não responde e do trecho decisivo das eliminatórias. Monte a parcial no contrato de sempre. `situacao` segue a tabela de SKILL.md; o que o script devolve manda na conta: `atende` só com `resultado: "atende"`; `parcial` quando o script devolve `parcial` ou `indeterminado` com o original ainda por abrir; `nao_atende` só com impedimento comprovado. A conta aparece no `motivo`/`prova_itens` com as parcelas (documento, página, quantidade) e o mínimo.
+
+**`habilitacao`** (consolidação): igual ao caminho atual. Regra que vale nos dois: avaliação de rodada anterior de empresa pulada pela triagem não entra (DECISOES.md #36).
+
+## 4. Documento novo lido: grava de volta na ficha
+
+Quando o original abrir um dado que a ficha não tinha (quantidade por tipo, período, CAT, RT, validade, credenciamento), anote em `fontes/habilitacao/<alias>/ficha_novos.json`:
+
+```json
+{"empresa": "realmak", "lido_em": "AAAA-MM-DD", "campos": [
+  {"documento": "doc-...", "campo": "itens", "grupo_idx": 0, "tipo_equipamento": "split", "valor": 50, "unidade": "un", "pagina": 3, "trecho": "...", "origem": "analisador-edital"}
+]}
+```
+
+Quando a ferramenta `cerebro_gravar_ficha` existir no agente (só depois de o realmak-brain e o realmak-crm a implantarem; confira em `ferramentas` de `agente.json`), grave o mesmo conteúdo com ela, em lote, uma vez por empresa. **Em teste (card de teste, `habilitacao_modo.json` do card) só o arquivo local; nada vai ao Acervo.** O dado novo grava `verificado` só quando o trecho literal e a página foram conferidos no original.
+
+## 5. Regras que não mudam
+
+- A leitura do edital e o contexto do modelo forte não se enxugam nem se resumem.
+- Nenhum `atende` sem documento e página de origem. `prova_curta`, `prova_itens`, `acao`, `nivel`, `nivel_falta` e demais campos seguem SKILL.md.
+- Percentual e quantidade: sempre `calcular_ficha.py`. O mínimo mais exigente entre edital, TR e Termo de Justificativas vale como risco (regra de Atestados da skill).
+- Todas as empresas indicadas pela triagem são avaliadas, cada uma com sua ficha.
+
+## 6. Formatos do `calcular_ficha.py`
+
+`quantidades`: `{"exigencias": [{"id": "hab-012-01", "tipos": ["split", "janela"], "unidade": "un", "percentual": 50, "base": 352, "periodo_minimo_meses": 24}], "linhas": [{"documento": "doc-...", "contrato": "id do contrato", "tipo": "split", "quantidade": 50, "unidade": "un", "pagina": 3, "status": "verificado", "periodo": {"inicio": "2005-12-30", "fim": "2008-12-30"}, "titular_ok": true}]}` (ou `minimo` no lugar de `percentual` e `base`). Saída por exigência: `requerido`, `provado`, `saldo`, `conta`, `resultado` (`atende`, `parcial`, `indeterminado`, `nao_provado`), `parcelas`, `descartadas` (com motivo), `nao_lidos`, `meses`.
+
+`certidoes`: `{"sessao": "AAAA-MM-DD", "linhas": [{"chave": "fgts", "documento": "doc-...", "validade": "AAAA-MM-DD", "emitivel_na_hora": true}]}`. Saída: `vigente`, `vence_antes_da_sessao` (ação `emitir`), `validade_nao_lida` ou `vencida_nao_emitivel_na_hora`.
+
+`indices`: `{"operador": ">", "minimos": {"lg": 1, "lc": 1, "sg": 1}, "balancos": [{"exercicio": 2025, "documento": "doc-...", "pagina": 4, "ativo_circulante": 0, "passivo_circulante": 0, "realizavel_lp": 0, "exigivel_lp": 0, "ativo_total": 0, "patrimonio_liquido": 0, "capital_social": 0}], "capital_minimo": null, "pl_minimo": null}`. LG = (AC + RLP) / (PC + ELP); LC = AC / PC; SG = AT / (PC + ELP).
