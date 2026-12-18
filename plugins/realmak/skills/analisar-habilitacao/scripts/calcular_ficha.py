@@ -204,7 +204,11 @@ def main(argv: list[str]) -> int:
     if len(argv) != 3 or argv[1] not in ("quantidades", "certidoes", "indices"):
         print(__doc__, file=sys.stderr)
         return 2
-    bruto = sys.stdin.read() if argv[2] == "-" else open(argv[2], encoding="utf-8").read()
+    if argv[2] == "-":
+        bruto = sys.stdin.read()
+    else:
+        with open(argv[2], encoding="utf-8") as arquivo:
+            bruto = arquivo.read()
     entrada = json.loads(bruto)
     if argv[1] == "quantidades":
         saida = {"calculos": [quantidade(e, entrada.get("linhas", [])) for e in entrada.get("exigencias", [])]}
