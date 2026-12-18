@@ -881,7 +881,6 @@ def dados_da_pagina(D, calc, inventarios, preco, rota_chave):
 
 
 def render(D, calc, *, rota="", preco=None):
-    from fontes import fontes_do_painel
     from relatorio import encontrar_marcadores_html, formatar_estrutura
 
     D = formatar_estrutura(D, calc)
@@ -907,7 +906,6 @@ def render(D, calc, *, rota="", preco=None):
         f"<p>{linha1}</p>" + (f"<p>{linha2}</p>" if linha2 else "") + "</div></header>"
         f'<nav aria-label="Abas do painel"><div class="in">{navegacao}</div></nav>'
         f'<main id="painel">{paineis}</main><script>\n{codigo}</script></body></html>')
-    pagina = pagina.replace('<main id="painel">', fontes_do_painel(dados, rota) + '<main id="painel">', 1)
     sobrando = encontrar_marcadores_html(pagina)
     if sobrando:
         raise ValueError(f"Marcadores não preenchidos no painel HTML: {', '.join(sobrando)}")

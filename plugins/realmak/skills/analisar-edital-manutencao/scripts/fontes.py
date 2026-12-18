@@ -123,31 +123,6 @@ def vincular_html(html, rota):
     return "".join([*partes, html[anterior:]])
 
 
-def fontes_do_painel(dados, rota):
-    """Fontes disponíveis inclusive ao abrir o painel exportado sem o CRM."""
-    if not rota:
-        return ""
-
-    def textos(valor):
-        if isinstance(valor, dict):
-            for v in valor.values():
-                yield from textos(v)
-        elif isinstance(valor, list):
-            for v in valor:
-                yield from textos(v)
-        elif isinstance(valor, str) and CITACAO.search(valor):
-            yield valor
-
-    linhas = [f"<li>{vincular(escape(t), rota)}</li>" for t in dict.fromkeys(textos(dados))]
-    if not linhas:
-        return ""
-    return (
-        "<details><summary>Fontes citadas no painel</summary><ul>"
-        + "".join(linhas)
-        + "</ul></details>"
-    )
-
-
 if __name__ == "__main__":
     arquivo = Path(sys.argv[1])
     rota = contexto(arquivo.parent)
