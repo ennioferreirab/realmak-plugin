@@ -166,6 +166,14 @@ class GaleedClient:
         """Cérebro v2 (1.9): lista comentários registrados na camada humana do documento."""
         return await self._request("GET", "/cerebro/documentos/comentarios", params=params)
 
+    async def ficha_v2(self, params: dict[str, Any]) -> Any:
+        """Cérebro v2 (1.11): ficha de habilitação da empresa (atestados com quantidades por tipo, técnico, financeiro, certidões, jurídico)."""
+        return await self._request("GET", "/cerebro/ficha", params=params)
+
+    async def ficha_gravar_v2(self, corpo: dict[str, Any]) -> Any:
+        """Cérebro v2 (1.11): grava na ficha um dado lido de um original (camada humana, com página e trecho conferidos)."""
+        return await self._request("POST", "/cerebro/ficha/dado", json_body=corpo)
+
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self._token}", **({"X-Galeed-Act-As": self._act_as} if self._act_as else {})}
 

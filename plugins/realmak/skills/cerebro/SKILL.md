@@ -9,7 +9,7 @@ Cada cérebro guarda o que a respectiva empresa sabe sobre si: pessoas, atestado
 
 As ferramentas `cerebro_*` vêm do conector MCP do grupo. O nome completo pode ter um prefixo, conforme o aplicativo e o nome dado ao conector (por exemplo, `realmak`, `licitacoes-grupo` ou `galeed-local`). Use as ferramentas que o conector conectado apresenta; não invente o prefixo. Elas usam o acesso de quem está conversando, concedido no Galeed.
 
-No item `triagem-cerebro` do fluxo do analisador-edital, antes de pesquisar, rode `python3 /plugin-realmak/skills/analisar-habilitacao/scripts/modo_ficha.py agents/analisador-edital`. Com `"modo": "ficha"` siga [analisar-habilitacao/references/ficha.md](../analisar-habilitacao/references/ficha.md) (ficha da empresa em 1 chamada, contas em script); com `"atual"` ou sem fluxo, nada muda.
+No item `triagem-cerebro` do fluxo do analisador-edital, antes de pesquisar, rode `python3 /plugin-realmak/skills/analisar-habilitacao/scripts/modo_ficha.py agents/analisador-edital`. Com `"modo": "ficha"` siga [analisar-habilitacao/references/ficha.md](../analisar-habilitacao/references/ficha.md) (`cerebro_ficha` da empresa, contas em script); com `"atual"` ou sem fluxo, nada muda.
 
 ## Via única de leitura: Cérebro v2
 
@@ -27,6 +27,8 @@ No item `triagem-cerebro` do fluxo do analisador-edital, antes de pesquisar, rod
 | Verificar quem é o responsável técnico (RT) **comprovado** na data (`AAAA-MM-DD`) exclusivamente por certidão do conselho que cubra a data (citar não é provar) | `cerebro_rt_comprovado` |
 | Listar todos os documentos da empresa em que uma entidade aparece, filtrando por papel ou tipo | `cerebro_documentos_da_entidade` |
 | Encontrar documentos ligados a um documento pelas mesmas chaves compartilhadas (ex.: atestados ligados a uma CAT, aditivos ligados a um contrato) | `cerebro_documentos_ligados` |
+| Ver a **ficha de habilitação já medida** da empresa (atestados com quantidades por tipo e capacidade, responsáveis técnicos e registros, balanço com índices, certidões vigentes numa data, ato constitutivo, lacunas), cada dado com documento e página; só leitura | `cerebro_ficha` |
+| Gravar na ficha um dado lido de um original (quantidade de item de atestado, item novo, dado avulso permitido ou motivo de não haver quantidade), com página e trecho literal conferidos pelo servidor; exige escrita no Acervo | `cerebro_ficha_gravar` |
 
 **Regra para pessoas e funcionários:** para listar ou pesquisar funcionários, pessoas, responsáveis técnicos (RTs), sócios ou representantes (de uma empresa ou do grupo), comece sempre por `cerebro_buscar_entidades` (usando `tipo="pessoa"` e `papel="funcionario"`, `"rt"`, `"representante"`, `"socio"` ou `"administrador"`, com `empresa` ou `empresa="todas"`; `preposto` não é valor válido de `papel` — para preposto, busque por nome ou use `cerebro_buscar_texto`). Depois de obter o id canônico `entidade` (`ent-…`), aprofunde com `cerebro_relacoes` e `cerebro_documentos_da_entidade`.
 

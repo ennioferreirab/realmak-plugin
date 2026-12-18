@@ -37,6 +37,8 @@ FERRAMENTAS_CEREBRO_V2 = {
     "cerebro_envios",
     "cerebro_comentar",
     "cerebro_comentarios",
+    "cerebro_ficha",
+    "cerebro_ficha_gravar",
 }
 
 FERRAMENTAS_V1_REMOVIDAS = {
@@ -132,6 +134,8 @@ async def test_tools_list_v2_sem_default_realmak_e_descricoes_neutras(monkeypatc
                     ("cerebro_envios", {}),
                     ("cerebro_comentar", {"documento": "doc-1", "texto": "nota"}),
                     ("cerebro_comentarios", {"documento": "doc-1"}),
+                    ("cerebro_ficha", {}),
+                    ("cerebro_ficha_gravar", {"documento": "doc-1"}),
                 ):
                     res = await call_tool(c, nome, args, token="gld_live_rk")
                     assert res.get("isError"), f"{nome} deveria exigir empresa"
