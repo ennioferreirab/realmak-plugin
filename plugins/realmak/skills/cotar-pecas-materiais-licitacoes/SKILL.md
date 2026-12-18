@@ -54,10 +54,10 @@ Preservar as descrições e demais dados originais. Se alguma dessas colunas est
 
 1. Consulte primeiro o histórico do Cérebro da empresa (sempre com `empresa` explícita, sem assumir `realmak`), usando **exclusivamente** as ferramentas **v2** (`cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_provar`, `cerebro_documentos_ligados`). Não recorra ao v1; se a v2 não cobrir algo, registre a limitação. Use consultas agrupadas por família, código, descrição ou equipamento e pagine ou refine a consulta se houver resultados truncados. Compare unidade, data, quantidade e tipo de valor. Distinga custo de aquisição, proposta e preço homologado. Falha ou teto do Cérebro fica registrado e a pesquisa segue pela web ou por outra base disponível.
 2. Mesmo com preço histórico, pesquise ofertas atuais para os itens materiais ou alternativas comerciais e compare preços para a mesma unidade, embalagem e condição. Registre links individuais das ofertas. Reaproveite a busca para componentes equivalentes.
-3. Para item sem oferta confirmada, use a melhor estimativa justificável: histórico comparável, peça análoga ou faixa observada. Identifique “estimativa”, valor adotado, faixa se conhecida, fonte, data, unidade e diferenças. Se nenhuma base permitir um número responsável, escreva o impedimento específico. “Não pesquisado” sozinho não explica a lacuna.
+3. Para item sem anúncio que entre na mediana, vale a regra única da seção "Custo da peça: mediana de 3 anúncios" (o máximo do edital mais 5% de frete e perdas), sempre a mesma. Histórico comparável e faixa observada ficam como referência à parte; não mudam o custo. Só sem máximo do edital (sigiloso) use `estimativa_manual` com a base, a fonte, a data e a unidade, ou deixe a peça "a cotar" com o impedimento específico. “Não pesquisado” sozinho não explica a lacuna.
 4. Informe a cobertura: total de itens, quantos têm oferta, quantos têm estimativa e quantos ficaram sem referência. Entregue o resultado possível. Não há cobertura mínima nem veto à precificação.
 
-**Exemplo.** Sem oferta para um filtro, use R$ 80 por unidade estimados de uma faixa histórica de R$ 70–90 para filtro análogo. Registre a base, a unidade e a compatibilidade ainda não verificada. Com consumo estimado de duas unidades por mês **(P)**, a referência mensal é R$ 160.
+**Exemplo.** Sem anúncio para um filtro cujo edital paga R$ 80 por unidade, o custo é R$ 84 (80 mais 5%), e não o palpite de uma faixa histórica. Com consumo estimado de duas unidades por mês **(P)**, a referência mensal é R$ 168.
 
 ### Preço de compras públicas
 
@@ -98,7 +98,7 @@ O exemplo orienta a pesquisa; não fixa um preço, fornecedor ou anúncio para t
 - Para peça individual vendida em pacote, calcular `preço da embalagem ÷ quantidade de peças`. Para item que pede um kit, usar o preço do kit e descrever sua composição.
 - Quando usar um metro ou uma embalagem como base por falta de comprimento ou consumo especificado, explicitar essa premissa. Não apresentar um preço por metro como custo de um cabo completo sem informar o comprimento adotado.
 - Usar fórmula para conversões quando isso facilitar a conferência, identificando preço original, quantidade e cálculo no espaço de referência existente.
-- Não adicionar lucro ou BDI ao custo pesquisado. Informar o tratamento do frete; não incluir um frete presumido como se tivesse sido cotado.
+- Não adicionar lucro ou BDI ao custo pesquisado. Informar o tratamento do frete: o frete cotado pela loja vale; sem ele, entram os 5% fixos de frete e perdas da seção "Custo da peça", identificados como percentual e não como frete cotado.
 
 ## Mão de obra e manutenção preventiva
 
@@ -125,15 +125,23 @@ Antes da entrega:
 
 Na análise de manutenção, o painel e a planilha leem a pesquisa por peça, não só o menor preço. Para cada peça, procure **mais de uma loja** quando houver, e grave por loja: nome, preço cheio, link da página do produto, data, se o preço foi visto na página ou só no resultado da busca (`como`), e frete e prazo quando a loja informar. Diga também se a peça é **exata** ou **parecida** (modelo conferido ou a confirmar na placa do equipamento). Peça sem loja com preço entra com a melhor estimativa justificável (`estimativa_manual`, com a base) ou fica "a cotar", sem alarde e sem número inventado.
 
-**Custo acima de 2× o máximo do edital.** Informe `maximo_edital` (o preço unitário que o edital paga pela peça) em cada peça da pesquisa. Se o custo posto passar de 2× esse máximo, o script recusa até a peça ser pesquisada de novo e conferida: é o mesmo produto (marca e modelo, capacidade em BTU, tipo de gás) e a mesma unidade (unidade, kit, pacote, metro)? Dois anúncios de pacote ou de peça de outra capacidade foram a causa dos 10 itens do card 6817 com custo de 2 a 5 vezes o máximo. Com a conferência feita, grave `conferencia: {"pesquisado_de_novo": true, "mesmo_produto": true, "mesma_unidade": true, "base": "o que foi conferido"}`. Se não é o mesmo produto ou a mesma unidade, troque o preço pelo da peça certa, ou deixe a peça "a cotar" com a estimativa justificada.
+**Custo da peça: mediana de 3 anúncios (0.50.0).** O custo de cada peça é sempre calculado do mesmo jeito, para não mudar de uma rodada para outra (no card 6817 o mesmo gás R-22 foi de R$ 851 a R$ 1.670 e a conta de peças de R$ 564 mil a R$ 722 mil, com um anúncio só por peça):
 
-Monte `pesquisa.json` e rode o script, que confere os links (recusa página de busca ou categoria), calcula o **menor preço**, a **estimativa** (o preço do meio entre as lojas, para a conta ser realista e não a mais cara), o **custo posto** (preço mais impostos e frete, dividido pelas unidades da embalagem) e a cobertura:
+1. **Três anúncios do mesmo modelo e da mesma unidade.** Procure os 3 primeiros que a busca devolve, cada um com preço, link da página do produto e data. O custo parte da **mediana** dos 3 preços (o do meio). Com 2 anúncios vale a média dos dois; com 1, esse. O script recusa mais de 3 por peça: com a mesma regra, a mediana não muda de uma rodada para outra.
+2. **Produto ou unidade diferente não entra.** Informe `maximo_edital` (o preço unitário que o edital paga pela peça) em cada peça. Anúncio com preço unitário acima de 2× esse máximo só entra na mediana se for conferido: é o mesmo produto (marca e modelo, capacidade em BTU, tipo de gás) e a mesma unidade (unidade, kit, pacote, metro)? Dois anúncios de pacote ou de peça de outra capacidade foram a causa dos 10 itens do card 6817 com custo de 2 a 5 vezes o máximo. Com a conferência feita, grave `conferencia: {"pesquisado_de_novo": true, "mesmo_produto": true, "mesma_unidade": true, "base": "o que foi conferido"}` na peça ou no anúncio. Sem ela o script descarta o anúncio (fica em `descartadas`, com o motivo) e ele não puxa a mediana. Pacote vendido por mais de uma peça entra por `unidades_pacote`, nunca pelo preço do pacote.
+3. **Frete e perdas: 5%, sempre** (`FRETE_PERDAS_PCT` em `cotacoes.py` e em `validar_card.py`). O custo é a mediana mais 5%; o frete que a loja cotou (`frete`) substitui os 5%. Não invente outro percentual.
+4. **Sem anúncio que entre na mediana: o máximo do edital mais 5%** (`regra_custo: "sem_anuncio"`, `origem: "percentual"` no card). É a regra única; acabaram os 50% do máximo numa rodada, 95% em outra e o anúncio de outra capacidade na seguinte. Sem `maximo_edital` (sigiloso), use `estimativa_manual` com a base, ou deixe "a cotar".
+5. **Peças fora da lista do edital** (curvas B e C, verba sem itens): custo = a verba do edital × 1,05 (`custo_fora_da_lista`), sempre. Nunca soma custo de administração, e a proporção das peças da lista não vale mais.
+
+Monte `pesquisa.json` e rode o script, que confere os links (recusa página de busca ou categoria), calcula o **menor preço**, a **mediana** (`mediana`, `regra_custo` e `anuncios_na_mediana`; `estimativa` é a mediana, para o painel), o **custo posto** (mediana mais impostos e frete ou 5%, dividida pelas unidades da embalagem) e a cobertura:
 
 ```bash
 python scripts/cotacoes.py pesquisa.json cotacoes.json --fontes fontes/pecas.json
 ```
 
 O formato de `pesquisa.json` está no cabeçalho de `scripts/cotacoes.py`. Com `--fontes`, o script acrescenta `pecas` e `cobertura` a `fontes/pecas.json` sem apagar o resto (`cotacoes_online`, `estimativas`, `pendencias`); o painel da análise lê `pecas` dali, e a planilha recebe as lojas pelo `dados.json` da precificação (`cotacoes`). Peça paga pela verba do órgão e peça da mensalidade ficam separadas por `quem_paga`.
+
+No card (`precificacao.json`), cada peça de `pecas_itens` leva os mesmos números: `anuncios: [{loja, preco, link}]` (os até 3 preços usados, por unidade do item do edital), `mediana` e `regra` (`"mediana"` ou `"sem_anuncio"`), com `custo_unitario` partindo da mediana. Ver a skill `precificar-proposta-exequibilidade`.
 
 ## Destino e entrega
 

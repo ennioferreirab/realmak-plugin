@@ -46,6 +46,7 @@ import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
+from statistics import median
 
 MODOS_CONVOCACAO = ("separada", "conjunta")
 SITUACOES_ATENCAO = ("aberto", "resolvido")
@@ -2205,6 +2206,9 @@ def validar_composicao_e_cidades(prec: dict) -> list[str]:
 
 ORIGENS_PECA = ("conferido", "anuncio", "percentual", "sem_preco")
 LIMITE_CUSTO_PECA = 2.0  # custo acima de 2× o máximo do edital: pesquisar de novo e conferir produto e unidade
+MAX_ANUNCIOS_PECA = 3  # a mediana é de até 3 anúncios do mesmo modelo e unidade (0.50.0)
+FRETE_PERDAS_PCT = 5.0  # frete e perdas: peça com anúncio, peça sem anúncio e verba fora da lista; igual a cotacoes.py
+TETO_FRETE_E_IMPOSTO = 1.25  # o custo parte da mediana, com no máximo 25% de frete, perdas e impostos
 
 
 def validar_conferencia_do_custo(peca: dict, nome: str) -> list[str]:
@@ -2220,6 +2224,73 @@ def validar_conferencia_do_custo(peca: dict, nome: str) -> list[str]:
     return [f"{nome} ({peca.get('nome')}): custo R$ {custo:,.2f} é {razao:.1f}× o máximo do edital (R$ {maximo:,.2f}). Pesquise de novo e confira se é o mesmo "
             "produto e a mesma unidade (kit, pacote, metro, BTU) antes de usar; depois grave conferencia {pesquisado_de_novo: true, "
             "mesmo_produto: true, mesma_unidade: true, base: \"o que foi conferido\"}, ou troque pelo custo certo"]
+
+
+def _conferencia_completa(conf: object) -> bool:
+    return (isinstance(conf, dict) and conf.get("pesquisado_de_novo") is True and conf.get("mesmo_produto") is True
+            and conf.get("mesma_unidade") is True and _texto(conf.get("base")) and len(conf["base"]) <= 200)
+
+
+def validar_mediana_da_peca(peca: dict, nome: str) -> list[str]:
+    """Custo da peça pela mediana dos anúncios (opcional e aditivo): com 2 ou mais anúncios, a mediana é obrigatória e o custo parte dela."""
+    anuncios, mediana, regra = peca.get("anuncios"), peca.get("mediana"), peca.get("regra")
+    custo, maximo = peca.get("custo_unitario"), peca.get("maximo_edital")
+    erros: list[str] = []
+    if regra is not None and regra not in ("mediana", "sem_anuncio"):
+        erros.append(f"{nome}.regra deve ser mediana ou sem_anuncio")
+    if regra == "sem_anuncio":
+        if anuncios:
+            erros.append(f"{nome}: peça sem anúncio não leva anuncios")
+        if not (_numero(maximo) and maximo > 0):
+            erros.append(f"{nome}: peça sem anúncio usa o máximo do edital mais {FRETE_PERDAS_PCT:g}% de frete e perdas, e o máximo do edital não veio")
+        elif abs(custo - round(maximo * (1 + FRETE_PERDAS_PCT / 100), 2)) > 0.01:
+            erros.append(f"{nome}: peça sem anúncio custa o máximo do edital (R$ {maximo:,.2f}) mais {FRETE_PERDAS_PCT:g}% de frete e perdas, "
+                         f"R$ {maximo * (1 + FRETE_PERDAS_PCT / 100):,.2f}, e o custo_unitario é R$ {custo:,.2f}")
+    if anuncios is None:
+        if mediana is not None and not (_numero(mediana) and mediana > 0):
+            erros.append(f"{nome}.mediana deve ser número maior que zero")
+        return erros
+    if not isinstance(anuncios, list) or not 1 <= len(anuncios) <= MAX_ANUNCIOS_PECA:
+        return erros + [f"{nome}.anuncios deve ter de 1 a {MAX_ANUNCIOS_PECA} anúncios do mesmo modelo e da mesma unidade"]
+    precos: list[float] = []
+    for k, a in enumerate(anuncios):
+        if not isinstance(a, dict) or not (_numero(a.get("preco")) and a["preco"] > 0) or not str(a.get("link") or "").startswith("https://"):
+            erros.append(f"{nome}.anuncios[{k}] precisa de preco (número maior que zero) e link https da página do produto")
+            continue
+        precos.append(float(a["preco"]))
+    if len(precos) != len(anuncios):
+        return erros
+    if len(precos) >= 2 and mediana is None:
+        return erros + [f"{nome} ({peca.get('nome')}): {len(precos)} anúncios e nenhuma mediana registrada. Grave `mediana` (o preço do meio dos "
+                        "anúncios, ou a média dos dois) e parta dela para o custo_unitario"]
+    if mediana is None:
+        return erros
+    if not (_numero(mediana) and mediana > 0):
+        return erros + [f"{nome}.mediana deve ser número maior que zero"]
+    esperada = round(median(precos), 2)
+    if abs(mediana - esperada) > 0.01:
+        erros.append(f"{nome}.mediana é R$ {mediana:,.2f} e a dos anúncios é R$ {esperada:,.2f}")
+    if _numero(custo) and not mediana - 0.01 <= custo <= mediana * TETO_FRETE_E_IMPOSTO:
+        erros.append(f"{nome}: custo_unitario R$ {custo:,.2f} não parte da mediana R$ {mediana:,.2f} dos anúncios "
+                     f"(só frete, perdas e impostos podem somar, até {round((TETO_FRETE_E_IMPOSTO - 1) * 100)}%)")
+    if _numero(maximo) and maximo > 0 and any(x > LIMITE_CUSTO_PECA * maximo for x in precos) and not _conferencia_completa(peca.get("conferencia")):
+        erros.append(f"{nome}: anúncio acima de 2× o máximo do edital (R$ {maximo:,.2f}) só entra na mediana depois de pesquisado de novo, com produto "
+                     "e unidade conferidos (conferencia {pesquisado_de_novo, mesmo_produto, mesma_unidade, base}); senão, tire-o da mediana")
+    return erros
+
+
+def validar_verba_fora_da_lista(prec: dict) -> list[str]:
+    """Grupo de peças marcado `regra: fora_da_lista` custa a verba do edital mais o percentual fixo de frete e perdas, sem custo de administração."""
+    erros: list[str] = []
+    for i, g in enumerate(prec.get("pecas_grupos") or []):
+        if not isinstance(g, dict) or g.get("regra") != "fora_da_lista":
+            continue
+        verba, valor = g.get("maximo_anual"), g.get("valor_anual")
+        esperado = round(verba * (1 + FRETE_PERDAS_PCT / 100), 2) if _numero(verba) else None
+        if esperado is None or not _numero(valor) or abs(valor - esperado) > 1:
+            erros.append(f"pecas_grupos[{i}] (fora da lista): o custo é a verba do edital (maximo_anual) mais {FRETE_PERDAS_PCT:g}% de frete e "
+                         f"perdas, sem custo de administração{f', R$ {esperado:,.2f}' if esperado is not None else ''}; o valor_anual é {valor!r}")
+    return erros
 
 
 def validar_pecas_itens(prec: dict) -> list[str]:
@@ -2249,6 +2320,7 @@ def validar_pecas_itens(prec: dict) -> list[str]:
         if p.get("maximo_edital") is not None and not positivo(p["maximo_edital"]):
             erros.append(f"{nome}.maximo_edital deve ser número ou null")
         erros += validar_conferencia_do_custo(p, nome)
+        erros += validar_mediana_da_peca(p, nome)
         somas[p.get("grupo")] = somas.get(p.get("grupo"), 0) + p["quantidade_anual"] * p["custo_unitario"]
     for grupo, soma in somas.items():
         total = grupos.get(grupo)
@@ -2279,6 +2351,7 @@ def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[s
     ]
     erros += validar_faixas_e_testes(prec)
     erros += validar_pecas_itens(prec)
+    erros += validar_verba_fora_da_lista(prec)
     erros += validar_composicao_e_cidades(prec)
     erros += textos_com_codigo(prec)
     erros += contagem_na_prosa(textos)
