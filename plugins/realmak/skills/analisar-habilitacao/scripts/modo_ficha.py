@@ -7,8 +7,7 @@ Ordem (a primeira que existir e for válida):
   1. <pasta>/habilitacao_modo.json  {"modo": "ficha"|"atual"}   chave de UM card (teste)
   2. variável de ambiente REALMAK_HABILITACAO_MODO               chave do daemon
   3. ../modo-padrao.json (ao lado da skill)                      chave global, vem do repositório
-Qualquer outro valor, arquivo ausente ou JSON quebrado vale `atual`. O deploy normal nunca liga a ficha:
-o padrão do repositório é `atual`.
+Valores inválidos são ignorados. Sem padrão válido, o resultado é `atual`.
 
 Saída: JSON `{"modo": "atual"|"ficha", "origem": "card"|"ambiente"|"padrao"|"padrao_ausente"}`.
 """

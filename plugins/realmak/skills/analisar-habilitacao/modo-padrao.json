@@ -1,4 +1,4 @@
 {
-  "modo": "atual",
-  "nota": "Chave global da habilitação por ficha. 'atual' = pesquisa e leitura como sempre; 'ficha' = compara o edital com a ficha da empresa no Cérebro. Só o Líder Realmak liga, por PR. Um card de teste liga por conta própria com agents/analisador-edital/habilitacao_modo.json."
+  "modo": "ficha",
+  "nota": "Chave global da habilitação por ficha. 'atual' = pesquisa e leitura como sempre; 'ficha' = compara o edital com a ficha da empresa no Cérebro. Só o Líder Realmak liga, por PR. Um card pode voltar a atual com agents/analisador-edital/habilitacao_modo.json."
 }
