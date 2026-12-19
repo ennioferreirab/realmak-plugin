@@ -1,4 +1,4 @@
-# Habilitação por ficha (caminho novo, desligado por padrão)
+# Habilitação por ficha (padrão do fluxo)
 
 A habilitação parte da **ficha de habilitação** de cada empresa no Cérebro (`cerebro_ficha`) em vez de pesquisar documento por documento a cada edital. A leitura do edital não muda: as exigências vêm de `analise/edital.json`, lido pelo modelo forte. Nada aqui muda o contrato do card: as saídas (`candidatos.json`, `downloads.json`, `analise/habilitacao/<alias>.json`, `analise/habilitacao.json`) são as mesmas.
 
@@ -13,7 +13,7 @@ python3 /plugin-realmak/skills/analisar-habilitacao/scripts/modo_ficha.py agents
 - `{"modo": "atual", ...}`: siga a skill como sempre e **ignore este arquivo**.
 - `{"modo": "ficha", ...}`: siga as seções abaixo.
 
-Ordem da chave: arquivo `agents/analisador-edital/habilitacao_modo.json` do card (teste), variável `REALMAK_HABILITACAO_MODO` do daemon, `modo-padrao.json` da skill (repositório, hoje `atual`). Só o Líder Realmak liga o padrão, por PR. Erro ao rodar o script vale `atual`. Em dúvida, `atual`.
+Ordem da chave: arquivo `agents/analisador-edital/habilitacao_modo.json` do card, variável `REALMAK_HABILITACAO_MODO` do daemon, `modo-padrao.json` da skill (repositório, hoje `ficha`). Só o Líder Realmak liga o padrão, por PR. Erro ao rodar o script vale `atual`. Em dúvida, `atual`.
 
 ## 2. O que a ficha entrega (ferramenta `cerebro_ficha`; formato do realmak-brain, DECISOES.md #39)
 

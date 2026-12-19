@@ -1,6 +1,6 @@
-"""Habilitação por ficha: chave desligada por padrão e contas de quantidade, validade e índices.
+"""Habilitação por ficha: seleção do modo e contas de quantidade, validade e índices.
 
-Só o que tem risco real: ligar o caminho novo sem querer, e conta errada de atestado (mínimo percentual,
+Só o que tem risco real: ignorar uma exceção de card, e conta errada de atestado (mínimo percentual,
 mesmo contrato em atestado e CAT, quantidade não lida virando zero).
 """
 
@@ -16,20 +16,20 @@ MODO = runpy.run_path(str(SKILL / "scripts/modo_ficha.py"))
 CALC = runpy.run_path(str(SKILL / "scripts/calcular_ficha.py"))
 
 
-def test_padrao_do_repositorio_e_atual_e_nada_liga_sozinho(tmp_path):
-    assert json.loads((SKILL / "modo-padrao.json").read_text())["modo"] == "atual"
-    assert MODO["resolver"](tmp_path, {}) == {"modo": "atual", "origem": "padrao"}
-    assert MODO["resolver"](None, {}) == {"modo": "atual", "origem": "padrao"}
-    # valor inválido, JSON quebrado e padrão ausente valem "atual"
+def test_ficha_por_padrao_e_recuo_sem_configuracao_valida(tmp_path):
+    assert json.loads((SKILL / "modo-padrao.json").read_text())["modo"] == "ficha"
+    assert MODO["resolver"](tmp_path, {}) == {"modo": "ficha", "origem": "padrao"}
+    assert MODO["resolver"](None, {}) == {"modo": "ficha", "origem": "padrao"}
+    # Sem configuração válida em nenhuma camada, recua para o caminho anterior.
     (tmp_path / "habilitacao_modo.json").write_text("{quebrado")
     assert MODO["resolver"](tmp_path, {"REALMAK_HABILITACAO_MODO": "talvez"}, padrao=tmp_path / "nao-existe.json") == {
         "modo": "atual", "origem": "padrao_ausente"}
     (tmp_path / "habilitacao_modo.json").write_text(json.dumps({"modo": "FICHA"}))
-    assert MODO["resolver"](tmp_path, {})["modo"] == "atual"
+    assert MODO["resolver"](tmp_path, {}) == {"modo": "ficha", "origem": "padrao"}
 
 
 def test_chave_do_card_vale_mais_que_ambiente_e_ambiente_mais_que_padrao(tmp_path):
-    assert MODO["resolver"](tmp_path, {"REALMAK_HABILITACAO_MODO": "ficha"}) == {"modo": "ficha", "origem": "ambiente"}
+    assert MODO["resolver"](tmp_path, {"REALMAK_HABILITACAO_MODO": "atual"}) == {"modo": "atual", "origem": "ambiente"}
     (tmp_path / "habilitacao_modo.json").write_text(json.dumps({"modo": "ficha"}))
     assert MODO["resolver"](tmp_path, {}) == {"modo": "ficha", "origem": "card"}
     (tmp_path / "habilitacao_modo.json").write_text(json.dumps({"modo": "atual"}))

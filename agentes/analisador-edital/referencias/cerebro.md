@@ -15,7 +15,7 @@ Leia `analise/edital.json`, o manifesto, o resumo disponível e o mapa de leitur
 3. **Certidões e sanções:** use `cerebro_habilitacao(empresa, data)` e `cerebro_buscar_fichas(empresa, tipo="certidao", validade_em=...)` para verificar certidões recentes e eventual sanção ou impedimento vigente.
 4. **Histórico no órgão e objeto semelhante:** use `cerebro_buscar_entidades`, `cerebro_documentos_da_entidade`, `cerebro_buscar_fichas` e `cerebro_buscar_texto` para registrar contratos ou atas anteriores relevantes no mesmo órgão ou objeto.
 
-## Modo ficha (desligado por padrão)
+## Modo ficha (padrão do fluxo)
 
 **Antes da triagem**, leia `edital.json.bases_habilitacao` e as ressalvas de `atencao`. Em edital antigo com atestado percentual sem essa chave, faça a conferência uma vez pelo formato de analisar-edital/SKILL.md e grave apenas o mapa de IDs em `fontes/bases_habilitacao.json` antes de comparar as empresas. Confira com `python3 /plugin-realmak/skills/analisar-habilitacao/scripts/calcular_ficha.py bases agents/analisador-edital`. Use os IDs, mínimos, fontes e divergências retornados em `minimo_exigido` para todas as empresas. Não substitua a planilha pelo total do inventário. Se a alternativa mudar a seleção, mantenha a empresa para verificação.
 
