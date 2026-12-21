@@ -283,7 +283,7 @@ No JSON do card, grave em `edital.json.visao_estrategica` as respostas às pergu
 | `local_execucao` | Onde o serviço é executado? | sempre; cidade/UF e quantos locais; fora da capital, a distância |
 | `especialidades` | Quais profissionais o edital exige? | serviço com equipe técnica; engenheiro ou técnico, especialidade, quantos, conselho, quando cobra, se participa do serviço, quem temos e o que falta (ver "Especialidades" abaixo) |
 | `preventiva_pecas` | A preventiva inclui peças? | objeto com ar-condicionado, VRF, chiller ou gerador |
-| `pecas_caras` | Quem paga a troca de peças caras (compressor, bateria)? | idem |
+| `pecas_caras` | Quem paga as peças de alto custo? | idem |
 | `preco_<servico>` | Quanto o edital paga por <serviço>? (ex.: `preco_gerador`, "Quanto o edital paga pelos geradores?") | quando a direção tem preço de referência para o serviço |
 | `garantia_seguro` | A garantia exige seguro? | ar-condicionado, VRF, chiller ou gerador; `exibir: true` só com seguro obrigatório |
 | `combustivel_gerador` | Quem paga o combustível do gerador? | gerador; insumos do gerador e gás do chiller na mesma lógica |
@@ -293,7 +293,7 @@ No JSON do card, grave em `edital.json.visao_estrategica` as respostas às pergu
 
 Onde procurar cada resposta (leia os documentos inteiros antes de responder; nada de presumir):
 
-- **Peças (`preventiva_pecas` e `pecas_caras`):** leia a cláusula geral do preço (ex.: "todos os insumos, peças, materiais [...] incluídos no valor global proposto") e as cláusulas de pagamento à parte (verba sob demanda, ressarcimento, tabela com desconto, autorização prévia), no termo de referência, nos anexos de rotinas e na minuta. Depois responda pela tabela abaixo, sempre a mesma em toda rodada (G = a cláusula geral põe peças no preço; P = outra cláusula paga peças, ou as caras, à parte):
+- **Peças (`preventiva_pecas` e `pecas_caras`):** "peças de alto custo" inclui exemplos como compressor, bateria, placa eletrônica, motor e similares. Leia a cláusula geral do preço (ex.: "todos os insumos, peças, materiais [...] incluídos no valor global proposto") e as cláusulas de pagamento à parte (verba sob demanda, ressarcimento, tabela com desconto, autorização prévia), no termo de referência, nos anexos de rotinas e na minuta. Depois responda pela tabela abaixo, sempre a mesma em toda rodada (G = a cláusula geral põe peças no preço; P = outra cláusula paga peças, ou as de alto custo, à parte):
 
   | Achado | `preventiva_pecas` | `pecas_caras` |
   | --- | --- | --- |

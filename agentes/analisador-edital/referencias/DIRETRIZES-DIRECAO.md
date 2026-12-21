@@ -45,7 +45,7 @@ O item `edital` responde em `analise/edital.json.visao_estrategica`, na ordem e 
 | local_execucao | Onde o serviço é executado? | sempre; cidade/UF e quantos locais; fora da capital, a distância |
 | especialidades | Quais profissionais o edital exige? | serviço com equipe técnica; engenheiro ou técnico, especialidade (mecânica, elétrica, industrial), quantos, conselho, quando cobra, se participa do serviço, quem temos e o que falta |
 | preventiva_pecas | A preventiva inclui peças? | ar-condicionado, VRF, chiller ou gerador; "inclui", "não inclui" ou "o edital não diz", por equipamento se mudar |
-| pecas_caras | Quem paga a troca de peças caras (compressor, bateria)? | ar-condicionado, VRF, chiller ou gerador |
+| pecas_caras | Quem paga as peças de alto custo? | ar-condicionado, VRF, chiller ou gerador |
 | preco_<servico> | Quanto o edital paga por <serviço>? | quando a seção 4 tem preço de referência para o serviço |
 | garantia_seguro | A garantia exige seguro? | ar-condicionado, VRF, chiller ou gerador; exibida só quando o seguro for obrigatório |
 | combustivel_gerador | Quem paga o combustível do gerador? | gerador; insumos do gerador e gás do chiller na mesma lógica |
@@ -54,5 +54,6 @@ O item `edital` responde em `analise/edital.json.visao_estrategica`, na ordem e 
 | instalacao_desinstalacao | Tem instalação ou desinstalação? | quando houver |
 
 - Situação de cada pergunta aplicável: sem alerta, atenção, não verificado ou não se aplica (não exibe).
+- Em `pecas_caras`, "peças de alto custo" inclui exemplos como compressor, bateria, placa eletrônica, motor e similares.
 - Comparação de preço só entre o mesmo serviço e a mesma unidade, sempre com o valor do edital e o de referência, cada um com a unidade. O de referência vem sempre rotulado "Referência desejada: R$ …". Quando o edital paga um pacote maior que a referência, diga o valor, o que inclui e a referência, sem multiplicador e sem veredito.
 - Preços e preferências da direção são só comparação: não são regra de corte e não mudam score nem nota.

@@ -277,7 +277,7 @@ PERGUNTAS_VISAO = {
     "local_execucao": "Onde o serviço é executado?",
     "especialidades": "Quais profissionais o edital exige?",
     "preventiva_pecas": "A preventiva inclui peças?",
-    "pecas_caras": "Quem paga a troca de peças caras (compressor, bateria)?",
+    "pecas_caras": "Quem paga as peças de alto custo?",
     "preco_": "Quanto o edital paga p",
     "garantia_seguro": "A garantia exige seguro?",
     "combustivel_gerador": "Quem paga o combustível do gerador?",
@@ -492,7 +492,7 @@ def validar_visao_estrategica(lista: object, obrigatoria: bool) -> list[str]:
         if chave == "preventiva_pecas" and _texto(item.get("destaque")) and item["destaque"].strip().lower().startswith("indefinido"):
             erros.append(
                 f"{nome}.destaque: a preventiva responde pela cláusula geral do preço (inclui, não inclui ou o edital "
-                "não diz); a divergência com o pagamento à parte vai só em 'Quem paga a troca de peças caras?'"
+                "não diz); a divergência com o pagamento à parte vai só em 'Quem paga as peças de alto custo?'"
             )
         if chave == "especialidades":
             erros += validar_profissionais(item.get("profissionais"), nome)

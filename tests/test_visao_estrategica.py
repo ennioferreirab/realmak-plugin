@@ -40,7 +40,7 @@ VISAO_6811 = [
     {"id": "preventiva_pecas", "pergunta": "A preventiva inclui peças?", "situacao": "atencao",
      "destaque": "Sim.", "resposta": "Peças e insumos devem estar no preço proposto.", "fonte": "TR 5.6 (p. 20)",
      "exibir": True},
-    {"id": "pecas_caras", "pergunta": "Quem paga a troca de peças caras (compressor, bateria)?",
+    {"id": "pecas_caras", "pergunta": "Quem paga as peças de alto custo?",
      "situacao": "atencao", "destaque": "Indefinido.",
      "resposta": "O edital põe no preço, mas também prevê pagamento à parte.",
      "fonte": "TR 5.6 e 3.17; Anexo V 9.3", "exibir": True},
