@@ -318,7 +318,7 @@ Lista na ordem fixa abaixo. A pergunta é o texto fixo da tabela (a IA não rees
 | `local_execucao` | Onde o serviço é executado? | sempre |
 | `especialidades` | Quais profissionais o edital exige? | serviço com equipe técnica; traz `profissionais[]` (seção 5 da análise v3) |
 | `preventiva_pecas` | A preventiva inclui peças? | objeto com ar-condicionado, VRF, chiller ou gerador |
-| `pecas_caras` | Quem paga a troca de peças caras (compressor, bateria)? | idem |
+| `pecas_caras` | Quem paga as peças de alto custo? | idem |
 | `preco_<servico>` | Quanto o edital paga por/pelo(s) <serviço>? (ex.: `preco_gerador`, "Quanto o edital paga pelos geradores?") | quando a Visão estratégica tem preço de referência para o serviço |
 | `garantia_seguro` | A garantia exige seguro? | ar-condicionado, VRF, chiller ou gerador; `exibir: true` só quando o seguro for obrigatório |
 | `combustivel_gerador` | Quem paga o combustível do gerador? | gerador (insumos do gerador e gás do chiller seguem a mesma lógica, na resposta da pergunta do equipamento) |
@@ -334,12 +334,12 @@ Lista na ordem fixa abaixo. A pergunta é o texto fixo da tabela (a IA não rees
   | Pergunta | `destaque` | `resposta` |
   |---|---|---|
   | Onde o serviço é executado? | Brasília/DF. | 2 prédios: a sede e o Arquivo Central (Rádio Center). |
-  | Quem paga a troca de peças caras? | Indefinido. | O edital põe no preço, mas também paga à parte até R$ 1,5 mi/ano. |
+  | Quem paga as peças de alto custo? | Indefinido. | O edital põe no preço, mas também paga à parte até R$ 1,5 mi/ano. |
   | Quanto o edital paga pelos geradores? | R$ 21,9 mil/mês (2 geradores). | Referência desejada: R$ 900/gerador (só a preventiva). |
   | Quem paga o combustível do gerador? | O edital não diz. | Falta de combustível e vazamento de diesel são risco da CAPES. |
   | Tem chiller no contrato? | Sim, 2 de 230 TR. | Exige carta de autorização da fabricante (Trane) junto com a proposta. |
 
-- Regra de decisão das peças, igual em toda rodada (G = a cláusula geral põe peças no preço; P = outra cláusula paga peças, ou as caras, à parte): G e P → `preventiva_pecas` "Sim." e `pecas_caras` "Indefinido." com os dois trechos; só G → "Sim." e "A contratada."; só P → "Não." e "O órgão."; nenhum → "O edital não diz." nas duas. `validar_card.py` recusa `preventiva_pecas` "Indefinido." e a combinação "Sim." + "O órgão".
+- Regra de decisão das peças, igual em toda rodada ("peças de alto custo" inclui exemplos como compressor, bateria, placa eletrônica, motor e similares; G = a cláusula geral põe peças no preço; P = outra cláusula paga peças, ou as de alto custo, à parte): G e P → `preventiva_pecas` "Sim." e `pecas_caras` "Indefinido." com os dois trechos; só G → "Sim." e "A contratada."; só P → "Não." e "O órgão."; nenhum → "O edital não diz." nas duas. `validar_card.py` recusa `preventiva_pecas` "Indefinido." e a combinação "Sim." + "O órgão".
 - `preco_<servico>` sai do item `edital` já na primeira leitura, pela linha da planilha de preços do edital (inclusive subitem de um grupo); o total de um grupo de serviços não responde a pergunta de um serviço. `nao_verificado` só quando o valor depende mesmo da técnica ou da precificação. `validar_card.py` procura a linha do serviço no texto extraído e recusa `nao_verificado` quando ela existe, a menos que `preco_descartado` (texto, ignorado pela tela) diga por que a linha não é do serviço.
 - Redação reprovada em todo texto de leitura (`validar_card.py` recusa): "fabricante ou credenciada" (escreva "Exige autorização da fabricante (Trane) para dar manutenção."), "no Cérebro" ("no acervo da empresa") e "CAT de terceiro" ("atestado em nome de terceiro").
 - `fonte`: cláusulas e páginas (`"Edital 1.1; TR 3.1 (p. 4)"`). Obrigatória quando a pergunta é aplicável (`situacao` diferente de `nao_se_aplica`).
