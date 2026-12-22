@@ -518,3 +518,22 @@ Todos opcionais para análise antiga; em análise com `gerado_em` de 17/12/2026 
 - **`conferencias_leitura`**: `{modelo_local: "ok|divergente|nao_conferido", ordem_de_grandeza: "ok|suspeito|nao_conferido", formulas_planilha_orgao: "lidas|sem_formulas|nao_aplica", observacoes: [{tema, resultado: "ok|problema", explicacao_simples}]}`. Compara a lista de itens por modelo e local (não só totais), testa se algum número está 10 ou 1.000 vezes maior ou menor, lê as fórmulas da planilha do órgão e escreve a explicação simples antes de apontar problema. O `validar_card.py` refaz a conta de ordem de grandeza (valor estimado × soma dos blocos do objeto) e acusa fator 10, 100 ou 1.000.
 
 Plano de conferência da precificação (recomendação 5): o revisor compara, entre `precificacao.json` e a planilha recalculada, empresa, custo, mensal, global e margem; ver a skill `revisar-trabalho-dos-agentes`.
+
+### Planilha fiel ao Termo de Referência (`analise/tr.json` e `analise/termo-de-referencia.xlsx`)
+
+Produzida em E1, em paralelo com `edital`, a partir do mapa de leitura (`tr-itens`, skill `planilha-tr`, T1 → `analise/tr.json`; `planilha-tr`, script `planilha_tr.py`, T0 → `analise/termo-de-referencia.xlsx`). A falha de qualquer um dos dois itens não bloqueia o portão G1.
+
+```json
+{"versao": 1, "gerado_em": "AAAA-MM-DDTHH:MM", "titulo": "PE 10/2026 · Órgão Exemplo · Cidade/UF",
+ "fonte": "edital.pdf (p. 12-30)", "sigiloso": false, "sem_tabela": false, "observacao": null,
+ "total_tr": 5000.0,
+ "itens": [{"item": 1, "lote": null, "descricao": "Texto literal do TR, sem resumir nem agrupar.",
+   "unidade": "Serviço", "quantidade": 10, "preco_unitario": 500.0, "total": 5000.0, "pagina": 14}],
+ "condicoes": [{"assunto": "Onde", "texto": "Sede administrativa do órgão.", "item_tr": "4.1", "pagina": 18}],
+ "conferencia": {"ok": true, "voltas": 1, "avisos": []}}
+```
+
+- **Fidelidade e preço ausente:** `descricao` copia o TR sem resumir, agrupar nem opinar. Preço ausente ou orçamento sigiloso é sempre `null`, nunca `0` (`sigiloso: true` quando o TR declara sigilo). Quando o TR não tiver tabela de itens, `sem_tabela: true`, `itens: []`, `total_tr: null` e `observacao` explica o fato.
+- **Conferência obrigatória (`planilha_tr.py --conferir`):** antes de concluir, a skill confere numeração sem buraco (global ou por lote), `quantidade × preco_unitario = total` em cada linha e soma igual a `total_tr`, relendo páginas afetadas (especialmente viradas de página) por até 3 voltas, sem nunca inventar valor para fechar a soma. Divergências persistentes ficam em `conferencia.avisos` e são exibidas como aviso no topo de `Itens do TR`.
+- **Formato de `analise/termo-de-referencia.xlsx`:** abas `Itens do TR` e `Condições do TR`, Arial 14, painel congelado, sem bloqueio, sem célula mesclada, seis colunas em `Itens do TR` (`Item`, `Descrição no TR`, `Unidade`, `Qtd.`, `Preço unitário do órgão`, `Total do órgão`, acrescentando `Lote` apenas quando houver mais de um lote), sem colunas extras à direita. Todo texto vindo do edital é sanitizado contra fórmulas do Excel.
+

@@ -1,5 +1,5 @@
 {
-  "versao": 7,
+  "versao": 8,
   "etapas": [
     {
       "id": "E0",
@@ -53,6 +53,34 @@
             "mapa"
           ],
           "saida": "analise/edital.json"
+        },
+        {
+          "id": "tr-itens",
+          "titulo": "Extração de itens e condições do TR",
+          "modo": "skill",
+          "tier": "T1",
+          "skill": "planilha-tr",
+          "depende_de": [
+            "mapa"
+          ],
+          "saida": "analise/tr.json"
+        },
+        {
+          "id": "planilha-tr",
+          "titulo": "Planilha do termo de referência",
+          "modo": "script",
+          "tier": "T0",
+          "depende_de": [
+            "tr-itens"
+          ],
+          "cmd": [
+            "python3",
+            "{pasta_agente_def}/skills/planilha-tr/scripts/planilha_tr.py",
+            "{licitacao_id}",
+            "--dados",
+            "{pasta_agente}"
+          ],
+          "saida": "analise/termo-de-referencia.xlsx"
         },
         {
           "id": "triagem-cerebro",

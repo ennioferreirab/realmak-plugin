@@ -79,7 +79,7 @@ opcoes: ["Temos", "Não temos, mas há consórcio", "Não temos", "Não sei"]
 
 ## G1 · Triagem e seleção (depois do edital e da triagem no Cérebro)
 
-Leia `analise/edital.json` e `fontes/triagem_cerebro.json` (que cruza as 4 empresas ativas — `realmak`, `nortfort`, `aforca`, `una`; nunca `sublime`). No `porque`, cite o achado que pesou com a empresa de origem e a titularidade. Cérebro indisponível ou `triagem-cerebro` falho: decida igual e escreva "decidido sem o histórico das empresas".
+Leia `analise/edital.json` e `fontes/triagem_cerebro.json` (que cruza as 4 empresas ativas — `realmak`, `nortfort`, `aforca`, `una`; nunca `sublime`). No `porque`, cite o achado que pesou com a empresa de origem e a titularidade. Cérebro indisponível ou `triagem-cerebro` falho: decida igual e escreva "decidido sem o histórico das empresas". Falha ou pulo de `tr-itens` ou `planilha-tr` nunca segura o G1: decida normalmente pelos fatos do edital e da triagem.
 
 - **Instruções de triagem do grupo (primeiro passo deste portão).** Leia a lista `triagem` de `fontes/instrucoes_ia.json` e confira cada frase contra o que o edital compra (`cabecalho.objeto`, `tipo_objeto`, local de execução ou de entrega, itens e lotes):
   - julgue pelo objeto que o grupo disputaria, não por um item acessório (peça fornecida dentro de uma manutenção não faz do edital uma aquisição);
@@ -141,5 +141,5 @@ Errata, aditamento, resposta a esclarecimento ou republicação. Compare com o q
 | Decisão | Quando |
 |---|---|
 | `seguir` | Não muda objeto, prazo, habilitação nem preço. |
-| `rerodar` | Muda algo analisado. Itens: `mapa` e `edital` (e `triagem-cerebro` se mudou exigência) sempre que o edital mudou; os itens `pesquisa-habilitacao-<alias>` selecionados se mudou a habilitação; `tecnica`, `pecas` e `precificacao` se mudou quantidade, especificação, escopo ou valor. |
+| `rerodar` | Muda algo analisado. Itens: `mapa` e `edital` (e `triagem-cerebro` se mudou exigência; `tr-itens` se mudou item, quantidade, preço ou condição do TR) sempre que o edital mudou; os itens `pesquisa-habilitacao-<alias>` selecionados se mudou a habilitação; `tecnica`, `pecas` e `precificacao` se mudou quantidade, especificação, escopo ou valor. |
 | `parar` | Disputa inviável (revogada, suspensa sem data). `orientacao: 1`. |
