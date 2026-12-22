@@ -31,8 +31,6 @@ PASTA_LICITACOES = Path(os.environ.get("PASTA_LICITACOES", "/data/conlicitacao/l
 NOME_AGENTE = os.environ.get("NOME_AGENTE", "analisador-edital")
 CHAVE_SEGURA = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 CONTROLE_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
-PREFIXO_FORMULA = ("=", "+", "-", "@", "\t", "\r")
-TOLERANCIA_CENTAVOS = 0.01
 
 FONTE = "Arial"
 COR_BORDA = "8C8C8C"
@@ -67,22 +65,26 @@ def moeda_br(valor: float) -> str:
 
 
 def texto_excel(valor: object) -> str | None:
-    """Neutraliza texto vindo do edital para nunca virar fórmula no Excel."""
+    """Limpa caracteres de controle XML mantendo o texto literal do edital."""
     if valor is None:
         return None
-    texto = CONTROLE_XML.sub("", str(valor))
-    if not texto:
-        return ""
-    if texto[0] in PREFIXO_FORMULA or texto.lstrip(" \t\r\n").startswith(("=", "+", "-", "@")):
-        return "'" + texto
-    return texto
+    return CONTROLE_XML.sub("", str(valor))
+
+
+def _escrever_texto(ws: Any, linha: int, coluna: int, valor: object) -> Any:
+    """Grava texto forçando tipo string (data_type='s') para nunca virar fórmula."""
+    cel = ws.cell(linha, coluna)
+    txt = texto_excel(valor)
+    if txt is not None:
+        cel.value = txt
+        cel.data_type = "s"
+    return cel
 
 
 def normalizar_lote(valor: object) -> str | None:
     if valor is None:
         return None
-    s = str(valor).strip()
-    return s if s else None
+    return str(valor).strip() or None
 
 
 def lotes_distintos(itens: list[dict[str, Any]]) -> list[str]:
@@ -272,8 +274,9 @@ def conferir_tr(dados: Any) -> dict[str, Any]:
             soma_calc_acum += qtd * unit
             qtd_com_calculo += 1
             if tot is not None:
-                dif = round(calc - round(tot, 2), 2)
-                if abs(dif) >= TOLERANCIA_CENTAVOS:
+                tot_arred = round(tot, 2)
+                dif_cents = round(calc * 100) - round(tot_arred * 100)
+                if abs(dif_cents) > 1:
                     linhas_divergentes.append({
                         "lote": lote,
                         "item": item_id,
@@ -281,8 +284,8 @@ def conferir_tr(dados: Any) -> dict[str, Any]:
                         "quantidade": qtd,
                         "preco_unitario": unit,
                         "calculado": calc,
-                        "total_tr_linha": round(tot, 2),
-                        "diferenca": dif,
+                        "total_tr_linha": tot_arred,
+                        "diferenca": round(dif_cents / 100, 2),
                     })
         elif tot is not None:
             soma_calc_acum += tot
@@ -303,11 +306,25 @@ def conferir_tr(dados: Any) -> dict[str, Any]:
     soma_calculada = round(soma_calc_acum, 2) if qtd_com_calculo > 0 else None
     soma_linhas = round(soma_linhas_acum, 2) if qtd_com_total > 0 else None
 
+    # Total: compara com a soma dos totais impressos quando todas as linhas têm total
+    # (senão com qtd × unitário), ignorando até R$ 0,01 por item.
+    todas_com_total = bool(itens) and (qtd_com_total == len(itens))
+    soma_comparada = soma_linhas if todas_com_total else soma_calculada
+    n_itens_base = len(itens) if todas_com_total else (qtd_com_calculo or len(itens))
+    tolerancia_total_cents = max(1, n_itens_base)
+    tolerancia_total = round(tolerancia_total_cents / 100, 2)
+
     diferenca_total: float | None = None
-    if total_tr is not None and soma_calculada is not None:
-        diferenca_total = round(soma_calculada - round(total_tr, 2), 2)
-    elif total_tr is not None and soma_calculada is None and itens and not sigiloso:
-        diferenca_total = round(-round(total_tr, 2), 2)
+    total_diverge = False
+    if total_tr is not None:
+        total_tr_cents = round(round(total_tr, 2) * 100)
+        if soma_comparada is not None:
+            dif_total_cents = round(soma_comparada * 100) - total_tr_cents
+            diferenca_total = round(dif_total_cents / 100, 2)
+            total_diverge = abs(dif_total_cents) > tolerancia_total_cents
+        elif itens and not sigiloso:
+            diferenca_total = round(-total_tr_cents / 100, 2)
+            total_diverge = abs(total_tr_cents) > tolerancia_total_cents
 
     # 3. Mensagens legíveis para a skill e para o topo da planilha
     avisos: list[str] = []
@@ -330,11 +347,11 @@ def conferir_tr(dados: Any) -> dict[str, Any]:
             f"mas o TR informa {moeda_br(d['total_tr_linha'])} (diferença de {moeda_br(d['diferenca'])})."
         )
 
-    if diferenca_total is not None and abs(diferenca_total) >= TOLERANCIA_CENTAVOS:
-        soma_txt = moeda_br(soma_calculada) if soma_calculada is not None else "sem preços"
+    if total_diverge and total_tr is not None:
+        soma_txt = moeda_br(soma_comparada) if soma_comparada is not None else "sem preços"
         avisos.append(
             f"Soma dos itens ({soma_txt}) difere do total do TR ({moeda_br(total_tr)}) "
-            f"em {moeda_br(diferenca_total)}."
+            f"em {moeda_br(diferenca_total or 0.0)}."
         )
 
     if precos_zerados:
@@ -360,7 +377,7 @@ def conferir_tr(dados: Any) -> dict[str, Any]:
         or linhas_divergentes
         or precos_zerados
         or itens_sem_preco_parcial
-        or (diferenca_total is not None and abs(diferenca_total) >= TOLERANCIA_CENTAVOS)
+        or total_diverge
     )
 
     return {
@@ -373,6 +390,7 @@ def conferir_tr(dados: Any) -> dict[str, Any]:
         "soma_linhas": soma_linhas,
         "total_tr": round(total_tr, 2) if total_tr is not None else None,
         "diferenca_total": diferenca_total,
+        "tolerancia_total": tolerancia_total,
         "numeracao_faltando": numeracao_faltando,
         "numeracao_duplicada": numeracao_duplicada,
         "linhas_divergentes": linhas_divergentes,
@@ -429,7 +447,7 @@ def _coletar_avisos_planilha(dados: dict[str, Any], conf: dict[str, Any]) -> lis
         else:
             add("TR sem tabela de itens.")
     elif dados.get("sigiloso") and conf["soma_calculada"] is None:
-        add("Orçamento sigiloso no TR: preços unitários e totais deixados em branco.")
+        add("Orçamento sigiloso no TR.")
 
     for a in conf["avisos"]:
         add(a)
@@ -515,8 +533,8 @@ def gerar_planilha(
         ws.column_dimensions[get_column_letter(idx)].width = largura
 
     # Linha 1: Título (sem célula mesclada)
-    ws["A1"] = texto_excel(_titulo_planilha(dados, pasta_agente))
-    ws["A1"].font = fonte(18, True)
+    cel_titulo = _escrever_texto(ws, 1, 1, _titulo_planilha(dados, pasta_agente))
+    cel_titulo.font = fonte(18, True)
     ws.row_dimensions[1].height = 32
 
     linha_atual = 2
@@ -527,11 +545,11 @@ def gerar_planilha(
             cel = ws.cell(linha_atual, c_idx)
             cel.fill = fundo(COR_AVISO_FUNDO)
             cel.border = borda
-        cel_rot = ws.cell(linha_atual, 1, "AVISO")
+        cel_rot = _escrever_texto(ws, linha_atual, 1, "AVISO")
         cel_rot.font = fonte(14, True, "000000")
         cel_rot.fill = fundo(COR_AVISO_ROTULO)
         cel_rot.alignment = Alignment(horizontal="center", vertical="center")
-        cel_txt = ws.cell(linha_atual, col_desc, texto_excel(aviso))
+        cel_txt = _escrever_texto(ws, linha_atual, col_desc, aviso)
         cel_txt.font = fonte(14, False, "000000")
         cel_txt.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True, indent=1)
         ws.row_dimensions[linha_atual].height = _altura_texto(aviso, 62, minimo=32)
@@ -543,9 +561,10 @@ def gerar_planilha(
     n0 = linha_cab + 1
     n1 = n0 + len(itens) - 1
 
+    sigiloso = bool(dados.get("sigiloso"))
     tem_preco = any(
         (numero(it.get("quantidade")) is not None and numero(it.get("preco_unitario")) is not None)
-        or numero(it.get("total")) is not None
+        or (not sigiloso and numero(it.get("total")) is not None)
         for it in itens
     )
 
@@ -563,7 +582,7 @@ def gerar_planilha(
 
     # Linha do cabeçalho da tabela
     for idx, (rotulo, _) in enumerate(colunas, 1):
-        cel = ws.cell(linha_cab, idx, rotulo)
+        cel = _escrever_texto(ws, linha_cab, idx, rotulo)
         cel.font = fonte(14, True, "FFFFFF")
         cel.fill = fundo(COR_CABECALHO)
         cel.border = borda
@@ -593,26 +612,42 @@ def gerar_planilha(
             val_qtd = qtd
             fmt_qtd = "#,##0.##"
 
-        if qtd is not None and unit is not None:
-            val_tot: Any = f"={letra_qtd}{r}*{letra_unit}{r}"
+        eh_unit_sigiloso = sigiloso and unit is None
+        val_unit: Any = "Sigiloso" if eh_unit_sigiloso else unit
+
+        if eh_unit_sigiloso:
+            val_tot: Any = None
+            eh_formula_tot = False
+        elif qtd is not None and unit is not None:
+            val_tot = f"={letra_qtd}{r}*{letra_unit}{r}"
+            eh_formula_tot = True
         elif tot is not None:
             val_tot = tot
+            eh_formula_tot = False
         else:
             val_tot = None
+            eh_formula_tot = False
 
         if multi_lote:
-            valores = [texto_excel(normalizar_lote(it.get("lote"))), val_item, desc_txt, un_txt, val_qtd, unit, val_tot]
+            valores = [normalizar_lote(it.get("lote")), val_item, desc_txt, un_txt, val_qtd, val_unit, val_tot]
             col_item = 2
         else:
-            valores = [val_item, desc_txt, un_txt, val_qtd, unit, val_tot]
+            valores = [val_item, desc_txt, un_txt, val_qtd, val_unit, val_tot]
             col_item = 1
 
         for idx, val in enumerate(valores, 1):
-            cel = ws.cell(r, idx, val)
+            if idx == col_tot and eh_formula_tot:
+                cel = ws.cell(r, idx, val)
+            elif isinstance(val, str):
+                cel = _escrever_texto(ws, r, idx, val)
+            else:
+                cel = ws.cell(r, idx, val)
             cel.font = fonte(14, idx == col_item)
             cel.border = borda
             if idx == col_desc:
                 cel.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True, indent=1)
+            elif idx == col_unit and eh_unit_sigiloso:
+                cel.alignment = Alignment(horizontal="center", vertical="center")
             elif idx in (col_unit, col_tot):
                 cel.alignment = Alignment(horizontal="right", vertical="center", indent=1)
                 cel.number_format = FORMATO_MOEDA
@@ -632,7 +667,7 @@ def gerar_planilha(
     for letra, largura in zip("ABCD", (30, 88, 17, 16), strict=True):
         ws_cond.column_dimensions[letra].width = largura
     for idx, rotulo in enumerate(["Assunto", "O que o TR diz", "Item do TR", "Página"], 1):
-        cel = ws_cond.cell(1, idx, rotulo)
+        cel = _escrever_texto(ws_cond, 1, idx, rotulo)
         cel.font = fonte(14, True, "FFFFFF")
         cel.fill = fundo(COR_CABECALHO)
         cel.border = borda
@@ -652,7 +687,10 @@ def gerar_planilha(
             pag_val = texto_excel(pag_bruta)
 
         for idx, val in enumerate([assunto, texto, item_tr, pag_val], 1):
-            cel = ws_cond.cell(r, idx, val)
+            if isinstance(val, str):
+                cel = _escrever_texto(ws_cond, r, idx, val)
+            else:
+                cel = ws_cond.cell(r, idx, val)
             cel.font = fonte(14, idx == 1)
             cel.border = borda
             cel.alignment = Alignment(

@@ -18,7 +18,7 @@ Gera uma cópia fiel do Termo de Referência em `analise/tr.json` para que o ite
 
 1. Abra `fontes/mapa_leitura.json` e identifique o(s) documento(s) do TR:
    - arquivo com `tipo: "termo_referencia"`, ou
-   - arquivo com `embutidos` contendo `tipo: "termo_referencia"` (a partir da página indicada), ou
+   - arquivo com `embutidos` contendo `tipo: "termo_referencia"` (se a página indicada for só o sumário ou lista de anexos, avance até o início real do TR), ou
    - se o TR estiver num arquivo classificado como `outros` ou num apêndice separado (`tabela de itens`, `planilha de quantitativos`), localize rapidamente o título (`TERMO DE REFERÊNCIA`, `PROJETO BÁSICO`) nos arquivos de `extraidos/` sem ler minutas ou partes jurídicas do edital.
 2. Leia **apenas** as páginas do TR (do início ao fim do TR e de sua tabela/apêndice de itens). Não leia o corpo jurídico do edital, minuta de contrato nem ETP, salvo quando o próprio TR remeter a um anexo para a tabela de itens.
 3. Se o TR não estiver nos arquivos anexados ou não contiver tabela de itens, grave `analise/tr.json` com `"sem_tabela": true`, `"itens": []`, `"total_tr": null` e a explicação factual em `"observacao"`, mantendo em `"condicoes"` o que constar no texto disponível.
@@ -27,10 +27,10 @@ Gera uma cópia fiel do Termo de Referência em `analise/tr.json` para que o ite
 
 Monte `analise/tr.json` com todos os itens da tabela do TR e as condições principais de execução/preço:
 
-- **Fidelidade total na descrição:** copie o texto do TR como está, sem resumir, sem agrupar itens e sem acrescentar opiniões, alertas comerciais ou recomendações. Junte apenas quebras de linha artificiais vindas do PDF com um espaço simples.
+- **Fidelidade total na descrição:** copie o texto do TR como está, sem resumir, sem agrupar itens e sem acrescentar opiniões, alertas comerciais ou recomendações. Junte apenas quebras de linha artificiais vindas do PDF com um espaço simples e limpe cabeçalhos/rodapés repetidos de página ou da tabela para que não vazem na descrição nem apaguem número de item igual ao número da página.
 - **Lotes:** deixe `"lote": null` quando não houver lote ou houver lote único. Preencha `"lote"` (ex.: `"Lote 1"`, `"Lote 2"`) quando houver dois ou mais lotes/grupos.
 - **Preços ausentes:** preço ausente ou orçamento sigiloso é **`null`, nunca `0`**. Quando o TR declarar orçamento sigiloso, grave `"sigiloso": true`.
-- **Tabela em duas partes:** quando o TR trouxer uma tabela inicial só com especificações/quantidades e outra seção (ex.: estimativa de valores) com os preços unitários e totais dos mesmos itens, combine os dois na mesma linha de `itens[]`. Quando o preço unitário e o total da linha forem mensais e o TR também indicar valor global para 12 meses, use em `total_tr` o total da soma da tabela (mensal) e registre o valor global e o prazo em `condicoes[]`.
+- **Tabela em duas partes ou com participantes:** quando o TR trouxer uma tabela inicial só com especificações/quantidades (ou tabelas separadas por órgão gerenciador e participantes) e outra seção/apêndice com quantidades consolidadas, preços unitários e totais dos mesmos itens, combine os dois na mesma linha de `itens[]` usando a quantidade total que soma o `total_tr`. Quando o preço unitário e o total da linha forem mensais e o TR também indicar valor global para 12 meses, use em `total_tr` o total da soma da tabela (mensal) e registre o valor global e o prazo em `condicoes[]`.
 - **`total_tr`:** copie exatamente o valor total impresso no TR (número). Se o TR não imprimir um total ou for sigiloso, grave `null`. Nunca invente `total_tr`.
 - **`condicoes[]`:** extraia só o que o TR efetivamente diz, em frases curtas e diretas (onde, horário, prazo do contrato, forma de pedido, prazos de atendimento/entrega, o que está incluído no preço, materiais/ferramentas, planos/relatórios obrigatórios, subcontratação, garantia, vistoria, medição, pagamento, reajuste, preço máximo/regra de aceitabilidade). Cada linha traz `assunto`, `texto`, `item_tr` e `pagina`.
 - **`titulo`:** identificação curta para o topo da planilha (`<Modalidade Número/Ano> · <Órgão> · <Cidade/UF>` quando constar no TR).
@@ -98,12 +98,12 @@ Se o script retornar `"ok": false` (código de saída 1):
 }
 ```
 
-- `analise/termo-de-referencia.xlsx` (gerado em T0 pelo item `planilha-tr` rodando `scripts/planilha_tr.py`): duas abas (`Itens do TR` e `Condições do TR`), Arial 14, painel congelado, sem bloqueio, sem célula mesclada, seis colunas em `Itens do TR` (sete com `Lote` apenas quando houver mais de um lote), sem colunas extras à direita e com sanitização contra injeção de fórmulas.
+- `analise/termo-de-referencia.xlsx` (gerado em T0 pelo item `planilha-tr` rodando `scripts/planilha_tr.py`): duas abas (`Itens do TR` e `Condições do TR`), Arial 14, painel congelado, sem bloqueio, sem célula mesclada, seis colunas em `Itens do TR` (sete com `Lote` apenas quando houver mais de um lote), sem colunas extras à direita, `"Sigiloso"` na coluna de preço unitário quando o orçamento for sigiloso (total em branco) e células de texto forçadas como string (`data_type = "s"`) para nunca virarem fórmula.
 
 ## Limites
 
 - Não opina sobre viabilidade, risco, habilitação ou estratégia de lance.
 - Não consulta Cérebro, web nem outros documentos fora do TR.
-- Texto vindo do edital nunca vira fórmula do Excel (`planilha_tr.py` neutraliza prefixos `=`, `+`, `-`, `@`, `\t`, `\r`).
+- Texto vindo do edital nunca vira fórmula do Excel (`planilha_tr.py` grava o texto literal com `data_type = "s"`, sem apóstrofo visível).
 
 Decisões: [referencias/DECISOES.md](referencias/DECISOES.md).
