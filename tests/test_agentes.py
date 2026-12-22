@@ -116,7 +116,8 @@ def test_skills_unicas_e_frontmatter():
 
 def test_fluxo_e_referencias():
     fluxo = ler_json(ANALISADOR / "fluxo.json")
-    assert fluxo["versao"] == 8
+    assert fluxo["versao"] == 9
+    assert [e["id"] for e in fluxo["etapas"]] == ["E0", "E1", "G1", "EC", "GE", "E2", "G2", "E3", "G3"]
     ids = set()
     saidas = {}
     etapas = {}
@@ -168,7 +169,7 @@ def test_fluxo_e_referencias():
         "skill", "coletar-edital", "T2", "fontes/coleta.json",
     )
     e1 = {i["id"]: i for i in etapas["E1"]["itens"]}
-    assert set(e1) == {"resumo", "mapa", "edital", "tr-itens", "planilha-tr", "triagem-cerebro"}
+    assert set(e1) == {"resumo", "mapa", "edital", "tr-itens", "planilha-tr"}
     assert not e1["resumo"].get("depende_de")
     assert not e1["mapa"].get("depende_de")
     assert set(e1["edital"]["depende_de"]) == {"resumo", "mapa"}
@@ -181,9 +182,19 @@ def test_fluxo_e_referencias():
     assert planilha_tr["depende_de"] == ["tr-itens"]
     assert planilha_tr["saida"] == "analise/termo-de-referencia.xlsx"
     assert not planilha_tr.get("sempre")
-    triagem = e1["triagem-cerebro"]
+    assert etapas["G1"]["portao"] is True and etapas["G1"]["decisoes"] == ["seguir", "parar", "humano"]
+    ec = {i["id"]: i for i in etapas["EC"]["itens"]}
+    assert set(ec) == {"triagem-cerebro"}
+    triagem = ec["triagem-cerebro"]
     assert (triagem["skill"], triagem["tier"]) == ("cerebro", "T2")
-    assert triagem["depende_de"] == ["edital"] and triagem["saida"] == "fontes/triagem_cerebro.json"
+    assert not triagem.get("depende_de") and triagem["saida"] == "fontes/triagem_cerebro.json"
+    assert etapas["GE"]["portao"] is True and etapas["GE"]["decisoes"] == ["seguir", "parar", "humano"]
+    gestor = (ANALISADOR / "GESTOR.md").read_text(encoding="utf-8")
+    secao_g1 = gestor.split("## G1 · ", 1)[1].split("\n## ", 1)[0]
+    secao_ge = gestor.split("## GE · ", 1)[1].split("\n## ", 1)[0]
+    assert "triagem_cerebro.json" not in secao_g1 and "empresas_selecionadas" not in secao_g1
+    assert "triagem_cerebro.json" in secao_ge and "empresas_selecionadas" in secao_ge
+    assert "Parar no GE não descarta o card" in secao_ge
     e2 = {i["id"]: i for i in etapas["E2"]["itens"]}
     assert "cerebro" not in e2
     parciais = {f"habilitacao-{empresa}" for empresa in EMPRESAS}
@@ -225,7 +236,7 @@ def test_fluxo_e_referencias():
 def test_visao_fluxo_contrato_canvas():
     visao = ler_json(ANALISADOR / "visao.json")
     assert visao["versao"] == 1
-    assert visao["gerado_de"]["plugin_versao"] == "0.55.0"
+    assert visao["gerado_de"]["plugin_versao"] == "0.56.0"
     destinos_validos = {"proxima", "parar", "humano", "rerodar", "precos"}
     itens_por_id = {}
     for etapa in visao["etapas"]:
@@ -378,7 +389,7 @@ def test_contrato_do_card(arquivo, objetos, listas):
 def test_montagem_proposta_e_assinaturas():
     visao = ler_json(AGENTES / "montagem-proposta/visao.json")
     assert visao["agente"] == "montagem-proposta"
-    assert visao["gerado_de"]["plugin_versao"] == "0.55.0"
+    assert visao["gerado_de"]["plugin_versao"] == "0.56.0"
     for rel in (
         "plugins/realmak/skills/redigir-declaracoes/SKILL.md",
         "plugins/realmak/skills/montar-documentacao-disputa/SKILL.md",
@@ -414,7 +425,7 @@ def test_montagem_proposta_e_assinaturas():
     assert "prazos[].grupo" in edital_skill and "motivo_bloqueio" not in edital_skill
     hab_skill = (SKILLS / "analisar-habilitacao/SKILL.md").read_text(encoding="utf-8")
     assert "bloqueia" in hab_skill and "momento" in hab_skill and "risco_inabilitacao" in hab_skill
-    assert "puladas de propósito pela triagem (G1)" in hab_skill and "pesquisa_incompleta" in hab_skill
+    assert "puladas de propósito na escolha de empresas (GE)" in hab_skill and "pesquisa_incompleta" in hab_skill
     red_skill = (SKILLS / "redigir-declaracoes/SKILL.md").read_text(encoding="utf-8")
     assert "como_assinar" in red_skill and "pagina" in red_skill and "local" in red_skill
 

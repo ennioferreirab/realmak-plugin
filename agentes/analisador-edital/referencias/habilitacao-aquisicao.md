@@ -1,6 +1,6 @@
 # Pesquisa e aquisição da habilitação
 
-O fluxo v5 usa quatro pesquisas T1 e quatro cruzamentos T2, uma cadeia por empresa. As pesquisas aguardam o Cérebro histórico, inclusive se ele falhar, e aproveitam também as pistas disponíveis do G1. Cada pesquisa libera seu item `baixar-habilitacao-<alias>` (T0), que libera o cruzamento após gravar os downloads. Os parciais em `analise/habilitacao/<alias>.json` e o consolidado mantêm o [contrato v1 do card](card/CONTRATO.md).
+O fluxo usa quatro pesquisas T1 e quatro cruzamentos T2, uma cadeia por empresa, executadas apenas para as empresas selecionadas em GE. As pesquisas aproveitam as pistas de `fontes/triagem_cerebro.json` (EC). Cada pesquisa libera seu item `baixar-habilitacao-<alias>` (T0), que libera o cruzamento após gravar os downloads. Os parciais em `analise/habilitacao/<alias>.json` e o consolidado mantêm o [contrato v1 do card](card/CONTRATO.md).
 
 ## Pesquisa T1
 

@@ -1,12 +1,12 @@
-# Triagem estruturada no Cérebro (fluxo de edital v6)
+# Triagem estruturada no Cérebro (fluxo de edital v9)
 
-Use a skill [cerebro](../../../plugins/realmak/skills/cerebro/SKILL.md). Identifique a empresa de origem, cite a fonte e preserve sempre a diferença entre **prova própria**, **documento de terceiro** e **pista**. A saída `fontes/triagem_cerebro.json` serve de base ao portão G1 e ao aprofundamento dirigido em E2.
+Use a skill [cerebro](../../../plugins/realmak/skills/cerebro/SKILL.md). Identifique a empresa de origem, cite a fonte e preserve sempre a diferença entre **prova própria**, **documento de terceiro** e **pista**. A saída `fontes/triagem_cerebro.json` serve de base ao portão GE (Escolha das empresas) e ao aprofundamento dirigido em E2.
 
 ## Escopo de empresas (regra estrita)
 
 Consulte **apenas as 4 empresas ativas**: `realmak`, `nortfort`, `aforca` e `una`. **Nunca consulte `sublime`.** Cruze os resultados com os perfis de `agentes/contexto/empresas.json`.
 
-## Item `triagem-cerebro` (E1, após `edital`)
+## Item `triagem-cerebro` (EC, primeiro passo após aprofundar)
 
 Leia `analise/edital.json`, o manifesto, o resumo disponível e o mapa de leitura. Use **exclusivamente** as ferramentas **v2** (`cerebro_habilitacao`, `cerebro_buscar_fichas`, `cerebro_buscar_texto`, `cerebro_buscar_entidades`, `cerebro_provar`, `cerebro_mapa`, `cerebro_rt_comprovado`, `cerebro_relacoes`, `cerebro_documentos_da_entidade`, `cerebro_documentos_ligados`), sempre com `empresa` explícita para cada uma das 4 empresas ativas — sem recorrer ao v1 (se a v2 não cobrir algo, registre a lacuna):
 
@@ -25,7 +25,7 @@ Antes de pesquisar, rode `python3 /plugin-realmak/skills/analisar-habilitacao/sc
 
 Grave `fontes/triagem_cerebro.json` com:
 - `exigencias[]`: para cada exigência eliminatória/lote: `clausula`, `minimo_exigido`, `base_financeira` (`"global"` | `"por_item"` | `null`), `melhor_prova_propria` (`empresa`, `titularidade: "propria"|"terceiro"|"nenhuma"`, `quantidade`, `fonte`), `lacuna`.
-- `empresas_alvo`: recomendação para o G1 com 1 empresa principal + no máximo 1 reserva (somente se prova ou custo puder inverter o resultado), com `motivo`.
+- `empresas_alvo`: recomendação para o GE com 1 empresa principal + no máximo 1 reserva (somente se prova ou custo puder inverter o resultado), com `motivo`.
 - `sem_prova_propria`: sinalização booleana clara quando nenhuma das 4 empresas tem prova própria plausível para exigência eliminatória pesada, acompanhada de `pistas_diligencia[]` (melhores pistas concretas para diligência ou abertura dirigida).
 - `pistas[]`: números de CAT, atestado ou contrato com `empresa` titular confirmada (preservando zeros iniciais e grafia da fonte) para guiar `pesquisa-habilitacao-<alias>` em E2.
 - `perguntas`: objeto com as três chaves `orgao`, `objeto` e `sancoes`, cada valor como **uma única string não vazia** (nunca objeto aninhado `{...}` ou lista).

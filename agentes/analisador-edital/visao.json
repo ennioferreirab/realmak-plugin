@@ -3,10 +3,10 @@
   "agente": "analisador-edital",
   "titulo": "Analisador de Edital",
   "gerado_de": {
-    "plugin_versao": "0.55.0",
-    "fluxo_sha256": "1c59e32d906c26d508594303de7d83049cf2a22c5d3d8003de4279ca599b7f53"
+    "plugin_versao": "0.56.0",
+    "fluxo_sha256": "b5acd6d558308f60c55c7eb9144c3ab1affea90bd8cd86c1a128be543855b22c"
   },
-  "resumo": "Analisa o edital, tria as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
+  "resumo": "Analisa o edital e gera a planilha do TR na triagem; após aprofundar, consulta as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
   "etapas": [
     {
       "id": "E0",
@@ -58,13 +58,13 @@
     {
       "id": "E1",
       "titulo": "Preparação, Leitura e Triagem",
-      "objetivo": "Preparar insumos, extrair fatos do edital, gerar a planilha fiel do TR e triar por SQL qual das 4 empresas ativas tem prova própria.",
+      "objetivo": "Preparar insumos, extrair fatos do edital e gerar a planilha fiel do TR para a triagem.",
       "criterios": [
         "Garante resumo do ConLicitação e mapa de localização de cláusulas antes de ler o edital e o TR.",
-        "Lê o edital completo antes de consultar o Cérebro e extrai o TR em paralelo com conferência de numeração e soma.",
-        "Consulta apenas realmak, nortfort, aforca e una (nunca sublime) distinguindo prova própria de terceiro; falha da planilha do TR não segura o G1."
+        "Lê o edital completo e extrai o TR em paralelo com conferência de numeração e soma, sem consultar o Cérebro.",
+        "Falha da planilha do TR não segura o portão G1."
       ],
-      "descricao": "Prepara insumos de leitura, consolida os fatos do edital, gera a planilha fiel do TR em paralelo e executa triagem SQL no Cérebro antes do portão G1.",
+      "descricao": "Prepara insumos de leitura, consolida os fatos do edital e gera a planilha fiel do TR em paralelo antes do portão G1.",
       "grupos": [
         {
           "tipo": "paralelo",
@@ -135,7 +135,7 @@
         },
         {
           "tipo": "sequencia",
-          "rotulo": "Leitura e triagem",
+          "rotulo": "Leitura do edital",
           "itens": [
             {
               "id": "edital",
@@ -172,39 +172,6 @@
               "restricoes": [
                 "Cita a fonte de cada exigência e confere a versão vigente.",
                 "Passo manual no portal nunca vira exigência, item nem pendência; exceção única são riscos eliminatórios de proposta e lance em edital.json.atencao[]."
-              ],
-              "tolera_falha": false,
-              "cerebro_apoio": false
-            },
-            {
-              "id": "triagem-cerebro",
-              "titulo": "Triagem estruturada no Cérebro",
-              "skill": "cerebro",
-              "skill_origem": "plugin",
-              "skill_caminho": "cerebro/SKILL.md",
-              "skill_arquivos": [
-                "SKILL.md",
-                "agents/openai.yaml"
-              ],
-              "tier": "T2",
-              "modelo": "claude-sonnet-5-5",
-              "depende_de": [
-                "edital"
-              ],
-              "entrada": null,
-              "saida": "fontes/triagem_cerebro.json",
-              "objetivo": "Cruzar exigências eliminatórias do edital com o Cérebro das 4 empresas ativas via SQL estruturado.",
-              "criterios": [
-                "Consulta reg_balanco, vw_atestados_quantitativos e reg_certidao apenas em realmak, nortfort, aforca e una.",
-                "Distingue titularidade própria vs terceiro, base financeira global vs por item e recomenda 1 principal + no máximo 1 reserva."
-              ],
-              "resumo": [
-                "Executa triagem SQL nas 4 empresas ativas (nunca sublime) cruzando balanço, atestados e certidões com o edital.",
-                "Sinaliza ausência de prova própria em exigência eliminatória pesada e aponta pistas para diligência."
-              ],
-              "restricoes": [
-                "Nunca consultar sublime. Documento de terceiro não conta como prova própria.",
-                "Pista numerada não substitui leitura do original."
               ],
               "tolera_falha": false,
               "cerebro_apoio": false
@@ -287,22 +254,98 @@
       ],
       "portao": {
         "id": "G1",
-        "titulo": "Triagem e seleção",
-        "objetivo": "Decidir se vale aprofundar e selecionar as 1–2 empresas alvo para E2.",
+        "titulo": "Triagem",
+        "objetivo": "Decidir se o edital passa na triagem apenas pelas instruções do grupo e pelos fatos do edital.",
         "criterios": [
-          "Cruza analise/edital.json com fontes/triagem_cerebro.json das 4 empresas ativas.",
-          "Informa empresas_selecionadas ao seguir; evita gastar +60 min quando não há prova própria plausível.",
+          "Aplica as instruções de triagem de fontes/instrucoes_ia.json e confere analise/edital.json sem consultar o Cérebro.",
+          "Só o G1 descarta o card automaticamente ao decidir parar.",
           "Falha ou pulo de tr-itens ou planilha-tr não segura o portão."
         ],
         "decisoes": [
           {
             "valor": "seguir",
-            "quando": "Há ao menos 1 empresa elegível ou pista concreta que justifique aprofundamento. Informa empresas_selecionadas.",
+            "quando": "Edital aprovado pelas instruções do grupo e sem trava factual de triagem.",
             "destino": "proxima"
           },
           {
             "valor": "parar",
-            "quando": "Trava factual sem solução a tempo, valor abaixo do mínimo (o painel pode dispensar ou mudar o mínimo por local) ou objeto fora do foco sem oportunidade financeira.",
+            "quando": "Instrução de triagem do grupo que se aplica ao objeto, trava factual do edital sem solução a tempo, valor abaixo do mínimo (salvo regra do painel por local) ou objeto fora do foco sem oportunidade financeira.",
+            "destino": "parar"
+          },
+          {
+            "valor": "humano",
+            "quando": "Dúvida decisiva de triagem do edital que atenda às três condições.",
+            "destino": "humano"
+          }
+        ]
+      }
+    },
+    {
+      "id": "EC",
+      "titulo": "Consulta ao Cérebro",
+      "objetivo": "Consultar o Cérebro das 4 empresas ativas após o clique em aprofundar, antes de escolher quais empresas entram em E2.",
+      "criterios": [
+        "Roda somente após o aprofundamento, cruzando analise/edital.json com o acervo de realmak, nortfort, aforca e una (nunca sublime).",
+        "Distingue prova própria de documento de terceiro e aponta 1 empresa principal e no máximo 1 reserva para GE."
+      ],
+      "descricao": "Executa a triagem estruturada no Cérebro para as 4 empresas ativas antes da escolha das empresas no portão GE.",
+      "grupos": [
+        {
+          "tipo": "sequencia",
+          "rotulo": "Triagem estruturada no Cérebro",
+          "itens": [
+            {
+              "id": "triagem-cerebro",
+              "titulo": "Triagem estruturada no Cérebro",
+              "skill": "cerebro",
+              "skill_origem": "plugin",
+              "skill_caminho": "cerebro/SKILL.md",
+              "skill_arquivos": [
+                "SKILL.md",
+                "agents/openai.yaml"
+              ],
+              "tier": "T2",
+              "modelo": "claude-sonnet-5-5",
+              "depende_de": [],
+              "entrada": null,
+              "saida": "fontes/triagem_cerebro.json",
+              "objetivo": "Cruzar exigências eliminatórias do edital com o Cérebro das 4 empresas ativas via SQL estruturado.",
+              "criterios": [
+                "Consulta reg_balanco, vw_atestados_quantitativos e reg_certidao apenas em realmak, nortfort, aforca e una.",
+                "Distingue titularidade própria vs terceiro, base financeira global vs por item e recomenda 1 principal + no máximo 1 reserva."
+              ],
+              "resumo": [
+                "Executa triagem SQL nas 4 empresas ativas (nunca sublime) cruzando balanço, atestados e certidões com o edital.",
+                "Sinaliza ausência de prova própria em exigência eliminatória pesada e aponta pistas para diligência."
+              ],
+              "restricoes": [
+                "Nunca consultar sublime. Documento de terceiro não conta como prova própria.",
+                "Pista numerada não substitui leitura do original."
+              ],
+              "tolera_falha": false,
+              "cerebro_apoio": false
+            }
+          ]
+        }
+      ],
+      "portao": {
+        "id": "GE",
+        "titulo": "Escolha das empresas",
+        "objetivo": "Escolher as 1–2 empresas alvo para E2 com base na consulta ao Cérebro.",
+        "criterios": [
+          "Cruza analise/edital.json com fontes/triagem_cerebro.json das 4 empresas ativas.",
+          "Informa empresas_selecionadas ao seguir; evita gastar +60 min quando não há prova própria plausível.",
+          "Parar em GE não descarta o card (só G1 descarta)."
+        ],
+        "decisoes": [
+          {
+            "valor": "seguir",
+            "quando": "Há ao menos 1 empresa elegível ou pista concreta que justifique aprofundamento em E2. Informa empresas_selecionadas.",
+            "destino": "proxima"
+          },
+          {
+            "valor": "parar",
+            "quando": "Nenhuma das 4 empresas tem prova própria plausível nem pista concreta para exigência eliminatória pesada e o caminho é inviável (não descarta o card).",
             "destino": "parar"
           },
           {
@@ -318,7 +361,7 @@
       "titulo": "Aprofundamento Dirigido",
       "objetivo": "Aprofundar a habilitação das empresas selecionadas, cotar peças e validar a execução técnica.",
       "criterios": [
-        "Executa o leque de habilitação apenas para as empresas selecionadas em G1 (demais puladas).",
+        "Executa o leque de habilitação apenas para as empresas selecionadas em GE (demais puladas).",
         "Análise técnica roda após a consolidação para herdar atestados e CATs validados."
       ],
       "descricao": "Aprofunda habilitação dirigida, cota peças em paralelo e consolida a análise técnica com base nas provas validadas.",
