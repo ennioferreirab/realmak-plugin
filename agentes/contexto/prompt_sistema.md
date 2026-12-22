@@ -73,7 +73,7 @@ Falhas reais de leitura, comando ou ferramenta devem permanecer explícitas. Doc
 
 ## Notas urgentes (Visão Geral)
 
-A ferramenta `registrar_nota_urgente(chave, titulo, detalhe, empresa?, link_destino?)` está disponível em qualquer fase, portão ou conversa (`E0`, `E1`, `E2`, `E3`, `G1`, `G2`, `G3`, `Garimpo`, Chat) para registrar **problemas sistêmicos ou estruturais do grupo** diretamente na tela **Visão Geral** do CRM (deduplicados por `chave`).
+A ferramenta `registrar_nota_urgente(chave, titulo, detalhe, empresa?, link_destino?)` está disponível em qualquer fase, portão ou conversa (`E0`, `E1`, `EC`, `E2`, `E3`, `G1`, `GE`, `G2`, `G3`, `Garimpo`, Chat) para registrar **problemas sistêmicos ou estruturais do grupo** diretamente na tela **Visão Geral** do CRM (deduplicados por `chave`).
 
 - **Quando usar:** somente para ajustes ou problemas estruturais do grupo que transcendem um edital específico e precisam ser resolvidos pela equipe — por exemplo: alíquota tributária ausente (como `una`) ou sem confirmação (`n=1`), base de custos defasada (> 12 meses), balanço/certidão/RT estrutural faltante ou irregular no Cérebro da empresa, arquivo corrompido no acervo.
 - **Quando NÃO usar:** providências comuns de um único edital (declarações do certame, pedidos de esclarecimento ou impugnação ao órgão, itens normais do checklist da licitação).

@@ -1,5 +1,5 @@
 {
-  "resumo": "Analisa o edital, tria as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
+  "resumo": "Analisa o edital e gera a planilha do TR na triagem; após aprofundar, consulta as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
   "modelos": {
     "T0": null,
     "T1": "claude-haiku-5-5",
@@ -24,13 +24,13 @@
       ]
     },
     "E1": {
-      "objetivo": "Preparar insumos, extrair fatos do edital e triar por SQL qual das 4 empresas ativas tem prova própria.",
+      "objetivo": "Preparar insumos, extrair fatos do edital e gerar a planilha fiel do TR para a triagem.",
       "criterios": [
-        "Garante resumo do ConLicitação e mapa de localização de cláusulas antes de ler o edital.",
-        "Lê o edital completo antes de consultar o Cérebro.",
-        "Consulta apenas realmak, nortfort, aforca e una (nunca sublime) distinguindo prova própria de terceiro."
+        "Garante resumo do ConLicitação e mapa de localização de cláusulas antes de ler o edital e o TR.",
+        "Lê o edital completo e extrai o TR em paralelo com conferência de numeração e soma, sem consultar o Cérebro.",
+        "Falha da planilha do TR não segura o portão G1."
       ],
-      "descricao": "Prepara insumos de leitura, consolida os fatos do edital e executa triagem SQL no Cérebro antes do portão G1.",
+      "descricao": "Prepara insumos de leitura, consolida os fatos do edital e gera a planilha fiel do TR em paralelo antes do portão G1.",
       "grupos": [
         {
           "tipo": "paralelo",
@@ -42,9 +42,33 @@
         },
         {
           "tipo": "sequencia",
-          "rotulo": "Leitura e triagem",
+          "rotulo": "Leitura do edital",
           "itens": [
-            "edital",
+            "edital"
+          ]
+        },
+        {
+          "tipo": "sequencia",
+          "rotulo": "Planilha fiel do TR",
+          "itens": [
+            "tr-itens",
+            "planilha-tr"
+          ]
+        }
+      ]
+    },
+    "EC": {
+      "objetivo": "Consultar o Cérebro das 4 empresas ativas após o clique em aprofundar, antes de escolher quais empresas entram em E2.",
+      "criterios": [
+        "Roda somente após o aprofundamento, cruzando analise/edital.json com o acervo de realmak, nortfort, aforca e una (nunca sublime).",
+        "Distingue prova própria de documento de terceiro e aponta 1 empresa principal e no máximo 1 reserva para GE."
+      ],
+      "descricao": "Executa a triagem estruturada no Cérebro para as 4 empresas ativas antes da escolha das empresas no portão GE.",
+      "grupos": [
+        {
+          "tipo": "sequencia",
+          "rotulo": "Triagem estruturada no Cérebro",
+          "itens": [
             "triagem-cerebro"
           ]
         }
@@ -53,7 +77,7 @@
     "E2": {
       "objetivo": "Aprofundar a habilitação das empresas selecionadas, cotar peças e validar a execução técnica.",
       "criterios": [
-        "Executa o leque de habilitação apenas para as empresas selecionadas em G1 (demais puladas).",
+        "Executa o leque de habilitação apenas para as empresas selecionadas em GE (demais puladas).",
         "Análise técnica roda após a consolidação para herdar atestados e CATs validados."
       ],
       "descricao": "Aprofunda habilitação dirigida, cota peças em paralelo e consolida a análise técnica com base nas provas validadas.",
@@ -186,6 +210,36 @@
         "Nunca consultar sublime. Documento de terceiro não conta como prova própria.",
         "Pista numerada não substitui leitura do original."
       ]
+    },
+    "tr-itens": {
+      "objetivo": "Extrair fielmente todos os itens, quantidades, preços do órgão e condições do Termo de Referência em analise/tr.json.",
+      "criterios": [
+        "Lê apenas as páginas do TR apontadas por fontes/mapa_leitura.json, copiando a descrição como está sem resumir, agrupar ou opinar.",
+        "Roda planilha_tr.py --conferir antes de concluir e relê páginas afetadas (especialmente viradas de página) por até 3 voltas."
+      ],
+      "resumo": [
+        "Extrai itens e condições do TR em paralelo com edital, gravando preço ausente ou sigiloso como null (nunca 0).",
+        "Registra em tr.json qualquer divergência que persistir após 3 voltas de conferência."
+      ],
+      "restricoes": [
+        "Nunca inventa quantidade, preço unitário ou total para fechar a soma.",
+        "Falha neste item não bloqueia o portão G1."
+      ]
+    },
+    "planilha-tr": {
+      "objetivo": "Gerar a planilha Excel fiel ao Termo de Referência (analise/termo-de-referencia.xlsx) pronta para cálculo manual.",
+      "criterios": [
+        "Gera as abas Itens do TR e Condições do TR em Arial 14, painel congelado, sem bloqueio, sem célula mesclada e sem colunas extras à direita.",
+        "Exibe seis colunas em Itens do TR (sete com Lote somente com mais de um lote), força células de texto como string (sem fórmula) e mostra avisos no topo se houver divergência persistente."
+      ],
+      "resumo": [
+        "Converte analise/tr.json em analise/termo-de-referencia.xlsx via openpyxl com fórmulas vivas por linha e total no topo."
+      ],
+      "restricoes": [
+        "Texto vindo do edital nunca vira fórmula do Excel.",
+        "Falha neste item não bloqueia o portão G1."
+      ],
+      "skill": "planilha-tr"
     },
     "pesquisa-habilitacao-aforca": {
       "objetivo": "Localizar candidatos de habilitação da AForça para cada exigência do edital.",
@@ -439,18 +493,41 @@
   },
   "portoes": {
     "G1": {
-      "objetivo": "Decidir se vale aprofundar e selecionar as 1–2 empresas alvo para E2.",
+      "objetivo": "Decidir se o edital passa na triagem apenas pelas instruções do grupo e pelos fatos do edital.",
       "criterios": [
-        "Cruza analise/edital.json com fontes/triagem_cerebro.json das 4 empresas ativas.",
-        "Informa empresas_selecionadas ao seguir; evita gastar +60 min quando não há prova própria plausível."
+        "Aplica as instruções de triagem de fontes/instrucoes_ia.json e confere analise/edital.json sem consultar o Cérebro.",
+        "Só o G1 descarta o card automaticamente ao decidir parar.",
+        "Falha ou pulo de tr-itens ou planilha-tr não segura o portão."
       ],
       "decisoes": {
         "seguir": {
-          "quando": "Há ao menos 1 empresa elegível ou pista concreta que justifique aprofundamento. Informa empresas_selecionadas.",
+          "quando": "Edital aprovado pelas instruções do grupo e sem trava factual de triagem.",
           "destino": "proxima"
         },
         "parar": {
-          "quando": "Trava factual sem solução a tempo, valor abaixo do mínimo (o painel pode dispensar ou mudar o mínimo por local) ou objeto fora do foco sem oportunidade financeira.",
+          "quando": "Instrução de triagem do grupo que se aplica ao objeto, trava factual do edital sem solução a tempo, valor abaixo do mínimo (salvo regra do painel por local) ou objeto fora do foco sem oportunidade financeira.",
+          "destino": "parar"
+        },
+        "humano": {
+          "quando": "Dúvida decisiva de triagem do edital que atenda às três condições.",
+          "destino": "humano"
+        }
+      }
+    },
+    "GE": {
+      "objetivo": "Escolher as 1–2 empresas alvo para E2 com base na consulta ao Cérebro.",
+      "criterios": [
+        "Cruza analise/edital.json com fontes/triagem_cerebro.json das 4 empresas ativas.",
+        "Informa empresas_selecionadas ao seguir; evita gastar +60 min quando não há prova própria plausível.",
+        "Parar em GE não descarta o card (só G1 descarta)."
+      ],
+      "decisoes": {
+        "seguir": {
+          "quando": "Há ao menos 1 empresa elegível ou pista concreta que justifique aprofundamento em E2. Informa empresas_selecionadas.",
+          "destino": "proxima"
+        },
+        "parar": {
+          "quando": "Nenhuma das 4 empresas tem prova própria plausível nem pista concreta para exigência eliminatória pesada e o caminho é inviável (não descarta o card).",
           "destino": "parar"
         },
         "humano": {

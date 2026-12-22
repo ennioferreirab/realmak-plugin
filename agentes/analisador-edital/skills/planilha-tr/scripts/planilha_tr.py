@@ -1,0 +1,795 @@
+"""Conferidor e gerador da planilha Excel do Termo de Referência (TR).
+
+Uso:
+  python3 planilha_tr.py <licitacao_id> --dados <pasta_agente>
+  python3 planilha_tr.py --dados <pasta_agente>
+  python3 planilha_tr.py --entrada analise/tr.json --saida analise/termo-de-referencia.xlsx
+  python3 planilha_tr.py --conferir --entrada analise/tr.json
+  python3 planilha_tr.py --conferir --dados <pasta_agente>
+
+Modos:
+  --conferir  Valida analise/tr.json (numeração sem buraco, qtd × unitário = total,
+              soma contra total_tr e preço ausente como null, nunca 0). Sai com 0
+              quando tudo fecha e 1 quando há divergência para a skill reler e corrigir.
+  (padrão)    Gera analise/termo-de-referencia.xlsx a partir de analise/tr.json.
+              Divergências que persistirem aparecem como aviso no topo da planilha.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import re
+from collections import Counter, defaultdict
+from pathlib import Path
+from typing import Any
+
+PASTA_LICITACOES = Path(os.environ.get("PASTA_LICITACOES", "/data/conlicitacao/licitacoes"))
+NOME_AGENTE = os.environ.get("NOME_AGENTE", "analisador-edital")
+CHAVE_SEGURA = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+CONTROLE_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+
+FONTE = "Arial"
+COR_BORDA = "8C8C8C"
+COR_CABECALHO = "1F3864"
+COR_AVISO_FUNDO = "FFF2B3"
+COR_AVISO_ROTULO = "FFD84D"
+FORMATO_MOEDA = "[$R$-416] #,##0.00"
+
+
+def chave_segura(valor: object) -> bool:
+    s = str(valor or "")
+    return bool(CHAVE_SEGURA.fullmatch(s)) and ".." not in s
+
+
+def numero(valor: object) -> float | None:
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+        return None
+    if not math.isfinite(valor):
+        return None
+    return float(valor)
+
+
+def moeda_br(valor: float) -> str:
+    sinal = "-" if valor < 0 else ""
+    inteiro, dec = f"{abs(valor):.2f}".split(".")
+    grupos = []
+    while len(inteiro) > 3:
+        grupos.append(inteiro[-3:])
+        inteiro = inteiro[:-3]
+    grupos.append(inteiro)
+    return f"{sinal}R$ {'.'.join(reversed(grupos))},{dec}"
+
+
+def texto_excel(valor: object) -> str | None:
+    """Limpa caracteres de controle XML mantendo o texto literal do edital."""
+    if valor is None:
+        return None
+    return CONTROLE_XML.sub("", str(valor))
+
+
+def _escrever_texto(ws: Any, linha: int, coluna: int, valor: object) -> Any:
+    """Grava texto forçando tipo string (data_type='s') para nunca virar fórmula."""
+    cel = ws.cell(linha, coluna)
+    txt = texto_excel(valor)
+    if txt is not None:
+        cel.value = txt
+        cel.data_type = "s"
+    return cel
+
+
+def normalizar_lote(valor: object) -> str | None:
+    if valor is None:
+        return None
+    return str(valor).strip() or None
+
+
+def lotes_distintos(itens: list[dict[str, Any]]) -> list[str]:
+    vistos: list[str] = []
+    for it in itens:
+        lote = normalizar_lote(it.get("lote"))
+        if lote is not None and lote not in vistos:
+            vistos.append(lote)
+    return vistos
+
+
+def _parse_item_int(valor: object) -> int | None:
+    if isinstance(valor, bool):
+        return None
+    if isinstance(valor, int):
+        return valor if valor > 0 else None
+    if isinstance(valor, str):
+        s = valor.strip()
+        if s.isdigit():
+            n = int(s)
+            return n if n > 0 else None
+    return None
+
+
+def _parse_subitem(valor: object) -> tuple[str, int] | None:
+    if not isinstance(valor, str):
+        return None
+    m = re.fullmatch(r"([A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*)\.(\d+)", valor.strip())
+    if not m:
+        return None
+    n = int(m.group(2))
+    return (m.group(1), n) if n > 0 else None
+
+
+def _checar_sequencia(numeros: list[int]) -> tuple[list[int], list[int]]:
+    if not numeros:
+        return [], []
+    contagem = Counter(numeros)
+    duplicados = sorted(n for n, q in contagem.items() if q > 1)
+    presentes = set(numeros)
+    faltando = [n for n in range(1, max(presentes) + 1) if n not in presentes]
+    return faltando, duplicados
+
+
+def _formatar_lista_itens(itens: list[Any], limite: int = 20) -> str:
+    textos = [str(x) for x in itens]
+    if len(textos) <= limite:
+        return ", ".join(textos)
+    return ", ".join(textos[:limite]) + f" (e mais {len(textos) - limite})"
+
+
+def conferir_tr(dados: Any) -> dict[str, Any]:
+    """Confere estrutura, numeração, linhas e soma total de tr.json."""
+    if not isinstance(dados, dict):
+        return {
+            "ok": False,
+            "itens": 0,
+            "lotes": 0,
+            "sigiloso": False,
+            "sem_tabela": False,
+            "soma_calculada": None,
+            "soma_linhas": None,
+            "total_tr": None,
+            "diferenca_total": None,
+            "numeracao_faltando": [],
+            "numeracao_duplicada": [],
+            "linhas_divergentes": [],
+            "precos_zerados": [],
+            "itens_sem_preco": [],
+            "erros_estrutura": ["tr.json deve ser um objeto JSON"],
+            "avisos": ["tr.json inválido: raiz deve ser um objeto JSON."],
+        }
+
+    itens_raw = dados.get("itens")
+    sigiloso = bool(dados.get("sigiloso"))
+    sem_tabela = bool(dados.get("sem_tabela"))
+    total_tr = numero(dados.get("total_tr"))
+    erros_estrutura: list[str] = []
+
+    if not isinstance(itens_raw, list):
+        erros_estrutura.append("campo 'itens' deve ser uma lista")
+        itens: list[dict[str, Any]] = []
+    else:
+        itens = [it for it in itens_raw if isinstance(it, dict)]
+        if len(itens) != len(itens_raw):
+            erros_estrutura.append("todos os elementos de 'itens' devem ser objetos")
+
+    if not itens and not sem_tabela:
+        erros_estrutura.append(
+            "lista de itens vazia sem sem_tabela=true (se o TR não traz tabela, marque sem_tabela: true)"
+        )
+
+    lotes = lotes_distintos(itens)
+    multi_lote = len(lotes) > 1
+
+    # 1. Numeração (faltando e duplicada)
+    numeracao_faltando: list[dict[str, Any]] = []
+    numeracao_duplicada: list[dict[str, Any]] = []
+
+    if multi_lote:
+        por_lote_ints: dict[str | None, list[int]] = defaultdict(list)
+        por_lote_subs: dict[tuple[str | None, str], list[int]] = defaultdict(list)
+        for it in itens:
+            lote = normalizar_lote(it.get("lote"))
+            ni = _parse_item_int(it.get("item"))
+            if ni is not None:
+                por_lote_ints[lote].append(ni)
+            else:
+                sub = _parse_subitem(it.get("item"))
+                if sub is not None:
+                    por_lote_subs[(lote, sub[0])].append(sub[1])
+
+        listas_lotes = [nums for nums in por_lote_ints.values() if nums]
+        todos_ints = [n for nums in listas_lotes for n in nums]
+        # Reinicia por lote quando algum número de item se repete entre lotes diferentes.
+        tem_sobreposicao = len(set(todos_ints)) < sum(len(set(nums)) for nums in listas_lotes)
+        if tem_sobreposicao:
+            for lote, nums in por_lote_ints.items():
+                falt, dup = _checar_sequencia(nums)
+                if falt:
+                    numeracao_faltando.append({"lote": lote, "itens": falt})
+                if dup:
+                    numeracao_duplicada.append({"lote": lote, "itens": dup})
+        else:
+            falt, dup = _checar_sequencia(todos_ints)
+            if falt:
+                numeracao_faltando.append({"lote": None, "itens": falt})
+            if dup:
+                numeracao_duplicada.append({"lote": None, "itens": dup})
+
+        for (lote, pref), nums in por_lote_subs.items():
+            falt, dup = _checar_sequencia(nums)
+            if falt:
+                numeracao_faltando.append({"lote": lote, "itens": [f"{pref}.{n}" for n in falt]})
+            if dup:
+                numeracao_duplicada.append({"lote": lote, "itens": [f"{pref}.{n}" for n in dup]})
+    else:
+        ints: list[int] = []
+        subs: dict[str, list[int]] = defaultdict(list)
+        for it in itens:
+            ni = _parse_item_int(it.get("item"))
+            if ni is not None:
+                ints.append(ni)
+            else:
+                sub = _parse_subitem(it.get("item"))
+                if sub is not None:
+                    subs[sub[0]].append(sub[1])
+        falt, dup = _checar_sequencia(ints)
+        if falt:
+            numeracao_faltando.append({"lote": None, "itens": falt})
+        if dup:
+            numeracao_duplicada.append({"lote": None, "itens": dup})
+        for pref, nums in subs.items():
+            falt_s, dup_s = _checar_sequencia(nums)
+            if falt_s:
+                numeracao_faltando.append({"lote": None, "itens": [f"{pref}.{n}" for n in falt_s]})
+            if dup_s:
+                numeracao_duplicada.append({"lote": None, "itens": [f"{pref}.{n}" for n in dup_s]})
+
+    # 2. Conferência linha a linha e somas
+    linhas_divergentes: list[dict[str, Any]] = []
+    precos_zerados: list[dict[str, Any]] = []
+    itens_sem_preco: list[dict[str, Any]] = []
+    soma_calc_acum = 0.0
+    soma_linhas_acum = 0.0
+    qtd_com_calculo = 0
+    qtd_com_total = 0
+
+    for idx, it in enumerate(itens, 1):
+        desc = it.get("descricao")
+        if not isinstance(desc, str) or not desc.strip():
+            erros_estrutura.append(f"item na posição {idx} sem descrição")
+        item_id = it.get("item")
+        lote = normalizar_lote(it.get("lote"))
+        pagina = it.get("pagina")
+        qtd = numero(it.get("quantidade"))
+        unit = numero(it.get("preco_unitario"))
+        tot = numero(it.get("total"))
+
+        if unit is not None and unit == 0.0:
+            precos_zerados.append({"lote": lote, "item": item_id, "campo": "preco_unitario", "pagina": pagina})
+        if tot is not None and tot == 0.0:
+            precos_zerados.append({"lote": lote, "item": item_id, "campo": "total", "pagina": pagina})
+
+        if qtd is not None and unit is not None:
+            calc = round(qtd * unit, 2)
+            soma_calc_acum += qtd * unit
+            qtd_com_calculo += 1
+            if tot is not None:
+                tot_arred = round(tot, 2)
+                dif_cents = round(calc * 100) - round(tot_arred * 100)
+                if abs(dif_cents) > 1:
+                    linhas_divergentes.append({
+                        "lote": lote,
+                        "item": item_id,
+                        "pagina": pagina,
+                        "quantidade": qtd,
+                        "preco_unitario": unit,
+                        "calculado": calc,
+                        "total_tr_linha": tot_arred,
+                        "diferenca": round(dif_cents / 100, 2),
+                    })
+        elif tot is not None:
+            soma_calc_acum += tot
+            qtd_com_calculo += 1
+
+        if tot is not None:
+            soma_linhas_acum += tot
+            qtd_com_total += 1
+
+        if unit is None and tot is None:
+            itens_sem_preco.append({"lote": lote, "item": item_id, "pagina": pagina})
+
+    # Preço ausente em apenas parte dos itens (quando não é orçamento sigiloso)
+    itens_sem_preco_parcial = (
+        itens_sem_preco if (not sigiloso and qtd_com_calculo > 0 and itens_sem_preco) else []
+    )
+
+    soma_calculada = round(soma_calc_acum, 2) if qtd_com_calculo > 0 else None
+    soma_linhas = round(soma_linhas_acum, 2) if qtd_com_total > 0 else None
+
+    # Total: compara com a soma dos totais impressos quando todas as linhas têm total
+    # (senão com qtd × unitário), ignorando até R$ 0,01 por item.
+    todas_com_total = bool(itens) and (qtd_com_total == len(itens))
+    soma_comparada = soma_linhas if todas_com_total else soma_calculada
+    n_itens_base = len(itens) if todas_com_total else (qtd_com_calculo or len(itens))
+    tolerancia_total_cents = max(1, n_itens_base)
+    tolerancia_total = round(tolerancia_total_cents / 100, 2)
+
+    diferenca_total: float | None = None
+    total_diverge = False
+    if total_tr is not None:
+        total_tr_cents = round(round(total_tr, 2) * 100)
+        if soma_comparada is not None:
+            dif_total_cents = round(soma_comparada * 100) - total_tr_cents
+            diferenca_total = round(dif_total_cents / 100, 2)
+            total_diverge = abs(dif_total_cents) > tolerancia_total_cents
+        elif itens and not sigiloso:
+            diferenca_total = round(-total_tr_cents / 100, 2)
+            total_diverge = abs(total_tr_cents) > tolerancia_total_cents
+
+    # 3. Mensagens legíveis para a skill e para o topo da planilha
+    avisos: list[str] = []
+    for err in erros_estrutura:
+        avisos.append(f"Estrutura: {err}.")
+
+    for grupo in numeracao_faltando:
+        pref = f" ({grupo['lote']})" if grupo["lote"] else ""
+        avisos.append(f"Numeração faltando{pref}: itens {_formatar_lista_itens(grupo['itens'])}.")
+
+    for grupo in numeracao_duplicada:
+        pref = f" ({grupo['lote']})" if grupo["lote"] else ""
+        avisos.append(f"Numeração repetida{pref}: itens {_formatar_lista_itens(grupo['itens'])}.")
+
+    for d in linhas_divergentes:
+        pref = f"{d['lote']} · " if d["lote"] else ""
+        pag = f" (p. {d['pagina']})" if d["pagina"] is not None else ""
+        avisos.append(
+            f"Item {pref}{d['item']}{pag}: Qtd. × Unitário = {moeda_br(d['calculado'])}, "
+            f"mas o TR informa {moeda_br(d['total_tr_linha'])} (diferença de {moeda_br(d['diferenca'])})."
+        )
+
+    if total_diverge and total_tr is not None:
+        soma_txt = moeda_br(soma_comparada) if soma_comparada is not None else "sem preços"
+        avisos.append(
+            f"Soma dos itens ({soma_txt}) difere do total do TR ({moeda_br(total_tr)}) "
+            f"em {moeda_br(diferenca_total or 0.0)}."
+        )
+
+    if precos_zerados:
+        rotulos = [
+            f"{z['lote'] + ' · ' if z['lote'] else ''}{z['item']} ({z['campo']})"
+            for z in precos_zerados
+        ]
+        avisos.append(
+            f"Preço zerado encontrado ({_formatar_lista_itens(rotulos)}): "
+            "preço ausente ou sigiloso deve ser null, nunca 0."
+        )
+
+    if itens_sem_preco_parcial:
+        rotulos = [
+            f"{s['lote'] + ' · ' if s['lote'] else ''}{s['item']}" for s in itens_sem_preco_parcial
+        ]
+        avisos.append(f"Itens sem preço informado no TR: {_formatar_lista_itens(rotulos)}.")
+
+    ok = not (
+        erros_estrutura
+        or numeracao_faltando
+        or numeracao_duplicada
+        or linhas_divergentes
+        or precos_zerados
+        or itens_sem_preco_parcial
+        or total_diverge
+    )
+
+    return {
+        "ok": ok,
+        "itens": len(itens),
+        "lotes": len(lotes),
+        "sigiloso": sigiloso,
+        "sem_tabela": sem_tabela,
+        "soma_calculada": soma_calculada,
+        "soma_linhas": soma_linhas,
+        "total_tr": round(total_tr, 2) if total_tr is not None else None,
+        "diferenca_total": diferenca_total,
+        "tolerancia_total": tolerancia_total,
+        "numeracao_faltando": numeracao_faltando,
+        "numeracao_duplicada": numeracao_duplicada,
+        "linhas_divergentes": linhas_divergentes,
+        "precos_zerados": precos_zerados,
+        "itens_sem_preco": itens_sem_preco_parcial,
+        "erros_estrutura": erros_estrutura,
+        "avisos": avisos,
+    }
+
+
+def _altura_texto(texto: str | None, chars_por_linha: int, minimo: int = 30) -> int:
+    if not texto:
+        return minimo
+    linhas = sum(max(1, math.ceil(len(par) / chars_por_linha)) for par in str(texto).split("\n"))
+    return max(minimo, 19 * linhas + 8)
+
+
+def _titulo_planilha(dados: dict[str, Any], pasta_agente: Path | None = None) -> str:
+    titulo = dados.get("titulo")
+    if isinstance(titulo, str) and titulo.strip():
+        return titulo.strip()
+    if pasta_agente is not None:
+        edital_path = pasta_agente / "analise" / "edital.json"
+        if edital_path.is_file():
+            try:
+                edital = json.loads(edital_path.read_text(encoding="utf-8"))
+                cab = edital.get("cabecalho") or {}
+                partes = [
+                    str(cab[k]).strip()
+                    for k in ("modalidade", "orgao")
+                    if isinstance(cab.get(k), str) and cab[k].strip()
+                ]
+                if partes:
+                    return " · ".join(partes)
+            except (OSError, ValueError):
+                pass
+    return "Termo de Referência"
+
+
+def _coletar_avisos_planilha(dados: dict[str, Any], conf: dict[str, Any]) -> list[str]:
+    avisos: list[str] = []
+
+    def add(msg: object) -> None:
+        if not isinstance(msg, str):
+            return
+        limpo = msg.strip()
+        if limpo and limpo not in avisos:
+            avisos.append(limpo)
+
+    if dados.get("sem_tabela") and not (dados.get("itens") or []):
+        obs = dados.get("observacao")
+        if isinstance(obs, str) and obs.strip():
+            add(f"TR sem tabela de itens: {obs.strip()}")
+        else:
+            add("TR sem tabela de itens.")
+    elif dados.get("sigiloso") and conf["soma_calculada"] is None:
+        add("Orçamento sigiloso no TR.")
+
+    for a in conf["avisos"]:
+        add(a)
+
+    # Avisos adicionais registrados pela skill após as voltas de conferência
+    conf_reg = dados.get("conferencia") if isinstance(dados.get("conferencia"), dict) else {}
+    for origem in (dados.get("avisos"), conf_reg.get("avisos")):
+        if isinstance(origem, list):
+            for a in origem:
+                add(a)
+
+    obs_conf = conf_reg.get("observacao")
+    if isinstance(obs_conf, str) and obs_conf.strip():
+        add(obs_conf)
+    elif not dados.get("sem_tabela"):
+        obs = dados.get("observacao")
+        if isinstance(obs, str) and obs.strip():
+            add(obs)
+
+    return avisos
+
+
+def gerar_planilha(
+    dados: dict[str, Any],
+    destino: Path,
+    pasta_agente: Path | None = None,
+) -> dict[str, Any]:
+    """Gera termo-de-referencia.xlsx no visual aprovado (Arial 14, sem bloqueio, sem mescla)."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.page import PageMargins
+
+    conf = conferir_tr(dados)
+    itens = [it for it in (dados.get("itens") or []) if isinstance(it, dict)]
+    condicoes = [c for c in (dados.get("condicoes") or []) if isinstance(c, dict)]
+    lotes = lotes_distintos(itens)
+    multi_lote = len(lotes) > 1
+    avisos = _coletar_avisos_planilha(dados, conf)
+
+    lado = Side(style="thin", color=COR_BORDA)
+    borda = Border(left=lado, right=lado, top=lado, bottom=lado)
+
+    def fonte(tam: int = 14, negrito: bool = False, cor: str = "000000") -> Font:
+        return Font(name=FONTE, size=tam, bold=negrito, color=cor)
+
+    def fundo(cor: str) -> PatternFill:
+        return PatternFill("solid", fgColor=cor)
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Itens do TR"
+
+    if multi_lote:
+        colunas = [
+            ("Lote", 14),
+            ("Item", 8),
+            ("Descrição no TR", 74),
+            ("Unidade", 12),
+            ("Qtd.", 10),
+            ("Preço unitário do órgão", 19),
+            ("Total do órgão", 21),
+        ]
+        col_desc, col_qtd, col_unit, col_tot = 3, 5, 6, 7
+    else:
+        colunas = [
+            ("Item", 8),
+            ("Descrição no TR", 74),
+            ("Unidade", 12),
+            ("Qtd.", 10),
+            ("Preço unitário do órgão", 19),
+            ("Total do órgão", 21),
+        ]
+        col_desc, col_qtd, col_unit, col_tot = 2, 4, 5, 6
+
+    n_cols = len(colunas)
+    letra_desc = get_column_letter(col_desc)
+    letra_qtd = get_column_letter(col_qtd)
+    letra_unit = get_column_letter(col_unit)
+    letra_tot = get_column_letter(col_tot)
+
+    for idx, (_, largura) in enumerate(colunas, 1):
+        ws.column_dimensions[get_column_letter(idx)].width = largura
+
+    # Linha 1: Título (sem célula mesclada)
+    cel_titulo = _escrever_texto(ws, 1, 1, _titulo_planilha(dados, pasta_agente))
+    cel_titulo.font = fonte(18, True)
+    ws.row_dimensions[1].height = 32
+
+    linha_atual = 2
+
+    # Avisos no topo (sem mescla: rótulo AVISO na col A e texto na coluna larga de Descrição)
+    for aviso in avisos:
+        for c_idx in range(1, n_cols + 1):
+            cel = ws.cell(linha_atual, c_idx)
+            cel.fill = fundo(COR_AVISO_FUNDO)
+            cel.border = borda
+        cel_rot = _escrever_texto(ws, linha_atual, 1, "AVISO")
+        cel_rot.font = fonte(14, True, "000000")
+        cel_rot.fill = fundo(COR_AVISO_ROTULO)
+        cel_rot.alignment = Alignment(horizontal="center", vertical="center")
+        cel_txt = _escrever_texto(ws, linha_atual, col_desc, aviso)
+        cel_txt.font = fonte(14, False, "000000")
+        cel_txt.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True, indent=1)
+        ws.row_dimensions[linha_atual].height = _altura_texto(aviso, 62, minimo=32)
+        linha_atual += 1
+
+    # Linha TOTAL
+    linha_total = linha_atual
+    linha_cab = linha_total + 1
+    n0 = linha_cab + 1
+    n1 = n0 + len(itens) - 1
+
+    sigiloso = bool(dados.get("sigiloso"))
+    tem_preco = any(
+        (numero(it.get("quantidade")) is not None and numero(it.get("preco_unitario")) is not None)
+        or (not sigiloso and numero(it.get("total")) is not None)
+        for it in itens
+    )
+
+    ws[f"{letra_desc}{linha_total}"] = "TOTAL"
+    ws[f"{letra_desc}{linha_total}"].alignment = Alignment(horizontal="right", vertical="center")
+    ws[f"{letra_desc}{linha_total}"].font = fonte(16, True)
+    cel_total = ws[f"{letra_tot}{linha_total}"]
+    if itens and tem_preco:
+        cel_total.value = f"=SUM({letra_tot}{n0}:{letra_tot}{n1})"
+    cel_total.font = fonte(16, True)
+    cel_total.number_format = FORMATO_MOEDA
+    cel_total.border = borda
+    cel_total.alignment = Alignment(horizontal="right", vertical="center")
+    ws.row_dimensions[linha_total].height = 32
+
+    # Linha do cabeçalho da tabela
+    for idx, (rotulo, _) in enumerate(colunas, 1):
+        cel = _escrever_texto(ws, linha_cab, idx, rotulo)
+        cel.font = fonte(14, True, "FFFFFF")
+        cel.fill = fundo(COR_CABECALHO)
+        cel.border = borda
+        cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    ws.row_dimensions[linha_cab].height = 42
+
+    # Linhas dos itens
+    for r, it in enumerate(itens, n0):
+        item_bruto = it.get("item")
+        if isinstance(item_bruto, int) and not isinstance(item_bruto, bool):
+            val_item: Any = item_bruto
+        elif isinstance(item_bruto, str) and item_bruto.strip().isdigit():
+            val_item = int(item_bruto.strip())
+        else:
+            val_item = texto_excel(item_bruto)
+
+        desc_txt = texto_excel(it.get("descricao") or "") or ""
+        un_txt = texto_excel(it.get("unidade"))
+        qtd = numero(it.get("quantidade"))
+        unit = numero(it.get("preco_unitario"))
+        tot = numero(it.get("total"))
+
+        if qtd is not None and float(qtd).is_integer():
+            val_qtd: int | float | None = int(qtd)
+            fmt_qtd = "#,##0"
+        else:
+            val_qtd = qtd
+            fmt_qtd = "#,##0.##"
+
+        eh_unit_sigiloso = sigiloso and unit is None
+        val_unit: Any = "Sigiloso" if eh_unit_sigiloso else unit
+
+        if eh_unit_sigiloso:
+            val_tot: Any = None
+            eh_formula_tot = False
+        elif qtd is not None and unit is not None:
+            val_tot = f"={letra_qtd}{r}*{letra_unit}{r}"
+            eh_formula_tot = True
+        elif tot is not None:
+            val_tot = tot
+            eh_formula_tot = False
+        else:
+            val_tot = None
+            eh_formula_tot = False
+
+        if multi_lote:
+            valores = [normalizar_lote(it.get("lote")), val_item, desc_txt, un_txt, val_qtd, val_unit, val_tot]
+            col_item = 2
+        else:
+            valores = [val_item, desc_txt, un_txt, val_qtd, val_unit, val_tot]
+            col_item = 1
+
+        for idx, val in enumerate(valores, 1):
+            if idx == col_tot and eh_formula_tot:
+                cel = ws.cell(r, idx, val)
+            elif isinstance(val, str):
+                cel = _escrever_texto(ws, r, idx, val)
+            else:
+                cel = ws.cell(r, idx, val)
+            cel.font = fonte(14, idx == col_item)
+            cel.border = borda
+            if idx == col_desc:
+                cel.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True, indent=1)
+            elif idx == col_unit and eh_unit_sigiloso:
+                cel.alignment = Alignment(horizontal="center", vertical="center")
+            elif idx in (col_unit, col_tot):
+                cel.alignment = Alignment(horizontal="right", vertical="center", indent=1)
+                cel.number_format = FORMATO_MOEDA
+            elif idx == col_qtd:
+                cel.alignment = Alignment(horizontal="center", vertical="center")
+                cel.number_format = fmt_qtd
+            else:
+                cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=(idx != col_item))
+
+        ws.row_dimensions[r].height = _altura_texto(desc_txt, 62, minimo=30)
+
+    ws.freeze_panes = f"{get_column_letter(col_desc + 1)}{n0}"
+    ws.print_title_rows = f"{linha_cab}:{linha_cab}"
+
+    # Aba 2: Condições do TR
+    ws_cond = wb.create_sheet("Condições do TR")
+    for letra, largura in zip("ABCD", (30, 88, 17, 16), strict=True):
+        ws_cond.column_dimensions[letra].width = largura
+    for idx, rotulo in enumerate(["Assunto", "O que o TR diz", "Item do TR", "Página"], 1):
+        cel = _escrever_texto(ws_cond, 1, idx, rotulo)
+        cel.font = fonte(14, True, "FFFFFF")
+        cel.fill = fundo(COR_CABECALHO)
+        cel.border = borda
+        cel.alignment = Alignment(horizontal="center", vertical="center")
+    ws_cond.row_dimensions[1].height = 32
+
+    for r, cond in enumerate(condicoes, 2):
+        assunto = texto_excel(cond.get("assunto") or "") or ""
+        texto = texto_excel(cond.get("texto") or "") or ""
+        item_tr = texto_excel(cond.get("item_tr"))
+        pag_bruta = cond.get("pagina")
+        if isinstance(pag_bruta, int) and not isinstance(pag_bruta, bool):
+            pag_val: Any = pag_bruta
+        elif isinstance(pag_bruta, str) and pag_bruta.strip().isdigit():
+            pag_val = int(pag_bruta.strip())
+        else:
+            pag_val = texto_excel(pag_bruta)
+
+        for idx, val in enumerate([assunto, texto, item_tr, pag_val], 1):
+            if isinstance(val, str):
+                cel = _escrever_texto(ws_cond, r, idx, val)
+            else:
+                cel = ws_cond.cell(r, idx, val)
+            cel.font = fonte(14, idx == 1)
+            cel.border = borda
+            cel.alignment = Alignment(
+                horizontal="left" if idx < 3 else "center",
+                vertical="center",
+                wrap_text=True,
+                indent=1 if idx < 3 else 0,
+            )
+        ws_cond.row_dimensions[r].height = max(32, _altura_texto(texto, 72, minimo=32))
+
+    ws_cond.freeze_panes = "A2"
+    ws_cond.print_title_rows = "1:1"
+
+    for aba in (ws, ws_cond):
+        aba.sheet_view.zoomScale = 100
+        aba.page_setup.orientation = "landscape"
+        aba.page_setup.paperSize = 9
+        aba.page_setup.fitToWidth = 1
+        aba.page_setup.fitToHeight = 0
+        aba.sheet_properties.pageSetUpPr.fitToPage = True
+        aba.page_margins = PageMargins(left=0.3, right=0.3, top=0.4, bottom=0.4)
+
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    temporario = destino.with_name(f".{destino.name}.{os.getpid()}.tmp.xlsx")
+    wb.save(temporario)
+    os.replace(temporario, destino)
+
+    return {
+        "saida": str(destino),
+        "itens": len(itens),
+        "lotes": len(lotes),
+        "condicoes": len(condicoes),
+        "ok": conf["ok"],
+        "avisos": avisos,
+        "soma_calculada": conf["soma_calculada"],
+        "total_tr": conf["total_tr"],
+        "diferenca_total": conf["diferenca_total"],
+    }
+
+
+def _resolver_caminhos(args: argparse.Namespace) -> tuple[Path, Path, Path | None]:
+    if args.licitacao_id is not None and not chave_segura(args.licitacao_id):
+        raise SystemExit(f"licitacao_id inválido: {args.licitacao_id!r}")
+
+    pasta_agente: Path | None = None
+    if args.dados is not None:
+        pasta_agente = args.dados
+    elif args.licitacao_id is not None:
+        pasta_agente = PASTA_LICITACOES / args.licitacao_id / "agents" / NOME_AGENTE
+
+    if args.entrada is not None:
+        entrada = args.entrada
+    elif pasta_agente is not None:
+        entrada = pasta_agente / "analise" / "tr.json"
+    else:
+        raise SystemExit("informe licitacao_id, --dados ou --entrada")
+
+    if args.saida is not None:
+        saida = args.saida
+    elif pasta_agente is not None:
+        saida = pasta_agente / "analise" / "termo-de-referencia.xlsx"
+    else:
+        saida = entrada.parent / "termo-de-referencia.xlsx"
+
+    return entrada, saida, pasta_agente
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("licitacao_id", nargs="?")
+    parser.add_argument("--dados", type=Path, help="pasta do agente na licitação (com analise/)")
+    parser.add_argument("--entrada", type=Path, help="caminho para tr.json")
+    parser.add_argument("--saida", type=Path, help="caminho de saída para termo-de-referencia.xlsx")
+    parser.add_argument(
+        "--conferir",
+        action="store_true",
+        help="confere tr.json sem gerar planilha; sai 0 se tudo fecha e 1 se houver divergência",
+    )
+    args = parser.parse_args(argv)
+    entrada, saida, pasta_agente = _resolver_caminhos(args)
+
+    try:
+        dados = json.loads(entrada.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as erro:
+        print(json.dumps({"ok": False, "erro": f"{entrada}: {erro}"}, ensure_ascii=False))
+        return 1
+
+    if args.conferir:
+        res = conferir_tr(dados)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0 if res["ok"] else 1
+
+    if not isinstance(dados, dict):
+        print(json.dumps({"ok": False, "erro": f"{entrada}: raiz deve ser objeto JSON"}, ensure_ascii=False))
+        return 1
+
+    res = gerar_planilha(dados, saida, pasta_agente=pasta_agente)
+    print(json.dumps(res, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

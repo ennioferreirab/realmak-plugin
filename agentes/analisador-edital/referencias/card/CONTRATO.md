@@ -66,7 +66,7 @@ O contrato segue na versão 1. Os campos são opcionais tanto no consolidado qua
 - `grupo` vem de `edital.json`, com o mesmo enum de `habilitacao[].grupo`, e agrupa as exigências no card.
 - `motivo` resume em até 120 caracteres a lacuna documental ou o impedimento quando `situacao` for diferente de `atende`.
 - `acao` indica uma providência concreta. Informe `o_que`, `quem` e `ate` em `AAAA-MM-DD` ou vazio se o prazo estiver em aberto. Com `acao`, o card exibe “Ação necessária” (inclusive em `atende`, quando falta só coletar). Sem ela, o card interpreta `atende` como “Comprovado”, `parcial` como “Ação necessária” e `nao_atende` ou `verificar` como “Não comprovado”. Veja o critério de `situacao` abaixo. `prova` permanece como evidência na coluna Prova.
-- `pesquisa_incompleta` reúne por empresa, no topo do card, **somente** falhas reais de acesso, teto ou tempo que deixaram itens sem pesquisa suficiente numa empresa que deveria ter sido pesquisada. Empresas puladas de propósito em G1 (priorização por triagem) **não** entram em `pesquisa_incompleta`; ficam apenas em `empresas[]` com o resumo curto da triagem, sem aviso. Informe o alias, o que ficou sem conferir e o impacto, em linguagem de quem lê o card: sem `hab-NNN`, sem id de documento e sem bastidor da busca (rodada, ferramenta, paginação, contagem de resultados). Preserve a marcação `cobertura[].estado: "falha"` e os dados de consulta para o G2. Em saídas antigas sem `pesquisa_incompleta`, o card usa os registros de cobertura com estado `falha`.
+- `pesquisa_incompleta` reúne por empresa, no topo do card, **somente** falhas reais de acesso, teto ou tempo que deixaram itens sem pesquisa suficiente numa empresa que deveria ter sido pesquisada. Empresas puladas de propósito na escolha de empresas em GE (ou em G1 no fluxo antigo) **não** entram em `pesquisa_incompleta`; ficam apenas em `empresas[]` com o resumo curto da consulta ao Cérebro, sem aviso. Informe o alias, o que ficou sem conferir e o impacto, em linguagem de quem lê o card: sem `hab-NNN`, sem id de documento e sem bastidor da busca (rodada, ferramenta, paginação, contagem de resultados). Preserve a marcação `cobertura[].estado: "falha"` e os dados de consulta para o G2. Em saídas antigas sem `pesquisa_incompleta`, o card usa os registros de cobertura com estado `falha`.
 
 ### Níveis e agrupamento das pendências
 
@@ -277,8 +277,8 @@ Quando o analista refaz uma ou mais partes da análise escolhendo uma empresa es
 
 - **Prompt de todos os itens da rodada** (logo após `"Empresa deste cartão: ..."`):
   `Empresa escolhida pelo usuário neste pedido (dados.empresa_escolhida): <Nome> (cérebro \`<chave>\`). Ela é a empresa-alvo desta rodada, mesmo que não seja a mais aderente. Em analise/tecnica.json grave \`"empresa_avaliada": "<chave>"\`; em analise/precificacao.json use EXCLUSIVAMENTE os salários, encargos, tributos e custos dela e grave \`"empresa_precificada": "<chave>"\`. Em analise/habilitacao.json, \`mais_aderente\` segue o critério normal (não force a escolhida); se ela não fechar a habilitação, registre a ressalva.`
-- **Prompt do gestor (G1, G2, G3):**
-  `Empresa escolhida pelo usuário (dados.empresa_escolhida): \`<chave>\`. A rodada é para ela: em G1 mantenha-a em empresas_selecionadas e em G2 informe empresa_escolhida="<chave>"; se ela não fechar a habilitação, diga no porque, sem trocar de empresa.`
+- **Prompt do gestor (G1, GE, G2, G3):**
+  `Empresa escolhida pelo usuário (dados.empresa_escolhida): \`<chave>\`. A rodada é para ela: em GE mantenha-a em empresas_selecionadas e em G2 informe empresa_escolhida="<chave>"; se ela não fechar a habilitação, diga no porque, sem trocar de empresa.` (Em fluxos anteriores sem `GE`, o prompt cita `em G1`.)
 - **Regras por saída (nenhum campo novo em `habilitacao.json` nem em `topo.json`):**
   - `habilitacao.json`: mantém o comparativo completo das empresas (reaproveitando os parciais existentes das demais); `mais_aderente` continua seguindo o critério objetivo normal (não forçar a escolhida). Se a empresa escolhida não fechar a habilitação, registrar claramente a ressalva em `resultado` e **não trocar de empresa**.
   - `tecnica.json`: `empresa_avaliada` **obrigatório** (sempre, com ou sem escolha). Avalia a empresa escolhida, herdando os atestados/CATs dela; se ela não fechar a habilitação, registra a ressalva em `conclusao.ressalvas[]` e `conclusao.atencao[]` (sem bastidores da rodada) e **não troca de empresa**. O daemon recusa `empresa_avaliada` com outra empresa.
@@ -293,7 +293,7 @@ Disparo manual pela seção IA do card pode levar comentário de quem pediu, e o
 
 - no prompt do gestor e dos itens da rodada, a linha `Comentário de <nome> (pedido manual): <texto>`;
 - `fontes/comentario.json` na pasta do agente, removido nas rodadas sem comentário: `{"texto": "", "por": "nome de quem pediu", "em": "AAAA-MM-DDTHH:MM:SS"}`;
-- na retomada, `retomar = {tarefa_id, de}` (`de` é o id do portão ou da etapa: `G1`, `G2`, `G3`, `E2`…) e a linha `Retomada da tarefa <tarefa_id> a partir de <de>`. O daemon mantém os itens já concluídos e roda o gestor/etapa `de`; o plugin não refaz o que veio antes.
+- na retomada, `retomar = {tarefa_id, de}` (`de` é o id do portão ou da etapa: `G1`, `GE`, `G2`, `G3`, `EC`, `E2`…) e a linha `Retomada da tarefa <tarefa_id> a partir de <de>`. O daemon mantém os itens já concluídos e roda o gestor/etapa `de`; o plugin não refaz o que veio antes.
 
 O gestor e as skills tratam o comentário como decisão humana ([GESTOR.md](../../GESTOR.md#comentário-do-analista-e-retomada)). Quando ele mudou ou sustentou o portão, o `porque` da decisão (gravado pelo daemon em `relatorio/gestor.json`) começa com `Decidido com o comentário de <nome>: <texto curto>`. Divergência entre comentário e edital vira risco em `atencao[]` do `edital.json` (ou no `porque`, se o portão já passou), sem travar. Prazo novo dado pelo comentário corrige só o campo do `edital.json` (`prazos`) com `fonte: "Comentário de <nome>"`.
 
@@ -518,3 +518,22 @@ Todos opcionais para análise antiga; em análise com `gerado_em` de 17/12/2026 
 - **`conferencias_leitura`**: `{modelo_local: "ok|divergente|nao_conferido", ordem_de_grandeza: "ok|suspeito|nao_conferido", formulas_planilha_orgao: "lidas|sem_formulas|nao_aplica", observacoes: [{tema, resultado: "ok|problema", explicacao_simples}]}`. Compara a lista de itens por modelo e local (não só totais), testa se algum número está 10 ou 1.000 vezes maior ou menor, lê as fórmulas da planilha do órgão e escreve a explicação simples antes de apontar problema. O `validar_card.py` refaz a conta de ordem de grandeza (valor estimado × soma dos blocos do objeto) e acusa fator 10, 100 ou 1.000.
 
 Plano de conferência da precificação (recomendação 5): o revisor compara, entre `precificacao.json` e a planilha recalculada, empresa, custo, mensal, global e margem; ver a skill `revisar-trabalho-dos-agentes`.
+
+### Planilha fiel ao Termo de Referência (`analise/tr.json` e `analise/termo-de-referencia.xlsx`)
+
+Produzida em E1, em paralelo com `edital`, a partir do mapa de leitura (`tr-itens`, skill `planilha-tr`, T1 → `analise/tr.json`; `planilha-tr`, script `planilha_tr.py`, T0 → `analise/termo-de-referencia.xlsx`). A falha de qualquer um dos dois itens não bloqueia o portão G1.
+
+```json
+{"versao": 1, "gerado_em": "AAAA-MM-DDTHH:MM", "titulo": "PE 10/2026 · Órgão Exemplo · Cidade/UF",
+ "fonte": "edital.pdf (p. 12-30)", "sigiloso": false, "sem_tabela": false, "observacao": null,
+ "total_tr": 5000.0,
+ "itens": [{"item": 1, "lote": null, "descricao": "Texto literal do TR, sem resumir nem agrupar.",
+   "unidade": "Serviço", "quantidade": 10, "preco_unitario": 500.0, "total": 5000.0, "pagina": 14}],
+ "condicoes": [{"assunto": "Onde", "texto": "Sede administrativa do órgão.", "item_tr": "4.1", "pagina": 18}],
+ "conferencia": {"ok": true, "voltas": 1, "avisos": []}}
+```
+
+- **Fidelidade e preço ausente:** `descricao` copia o TR sem resumir, agrupar nem opinar. Preço ausente ou orçamento sigiloso é sempre `null`, nunca `0` (`sigiloso: true` quando o TR declara sigilo). Quando o TR não tiver tabela de itens, `sem_tabela: true`, `itens: []`, `total_tr: null` e `observacao` explica o fato.
+- **Conferência obrigatória (`planilha_tr.py --conferir`):** antes de concluir, a skill confere numeração sem buraco (global ou por lote), `quantidade × preco_unitario = total` em cada linha (ignorando diferença de arredondamento de até R$ 0,01) e soma igual a `total_tr` (comparada aos totais impressos quando todas as linhas têm total, senão a `quantidade × unitário`, ignorando até R$ 0,01 por item), relendo páginas afetadas (especialmente viradas de página) por até 3 voltas, sem nunca inventar valor para fechar a soma. Divergências persistentes ficam em `conferencia.avisos` e são exibidas como aviso no topo de `Itens do TR`.
+- **Formato de `analise/termo-de-referencia.xlsx`:** abas `Itens do TR` e `Condições do TR`, Arial 14, painel congelado, sem bloqueio, sem célula mesclada, seis colunas em `Itens do TR` (`Item`, `Descrição no TR`, `Unidade`, `Qtd.`, `Preço unitário do órgão`, `Total do órgão`, acrescentando `Lote` apenas quando houver mais de um lote), sem colunas extras à direita. Com `sigiloso: true`, a coluna `Preço unitário do órgão` mostra `"Sigiloso"` e o total fica em branco. Todo texto vindo do edital é gravado com `data_type = "s"` (sem apóstrofo visível) e nunca vira fórmula do Excel.
+

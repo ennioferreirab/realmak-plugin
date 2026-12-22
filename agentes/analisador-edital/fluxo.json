@@ -1,5 +1,5 @@
 {
-  "versao": 7,
+  "versao": 9,
   "etapas": [
     {
       "id": "E0",
@@ -55,22 +55,63 @@
           "saida": "analise/edital.json"
         },
         {
+          "id": "tr-itens",
+          "titulo": "Extração de itens e condições do TR",
+          "modo": "skill",
+          "tier": "T1",
+          "skill": "planilha-tr",
+          "depende_de": [
+            "mapa"
+          ],
+          "saida": "analise/tr.json"
+        },
+        {
+          "id": "planilha-tr",
+          "titulo": "Planilha do termo de referência",
+          "modo": "script",
+          "tier": "T0",
+          "depende_de": [
+            "tr-itens"
+          ],
+          "cmd": [
+            "python3",
+            "{pasta_agente_def}/skills/planilha-tr/scripts/planilha_tr.py",
+            "{licitacao_id}",
+            "--dados",
+            "{pasta_agente}"
+          ],
+          "saida": "analise/termo-de-referencia.xlsx"
+        }
+      ]
+    },
+    {
+      "id": "G1",
+      "titulo": "Triagem",
+      "portao": true,
+      "decisoes": [
+        "seguir",
+        "parar",
+        "humano"
+      ]
+    },
+    {
+      "id": "EC",
+      "titulo": "Consulta ao Cérebro",
+      "itens": [
+        {
           "id": "triagem-cerebro",
           "titulo": "Triagem estruturada no Cérebro",
           "modo": "skill",
           "tier": "T2",
           "skill": "cerebro",
           "passos": "triagem SQL nas 4 empresas ativas (realmak, nortfort, aforca, una; nunca sublime) cruzando edital, balanço, atestados e certidões. Modo ficha (modo_ficha.py): references/ficha.md.",
-          "saida": "fontes/triagem_cerebro.json",
-          "depende_de": [
-            "edital"
-          ]
+          "saida": "fontes/triagem_cerebro.json"
         }
       ]
     },
     {
-      "id": "G1",
-      "titulo": "Triagem e seleção",
+      "id": "GE",
+      "titulo": "Escolha das empresas",
       "portao": true,
       "decisoes": [
         "seguir",
