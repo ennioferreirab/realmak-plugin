@@ -98,6 +98,7 @@ def test_skills_unicas_e_frontmatter():
         "coletar-edital",
         "pasta-licitacao",
         "guia-leitura-edital",
+        "planilha-tr",
         "analise-tecnica",
         "conferir-habilitacao",
         "cotacao-fornecedor",
@@ -115,7 +116,7 @@ def test_skills_unicas_e_frontmatter():
 
 def test_fluxo_e_referencias():
     fluxo = ler_json(ANALISADOR / "fluxo.json")
-    assert fluxo["versao"] == 7
+    assert fluxo["versao"] == 8
     ids = set()
     saidas = {}
     etapas = {}
@@ -167,10 +168,19 @@ def test_fluxo_e_referencias():
         "skill", "coletar-edital", "T2", "fontes/coleta.json",
     )
     e1 = {i["id"]: i for i in etapas["E1"]["itens"]}
-    assert set(e1) == {"resumo", "mapa", "edital", "triagem-cerebro"}
+    assert set(e1) == {"resumo", "mapa", "edital", "tr-itens", "planilha-tr", "triagem-cerebro"}
     assert not e1["resumo"].get("depende_de")
     assert not e1["mapa"].get("depende_de")
     assert set(e1["edital"]["depende_de"]) == {"resumo", "mapa"}
+    tr_itens = e1["tr-itens"]
+    assert (tr_itens["modo"], tr_itens["skill"], tr_itens["tier"]) == ("skill", "planilha-tr", "T1")
+    assert tr_itens["depende_de"] == ["mapa"] and tr_itens["saida"] == "analise/tr.json"
+    assert "passos" not in tr_itens and not tr_itens.get("sempre")
+    planilha_tr = e1["planilha-tr"]
+    assert (planilha_tr["modo"], planilha_tr["tier"]) == ("script", "T0")
+    assert planilha_tr["depende_de"] == ["tr-itens"]
+    assert planilha_tr["saida"] == "analise/termo-de-referencia.xlsx"
+    assert not planilha_tr.get("sempre")
     triagem = e1["triagem-cerebro"]
     assert (triagem["skill"], triagem["tier"]) == ("cerebro", "T2")
     assert triagem["depende_de"] == ["edital"] and triagem["saida"] == "fontes/triagem_cerebro.json"
@@ -215,7 +225,7 @@ def test_fluxo_e_referencias():
 def test_visao_fluxo_contrato_canvas():
     visao = ler_json(ANALISADOR / "visao.json")
     assert visao["versao"] == 1
-    assert visao["gerado_de"]["plugin_versao"] == "0.54.3"
+    assert visao["gerado_de"]["plugin_versao"] == "0.55.0"
     destinos_validos = {"proxima", "parar", "humano", "rerodar", "precos"}
     itens_por_id = {}
     for etapa in visao["etapas"]:
@@ -241,6 +251,9 @@ def test_visao_fluxo_contrato_canvas():
                     assert item["skill_arquivos"] == []
     assert itens_por_id["tecnica"]["skill_origem"] == "agente"
     assert itens_por_id["tecnica"]["skill_caminho"] == "analisador-edital/skills/analise-tecnica/SKILL.md"
+    assert itens_por_id["tr-itens"]["skill_origem"] == "agente"
+    assert itens_por_id["tr-itens"]["skill_caminho"] == "analisador-edital/skills/planilha-tr/SKILL.md"
+    assert itens_por_id["planilha-tr"]["skill_origem"] == "agente"
     assert itens_por_id["habilitacao"]["skill_origem"] == "plugin"
     assert itens_por_id["habilitacao"]["skill_caminho"] == "analisar-habilitacao/SKILL.md"
 
@@ -365,7 +378,7 @@ def test_contrato_do_card(arquivo, objetos, listas):
 def test_montagem_proposta_e_assinaturas():
     visao = ler_json(AGENTES / "montagem-proposta/visao.json")
     assert visao["agente"] == "montagem-proposta"
-    assert visao["gerado_de"]["plugin_versao"] == "0.54.3"
+    assert visao["gerado_de"]["plugin_versao"] == "0.55.0"
     for rel in (
         "plugins/realmak/skills/redigir-declaracoes/SKILL.md",
         "plugins/realmak/skills/montar-documentacao-disputa/SKILL.md",
