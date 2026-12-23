@@ -1102,6 +1102,12 @@ def falta_essencial(edital, tec, prec):
             "documento": None, "dado": "conferir a quantidade no edital", "fonte": "Leitura do edital",
             "impede": "confiar no preço: a leitura não disse onde está o que será atendido e quanto",
             "pedir": "analisar de novo", "procurado": "leitura gravada"}]}
+    demanda = ESSENCIAL["demanda_suposta"](tec)
+    if demanda:
+        return {"titulo": "falta equipe com base real", "itens": [{
+            "documento": None, "dado": "equipe com base real", "fonte": "Análise técnica",
+            "impede": f"confiar no preço: a equipe saiu de uma parte suposta da demanda ({_curto(demanda[0], 40)})",
+            "pedir": "refazer com as quantidades e composições do orçamento do órgão", "procurado": "análise técnica gravada"}]}
     trechos = ESSENCIAL["custo_por_porcentagem"](prec)
     if not trechos:
         return None

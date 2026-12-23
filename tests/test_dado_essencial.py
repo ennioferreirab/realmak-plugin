@@ -84,6 +84,8 @@ def test_custo_tirado_do_orcado_nao_da_nota(analise):
     ("Estimado pelo orçado de cada serviço", True), ("(P) 58% do preço sem BDI", True), ("a 90% do referencial do órgão", True),
     ("50% do custo direto do orçamento do órgão", True), ("terceiros a 70% a 95% do orçado", True),
     ("mediana de até 3 anúncios; sem anúncio, o máximo do edital mais 5%", False), ("a 99% da referência SINAPI", False),
+    ("Materiais e equipamentos a 80% da tabela, sem cotação", True), ("mão de obra a 40% do valor da OS", True),
+    ("oferta de R$ 82,00 (82% da tabela)", False), ("preço do insumo na tabela oficial", False),
     ("contingência de 3% dos custos diretos", False), ("administração de 4% do preço", False), ("verba a 105% do máximo", False),
 ])
 def test_porcentagem_do_orcado_contra_base_legitima(texto, suposicao):
@@ -122,3 +124,34 @@ def test_validador_cobra_o_campo_e_recusa_dimensionamento_sem_dado(analise):
     pontuar(analise)
     saida = rodar(validar, analise / "analise")[1]
     assert "tecnica.json: OK" in saida and "precificacao.json: OK" in saida, saida
+
+
+@pytest.mark.parametrize(("nome", "suposicao"), [
+    ("Desconto de 15% (85% do orçado), custo a 60% do orçado", True), ("Desconto de 25% com custo real a 55% da tabela", True),
+    ("Peças a 70% do valor de mercado", False), ("Desconto de 25%, o limite do edital", False), ("Teto do edital: sem desconto", False), ("Mão de obra +20%", False),
+])
+def test_cenario_com_custo_suposto(nome, suposicao):
+    assert bool(ESSENCIAL["custo_por_porcentagem"]({"cenarios": [{"nome": nome}]})) is suposicao
+
+
+@pytest.mark.parametrize(("fonte", "suposicao"), [
+    ("Cenário-base de 20% do valor da capital", True), ("25% do estimado do grupo", True),
+    ("Orçamento analítico, item 1.1: 2.360 m² a 0,8038 h", False), ("TR 5.2: 2 técnicos, 20% de periculosidade", False),
+])
+def test_equipe_de_fracao_da_demanda_nao_da_nota(analise, fonte, suposicao):
+    mexer(analise, "edital", dados_essenciais=COMPLETO)
+    mexer(analise, "tecnica", gerado_em="2026-12-24T10:00", equipe=[{"funcao": "Pedreiro", "quantidade": 28, "fonte": fonte}])
+    assert (pontuar(analise)["score"] is None) is suposicao
+    assert ("fração da demanda" in rodar(SCRIPTS / "validar_card.py", analise / "analise/tecnica.json")[1]) is suposicao
+
+
+@pytest.mark.parametrize(("nao_lido", "aceita"), [
+    ({"arquivo": "Edital completo", "motivo": "só veio a capa"}, False),
+    ({"arquivo": "Termo de Referência e anexos", "motivo": "não veio"}, False),
+    ({"arquivo": "Termo de referência", "paginas": "40-41", "motivo": "imagem"}, True),
+    ({"arquivo": "Termo de referência da versão anterior", "motivo": "superado"}, True),
+    ({"arquivo": "Termo de referência (complemento), página 35", "motivo": "sem texto"}, True),
+    ({"arquivo": "Avisos do portal", "motivo": "não abriu"}, True),
+])
+def test_termo_nao_lido_nao_e_dado_completo(nao_lido, aceita):
+    assert (ESSENCIAL["validar"]({"dados_essenciais": COMPLETO, "nao_lido": [nao_lido]}, True) == []) is aceita
