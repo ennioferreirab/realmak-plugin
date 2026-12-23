@@ -13,6 +13,15 @@ Se falta [dado essencial](../analisar-edital/references/dado-essencial.md) (`edi
 
 Parta da lista de peças e kits, do edital e do TR. Identifique itens pelo código do edital ou pela seção e descrição. Separe peças incluídas no lance das pagas sob demanda. Grave a saída pedida pelo fluxo com as ofertas compatíveis, unidade ou embalagem, frete e data, e as peças sem referência confirmada. Em fornecimento, a análise técnica pesquisa os itens ofertados; se este certame não incluir peças de manutenção no lance, marque esta pesquisa como não aplicável. No uso manual, use a lista da análise técnica se ela já existir e entregue pelo formato habitual.
 
+## Serviço por composição: a lista é a curva ABC de insumos
+
+Em contrato por ordem de serviço ou desconto sobre tabela (SINAPI e similares), o edital não traz "lista de peças". Os materiais estão nas planilhas do órgão, e a falta de um arquivo com esse nome não encerra a cotação.
+
+1. Junte por script os insumos do tipo Material de todas as planilhas dos grupos disputados, somando a quantidade por código. Planilha que não está no card: baixe pelo link de `fontes/mapa_leitura.json` (`pastas_nuvem`).
+2. Ordene pelo valor e cote os que somam 80% do valor de material, até 25 insumos.
+3. Compare na mesma unidade com o preço da tabela **sem BDI**. Anúncio acima da tabela também vale: a cotação serve para achar o custo, e não para justificar desconto.
+4. Em cada item, grave o código, a quantidade do ano e o preço da tabela junto da oferta. Diga na cobertura quanto do valor de material foi cotado.
+
 ## Objetivo e escopo
 
 Preencher a planilha fornecida pelo usuário com custos de aquisição de materiais e execução de serviços para elaboração interna de proposta de licitação. Trabalhar em português do Brasil, com valores em reais.
