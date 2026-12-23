@@ -16,7 +16,7 @@ ESSENCIAL = runpy.run_path(str(SCRIPTS / "dado_essencial.py"))
 FALTA = {"completo": False, "faltam": [{
     "documento": "Estudo Técnico Preliminar", "dado": "quantidade e capacidade das câmaras", "fonte": "TR 4.3",
     "impede": "calcular horas, peças e preço", "pedir": "o estudo e a relação de câmaras por unidade", "procurado": "pasta e PNCP"}]}
-COMPLETO = {"completo": True, "faltam": []}
+COMPLETO = {"completo": True, "base": "TR 1.1, p. 3: 22 aparelhos", "faltam": []}
 
 
 @pytest.fixture
@@ -65,6 +65,13 @@ def test_dado_completo_e_analise_antiga_continuam_com_nota(analise):
     assert isinstance(antiga, int) and pontuar(analise)["score"] == antiga
 
 
+@pytest.mark.parametrize("campo", [None, {"completo": True, "faltam": []}])
+def test_leitura_nova_que_nao_responde_fica_sem_nota(analise, campo):
+    mexer(analise, "edital", gerado_em="2026-12-23T10:00", **({"dados_essenciais": campo} if campo else {}))
+    topo = pontuar(analise)
+    assert topo["score"] is None and topo["falta_essencial"]["titulo"] == "falta conferir a quantidade no edital"
+
+
 def test_custo_tirado_do_orcado_nao_da_nota(analise):
     mexer(analise, "edital", dados_essenciais=COMPLETO)
     mexer(analise, "precificacao", componentes=[
@@ -103,6 +110,8 @@ def test_validador_cobra_o_campo_e_recusa_dimensionamento_sem_dado(analise):
     assert "dados_essenciais obrigatório" in rodar(validar, analise / "analise/edital.json")[1]
     mexer(analise, "edital", dados_essenciais={"completo": False, "faltam": []})
     assert "ao menos um item" in rodar(validar, analise / "analise/edital.json")[1]
+    mexer(analise, "edital", dados_essenciais={"completo": True, "faltam": []})
+    assert "pede base" in rodar(validar, analise / "analise/edital.json")[1]
     mexer(analise, "edital", dados_essenciais=FALTA)
     mexer(analise, "tecnica", equipe=[{"funcao": "Técnico", "quantidade": 2}])
     saida = rodar(validar, analise / "analise")[1]

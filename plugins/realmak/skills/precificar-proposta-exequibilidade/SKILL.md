@@ -59,7 +59,7 @@ O pedido tem `modo` (`preco`, `desconto`, `margem` ou `premissas`), os números 
 
 ## O preço é uma base, não uma lista de avisos
 
-A precificação é o ponto de partida para a pessoa seguir (Ennio, 15/12/2026). Com o dado essencial em mãos, use o que está cadastrado e as cotações, sem transformar isso em aviso, risco ou tarefa. Não escreva em `resumo`, `condicoes[]`, `premissa_motivo` nem em outro texto do card:
+A precificação é o ponto de partida para a pessoa seguir (15/12/2026). Com o dado essencial em mãos, use o que está cadastrado e as cotações, sem transformar isso em aviso, risco ou tarefa. Não escreva em `resumo`, `condicoes[]`, `premissa_motivo` nem em outro texto do card:
 
 - a competência ou a idade da base salarial, nem pedido para atualizar a base;
 - confirmação de tributo com a contabilidade quando há alíquota cadastrada (serviço ou venda de peças);

@@ -17,7 +17,7 @@ from pathlib import Path
 CAMPOS = ("dado", "fonte", "impede", "pedir", "procurado")
 TEXTO_MAX = 160
 # Análise gerada a partir daqui precisa responder ao campo; as antigas continuam lidas como antes.
-DESDE = "2026-12-23T02"
+DESDE = "2026-12-23T01"
 SAIU = 3
 NAO_E_PRECO = ("termo-de-referencia.xlsx", "analise-fornecimento.xlsx")
 
@@ -83,7 +83,9 @@ def validar(dados: object, obrigatorio: bool) -> list[str]:
     if not isinstance(campo, dict) or not isinstance(campo.get("completo"), bool) or not isinstance(campo.get("faltam"), list):
         return ["dados_essenciais deve ter completo (true ou false) e faltam (lista)"]
     if campo["completo"]:
-        return ["dados_essenciais: completo true não combina com itens em faltam"] if campo["faltam"] else []
+        if campo["faltam"]:
+            return ["dados_essenciais: completo true não combina com itens em faltam"]
+        return [] if _texto(campo.get("base")) else ["dados_essenciais: completo true pede base (documento, página e a quantidade encontrada)"]
     if not campo["faltam"]:
         return ["dados_essenciais: completo false pede ao menos um item em faltam"]
     erros = []

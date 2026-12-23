@@ -12,7 +12,7 @@ description: Regras do score 0–100 (a única nota), das justificativas por con
 
 Só existe a nota de **0 a 100**. A nota de 1 a 5 e a lista curta de motivos saíram (Ennio, decisão D). Três contas, com os pesos de `parametros.pesos_nota` do painel (AGENTS §2; reserva 30/30/40, a tela exige soma 100). Cada conta é `maximo` menos o que as justificativas tiram: `pontos = maximo + soma(efeito_pontos)`. Falta de dado dá pontos parciais, nunca zero, e liga `falta_confirmar`.
 
-**Sem dado essencial não há nota** (Ennio, 23/12/2026; [regra](../../../../plugins/realmak/skills/analisar-edital/references/dado-essencial.md)). Se `edital.json` ou `tecnica.json` diz que falta, ou se o custo gravado é porcentagem do valor orçado, o script grava `score: null`, `decisao.codigo: "sem_nota"`, `falta_essencial` e troca `precificacao.json` por uma versão sem números. Não depende do que a IA escreveu. Análise antiga, sem `dados_essenciais`, segue a conta de antes.
+**Sem dado essencial não há nota** (23/12/2026; [regra](../../../../plugins/realmak/skills/analisar-edital/references/dado-essencial.md)). Se `edital.json` ou `tecnica.json` diz que falta, ou se o custo gravado é porcentagem do valor orçado, o script grava `score: null`, `decisao.codigo: "sem_nota"`, `falta_essencial` e troca `precificacao.json` por uma versão sem números. Não depende do que a IA escreveu. Análise antiga, sem `dados_essenciais`, segue a conta de antes; análise nova sem a resposta fica sem nota.
 
 | Conta (chave) | Pontos |
 |---|---|

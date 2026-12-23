@@ -1091,12 +1091,17 @@ def _pontos_lucro_por_margem(margem, minima, maximo):
 
 
 def falta_essencial(edital, tec, prec):
-    """O que impede a nota: dado que falta no certame ou custo tirado do próprio valor orçado (Ennio, 23/12/2026)."""
+    """O que impede a nota: dado que falta no certame ou custo tirado do próprio valor orçado (23/12/2026)."""
     itens = ESSENCIAL["faltas"](edital, tec)
     if itens:
         return {"titulo": ESSENCIAL["titulo"](itens), "itens": itens}
-    if ESSENCIAL["validar"](edital, True):  # análise antiga, sem o campo ou malformado: a conta de antes
-        return None
+    if ESSENCIAL["validar"](edital, True):
+        if str((edital or {}).get("gerado_em") or "") < ESSENCIAL["DESDE"]:  # análise antiga: a conta de antes
+            return None
+        return {"titulo": "falta conferir a quantidade no edital", "itens": [{
+            "documento": None, "dado": "conferir a quantidade no edital", "fonte": "Leitura do edital",
+            "impede": "confiar no preço: a leitura não disse onde está o que será atendido e quanto",
+            "pedir": "analisar de novo", "procurado": "leitura gravada"}]}
     trechos = ESSENCIAL["custo_por_porcentagem"](prec)
     if not trechos:
         return None
