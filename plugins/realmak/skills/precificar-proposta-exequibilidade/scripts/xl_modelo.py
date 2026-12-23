@@ -668,7 +668,7 @@ def montar(dados):
             ["Tributos no sistema", f"=«trib»+{B(3)}", "Tributos dos serviços mais os da verba"],
             ["Teto dos serviços", f"=«teto.sis»-{B(1)}", "Teto no sistema menos a verba de peças por mês"],
             ["Sem lucro nem prejuízo no sistema", f"=ROUNDUP(MAX(0,(«custo»-{B(6)})/(1-«trib.pct»))+{B(1)},2)", "Preço total em que o lucro no sistema é zero"],
-            ["Limite do edital: abaixo dele o preço é inexequível", "=«inex»*«teto.sis»", "Fração do teto no sistema; é o único limite de preço mínimo do edital"]])
+            ["Limite do edital: abaixo dele o órgão pode pedir prova do preço", "=«inex»*«teto.sis»", "Fração do teto no sistema; é o único limite de preço mínimo do edital"]])
         r8.c[B(8)]["f"] = "p"
         for k, nome in ((0, "lance.srv"), (1, "verba.m"), (4, "vbc.m"), (3, "trib.vb"), (6, "lucro.vb"), (7, "lucro.sis"), (8, "margem.sis"), (9, "custo.sis"),
                         (10, "trib.sis"), (11, "teto.srv"), (12, "zero.sis"), (13, "lim.sis")):

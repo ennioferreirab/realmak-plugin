@@ -98,11 +98,11 @@ def test_premissas_parciais_mantem_o_resto():
     assert res["preco_mensal"] == pytest.approx(100_000 / 0.90, abs=0.01)
 
 
-def test_inexequivel_nao_e_escondido_pelo_limite_de_75_por_cento():
+def test_preco_abaixo_de_75_por_cento_leva_aviso_e_nao_reprova():
     # 8,4 milhões em 60 meses ainda fecha margem positiva, mas está abaixo de 75% de 10,14 milhões (7,605 mi)
     res = ap.calcular(atual(), pedido(modo="preco", preco_mensal=120_000), edital=MANUTENCAO)
     assert res["preco_global"] < 10_140_000 * 0.75
-    assert res["exequivel"] == "nao"
+    assert res["margem_pct"] > 0 and res["exequivel"] != "nao"
     assert any("75%" in a for a in res["avisos_pedido"])
     assert any(c["nome"] == "Limite de 75% do valor orçado" for c in res["cenarios"])
     neg = ap.calcular(atual(), pedido(modo="preco", preco_mensal=100_000), edital=MANUTENCAO)
@@ -125,11 +125,13 @@ def test_piso_nao_reprova_disputa_parcial_nem_credenciamento(cabecalho, aviso):
 
 def test_cli_le_o_edital_ao_lado_da_precificacao(tmp_path):
     (tmp_path / "precificacao.json").write_text(json.dumps(atual()), encoding="utf-8")
-    (tmp_path / "edital.json").write_text(json.dumps(MANUTENCAO), encoding="utf-8")
+    compra = {"cabecalho": {"tipo_objeto": "fornecimento", "criterio": "Menor preço global"}}
+    (tmp_path / "edital.json").write_text(json.dumps(compra), encoding="utf-8")
     (tmp_path / "pedido.json").write_text(json.dumps(pedido(modo="preco", preco_mensal=120_000)), encoding="utf-8")
     saida = tmp_path / "saida.json"
     assert ap.main([str(tmp_path / "precificacao.json"), str(tmp_path / "pedido.json"), str(saida)]) == 0
-    assert json.loads(saida.read_text(encoding="utf-8"))["exequivel"] == "nao"
+    nomes = [c["nome"] for c in json.loads(saida.read_text(encoding="utf-8"))["cenarios"]]
+    assert "Limite de 50% do valor orçado" in nomes  # compra: sem ler o edital, seria 75%
 
 
 def test_cenarios_sensibilidade_e_resumo_sao_refeitos():

@@ -39,7 +39,8 @@ Regras (CONTRATO.md):
   `componentes[].resumo` (opcional) até 140 caracteres; `cidades_atendidas` (opcional) com duas ou mais cidades;
   `vigencia_precificacao.linhas` com Vigência e Reajuste (card antigo traz também "Efeito na margem");
   `testes_risco` só em card antigo.
-- edital.json: `atencao[].gravidade` em muito_alta|alta|media|baixa.
+- edital.json: `atencao[].gravidade` em muito_alta|alta|media|baixa; serviço fora do DF é "media" e limite de preço
+  inexequível é "baixa"; `cabecalho.uf_execucao` obrigatório; precificacao.json: fora do DF, `equipe_base` "local" (avisos_grupo.py).
 """
 
 from __future__ import annotations
@@ -338,6 +339,7 @@ BASTIDOR_PROVA_RE = re.compile(
 
 
 ESSENCIAL = runpy.run_path(str(Path(__file__).with_name("dado_essencial.py")))
+AVISOS = runpy.run_path(str(Path(__file__).with_name("avisos_grupo.py")))
 
 
 def analise_nova(dados: object) -> bool:
@@ -794,6 +796,7 @@ def validar_edital(edital: dict) -> list[str]:
     erros: list[str] = []
     erros += validar_cadastro_previo(edital)
     erros += ESSENCIAL["validar"](edital, str(edital.get("gerado_em") or "") >= ESSENCIAL["DESDE"])
+    erros += AVISOS["validar_edital"](edital)
     conv = edital.get("convocacao")
     if conv is not None:
         if not isinstance(conv, dict) or conv.get("modo") not in MODOS_CONVOCACAO:
@@ -2149,6 +2152,7 @@ def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
 
     arquivos = tec.get("arquivos")
     edital = ESSENCIAL["ler"](pasta_agente / "analise" / "edital.json") if pasta_agente else None
+    erros += AVISOS["validar_tecnica"](tec, edital)
     erros += ESSENCIAL["validar"](tec, False)
     if str(tec.get("gerado_em") or "") >= ESSENCIAL["DESDE"]:
         erros += [f"equipe calculada por fração da demanda é suposição ('{t}'): use a quantidade estimada pelo órgão e as horas das composições"
@@ -2456,6 +2460,7 @@ def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[s
     erros += validar_texto_precificacao(prec)
     erros += validar_visao_estrategica(prec.get("visao_estrategica"), obrigatoria=False)
     erros += validar_precificacao_v3(prec)
+    erros += AVISOS["validar_precificacao"](prec, edital)
     return erros
 
 

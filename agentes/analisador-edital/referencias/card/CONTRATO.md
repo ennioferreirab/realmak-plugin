@@ -8,7 +8,7 @@ O agente grava em `licitacoes/<id>/agents/analisador-edital/analise/`. Toda list
 
 ```json
 {"versao": 1, "gerado_em": "AAAA-MM-DDTHH:MM",
- "cabecalho": {"modalidade": "", "orgao": "", "uasg": "", "objeto": "", "tipo_objeto": "manutencao|fornecimento|outro_servico|misto",
+ "cabecalho": {"modalidade": "", "orgao": "", "uasg": "", "objeto": "", "tipo_objeto": "manutencao|fornecimento|outro_servico|misto", "uf_execucao": ["DF"],
    "valor_estimado": 0, "valor_sigiloso": false, "valor_estimado_fonte": "", "valor_estimado_escopo": "global|lote|item",
    "criterio": "", "modo_disputa": "", "portal": "", "link": "",
    "portal_sessao": {"nome": "", "url": "", "id_no_portal": "", "fonte": "",
@@ -153,7 +153,7 @@ Todos opcionais; análise antiga sem eles continua válida e o card trata a aus�
 
 - `edital.json.convocacao`: `{modo, fonte}`. `"separada"`: o pregoeiro pede primeiro a proposta ajustada e só depois de aceita pede a habilitação (ex.: Edital 8.1 e 10.1/10.3). `"conjunta"`: proposta e habilitação no mesmo pedido; o card junta as etapas 2 e 3. `fonte` é o item do edital. Sem base no edital, `null` (nunca inventar).
 - `edital.json.atencao[]` (o que o card mostra em "Riscos do edital"):
-  - `gravidade`: `"muito_alta"` (selo "Muito alto", acima de "Alta") quando algum local de atendimento só é acessado por barco ou aeronave, e nos casos que as instruções de Análise do grupo mandarem; `"alta"`, `"media"` ou `"baixa"` pelo efeito previsto no edital.
+  - `gravidade`: `"muito_alta"` (selo "Muito alto", acima de "Alta") quando algum local de atendimento só é acessado por barco ou aeronave, e nos casos que as instruções de Análise do grupo mandarem; `"alta"`, `"media"` ou `"baixa"` pelo efeito previsto no edital. Serviço fora de Brasília é `"media"` e limite de preço inexequível é `"baixa"` (`analisar-edital/references/avisos-do-grupo.md`).
   - `situacao`: `"aberto"` (pede ação ou decisão; padrão se ausente) ou `"resolvido"` (já atendido ou virou orientação).
   - `resolucao`: frase curta de até 160 caracteres, obrigatória quando resolvido (ex.: `"Atende: CAO de 1.140 TR"`).
   - `destino`: `{tipo, ref}`, obrigatório quando resolvido e recomendado nos abertos. `tipo` em `"exigencia"` (`ref` = `id` da exigência, o `hab-NNN` de `habilitacao[]`), `"etapa"` (`ref` = `"sessao"|"proposta"|"habilitacao"|"contrato"`), `"precificacao"`, `"tecnica"` ou `"edital"` (`ref` vazio; a tela vai à seção). O card mostra os abertos, recolhe os resolvidos ("Resolvidos · N") e liga cada um ao destino.
@@ -214,7 +214,7 @@ Em `precificacao.json`, `tributos_pct` e `margem_minima_pct` opcionais registram
 
 **Sem piso seguro** (aditivo, 0.54.0; Ennio, 18/12/2026): a precificação nova não grava `piso_sugerido`, não grava a faixa `faixas_lance[].tipo = "piso_seguro"` nem o cenário "Margem mínima"; ficam teto, preço-alvo e zero a zero (`equilibrio`). Análise antiga que os traz continua válida (o validador aceita; o card, o painel, o relatório e a planilha não os mostram). A margem mínima (`margem_minima_pct`, do parâmetro do grupo; hoje 3) só mede se o preço-alvo dá lucro. O limite de inexequibilidade do edital (75% ou 50% do orçado) continua como aviso, não como faixa.
 
-`exequivel`, no principal e em cada cenário, sai sempre da regra (`classificar`, de `aplicar_pedido.py`): preço acima do orçado é `nao` (com `exequivel_motivo: "acima do valor orçado"`); depois o piso sobre o orçado e `margem_pct` contra a margem mínima do grupo (negativa: `nao`; abaixo da mínima: `no_limite`; senão `sim`). O que foi escrito na precificação é regravado pelo item `selo-preco` do fluxo, que roda em toda rodada, e pelo score. Sem `margem_pct`, o item fica sem rótulo, salvo se o teto ou o piso reprovar.
+`exequivel`, no principal e em cada cenário, sai sempre da regra (`classificar`, de `aplicar_pedido.py`): preço acima do orçado é `nao` (com `exequivel_motivo: "acima do valor orçado"`); depois, `margem_pct` contra a margem mínima do grupo (negativa: `nao`; abaixo da mínima: `no_limite`; senão `sim`). O que foi escrito na precificação é regravado pelo item `selo-preco` do fluxo, que roda em toda rodada, e pelo score. Sem `margem_pct`, o item fica sem rótulo, salvo se o teto reprovar. Preço abaixo do limite de 75% ou 50% só gera aviso.
 
 **Lance que soma a verba de peças** (opcional e aditivo; desde 0.48.0): quando `edital.json.cabecalho.unidade_lance.inclui_pecas` é `true`, a precificação grava `lance_inclui_pecas: true` e os campos de preço (`preco_mensal`, `preco_global`, `custo_mensal`, `tributos_pct`, `margem_pct`, `valor_estimado_disputado`, `faixas_lance[]`, `cenarios[]`) são do **lance total** (serviços + verba de peças), o mesmo valor que o analista digita no sistema do órgão. A parte de serviços e a da verba ficam em dois blocos de detalhe:
 
@@ -243,7 +243,8 @@ Em `precificacao.json`, `tributos_pct` e `margem_minima_pct` opcionais registram
 - `valor_estimado_disputado`: orçado só dos itens ou lotes que a empresa disputa, no mesmo período do `preco_global`. É com ele que o piso compara; sem ele, compara com `valor_estimado` apenas quando a disputa é do objeto inteiro.
 - `escopo_parcial: true`: o `preco_global` cobre só parte do objeto. Sem o orçado da parte (e também quando `edital.json.cabecalho.criterio` julga por item, lote ou grupo que não seja único), o piso não reprova: vira aviso.
 - `julgamento_por_preco: false`: não há disputa de preço (credenciamento, preço fixado pelo órgão). O piso não se aplica.
-- `servico_engenharia`: `true` para obra ou serviço de engenharia, inexequível abaixo de 75% do orçado (Lei 14.133/2021, art. 59, §4º); `false` para bens e serviços em geral, em que abaixo de 50% é só indício e vira aviso, sem reprovar (IN Seges/ME 73/2022, art. 34). Só obra ou serviço de engenharia abaixo de 75%, no mesmo escopo, torna o preço `nao`. Sem o campo, vale `cabecalho.tipo_objeto` (`manutencao` é engenharia, `fornecimento` não); quando não dá para saber, abaixo de 75% vira aviso.
+- `equipe_base`: `"local"`, obrigatório no serviço fora do DF. O custo-base não leva viagem desde Brasília; a equipe saindo de lá é só um item de `cenarios[]` (`analisar-edital/references/avisos-do-grupo.md`).
+- `servico_engenharia`: `true` para obra ou serviço que o certame chama de engenharia, com limite de 75% do orçado (Lei 14.133/2021, art. 59, §4º); `false` para bens e serviços em geral, com limite de 50% (IN Seges/ME 73/2022, art. 34). Abaixo do limite é aviso, e nunca torna o preço `nao`. Sem o campo, vale `cabecalho.tipo_objeto` (`manutencao` é engenharia, `fornecimento` não); quando não dá para saber, abaixo de 75% vira aviso.
 
 ### Pedido de precificação
 
@@ -433,13 +434,13 @@ Pedido de Ennio (decisões A a D, aprovadas em 17/12/2026), combinado com o real
   - **Regra de soma:** `pontos` da conta = `maximo` + soma dos `efeito_pontos` dela. `score.py --validar` confere.
   - Dificuldade que já está no preço **não tira ponto de novo**: tem `efeito_pontos: 0` e vira, no máximo, uma justificativa `"+"` ("A equipe em Natal já está no preço"). Nome de exigência que a conta já paga em outra conta não é cobrado duas vezes (Ennio, decisão A).
 - `limitou` (até 200 caracteres): uma frase que diz o que limitou a nota. Sem trava: "A nota é a soma das três contas." Com trava: soma e causa.
-- `limite_nota` (ou `null` sem trava): `teto` (20), `causa` (enum) e `texto` curto. Prejuízo no teto do edital, habilitação sem saída a tempo (nenhuma empresa fecha), técnica "não atende", preço acima do orçado e preço abaixo do piso legal limitam o total a 20. "Inexequível" só aparece para o critério do edital (`preco_abaixo_do_piso`); prejuízo é "prejuízo".
+- `limite_nota` (ou `null` sem trava): `teto` (20), `causa` (enum) e `texto` curto. Prejuízo no teto do edital, habilitação sem saída a tempo (nenhuma empresa fecha), técnica "não atende" e preço acima do orçado limitam o total a 20. `preco_abaixo_do_piso` só existe em análise até 23/12/2026: hoje é aviso. "Inexequível" só aparece para o limite do edital; prejuízo é "prejuízo".
 - `o_que_mudaria` (opcional): uma frase com o que levaria a nota ao alto e `score_depois`; sai de `precificacao.json.falta_confirmar_juntas` quando existir.
 - `falta_confirmar` (booleano) e `falta_confirmar_motivo` (até 90 caracteres, o que falta e o efeito): quando falta um dado para fechar a conta, a tela mostra "Falta confirmar" ao lado da nota. Substitui a nota 3, "Inconclusivo". O score continua visível.
 - `decisao` (a tela mostra `rotulo` no selo):
   - `"disputar"` ("Vale disputar"): sem trava e `score` de 55 ou mais. Quando a margem do lance (`precificacao.margem_pct`) ou a da premissa decisiva (`margem_premissa_pct`) fica abaixo da margem mínima do grupo, o código continua `disputar`, o `rotulo` vira "Disputar com ressalva" e a decisão traz `com_ressalva: true` e `ressalva` (uma frase com a margem e a mínima). A conta "Dá lucro?" perde pontos pela mesma margem.
   - `"avaliar"` ("Avaliar com cuidado"): sem trava e `score` abaixo de 55.
-  - `"nao_disputar_neste_preco"` ("Não disputar neste preço"): prejuízo no teto do edital, ou preço acima do orçado, ou abaixo do piso legal. **Nenhum lance é recomendado**: `lance_recomendado` é `null`.
+  - `"nao_disputar_neste_preco"` ("Não disputar neste preço"): prejuízo no teto do edital, ou preço acima do orçado. **Nenhum lance é recomendado**: `lance_recomendado` é `null`.
   - `"nao_disputar"` ("Não disputar"): trava que não é de preço (nenhuma empresa tem saída de habilitação a tempo, técnica "não atende").
   - `lance_recomendado`: número (reais por mês) só em `disputar` e `avaliar`; em `nao_disputar_*` é `null`. O selo "Seguir" do gestor deixa de ser mostrado: o selo é `decisao.rotulo`.
 - **Conta "Dá para executar?"**: `tecnica.json.conclusao.viavel` `"sim"` dá 30; `"com_ressalvas"` dá 20 (1ª justificativa leva -10); `"nao"` dá 0 e é trava. A dificuldade que o preço já paga (equipe própria no local, subcontratação vedada com as duplas no custo) vai em `tecnica.json.conclusao.no_preco[]` (strings curtas), **não** em `ressalvas[]`: entra como justificativa `"+"` com efeito 0 e não tira ponto.
@@ -505,6 +506,7 @@ Pedido de Ennio (decisões A a D, aprovadas em 17/12/2026), combinado com o real
 
 Todos opcionais para análise antiga; em análise com `gerado_em` de 17/12/2026 em diante o `validar_card.py` exige a presença (o conteúdo pode ser `null` ou "o edital não diz", com o motivo).
 
+- **`cabecalho.uf_execucao`** (0.58.0): siglas dos estados onde o serviço é feito ou o bem é entregue. Sem `DF` na lista e fora de compra, vale a regra de serviço fora de Brasília (`analisar-edital/references/avisos-do-grupo.md`).
 - **`cabecalho.criterio_julgamento`**: `{tipo: "menor_preco|maior_desconto|melhor_tecnica|tecnica_e_preco|maior_lance|outro", texto, fonte}`. `cabecalho.criterio` (texto livre) continua.
 - **`cabecalho.valor_e_teto`**: `{e_limite: true|false|null, texto, fonte}`. `true` quando o edital chama o estimado de máximo aceitável; `false` quando é só referência (o `score.py` então não trata o estimado como teto); `null` quando o edital não diz.
 - **`cabecalho.aceitabilidade`** (opcional): `{preco_maximo, inexequivel, desclassifica, fonte}`, texto curto do que o edital diz sobre preço máximo aceitável, preço manifestamente inexequível (ex.: abaixo de 50% do orçado, só indício até diligência) e regra de desclassificação.

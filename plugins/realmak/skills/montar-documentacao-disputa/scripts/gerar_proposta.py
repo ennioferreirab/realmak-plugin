@@ -126,8 +126,8 @@ def calcular(entrada: dict) -> dict:
     if teto and mensal > teto:
         erro(f"Preço mensal {brl(mensal)} acima do máximo do edital ({brl(teto)}).")
     if piso and mensal < piso:
-        erro(f"Preço mensal {brl(mensal)} abaixo de {limite_pct}% do valor orçado ({brl(piso)}): inexequível "
-             f"({p.get('clausula_exequibilidade', 'edital')}).")
+        alertas.append({"nivel": "aviso", "texto": f"Preço mensal {brl(mensal)} abaixo de {limite_pct}% do valor orçado ({brl(piso)}): o "
+                        f"órgão pode pedir prova de que o preço se paga ({p.get('clausula_exequibilidade', 'edital')})."})
     minima = int(p.get("validade_minima_dias", 0) or 0)
     if int(p.get("validade_dias", 0)) < minima:
         erro(f"Validade de {p.get('validade_dias')} dias menor que o mínimo do edital ({minima} dias).")
