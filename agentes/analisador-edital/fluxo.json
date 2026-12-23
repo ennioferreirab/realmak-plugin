@@ -91,7 +91,8 @@
       "decisoes": [
         "seguir",
         "parar",
-        "humano"
+        "humano",
+        "rerodar"
       ]
     },
     {

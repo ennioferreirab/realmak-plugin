@@ -3,8 +3,8 @@
   "agente": "analisador-edital",
   "titulo": "Analisador de Edital",
   "gerado_de": {
-    "plugin_versao": "0.57.8",
-    "fluxo_sha256": "b5acd6d558308f60c55c7eb9144c3ab1affea90bd8cd86c1a128be543855b22c"
+    "plugin_versao": "0.57.9",
+    "fluxo_sha256": "4c2bce6472f4cb0df590d7c220c5e34ac5b38a6d493ae643ca3016a48b519de5"
   },
   "resumo": "Analisa o edital e gera a planilha do TR na triagem; após aprofundar, consulta as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
   "etapas": [
@@ -283,6 +283,11 @@
             "valor": "humano",
             "quando": "Dúvida decisiva de triagem do edital que atenda às três condições.",
             "destino": "humano"
+          },
+          {
+            "valor": "rerodar",
+            "quando": "O comentário do analista pede para refazer a planilha do TR ou a leitura do edital.",
+            "destino": "rerodar"
           }
         ]
       }

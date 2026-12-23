@@ -511,6 +511,10 @@
         "humano": {
           "quando": "Dúvida decisiva de triagem do edital que atenda às três condições.",
           "destino": "humano"
+        },
+        "rerodar": {
+          "quando": "O comentário do analista pede para refazer a planilha do TR ou a leitura do edital.",
+          "destino": "rerodar"
         }
       }
     },

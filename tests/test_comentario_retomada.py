@@ -51,12 +51,12 @@ def test_agente_e_precificacao_leem_o_comentario():
 
 
 def test_fluxo_nao_ganha_etapa_nem_portao_novo():
-    # a retomada reaproveita E0/E1: o plugin não muda a ordem do fluxo nem as decisões do G1
+    # a retomada reaproveita E0/E1 sem mudar a ordem do fluxo; `rerodar` no G1 é só a pedido do analista
     import json
 
     fluxo = json.loads(ler(ANALISADOR / "fluxo.json"))
     g1 = next(e for e in fluxo["etapas"] if e["id"] == "G1")
-    assert g1["decisoes"] == ["seguir", "parar", "humano"]
+    assert g1["decisoes"] == ["seguir", "parar", "humano", "rerodar"]
     assert [e["id"] for e in fluxo["etapas"][:3]] == ["E0", "E1", "G1"]
 
 
