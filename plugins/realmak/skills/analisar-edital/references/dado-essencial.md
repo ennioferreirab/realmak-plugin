@@ -31,7 +31,7 @@ Vale para ordem de serviço, desconto sobre tabela e registro de preços de serv
 
 1. **Quantidade:** a estimada pelo órgão, inteira. Nunca escolha uma fração ("25% do orçado", "cenário de 20% do valor"), nem como cenário-base, nem a partir de outros contratos.
 2. **Horas:** quantidade de cada serviço × horas da composição (analítico do edital ou SINAPI do mês e estado), por função. Nunca "40% do valor é mão de obra" nem "R$ mil de ordem × horas". Exemplo: 2.360 m² de porcelanato × 0,8038 h/m² = 1.897 h de azulejista.
-3. **Materiais:** quantidade × coeficiente de cada insumo. Cote os insumos que somam a maior parte do valor (curva ABC de insumos); os demais entram pelo preço do insumo na tabela, sem redução. Nunca "materiais a 80% da tabela".
+3. **Materiais:** quantidade × coeficiente de cada insumo. Cote os insumos que somam a maior parte do valor (curva ABC de insumos); os demais entram pelo preço do insumo na tabela, sem redução. A cotação vale no preço-base, e não só no cenário favorável; sem nenhuma cotação, diga no resumo que o material está todo a preço de tabela e que a conclusão depende da compra. Nunca "materiais a 80% da tabela".
 4. **Some por script todas as composições** dos grupos disputados. Não leia três unidades e projete o resto: leia todas ou restrinja a conta aos grupos lidos e diga quais.
 5. **Mão de obra por hora trabalhada**, pelo custo por hora da base de custos ou do parceiro local. O número de pessoas é o que as horas pedem se o órgão usar tudo, e não uma equipe em folha.
 6. **Custo fixo exigido** (escritório, responsável técnico, plantão) entra por mês, e a análise informa o faturamento mensal que o paga: custo fixo ÷ margem por real faturado antes dele. Essa conta responde "e se o órgão pedir pouco?" sem supor volume.
