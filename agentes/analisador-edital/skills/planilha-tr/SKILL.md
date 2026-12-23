@@ -14,6 +14,33 @@ Gera uma cópia fiel do Termo de Referência em `analise/tr.json` para que o ite
 
 ## Passos
 
+### 0. Comece pelo leitor pronto
+
+**Não escreva programa para ler a tabela.** Ache o PDF e as páginas do TR no mapa (passo 1) e rode uma vez:
+
+```bash
+python3 <pasta_desta_skill>/scripts/ler_tabela_tr.py --pdf "<pdf original>" --inicio <1ª página do TR> --fim <última> --saida analise/tr.json --texto fontes/tr_condicoes.txt
+```
+
+Ele lê as células pelas linhas desenhadas no PDF, grava os itens em `analise/tr.json` e diz o que duvida:
+
+- **`conferido: true`:** os itens estão certos (numeração inteira, contas fechando, soma igual ao total impresso). Não os releia nem reescreva. Falta só `titulo`, `fonte` e `condicoes`.
+- **`conferido: false`:** resolva só as dúvidas listadas, lendo só as páginas apontadas. Item sem dúvida fica como está. `colunas_nao_usadas` diz o que a tabela tem a mais: acrescente à descrição só o que define o item (carga horária do posto, embalagem), nunca código nem quantidade por unidade.
+- **Nenhuma tabela, ou itens muito fora do que o TR mostra** (tabela sem bordas, imagem, preços em outro anexo): rode no outro anexo, se for o caso; senão extraia pelos passos 1 e 2.
+
+As condições saem de `fontes/tr_condicoes.txt` (o termo depois da tabela, já sem cabeçalho e rodapé): procure por palavra e leia só os trechos. Grave tudo de uma vez, só com o que falta, em `fontes/tr_ajustes.json`, e aplique:
+
+```bash
+python3 <pasta_desta_skill>/scripts/ler_tabela_tr.py --completar fontes/tr_ajustes.json --saida analise/tr.json
+```
+
+```json
+{"titulo": "", "fonte": "", "total_tr": 5000.0, "condicoes": [{"assunto": "", "texto": "", "item_tr": "", "pagina": 1}],
+ "itens": [{"item": 14, "quantidade": 3, "total": 1500.0}], "lotes": [{"de": 1, "ate": 14, "lote": "Lote 1"}]}
+```
+
+`itens` leva só os campos corrigidos ou o item que faltou; `lotes`, só quando houver mais de um. A resposta já é a conferência do passo 3. Com `ok: true`, acabou.
+
 ### 1. Ler só as páginas do TR
 
 1. Abra `fontes/mapa_leitura.json` e identifique o(s) documento(s) do TR:
