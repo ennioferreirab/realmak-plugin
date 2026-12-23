@@ -19,7 +19,7 @@ Em contrato por ordem de serviço ou desconto sobre tabela (SINAPI e similares),
 
 1. Junte por script os insumos do tipo Material de todas as planilhas dos grupos disputados, somando a quantidade por código. Planilha que não está no card: baixe pelo link de `fontes/mapa_leitura.json` (`pastas_nuvem`).
 2. Ordene pelo valor e cote os que somam 80% do valor de material, até 25 insumos.
-3. Compare na mesma unidade com o preço da tabela **sem BDI**. Anúncio acima da tabela também vale: a cotação serve para achar o custo, e não para justificar desconto.
+3. Compare na mesma unidade com o preço da tabela **sem BDI**. A curva ABC costuma trazer o preço já **com** BDI: use o preço do insumo dentro da composição analítica ou divida o da curva por (1 + BDI do grupo), e grave em `maximo_edital` esse valor sem BDI. Anúncio acima da tabela também vale: a cotação serve para achar o custo, e não para justificar desconto.
 4. Em cada item, grave o código, a quantidade do ano e o preço da tabela junto da oferta. Diga na cobertura quanto do valor de material foi cotado.
 
 ## Objetivo e escopo
