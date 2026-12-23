@@ -55,6 +55,8 @@ LARGURA_DESCRICAO = (36, 80)
 LARGURA_DESCRICAO_LONGA = 120  # só quando, com 80, uma linha passaria da altura máxima
 ALTURA_LINHA = 12.75
 ALTURA_MAXIMA = 409  # limite do Excel
+# O que fica acima do cabeçalho congela com ele: aviso que passa disto vai para a aba Avisos.
+ALTURA_AVISOS_NO_TOPO = 66
 # Diferença que é só arredondamento do órgão: não vira aviso nem faz a skill reler o termo.
 FOLGA_LINHA = 0.005
 FOLGA_TOTAL = 0.001
@@ -570,11 +572,11 @@ def gerar_planilha(
         ("Descrição no TR", larg_desc),
         ("Unidade", _largura_coluna([it.get("unidade") for it in itens], 10, 18)),
         ("Qtd.", _largura_coluna([it.get("quantidade") for it in itens], 8, 14)),
-        ("Preço unitário do órgão", _largura_coluna(dinheiro("preco_unitario"), 16, 22)),
+        ("Preço unitário do órgão", _largura_coluna(dinheiro("preco_unitario"), 17, 22)),
         ("Total do órgão", _largura_coluna([*dinheiro("total"), f"R$ {soma:,.2f}"], 16, 24)),
     ]
     if multi_lote:
-        colunas.insert(0, ("Lote", _largura_coluna(lotes, 8, 22)))
+        colunas.insert(0, ("Lote", _largura_coluna(lotes, 8, 28)))
     col_desc, col_qtd, col_unit, col_tot = (n + multi_lote for n in (2, 4, 5, 6))
 
     n_cols = len(colunas)
@@ -593,9 +595,15 @@ def gerar_planilha(
     ws.row_dimensions[1].height = 24
 
     linha_atual = 2
+    no_topo = avisos
+    if sum(_altura([(aviso, larg_desc)]) for aviso in avisos) > ALTURA_AVISOS_NO_TOPO:
+        if len(avisos) > 1 and _altura([(avisos[0], larg_desc)]) <= ALTURA_AVISOS_NO_TOPO / 2:
+            no_topo = [avisos[0], f"Mais {len(avisos) - 1} na aba Avisos."]
+        else:
+            no_topo = [f"Leia {'o aviso' if len(avisos) == 1 else f'os {len(avisos)} avisos'} na aba Avisos."]
 
     # Avisos no topo (sem mescla: rótulo AVISO na col A e texto na coluna larga de Descrição)
-    for aviso in avisos:
+    for aviso in no_topo:
         for c_idx in range(1, n_cols + 1):
             cel = ws.cell(linha_atual, c_idx)
             cel.fill = fundo(COR_AVISO_FUNDO)
@@ -770,7 +778,19 @@ def gerar_planilha(
     ws_cond.freeze_panes = "A2"
     ws_cond.print_title_rows = "1:1"
 
-    for aba in (ws, ws_cond):
+    abas = [ws, ws_cond]
+    if no_topo is not avisos:
+        ws_avisos = wb.create_sheet("Avisos")
+        abas.append(ws_avisos)
+        ws_avisos.column_dimensions["A"].width = 120
+        for r, aviso in enumerate(avisos, 1):
+            cel = _escrever_texto(ws_avisos, r, 1, aviso)
+            cel.font = fonte()
+            cel.border = borda
+            cel.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True, indent=1)
+            ws_avisos.row_dimensions[r].height = _altura([(aviso, 120)])
+
+    for aba in abas:
         aba.sheet_view.zoomScale = 100
         aba.page_setup.orientation = "landscape"
         aba.page_setup.paperSize = 9
