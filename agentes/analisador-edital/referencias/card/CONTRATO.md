@@ -32,7 +32,7 @@ O agente grava em `licitacoes/<id>/agents/analisador-edital/analise/`. Toda list
  "avisos": [{"data": "", "tipo": "aviso|esclarecimento|impugnacao|retificacao", "resumo": "", "mudou": ""}],
  "avisos_consultados": true,
  "nao_lido": [{"arquivo": "", "motivo": ""}],
- "dados_essenciais": {"completo": true, "faltam": [{"documento": "|null", "dado": "", "fonte": "", "impede": "", "pedir": "", "procurado": ""}]},
+ "dados_essenciais": {"completo": true, "base": "", "faltam": [{"documento": "|null", "dado": "", "fonte": "", "impede": "", "pedir": "", "procurado": ""}]},
  "documentos": [{"arquivo": "", "origem": "plataforma|pncp|portal|anexo"}]}
 ```
 

@@ -1,6 +1,6 @@
 # Dado essencial: sem ele não há preço nem nota
 
-Regra do grupo (Ennio, 23/12/2026). É o único lugar que a define; as outras skills apontam para cá.
+Regra do grupo (23/12/2026). É o único lugar que a define; as outras skills apontam para cá.
 
 **Dado essencial** é o que diz **o que será atendido e quanto**: número e porte dos equipamentos, área, postos, quantidade de serviços, e o que cada unidade paga cobre. Sem ele, qualquer hora, equipe, custo ou margem é suposição, e suposição não vira número no card.
 
@@ -20,6 +20,8 @@ Regra do grupo (Ennio, 23/12/2026). É o único lugar que a define; as outras sk
 
 **Custo como porcentagem do valor orçado é proibido sempre** ("peças a 47% do orçado", "custo a 70% do referencial"). É tirar o custo do próprio preço. Custo vem de cotação, base de custos, tabela oficial ou composição. Peça de quantidade conhecida sem anúncio segue a regra da cotação (máximo do edital mais 5%).
 
+**Análise refeita responde de novo.** Pode aproveitar fatos conferidos da leitura anterior, mas o dado essencial se confere nos documentos de agora. O serviço que roda a análise recusa a leitura sem essa resposta.
+
 ## Procurar antes de dizer que falta
 
 1. Outros arquivos da pasta: o anexo costuma vir com outro nome ou dentro de outro PDF.
@@ -37,7 +39,7 @@ Achou: anexe com `baixar_documento` (quando houver a ferramenta) e leia. Registr
    "procurado": "pasta, PNCP e portal da disputa"}]}
 ```
 
-- `completo: true` exige `faltam: []`. `completo: false` exige ao menos um item, com todos os campos; `documento` pode ser `null` quando o edital não cita nenhum.
+- `completo: true` exige `faltam: []` e `base`: documento, página e a quantidade encontrada, por exemplo `{"completo": true, "base": "TR 1.1, p. 3: 22 aparelhos de 9.000 a 60.000 BTU/h", "faltam": []}`. Sem conseguir escrever a `base`, falta. `completo: false` exige ao menos um item, com todos os campos; `documento` pode ser `null` quando o edital não cita nenhum.
 - Textos para leigo, sem sigla com nome comum, sem código e até 160 caracteres.
 - A análise técnica pode descobrir a falta depois: grava o mesmo campo em `tecnica.json`. Basta um dos dois dizer que falta.
 - O mesmo ponto entra em `atencao[]` só com o que ele acrescentar; não repita o texto.
