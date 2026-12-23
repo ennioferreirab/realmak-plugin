@@ -149,11 +149,13 @@ def test_preco_sigiloso_escreve_sigiloso_e_deixa_total_em_branco(tmp_path):
         assert ws.cell(r, 5).data_type == "s"
         assert ws.cell(r, 6).value is None
 
-    # Preço zero no JSON é acusado pelo conferidor (ausente deve ser null)
-    zerado = _base_tr()
-    zerado["itens"][0]["preco_unitario"] = 0
-    conf_zero = MOD.conferir_tr(zerado)
-    assert conf_zero["ok"] is False and conf_zero["precos_zerados"]
+    # Preço zero no JSON vale como preço ausente: a planilha sai em branco, nunca com R$ 0,00
+    zerado = {**_base_tr(), "total_tr": None}
+    zerado["itens"] = [{**i, "preco_unitario": 0, "total": 0} for i in zerado["itens"]]
+    assert MOD.conferir_tr(zerado)["ok"] is True
+    MOD.gerar_planilha(zerado, saida)
+    ws = load_workbook(saida)["Itens do TR"]
+    assert [ws.cell(4, c).value for c in (5, 6)] == [None, None]
 
 
 def test_varios_lotes_com_numeracao_reiniciada(tmp_path):
@@ -164,12 +166,13 @@ def test_varios_lotes_com_numeracao_reiniciada(tmp_path):
         {"item": 1, "lote": "Lote 2", "descricao": "Serviço gama.", "unidade": "Un", "quantidade": 4, "preco_unitario": 50.0, "total": 200.0, "pagina": 6},
         {"item": 3, "lote": "Lote 2", "descricao": "Serviço delta.", "unidade": "Un", "quantidade": 1, "preco_unitario": 100.0, "total": 100.0, "pagina": 6},
     ]
-    dados["total_tr"] = 800.0
-
-    # Falta o item 2 no Lote 2
+    # Falta o item 2 no Lote 2: linha perdida quando a soma não fecha, numeração do órgão quando fecha
+    dados["total_tr"] = 1000.0
     conf_faltando = MOD.conferir_tr(dados)
     assert conf_faltando["ok"] is False
     assert conf_faltando["numeracao_faltando"] == [{"lote": "Lote 2", "itens": [2]}]
+    dados["total_tr"] = 800.0
+    assert MOD.conferir_tr(dados)["ok"] is True
 
     # Completando o item 2 do Lote 2 fecha e gera 7 colunas com Lote
     dados["itens"].insert(
@@ -241,29 +244,27 @@ def test_texto_com_igual_e_hifen_nao_vira_formula_e_sem_apostrofo(tmp_path):
 
 
 def test_arredondamento_centavos_nao_acusa(tmp_path):
-    # Cada linha tem 1 centavo de arredondamento (3 * 33,33 = 99,99 vs 100,00 impresso),
-    # e o total impresso no TR tem 2 centavos de diferença em 3 itens (<= R$ 0,01/item).
+    # Arredondamento na linha (3 * 33,33 = 99,99 contra 100,00) e no total impresso.
     dados = _base_tr()
     dados["itens"] = [
         {"item": 1, "lote": None, "descricao": "Item A", "unidade": "Un", "quantidade": 3, "preco_unitario": 33.33, "total": 100.00, "pagina": 1},
         {"item": 2, "lote": None, "descricao": "Item B", "unidade": "Un", "quantidade": 3, "preco_unitario": 33.33, "total": 100.00, "pagina": 1},
         {"item": 3, "lote": None, "descricao": "Item C", "unidade": "Un", "quantidade": 3, "preco_unitario": 33.33, "total": 100.00, "pagina": 1},
     ]
-    dados["total_tr"] = 300.02
+    dados["total_tr"] = 300.40
 
     conf = MOD.conferir_tr(dados)
     assert conf["ok"] is True
     assert conf["linhas_divergentes"] == []
     assert conf["avisos"] == []
 
-    # Acima de R$ 0,01 na linha (0,02) passa a acusar
+    # Diferença que não é arredondamento continua acusada, na linha e no total
     dados_linha_errada = _base_tr()
-    dados_linha_errada["itens"][0]["total"] = 1200.02
+    dados_linha_errada["itens"][0]["total"] = 1250.0
     conf_linha = MOD.conferir_tr(dados_linha_errada)
     assert conf_linha["ok"] is False and len(conf_linha["linhas_divergentes"]) == 1
 
-    # Acima de R$ 0,01 por item no total (0,04 em 3 itens) passa a acusar
-    dados["total_tr"] = 300.04
+    dados["total_tr"] = 310.0
     conf_total = MOD.conferir_tr(dados)
     assert conf_total["ok"] is False and any("difere do total do TR" in a for a in conf_total["avisos"])
 

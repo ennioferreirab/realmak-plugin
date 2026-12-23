@@ -21,7 +21,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-CONFERIR = runpy.run_path(str(Path(__file__).with_name("planilha_tr.py")))["conferir_tr"]
+_PLANILHA_TR = runpy.run_path(str(Path(__file__).with_name("planilha_tr.py")))
+CONFERIR, PLANILHAS_DO_ORGAO, FOLGA_TOTAL = (_PLANILHA_TR[n] for n in ("conferir_tr", "planilhas_do_orgao", "folga_total"))
+POUCOS = 3  # até aqui o termo só traz itens globais, e a lista de serviços costuma estar num anexo
 FOLGA = 1.5  # pontos: diferença aceita entre bordas da mesma linha
 NUM = re.compile(r"-?\d{1,3}(?:\.\d{3})+(?:,\d+)?|-?\d+(?:,\d+)?")
 DINHEIRO = re.compile(r"\d{1,3}(?:\.\d{3})*,\d{2,4}|\d+,\d{2,4}")
@@ -320,8 +322,9 @@ def montar(lido: dict) -> tuple[dict, list[tuple]]:
     tudo = " ".join(w[4] for ws in lido["texto"].values() for w in ws)
     soma = round(sum(i["total"] or 0 for i in itens), 2)
     impressos = {round(float(v.replace(".", "").replace(",", ".")), 2) for v in DINHEIRO.findall(tudo)}
-    # O total só vale se está impresso no documento e não é o de um item.
-    total = soma if itens and soma in impressos and soma not in {i["total"] for i in itens} else None
+    # O total é o valor impresso no documento mais perto da soma (o do órgão pode vir arredondado) e não é o de um item.
+    perto = min(impressos - {i["total"] for i in itens}, key=lambda v: abs(v - soma), default=None)
+    total = perto if itens and perto is not None and abs(perto - soma) <= FOLGA_TOTAL(soma) else None
     dados = {"versao": 1, "titulo": None, "fonte": None, "sigiloso": False, "sem_tabela": not itens, "observacao": None,
              "total_tr": total, "itens": itens, "condicoes": []}
     if not itens:
@@ -404,9 +407,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.completar:
         dados = completar(json.loads(args.saida.read_text(encoding="utf-8")), json.loads(args.completar.read_text(encoding="utf-8")))
         args.saida.write_text(json.dumps(dados, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-        conf = CONFERIR(dados)
+        conf = CONFERIR(dados, PLANILHAS_DO_ORGAO(args.saida))
         print(json.dumps({"ok": conf["ok"], "itens": conf["itens"], "soma": conf["soma_calculada"], "total_tr": conf["total_tr"],
-                          "avisos": conf["avisos"][:20]}, ensure_ascii=False, indent=1))
+                          "avisos": conf["avisos"][:20], "planilhas_do_orgao": conf["planilhas_do_orgao"]}, ensure_ascii=False, indent=1))
         return 0 if conf["ok"] else 1
     if not args.pdf:
         ap.error("informe --pdf ou --completar")
@@ -418,7 +421,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.texto:
         args.texto.parent.mkdir(parents=True, exist_ok=True)
         args.texto.write_text(texto_corrido(lido["texto"], lido["paginas"][-1] if lido["paginas"] else args.inicio), encoding="utf-8")
+    curto = len(dados["itens"]) <= POUCOS or all(i["preco_unitario"] is None for i in dados["itens"])
     print(json.dumps({"conferido": not duvidas, "itens": len(dados["itens"]), "total_tr": dados["total_tr"],
+                      "planilhas_do_orgao": PLANILHAS_DO_ORGAO(args.saida)[:4] if curto else [],
                       "paginas_da_tabela": lido["paginas"], "colunas_nao_usadas": lido["outras"], "duvidas": resumir(duvidas)[:25]},
                      ensure_ascii=False, indent=1))
     return 1 if duvidas else 0

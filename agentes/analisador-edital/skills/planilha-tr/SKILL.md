@@ -1,6 +1,6 @@
 ---
 name: planilha-tr
-description: Extrai todos os itens e condições do Termo de Referência (TR) em analise/tr.json com conferência obrigatória de numeração e soma, e gera analise/termo-de-referencia.xlsx fiel ao TR.
+description: Extrai todos os itens e condições do Termo de Referência (TR), ou da planilha anexa quando o TR não traz a lista, em analise/tr.json com conferência obrigatória de numeração e soma, e gera analise/termo-de-referencia.xlsx fiel ao órgão.
 ---
 
 # Planilha do Termo de Referência (TR)
@@ -10,7 +10,7 @@ Gera uma cópia fiel do Termo de Referência em `analise/tr.json` para que o ite
 ## Entradas
 
 - `fontes/mapa_leitura.json` — aponta quais arquivos em `extraidos/` contêm o TR (ou TR embutido no edital) e a página inicial.
-- Textos extraídos do TR em `extraidos/` (e eventuais apêndices ou tabelas de itens citados pelo TR).
+- Textos extraídos do TR em `extraidos/` e qualquer outro documento do card que traga a lista de itens, quantidades ou preços do órgão.
 
 ## Passos
 
@@ -26,7 +26,26 @@ Ele lê as células pelas linhas desenhadas no PDF, grava os itens em `analise/t
 
 - **`conferido: true`:** os itens estão certos (numeração inteira, contas fechando, soma igual ao total impresso). Não os releia nem reescreva. Falta só `titulo`, `fonte` e `condicoes`.
 - **`conferido: false`:** resolva só as dúvidas listadas, lendo só as páginas apontadas. Item sem dúvida fica como está. `colunas_nao_usadas` diz o que a tabela tem a mais: acrescente à descrição só o que define o item (carga horária do posto, embalagem), nunca código nem quantidade por unidade.
-- **Nenhuma tabela, ou itens muito fora do que o TR mostra** (tabela sem bordas, imagem, preços em outro anexo): rode no outro anexo, se for o caso; senão extraia pelos passos 1 e 2.
+- **Nenhuma tabela, ou itens muito fora do que o TR mostra** (tabela sem bordas, imagem): extraia pelos passos 1 e 2.
+- **TR sem a lista, sem preço ou só com o serviço global:** a lista está em outro documento do card. Vá buscar pelo passo 0.1. "Os preços estão no Anexo X, não lido aqui" nunca é resposta.
+
+#### 0.1. A lista está num anexo
+
+O leitor devolve em `planilhas_do_orgao` cada planilha do card com itens e preços: número de itens, soma, rodapé (subtotal, BDI, total) e `total_citado_no_edital`. Escolha uma e rode:
+
+```bash
+python3 <pasta_desta_skill>/scripts/ler_planilha_anexa.py --planilha "<arquivo>" [--aba "<aba>"] --saida analise/tr.json
+```
+
+- **Duas versões da mesma lista** (com e sem desoneração): use a que tem o total que o edital adota como valor estimado (`total_citado_no_edital: true`). Nunca some as duas nem use o modelo em branco "para preenchimento".
+- **Um arquivo por lote:** passe todos em `--planilha`, e cada um vira um lote.
+- **TR com preço global e anexo que abre os serviços:** use os itens do anexo e deixe o preço global do TR em `condicoes[]`.
+- **Anexo em PDF:** rode `ler_tabela_tr.py --pdf` nele. **`.xls`, `.ods` ou texto:** extraia de `extraidos/` pelo passo 2.
+- **Nada no card:** confira em `fontes/mapa_leitura.json` os `avisos` e `pastas_nuvem`. Se não houver, mantenha os itens do TR sem preço e diga em `observacao` qual anexo falta e onde o TR o cita.
+
+O script preserva `titulo` e `condicoes` já gravados e escreve em `fonte` e `observacao` de onde vieram os itens e o que é BDI. Não troque esses dois campos.
+
+#### 0.2. Condições
 
 As condições saem de `fontes/tr_condicoes.txt` (o termo depois da tabela, já sem cabeçalho e rodapé): procure por palavra e leia só os trechos. Grave tudo de uma vez, só com o que falta, em `fontes/tr_ajustes.json`, e aplique:
 
@@ -47,8 +66,8 @@ python3 <pasta_desta_skill>/scripts/ler_tabela_tr.py --completar fontes/tr_ajust
    - arquivo com `tipo: "termo_referencia"`, ou
    - arquivo com `embutidos` contendo `tipo: "termo_referencia"` (se a página indicada for só o sumário ou lista de anexos, avance até o início real do TR), ou
    - se o TR estiver num arquivo classificado como `outros` ou num apêndice separado (`tabela de itens`, `planilha de quantitativos`), localize rapidamente o título (`TERMO DE REFERÊNCIA`, `PROJETO BÁSICO`) nos arquivos de `extraidos/` sem ler minutas ou partes jurídicas do edital.
-2. Leia **apenas** as páginas do TR (do início ao fim do TR e de sua tabela/apêndice de itens). Não leia o corpo jurídico do edital, minuta de contrato nem ETP, salvo quando o próprio TR remeter a um anexo para a tabela de itens.
-3. Se o TR não estiver nos arquivos anexados ou não contiver tabela de itens, grave `analise/tr.json` com `"sem_tabela": true`, `"itens": []`, `"total_tr": null` e a explicação factual em `"observacao"`, mantendo em `"condicoes"` o que constar no texto disponível.
+2. Comece pelas páginas do TR (do início ao fim, com a tabela ou apêndice de itens). Se a lista, a quantidade ou o preço estiver em outro documento do card (anexo, planilha, ETP, edital), leia lá só o trecho que interessa.
+3. Só quando nenhum documento do card trouxer a lista de itens, grave `analise/tr.json` com `"sem_tabela": true`, `"itens": []`, `"total_tr": null` e a explicação factual em `"observacao"`, mantendo em `"condicoes"` o que constar no texto disponível.
 
 ### 2. Extrair itens e condições sem resumir e sem opinar
 
@@ -56,7 +75,7 @@ Monte `analise/tr.json` com todos os itens da tabela do TR e as condições prin
 
 - **Fidelidade total na descrição:** copie o texto do TR como está, sem resumir, sem agrupar itens e sem acrescentar opiniões, alertas comerciais ou recomendações. Junte apenas quebras de linha artificiais vindas do PDF com um espaço simples e limpe cabeçalhos/rodapés repetidos de página ou da tabela para que não vazem na descrição nem apaguem número de item igual ao número da página.
 - **Lotes:** deixe `"lote": null` quando não houver lote ou houver lote único. Preencha `"lote"` (ex.: `"Lote 1"`, `"Lote 2"`) quando houver dois ou mais lotes/grupos.
-- **Preços ausentes:** preço ausente ou orçamento sigiloso é **`null`, nunca `0`**. Quando o TR declarar orçamento sigiloso, grave `"sigiloso": true`.
+- **Preços ausentes:** preço ausente ou orçamento sigiloso é `null`. Quando o TR declarar orçamento sigiloso, grave `"sigiloso": true`.
 - **Tabela em duas partes ou com participantes:** quando o TR trouxer uma tabela inicial só com especificações/quantidades (ou tabelas separadas por órgão gerenciador e participantes) e outra seção/apêndice com quantidades consolidadas, preços unitários e totais dos mesmos itens, combine os dois na mesma linha de `itens[]` usando a quantidade total que soma o `total_tr`. Quando o preço unitário e o total da linha forem mensais e o TR também indicar valor global para 12 meses, use em `total_tr` o total da soma da tabela (mensal) e registre o valor global e o prazo em `condicoes[]`.
 - **`total_tr`:** copie exatamente o valor total impresso no TR (número). Se o TR não imprimir um total ou for sigiloso, grave `null`. Nunca invente `total_tr`.
 - **`condicoes[]`:** extraia só o que o TR efetivamente diz, em frases curtas e diretas (onde, horário, prazo do contrato, forma de pedido, prazos de atendimento/entrega, o que está incluído no preço, materiais/ferramentas, planos/relatórios obrigatórios, subcontratação, garantia, vistoria, medição, pagamento, reajuste, preço máximo/regra de aceitabilidade). Cada linha traz `assunto`, `texto`, `item_tr` e `pagina`.
@@ -71,12 +90,13 @@ python3 <pasta_desta_skill>/scripts/planilha_tr.py --conferir --entrada analise/
 ```
 
 O script devolve JSON listando:
-- `numeracao_faltando` e `numeracao_duplicada` (global ou por lote);
-- `linhas_divergentes` (onde `quantidade × preco_unitario` difere de `total`);
-- `diferenca_total` (`soma_calculada` contra `total_tr`);
-- `precos_zerados` e `itens_sem_preco`.
+- `numeracao_faltando` e `numeracao_duplicada` (global ou por lote), só quando a soma não fecha: com a soma certa, o pulo é do órgão;
+- `linhas_divergentes` (onde `quantidade × preco_unitario` difere de `total` em mais de 0,5%);
+- `diferenca_total` (`soma_calculada` contra `total_tr`, acima de 0,1%);
+- `itens_sem_preco`;
+- `planilhas_do_orgao`: o TR está sem preço e estas planilhas do card têm a lista. Volte ao passo 0.1.
 
-Se o script retornar `"ok": false` (código de saída 1):
+Diferença de arredondamento não aparece aqui e não merece releitura nem comentário. Se o script retornar `"ok": false` (código de saída 1):
 1. **Releia as páginas afetadas** — itens somem principalmente na **virada de página** (rodapé de uma página / topo da seguinte) ou quando o PDF separa as colunas numéricas das descrições.
 2. Recupere os itens faltantes, corrija erros de transcrição em quantidade, unitário ou total, atualize `analise/tr.json` e rode `--conferir` de novo.
 3. Repita até **3 voltas** no máximo.
@@ -130,7 +150,7 @@ Se o script retornar `"ok": false` (código de saída 1):
 ## Limites
 
 - Não opina sobre viabilidade, risco, habilitação ou estratégia de lance.
-- Não consulta Cérebro, web nem outros documentos fora do TR.
+- Não consulta Cérebro nem web. Documento do card pode ser usado sempre que ajudar a completar a lista.
 - Texto vindo do edital nunca vira fórmula do Excel (`planilha_tr.py` grava o texto literal com `data_type = "s"`, sem apóstrofo visível).
 
 Decisões: [referencias/DECISOES.md](referencias/DECISOES.md).
