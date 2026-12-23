@@ -2149,6 +2149,9 @@ def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
     arquivos = tec.get("arquivos")
     edital = ESSENCIAL["ler"](pasta_agente / "analise" / "edital.json") if pasta_agente else None
     erros += ESSENCIAL["validar"](tec, False)
+    if str(tec.get("gerado_em") or "") >= ESSENCIAL["DESDE"]:
+        erros += [f"equipe calculada por fração da demanda é suposição ('{t}'): use a quantidade estimada pelo órgão e as horas das composições"
+                  for t in ESSENCIAL["demanda_suposta"](tec)]
     if ESSENCIAL["faltas"](edital, tec):
         # Sem dado essencial não há dimensionamento: hora ou equipe aqui seria suposição.
         for campo in ("equipe", "dimensionamento"):

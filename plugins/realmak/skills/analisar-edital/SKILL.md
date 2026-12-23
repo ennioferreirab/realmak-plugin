@@ -392,6 +392,8 @@ Grave em `edital.json.objeto_blocos` a linha "No termo de referência" do card: 
 
 Antes de encerrar, responda: **o conjunto lido diz o que será atendido e quanto?** Siga [references/dado-essencial.md](references/dado-essencial.md): a tabela diz o que é falta, a ordem de busca vem antes de concluir que falta, e o resultado vai sempre em `edital.json.dados_essenciais`. Confira cada remissão a anexo ("detalhado no Estudo Técnico Preliminar", "conforme relação anexa"): o anexo citado que não veio e traz quantidade, porte ou área é falta, mesmo que o resto do edital esteja completo. Com dado faltando, a análise do edital e da habilitação segue inteira, e ninguém calcula hora, custo ou nota.
 
+**Exigência só entra com documento.** Não complete `habilitacao[]` com o que "costuma ser exigido". Se o edital ou o termo não foi lido, registre só o que a fonte disponível diz, com ela em `fonte`, e diga em `nao_lido` o que falta.
+
 ## Regras
 
 - Escreva em português, com frases curtas. Separe o que o edital diz do que você conclui ("o TR exige…" × "isso pode inabilitar porque…").

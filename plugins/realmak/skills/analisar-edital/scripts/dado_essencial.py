@@ -27,6 +27,14 @@ _PCT = re.compile(
     r"(\d{1,3}(?:[.,]\d+)?)\s*%\s+(?:d[oae]s?\s+)?(?:(?:valor|pre[çc]o|total|custo|direto|do|da|sem|com|BDI)\s+){0,4}"
     r"(?:or[çc]ad[oa]|or[çc]amento|estimado|referencial|teto|m[áa]ximo)\b", re.IGNORECASE)
 _PCT_SEM_BDI = re.compile(r"\d{1,3}(?:[.,]\d+)?\s*%\s+do\s+(?:pre[çc]o\s+sem\s+BDI|custo\s+direto\s+d[oe])", re.IGNORECASE)
+# "Materiais a 80% da tabela" e "mão de obra a 40% do valor da OS"; "oferta de R$ 82 (82% da tabela)" é comparação e passa.
+_DA_TABELA = re.compile(r"\ba\s+\d{1,2}(?:[.,]\d+)?\s*%\s+(?:da\s+tabela|do\s+valor\s+da\s+(?:OS|ordem))\b", re.IGNORECASE)
+_CUSTO_SUPOSTO = re.compile(
+    r"\b(?:custo(?:\s+real)?|materiais|pe[çc]as|m[ãa]o\s+de\s+obra)\s+a\s+\d{1,2}(?:[.,]\d+)?\s*%\s+d[oa]\s+"
+    r"(?:or[çc]ad[oa]|or[çc]amento|estimado|referencial|teto|m[áa]ximo|tabela)\b", re.IGNORECASE)
+# "Cenário-base de 20% do valor da capital": volume escolhido pela análise.
+_FRACAO = re.compile(r"\b\d{1,2}(?:[.,]\d+)?\s*%\s+d[oa]\s+(?:valor|or[çc]ad[oa]|or[çc]amento|estimad[oa]|demanda|total)\b", re.IGNORECASE)
+_TERMO = re.compile(r"^\s*(?:edital completo|termo de refer[êe]ncia|projeto b[áa]sico)\b(?!.*\b(?:anterior|superad|p[áa]ginas?\b))", re.IGNORECASE)
 _PELO_ORCADO = re.compile(r"\b(?:estimad[oa]s?|calculad[oa]s?|custo)\s+(?:pelo|sobre o)\s+(?:valor\s+)?or[çc]ado", re.IGNORECASE)
 
 
@@ -70,10 +78,27 @@ def custo_por_porcentagem(prec: object) -> list[str]:
     achados = []
     for texto in textos:
         pct = next((m.group(0) for m in _PCT.finditer(texto) if float(m.group(1).replace(",", ".")) < 100), None)
-        outro = _PCT_SEM_BDI.search(texto) or _PELO_ORCADO.search(texto)
+        outro = _PCT_SEM_BDI.search(texto) or _DA_TABELA.search(texto) or _PELO_ORCADO.search(texto)
         if pct or outro:
             achados.append(pct or outro.group(0))
-    return achados
+    nomes = [str(x.get(campo) or "") for lista, campo in (("cenarios", "nome"), ("sensibilidade", "rotulo"))
+             for x in prec.get(lista) or [] if isinstance(x, dict)]
+    return achados + [m.group(0) for m in map(_CUSTO_SUPOSTO.search, nomes) if m]
+
+
+def demanda_suposta(tec: object) -> list[str]:
+    """Trechos em que a equipe saiu de uma fração da demanda escolhida pela análise."""
+    if not isinstance(tec, dict):
+        return []
+    textos = [str(x.get("fonte") or "") for x in tec.get("equipe") or [] if isinstance(x, dict)]
+    return list(dict.fromkeys(m.group(0) for m in map(_FRACAO.search, textos) if m))
+
+
+def _termo_nao_lido(dados: dict) -> str | None:
+    for item in dados.get("nao_lido") or []:
+        if isinstance(item, dict) and not item.get("paginas") and _TERMO.search(str(item.get("arquivo") or "")):
+            return item["arquivo"]
+    return None
 
 
 def validar(dados: object, obrigatorio: bool) -> list[str]:
@@ -85,6 +110,9 @@ def validar(dados: object, obrigatorio: bool) -> list[str]:
     if campo["completo"]:
         if campo["faltam"]:
             return ["dados_essenciais: completo true não combina com itens em faltam"]
+        nao_lido = _termo_nao_lido(dados)
+        if nao_lido:
+            return [f"dados_essenciais: completo true não combina com documento não lido ({nao_lido[:80]})"]
         return [] if _texto(campo.get("base")) else ["dados_essenciais: completo true pede base (documento, página e a quantidade encontrada)"]
     if not campo["faltam"]:
         return ["dados_essenciais: completo false pede ao menos um item em faltam"]
