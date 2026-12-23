@@ -126,6 +126,20 @@ def test_diferenca_que_persiste_aparece_no_topo(tmp_path):
     assert ws.freeze_panes == f"B{linha_cab + 1}"
 
 
+def test_avisos_longos_vao_para_a_aba_e_nao_prendem_a_tela(tmp_path):
+    dados = _base_tr()
+    longo = "Os itens vieram da planilha anexa do órgão, porque o termo não traz a lista. " * 6
+    dados["conferencia"] = {"ok": True, "voltas": 1, "avisos": ["Total impresso na página 12.", longo, "Terceiro aviso."]}
+    saida = tmp_path / "termo-de-referencia.xlsx"
+    MOD.gerar_planilha(dados, saida)
+    wb = load_workbook(saida)
+    ws = wb["Itens do TR"]
+    assert [ws["B2"].value, ws["B3"].value] == ["Total impresso na página 12.", "Mais 2 na aba Avisos."]
+    assert [c.value for c in wb["Avisos"]["A"]] == ["Total impresso na página 12.", longo.strip(), "Terceiro aviso."]
+    assert ws.freeze_panes == "B6"
+    assert sum(ws.row_dimensions[r].height for r in range(1, 6)) < 150
+
+
 def test_colunas_e_linhas_do_tamanho_do_conteudo(tmp_path):
     def gerar(descricao):
         dados = _base_tr()

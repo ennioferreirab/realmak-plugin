@@ -3,7 +3,7 @@
   "agente": "analisador-edital",
   "titulo": "Analisador de Edital",
   "gerado_de": {
-    "plugin_versao": "0.57.10",
+    "plugin_versao": "0.57.11",
     "fluxo_sha256": "4c2bce6472f4cb0df590d7c220c5e34ac5b38a6d493ae643ca3016a48b519de5"
   },
   "resumo": "Analisa o edital e gera a planilha do TR na triagem; após aprofundar, consulta as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",

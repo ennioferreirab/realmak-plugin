@@ -145,7 +145,7 @@ Diferença de arredondamento não aparece aqui e não merece releitura nem comen
 }
 ```
 
-- `analise/termo-de-referencia.xlsx` (gerado em T0 pelo item `planilha-tr` rodando `scripts/planilha_tr.py`): duas abas (`Itens do TR` e `Condições do TR`), Arial 10, colunas e linhas do tamanho do conteúdo, cabeçalho e número do item congelados, sem bloqueio, sem célula mesclada, seis colunas em `Itens do TR` (sete com `Lote` apenas quando houver mais de um lote), sem colunas extras à direita, `"Sigiloso"` na coluna de preço unitário quando o orçamento for sigiloso (total em branco) e células de texto forçadas como string (`data_type = "s"`) para nunca virarem fórmula.
+- `analise/termo-de-referencia.xlsx` (gerado em T0 pelo item `planilha-tr` rodando `scripts/planilha_tr.py`): abas `Itens do TR` e `Condições do TR`, e `Avisos` quando eles não cabem em poucas linhas no topo, Arial 10, colunas e linhas do tamanho do conteúdo, cabeçalho e número do item congelados, sem bloqueio, sem célula mesclada, seis colunas em `Itens do TR` (sete com `Lote` apenas quando houver mais de um lote), sem colunas extras à direita, `"Sigiloso"` na coluna de preço unitário quando o orçamento for sigiloso (total em branco) e células de texto forçadas como string (`data_type = "s"`) para nunca virarem fórmula.
 
 ## Limites
 
