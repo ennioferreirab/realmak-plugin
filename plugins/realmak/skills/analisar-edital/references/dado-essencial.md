@@ -47,7 +47,7 @@ Use as quantidades da planilha. Cada item tem uma só destas bases, nesta ordem:
 1. Outros arquivos da pasta: o anexo costuma vir com outro nome ou dentro de outro PDF.
 2. PNCP: lista de arquivos da contratação.
 3. Portal da disputa e site do órgão, pelo link do edital.
-4. Pasta na nuvem citada no edital ou num PDF de links. **Google Drive:** a página da pasta mostra só os nomes, sem link, e isso não é barreira. Rode `python3 <pasta_skills>/analisar-edital/scripts/listar_pasta_drive.py "<link da pasta>" curva orcamento planilha termo`: cada linha traz o arquivo e o link que `baixar_documento` aceita. Sem palavras, lista tudo.
+4. Pasta na nuvem citada no edital ou num PDF de links. No fluxo do card, `fontes/mapa_leitura.json` já traz em `pastas_nuvem` cada arquivo da pasta com o link de download, e o validador recusa dizer que falta o que está lá. **Google Drive:** a página da pasta mostra só os nomes, sem link, e isso não é barreira. Rode `python3 <pasta_skills>/analisar-edital/scripts/listar_pasta_drive.py "<link da pasta>" curva orcamento planilha termo`: cada linha traz o arquivo e o link que `baixar_documento` aceita. Sem palavras, lista tudo.
    - Anexe o termo e os anexos de quantidade que faltam no card. Com uma planilha por unidade, baixe as dos grupos que a empresa pode disputar.
    - Só diga que a pasta não abriu quando o comando sair com erro, e copie o erro em `procurado`.
 

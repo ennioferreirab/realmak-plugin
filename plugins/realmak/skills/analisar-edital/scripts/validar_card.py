@@ -48,6 +48,7 @@ import json
 import re
 import runpy
 import sys
+import unicodedata
 from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
@@ -2589,6 +2590,11 @@ def validar_pasta(pasta: Path) -> dict[str, list[str]]:
         saida["edital.json"] += validar_quantitativo_nos_documentos(
             json.loads((pasta / "edital.json").read_text(encoding="utf-8")), pasta.resolve().parents[2] / "extraidos"
         )
+    if "edital.json" in saida:
+        saida["edital.json"] += validar_falta_x_pasta(
+            json.loads((pasta / "edital.json").read_text(encoding="utf-8")), pasta.resolve().parents[2],
+            pasta.parent / "fontes" / "mapa_leitura.json",
+        )
     if "tecnica.json" in saida and "edital.json" in saida:
         saida["tecnica.json"] += validar_registro_no_relatorio(
             json.loads((pasta / "edital.json").read_text(encoding="utf-8")), pasta
@@ -2606,6 +2612,36 @@ def validar_pasta(pasta: Path) -> dict[str, list[str]]:
             json.loads((pasta / "habilitacao.json").read_text(encoding="utf-8")),
         )
     return saida
+
+
+# Documento que traz quantidade, pelo nome. O card guarda o arquivo com a pontuação trocada por "_".
+_QUANTIDADE_NA_PASTA = {
+    "orçamento com quantidades": r"curvas?\W*abc|orc\w*\W+(?:analit|sintet)|planilha\w*\W+orcament|quantitativ",
+    "termo de referência": r"termo\W+de\W+referencia|projeto\W+basico",
+    "relação de equipamentos": r"(?:relacao|lista)\W+de\W+equip|inventario",
+}
+
+
+def validar_falta_x_pasta(edital: dict, raiz: Path, mapa: Path) -> list[str]:
+    """Dizer que falta documento que está numa pasta pública citada no edital (`mapa_leitura.json.pastas_nuvem`) é erro."""
+    campo = edital.get("dados_essenciais") if isinstance(edital, dict) else None
+    if not isinstance(campo, dict) or campo.get("completo") is not False or not mapa.is_file():
+        return []
+
+    def limpo(nome: str) -> str:
+        return unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode().lower().replace("_", " ")
+
+    na_pasta = [a["nome"] for p in json.loads(mapa.read_text(encoding="utf-8")).get("pastas_nuvem") or [] for a in p["arquivos"]]
+    no_card = [limpo(p.name) for p in (raiz / "extraidos").rglob("*.txt")]
+    erros = []
+    for tipo, termos in _QUANTIDADE_NA_PASTA.items():
+        achados = [nome for nome in na_pasta if re.search(termos, limpo(nome))]
+        if achados and not any(re.search(termos, nome) for nome in no_card):
+            erros.append(
+                f"dados_essenciais: não falta. A pasta citada no edital tem {len(achados)} arquivo(s) de {tipo} que não estão no card "
+                f"(ex.: {achados[0]}). Baixe pelos links de fontes/mapa_leitura.json (pastas_nuvem) com baixar_documento, leia e responda de novo"
+            )
+    return erros
 
 
 def validar_risco_x_nivel(edital: dict, hab: dict) -> list[str]:
@@ -2660,6 +2696,9 @@ def main(argv: list[str]) -> int:
                     stem, validar_indice if caminho.stem.startswith("indice") else validar_edital
                 )
                 resultado = {caminho.name: funcao(dados)}
+                if stem == "edital" and pasta_agente and len(pasta_agente.resolve().parents) > 1:
+                    resultado[caminho.name] += validar_falta_x_pasta(
+                        dados, pasta_agente.resolve().parents[1], pasta_agente / "fontes" / "mapa_leitura.json")
         for nome, erros in resultado.items():
             total += len(erros)
             print(f"{nome}: {'OK' if not erros else str(len(erros)) + ' problema(s)'}")
