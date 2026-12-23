@@ -182,7 +182,7 @@ def test_fluxo_e_referencias():
     assert planilha_tr["depende_de"] == ["tr-itens"]
     assert planilha_tr["saida"] == "analise/termo-de-referencia.xlsx"
     assert not planilha_tr.get("sempre")
-    assert etapas["G1"]["portao"] is True and etapas["G1"]["decisoes"] == ["seguir", "parar", "humano"]
+    assert etapas["G1"]["portao"] is True and etapas["G1"]["decisoes"] == ["seguir", "parar", "humano", "rerodar"]
     ec = {i["id"]: i for i in etapas["EC"]["itens"]}
     assert set(ec) == {"triagem-cerebro"}
     triagem = ec["triagem-cerebro"]
@@ -236,7 +236,7 @@ def test_fluxo_e_referencias():
 def test_visao_fluxo_contrato_canvas():
     visao = ler_json(ANALISADOR / "visao.json")
     assert visao["versao"] == 1
-    assert visao["gerado_de"]["plugin_versao"] == "0.57.8"
+    assert visao["gerado_de"]["plugin_versao"] == "0.57.9"
     destinos_validos = {"proxima", "parar", "humano", "rerodar", "precos"}
     itens_por_id = {}
     for etapa in visao["etapas"]:
@@ -389,7 +389,7 @@ def test_contrato_do_card(arquivo, objetos, listas):
 def test_montagem_proposta_e_assinaturas():
     visao = ler_json(AGENTES / "montagem-proposta/visao.json")
     assert visao["agente"] == "montagem-proposta"
-    assert visao["gerado_de"]["plugin_versao"] == "0.57.8"
+    assert visao["gerado_de"]["plugin_versao"] == "0.57.9"
     for rel in (
         "plugins/realmak/skills/redigir-declaracoes/SKILL.md",
         "plugins/realmak/skills/montar-documentacao-disputa/SKILL.md",
