@@ -185,6 +185,7 @@
       "criterios": [
         "Cada exigência traz cláusula, grupo, fonte e observações verificáveis.",
         "Regras eliminatórias de preenchimento da proposta e do lance no portal entram em atencao[] com prefixo 'Proposta e lance:' e cláusula citada, nunca como exigência ou tarefa.",
+        "Serviço fora de Brasília entra em atencao[] como risco médio, e limite de preço inexequível, como risco baixo.",
         "Em toda licitação responde se é registro de preços e se o edital permite adesão à ata por outros órgãos (com limite e vigência da ata quando constarem), com item e página, em registro_precos; seção 7 de referencias/DIRETRIZES-DIRECAO.md, sem ser regra de corte.",
         "Responde as perguntas fixas da Visão estratégica (seção 8 de referencias/DIRETRIZES-DIRECAO.md) em visao_estrategica: resposta curta em destaque mais um complemento de uma linha, sem tarefa, sigla ou cláusula, fonte em campo próprio; comparação de preço só no mesmo serviço e unidade."
       ],
@@ -459,7 +460,8 @@
       ],
       "restricoes": [
         "Mantém subtotais fundamentados e reserva para lacunas sem duplicar custos.",
-        "Premissa decisiva isolada não sustenta inexequibilidade."
+        "Premissa decisiva isolada não sustenta inexequibilidade.",
+        "Fora de Brasília, o custo-base é de equipe local; equipe saindo de Brasília é só cenário de comparação. Preço abaixo do limite de 75% ou 50% do orçado é aviso baixo e não tira ponto."
       ]
     },
     "score": {

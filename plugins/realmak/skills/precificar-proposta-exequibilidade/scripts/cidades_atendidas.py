@@ -9,7 +9,7 @@ Só Python da biblioteca padrão. Coordenadas em `assets/municipios.csv`; a rota
 
 `--uf` é o estado onde o serviço é prestado (a origem é a capital dele); cidade de outro estado vai como Nome/UF.
 `km` é a distância só de ida; null quando não há rota por estrada. Com menos de duas cidades nada é gravado.
-`--origem "Brasília/DF"` mede a partir de outra cidade, só para conferência (não grava no card).
+`--origem "Brasília/DF"` mede a partir de outra cidade, mesmo até uma cidade só, para conferência (não grava no card).
 
 Conta básica de viabilidade por local, antes do preço (vale também para um local só):
 
@@ -136,14 +136,14 @@ def distancias(origem, destinos, consulta=consultar):
 
 
 def montar(cidades, uf=None, origem=None, parametros=None, consulta=consultar):
-    """(`cidades_atendidas` ou None com menos de duas cidades, avisos)."""
+    """(`cidades_atendidas` ou None com menos de duas cidades e sem `origem`, avisos)."""
     municipios = carregar_municipios()
     destinos = []
     for nome in cidades:
         m = achar(municipios, nome, uf)
         if m not in destinos:
             destinos.append(m)
-    if len(destinos) < 2:
+    if len(destinos) < 2 and not origem:
         return None, ["Menos de duas cidades: não há o que gravar em cidades_atendidas."]
     estado = (uf or Counter(d["uf"] for d in destinos).most_common(1)[0][0]).upper()
     if origem:

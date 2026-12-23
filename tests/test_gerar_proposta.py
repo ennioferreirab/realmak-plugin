@@ -65,7 +65,6 @@ def test_totais_e_desconto_d():
     ("ajuste", "trecho"),
     [
         ({"preco_mensal": 170000}, "acima do máximo"),
-        ({"preco_mensal": 126000}, "inexequível"),
         ({"validade_dias": 60}, "Validade"),
         ({"regime_tributario": ""}, "Regime de tributação"),
     ],
@@ -74,6 +73,12 @@ def test_alertas_de_erro_bloqueiam(ajuste, trecho):
     c = gp.calcular(entrada(**ajuste))
     assert not c["ok"]
     assert any(trecho in a["texto"] for a in c["alertas"] if a["nivel"] == "erro")
+
+
+def test_preco_abaixo_do_limite_so_avisa():
+    c = gp.calcular(entrada(preco_mensal=126000))
+    assert c["ok"]
+    assert [a["nivel"] for a in c["alertas"] if "prova" in a["texto"]] == ["aviso"]
 
 
 def test_ordem_das_etapas_no_pacote():

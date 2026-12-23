@@ -3,7 +3,7 @@
   "agente": "analisador-edital",
   "titulo": "Analisador de Edital",
   "gerado_de": {
-    "plugin_versao": "0.57.11",
+    "plugin_versao": "0.58.0",
     "fluxo_sha256": "4c2bce6472f4cb0df590d7c220c5e34ac5b38a6d493ae643ca3016a48b519de5"
   },
   "resumo": "Analisa o edital e gera a planilha do TR na triagem; após aprofundar, consulta as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
@@ -147,7 +147,9 @@
                 "SKILL.md",
                 "agents/openai.yaml",
                 "assets/temas-termo-contrato.json",
+                "references/avisos-do-grupo.md",
                 "references/dado-essencial.md",
+                "scripts/avisos_grupo.py",
                 "scripts/dado_essencial.py",
                 "scripts/dias_uteis.py",
                 "scripts/ler_planilha_orgao.py",
@@ -166,6 +168,7 @@
               "criterios": [
                 "Cada exigência traz cláusula, grupo, fonte e observações verificáveis.",
                 "Regras eliminatórias de preenchimento da proposta e do lance no portal entram em atencao[] com prefixo 'Proposta e lance:' e cláusula citada, nunca como exigência ou tarefa.",
+                "Serviço fora de Brasília entra em atencao[] como risco médio, e limite de preço inexequível, como risco baixo.",
                 "Em toda licitação responde se é registro de preços e se o edital permite adesão à ata por outros órgãos (com limite e vigência da ata quando constarem), com item e página, em registro_precos; seção 7 de referencias/DIRETRIZES-DIRECAO.md, sem ser regra de corte.",
                 "Responde as perguntas fixas da Visão estratégica (seção 8 de referencias/DIRETRIZES-DIRECAO.md) em visao_estrategica: resposta curta em destaque mais um complemento de uma linha, sem tarefa, sigla ou cláusula, fonte em campo próprio; comparação de preço só no mesmo serviço e unidade."
               ],
@@ -1153,7 +1156,8 @@
               ],
               "restricoes": [
                 "Mantém subtotais fundamentados e reserva para lacunas sem duplicar custos.",
-                "Premissa decisiva isolada não sustenta inexequibilidade."
+                "Premissa decisiva isolada não sustenta inexequibilidade.",
+                "Fora de Brasília, o custo-base é de equipe local; equipe saindo de Brasília é só cenário de comparação. Preço abaixo do limite de 75% ou 50% do orçado é aviso baixo e não tira ponto."
               ],
               "tolera_falha": false,
               "cerebro_apoio": false

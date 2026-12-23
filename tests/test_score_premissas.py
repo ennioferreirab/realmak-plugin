@@ -112,16 +112,12 @@ def _preco(preco_global, valor_estimado=1_000_000, margem=7, **extra):
             "valor_estimado": valor_estimado, **extra}
 
 
-def test_engenharia_abaixo_do_piso_no_mesmo_escopo_e_nao_com_trava(tmp_path):
+def test_engenharia_abaixo_do_limite_so_avisa_e_nao_tira_ponto(tmp_path):
     prec, edital = _preco(740_000), _edital()
-    assert SCORE["classificar_preco"](prec, SCORE["PADRAO"], edital) == "nao"
+    assert SCORE["classificar_preco"](prec, SCORE["PADRAO"], edital) == "sim"
     result = calcular(tmp_path, edital=edital, tecnica={"conclusao": {"viavel": "sim"}}, precificacao=prec)
-    assert result["termos"][-1]["pontos"] == 0
-    assert result["termos"][-1]["motivo"] == "Preço abaixo de 75% do valor orçado (inexequível)"
-    assert [t["fonte"] for t in result["trava"]] == ["precificacao.json"]
-    assert result["nota"] == 1 and result["score"] <= 20
-    assert {"sinal": "-", "texto": "Preço inexequível no valor estimado"} in result["motivos_nota"]
-    assert not any(m["sinal"] == "+" and "Margem" in m["texto"] for m in result["motivos_nota"])
+    assert result["termos"][-1]["pontos"] == 40 and result["trava"] is None
+    assert "Preço abaixo de 75% do valor orçado: o órgão pode pedir prova de que o preço se paga" in result["avisos"]
 
 
 def test_credenciamento_nao_tem_piso_caso_19637579(tmp_path):
@@ -149,11 +145,11 @@ def test_disputa_por_item_sem_orcado_proprio_so_avisa_caso_19644116(tmp_path):
     assert com_margem["trava"] is None and com_margem["termos"][-1]["pontos"] == 40
 
 
-def test_disputa_por_lote_com_orcado_proprio_abaixo_do_piso_trava(tmp_path):
+def test_disputa_por_lote_compara_com_o_orcado_do_lote(tmp_path):
     edital = _edital(criterio="Menor preço por lote (3 lotes)")
     prec = _preco(200_000, 1_000_000, valor_estimado_disputado=300_000)  # 67% do lote disputado
     result = calcular(tmp_path / "abaixo", edital=edital, precificacao=prec)
-    assert [t["fonte"] for t in result["trava"]] == ["precificacao.json"]
+    assert result["trava"] is None and any("75%" in a for a in result["avisos"])
     acima = {**prec, "preco_global": 280_000}  # 93% do lote, 28% do total
     assert SCORE["piso_do_preco"](acima, edital) == (None, None)
 
@@ -170,11 +166,12 @@ def test_disputa_por_lote_com_orcado_proprio_abaixo_do_piso_trava(tmp_path):
     ("Maior desconto (empreitada por preço unitário)", False),
 ])
 def test_criterio_do_edital_diz_se_a_disputa_e_parcial(criterio, parcial):
-    assert SCORE["piso_do_preco"](_preco(740_000), _edital(criterio=criterio))[0] == ("aviso" if parcial else "nao")
+    situacao, texto = SCORE["piso_do_preco"](_preco(740_000), _edital(criterio=criterio))
+    assert situacao == "aviso" and ("parte do objeto" in texto) is parcial
 
 
 @pytest.mark.parametrize(("tipo", "preco", "situacao"), [
-    ("manutencao", 749_999, "nao"),
+    ("manutencao", 749_999, "aviso"),
     ("manutencao", 750_000, None),  # exatamente no piso não é abaixo
     ("fornecimento", 600_000, None),  # bens e serviços em geral: o indício começa abaixo de 50%
     ("fornecimento", 500_000, None),
@@ -189,7 +186,7 @@ def test_percentual_do_piso_por_tipo_de_objeto(tipo, preco, situacao):
 
 def test_bens_e_servicos_abaixo_de_50_por_cento_so_avisam(tmp_path):
     edital, prec = _edital("fornecimento"), _preco(400_000)
-    texto = "Preço abaixo de 50% do valor orçado: indício de inexequibilidade, a confirmar em diligência"
+    texto = "Preço abaixo de 50% do valor orçado: o órgão pode pedir prova de que o preço se paga"
     assert SCORE["piso_do_preco"](prec, edital) == ("aviso", texto)
     result = calcular(tmp_path, edital=edital, tecnica={"conclusao": {"viavel": "sim"}}, precificacao=prec)
     assert result["trava"] is None and result["nota"] != 1
@@ -198,7 +195,7 @@ def test_bens_e_servicos_abaixo_de_50_por_cento_so_avisam(tmp_path):
 
 
 def test_campos_da_precificacao_prevalecem_sobre_o_texto_do_edital():
-    assert SCORE["piso_do_preco"](_preco(600_000, servico_engenharia=True), _edital("outro_servico"))[0] == "nao"
+    assert SCORE["piso_do_preco"](_preco(600_000, servico_engenharia=True), _edital("outro_servico"))[0] == "aviso"
     assert SCORE["piso_do_preco"](_preco(600_000, servico_engenharia=False), _edital("manutencao"))[0] is None
     assert SCORE["piso_do_preco"](_preco(100_000, julgamento_por_preco=False), _edital())[0] is None
     assert SCORE["piso_do_preco"](_preco(100_000, escopo_parcial=True), _edital())[0] == "aviso"
@@ -206,19 +203,20 @@ def test_campos_da_precificacao_prevalecem_sobre_o_texto_do_edital():
 
 def test_mao_de_obra_no_objeto_nao_conta_como_obra():
     edital = {"cabecalho": {"tipo_objeto": "outro_servico", "objeto": "Serviços de mão de obra por hora"}}
-    assert SCORE["piso_do_preco"](_preco(600_000), edital)[0] == "aviso"
+    assert SCORE["REGRA_PRECO"]["servico_de_engenharia"]({}, edital) is None
     edital["cabecalho"]["objeto"] = "Obra de reforma do prédio sede"
-    assert SCORE["piso_do_preco"](_preco(600_000), edital)[0] == "nao"
+    assert SCORE["REGRA_PRECO"]["servico_de_engenharia"]({}, edital) is True
 
 
 @pytest.mark.parametrize(("preco", "orcado", "margem", "classe"), [
-    (749_999, 1_000_000, None, "nao"),  # o piso vale mesmo sem margem
+    (749_999, 1_000_000, 7, "sim"),  # abaixo do limite de 75% só avisa
+    (1_100_000, 1_000_000, None, "nao"),  # acima do orçado reprova mesmo sem margem
     (900_000, 1_000_000, 2, "no_limite"),
     (100_000, None, 7, "sim"),  # sem valor orçado só a margem decide
     (None, 1_000_000, 7, "sim"),
     (0, 1_000_000, 7, "sim"),
 ])
-def test_piso_legal_vem_antes_da_margem(preco, orcado, margem, classe):
+def test_so_o_teto_vem_antes_da_margem(preco, orcado, margem, classe):
     prec = {"preco_global": preco, "valor_estimado": orcado, "margem_pct": margem}
     assert SCORE["classificar_preco"](prec, SCORE["PADRAO"], _edital()) == classe
 
@@ -269,10 +267,11 @@ def test_score_acha_o_arquivo_do_grupo_na_copia_fixada_e_no_checkout(tmp_path, m
         (destino / arquivo).write_text((origem / arquivo).read_text(encoding="utf-8"), encoding="utf-8")
     reserva = json.loads((origem / "assets/parametros-grupo.json").read_text(encoding="utf-8"))
     (destino / "assets/parametros-grupo.json").write_text(json.dumps({**reserva, "margem_minima_pct": 7}), encoding="utf-8")
-    essencial = tmp_path / skills / "analisar-edital/scripts/dado_essencial.py"
-    essencial.parent.mkdir(parents=True)
-    essencial.write_text((RAIZ / "plugins/realmak/skills/analisar-edital/scripts/dado_essencial.py").read_text(encoding="utf-8"),
-                         encoding="utf-8")
+    scripts = tmp_path / skills / "analisar-edital/scripts"
+    scripts.mkdir(parents=True)
+    for nome in ("dado_essencial.py", "avisos_grupo.py"):
+        (scripts / nome).write_text((RAIZ / "plugins/realmak/skills/analisar-edital/scripts" / nome).read_text(encoding="utf-8"),
+                                    encoding="utf-8")
     assert runpy.run_path(str(script))["PADRAO"]["precificacao"]["margem_minima_pct"] == 7
 
 
@@ -504,14 +503,14 @@ def test_exequivel_gravado_e_corrigido_pela_regra(tmp_path, argumentos):
     assert sorted(p.name for p in arquivo.parent.iterdir()) == ["precificacao.json"]
 
 
-def test_exequivel_abaixo_do_piso_de_engenharia_e_nao_mesmo_com_margem_boa(tmp_path):
+def test_exequivel_abaixo_do_limite_de_engenharia_sai_da_margem(tmp_path):
     arquivo = gravar_precificacao(tmp_path, {
         "valor_estimado": 1000000, "preco_global": 600000, "margem_pct": 12.0, "exequivel": "sim", "servico_engenharia": True,
         "cenarios": [{"nome": "No orçado", "preco_global": 1000000, "margem_pct": 12.0, "exequivel": "nao"}],
     })
     assert rodar_score(tmp_path, "--so-exequivel").returncode == 0
     gravado = json.loads(arquivo.read_text(encoding="utf-8"))
-    assert gravado["exequivel"] == "nao" and gravado["cenarios"][0]["exequivel"] == "sim"
+    assert gravado["exequivel"] == "sim" and gravado["cenarios"][0]["exequivel"] == "sim"
 
 
 def test_simulacao_com_saida_nao_altera_a_precificacao(tmp_path):

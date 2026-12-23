@@ -190,6 +190,8 @@ Calcule três blocos de carga:
 
 Faça a conta pelo arquivo de dados: lance as atividades em `escopo` e a equipe em `equipe`. O script converte a carga anual em horas mensais e compara com as horas produtivas reais da equipe. Nos descontos, considere férias, feriados, pausas, deslocamentos e indisponibilidades; o pico é testado à parte (mês mais pesado) e não entra como desconto. Informe cobertura e folga.
 
+**Fora de Brasília, dimensione com equipe local**, em qualquer distância. A distância é aviso médio, não entra nas horas nem tira ponto, e contratar a equipe na cidade não é condição pendente: se as horas fecham, a conclusão é "Atende" ([regra do grupo](../analisar-edital/references/avisos-do-grupo.md)).
+
 **Técnico comum é o padrão.** Escreva "técnico especializado" na equipe só quando o inventário tiver equipamento da lista de especializado das instruções de `precificacao` do grupo, citando o equipamento, a quantidade e as horas dele; o resto da carga fica com o técnico comum. A lista é fechada: "geladeira ou freezer −80" é só o ultrafreezer de laboratório, a −80 °C. Geladeira, freezer, balcão refrigerado e minicâmara comuns, cocção e cozinha industrial são de técnico comum, por maior que seja a quantidade.
 
 A equipe de referência do órgão (TR, ETP ou planilha) é a equipe do cenário-base, mesmo quando vem como exemplo e sem obrigatoriedade. Uma equipe diferente, maior ou menor, seja **(P)** ou **(R)**, e qualquer **(P)** cuja variação muda o número de técnicos ou a recomendação ficam só em cenário alternativo, com o motivo, a diferença de custo e o efeito no prazo de atendimento. Mantenha a carga, a equipe e a conclusão do cenário-base livres desse cenário. Se a referência não cobrir a carga ou o prazo, mostre a conta (cobertura e folga) e deixe a escolha para a pessoa, sem trocar a base em silêncio. Equipe mínima obrigatória do edital vence o exemplo, e equipe escolhida por pedido humano no card vence os dois. Se faltar um dado do **ritmo** do serviço (tempo, periodicidade, chamados) decisivo para o cenário-base, deixe a conclusão condicionada e mostre a faixa apenas como sensibilidade; se faltar quantidade, porte ou lista de serviços, é dado essencial e a conta não é feita. Identifique a premissa e o que precisa ser confirmado. No fluxo do card, use `premissa_decisiva: true` e `premissa_motivo` (até 90 caracteres: o que falta e o efeito) em `tecnica.json` só se o órgão não declarou o regime e essa lacuna ainda condicionar a conclusão-base.
@@ -209,7 +211,7 @@ Escreva a conclusão por último e coloque-a no topo.
 | Conclusão | Quando |
 | --- | --- |
 | **Atende** | A equipe cobre a carga mensal, o primeiro ciclo e o pior SLA, sem condição pendente |
-| **Atende com condições** | A execução é viável se algo mudar: reforço de equipe, contratação de recurso, resposta a esclarecimento |
+| **Atende com condições** | A execução é viável se algo mudar: reforço de equipe, contratação de recurso (montar a equipe local fora de Brasília não conta), resposta a esclarecimento |
 | **Não atende** | Com os dados disponíveis, a carga, o primeiro ciclo ou o SLA não fecham, e não há condição realista que resolva |
 
 Diga quais obrigações concentram o risco e quais pontos a analista precisa decidir. A conclusão é sobre a execução; a decisão de participar é dela.

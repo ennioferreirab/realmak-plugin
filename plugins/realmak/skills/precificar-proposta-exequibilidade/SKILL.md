@@ -15,6 +15,8 @@ Atue como engenheiro sênior de manutenção, especialista em formação de pre�
 
 **Sob demanda e obra têm conta própria.** Ordem de serviço, desconto sobre tabela e obra com planilha seguem as seções "Contrato sob demanda" e "Obra ou reforma" da [regra](../analisar-edital/references/dado-essencial.md): quantidades do órgão, horas e insumos das composições, nunca uma fração da demanda.
 
+**Fora de Brasília, o custo-base é de equipe local**, em qualquer distância, sem viagem, hospedagem nem hora de estrada desde a sede; grave `equipe_base: "local"`. Equipe saindo de Brasília é só um cenário para comparar ([regra do grupo](../analisar-edital/references/avisos-do-grupo.md)).
+
 O preço parte do escopo e do dimensionamento de equipe. Procure `analise-manutencao.md` na pasta do processo.
 
 - Se existir, use os números dele. Não refaça contagens nem horas por conta própria, para que análise, proposta e eventual recurso falem dos mesmos dados.
@@ -32,7 +34,7 @@ Margem mínima, tributos padrão, preços de referência e produtividade da equi
 
 ## Instruções do grupo para a Precificação
 
-Se existir `fontes/instrucoes_ia.json` (ou, sem ele, a ferramenta `regras_grupo`), leia a lista `precificacao`: são orientações do grupo, escritas na tela de automação, e orientam o preço (faixa de desconto esperada, quando considerar a sede ou parceiro local, que cargo usar, o que conferir no edital). Aplique as que dizem respeito a este edital, diga no `resumo` ou em `condicoes[]` o que cada uma mudou no preço e, se uma não puder ser cumprida (por exemplo, o preço aderente ao mercado não cobre o custo), mostre a conta em vez de forçar o número. Instrução não autoriza inventar custo nem esconder prejuízo. Sem o arquivo ou com a lista vazia, nada muda. Fora do fluxo do agente, vale o que o analista pedir na conversa.
+Se existir `fontes/instrucoes_ia.json` (ou, sem ele, a ferramenta `regras_grupo`), leia a lista `precificacao`: são orientações do grupo, escritas na tela de automação, e orientam o preço (faixa de desconto esperada, que cargo usar, o que conferir no edital). Sobre de onde sai a equipe, vale a [regra do grupo](../analisar-edital/references/avisos-do-grupo.md). Aplique as que dizem respeito a este edital, diga no `resumo` ou em `condicoes[]` o que cada uma mudou no preço e, se uma não puder ser cumprida (por exemplo, o preço aderente ao mercado não cobre o custo), mostre a conta em vez de forçar o número. Instrução não autoriza inventar custo nem esconder prejuízo. Sem o arquivo ou com a lista vazia, nada muda. Fora do fluxo do agente, vale o que o analista pedir na conversa.
 
 ## Pedido de precificação vindo do card
 
@@ -52,7 +54,7 @@ O pedido tem `modo` (`preco`, `desconto`, `margem` ou `premissas`), os números 
    - `margem`: preço = custo ÷ (1 − tributos − margem).
    - `premissas`: recalcula o custo (folha, peças, tributos) e acha o preço pela margem.
    - A margem é sempre (preço × (1 − tributos) − custo) ÷ preço.
-3. **O que o script já grava:** o preço do pedido vira o preço-alvo (`preco_mensal`, `preco_global`, `margem_pct`, `exequivel`, componentes de tributos e margem); o cenário do pedido (`origem: "pedido"`); o `Preço-alvo anterior` (`origem: "anterior"`, avaliado com o custo de agora); o limite do edital sobre o valor orçado (75% em engenharia, 50% nos demais; só quando há disputa de preço e o orçado é do mesmo escopo) como referência; os cenários de risco da rodada anterior (conservador, crítico) reavaliados no preço do pedido (`origem: "ia"`); a sensibilidade refeita (maior impacto primeiro); `faixas_lance`, quando já existiam, recalculadas no preço e no custo do pedido (`testes_risco` e a linha "Efeito na margem" de uma precificação antiga saem); o eco em `pedido`; `avisos_pedido`; e um `resumo` novo. Inexequível não se esconde: preço abaixo de 75% do valor orçado ou margem negativa vira `exequivel: "nao"` com o aviso. O script aceita só o que consegue calcular e recusa o resto com mensagem.
+3. **O que o script já grava:** o preço do pedido vira o preço-alvo (`preco_mensal`, `preco_global`, `margem_pct`, `exequivel`, componentes de tributos e margem); o cenário do pedido (`origem: "pedido"`); o `Preço-alvo anterior` (`origem: "anterior"`, avaliado com o custo de agora); o limite do edital sobre o valor orçado (75% em engenharia, 50% nos demais; só quando há disputa de preço e o orçado é do mesmo escopo) como referência; os cenários de risco da rodada anterior (conservador, crítico) reavaliados no preço do pedido (`origem: "ia"`); a sensibilidade refeita (maior impacto primeiro); `faixas_lance`, quando já existiam, recalculadas no preço e no custo do pedido (`testes_risco` e a linha "Efeito na margem" de uma precificação antiga saem); o eco em `pedido`; `avisos_pedido`; e um `resumo` novo. Margem negativa e preço acima do orçado viram `exequivel: "nao"` com o aviso; preço abaixo do limite de 75% ou 50% do orçado só leva o aviso. O script aceita só o que consegue calcular e recusa o resto com mensagem.
 4. **Depois do script, você:** leia o `recado` (e a linha `Comentário de <nome> (pedido manual): <texto>` do prompt, se houver: vale como o recado, instrução humana da rodada, e a contradição com premissa da análise segue o comentário e vira aviso em `avisos_pedido`) e ajuste só o que ele pedir dentro do cálculo (por exemplo, incluir um cenário conservador com custo comprovado). Confira o `resumo`, as linhas de vigência, os `componentes[].resumo` e as `explicacao` de `faixas_lance` (o script troca por texto genérico o que o pedido invalidou; reescreva curto). Não toque nas outras saídas da análise.
 5. **Só o que foi marcado:**
    - `atualizar_planilha: true`: ajuste o `dados.json` da planilha com `--dados dados.json --dados-saida dados.json` no mesmo comando do passo 2 e rode `preencher_planilha.py`. Com `false`, não gere nem altere a planilha.
@@ -207,7 +209,7 @@ Cada cargo da equipe dimensionada vira uma linha da aba Custos MO, com os valore
 
 ### Operação
 
-- veículo, combustível, estacionamento, pedágio, frete e remoção (com várias cidades, use as distâncias de `cidades_atendidas.py`);
+- veículo, combustível, estacionamento, pedágio, frete e remoção (fora de Brasília, a rodagem na cidade ou entre as cidades atendidas);
 - ferramentas, analisadores, padrões, calibrações, manutenção e depreciação;
 - EPIs, uniformes, crachás, comunicação e informática;
 - sistema de gestão da manutenção: licenças, implantação, suporte, armazenamento e contingência;
@@ -265,7 +267,7 @@ Grave também o que o piso de exequibilidade sobre o valor orçado precisa para 
 
 - `valor_estimado_disputado`: o orçado dos itens ou lotes que a empresa disputa, no mesmo período do `preco_global`. Na disputa do objeto inteiro, é o próprio `valor_estimado`. Se o preço cobre só parte e o edital não traz o orçado dela, não grave o campo e grave `escopo_parcial: true`.
 - `julgamento_por_preco: false` quando não há disputa de preço (credenciamento, preço fixado pelo órgão).
-- `servico_engenharia`: `true` para obra ou serviço de engenharia (inexequível abaixo de 75% do orçado, Lei 14.133/2021, art. 59, §4º); `false` para bens e serviços em geral (abaixo de 50% é só indício, a confirmar em diligência: vira aviso e não torna o preço inexequível, IN Seges/ME 73/2022, art. 34).
+- `servico_engenharia`: `true` quando o termo de referência ou o estudo técnico chama o objeto de serviço de engenharia, comum ou não, e em obra (limite de 75% do orçado, Lei 14.133/2021, art. 59, §4º); `false` nos demais serviços e nas compras (50%, IN Seges/ME 73/2022, art. 34). Procure a classificação nos documentos: edital que traz as duas regras não decide sozinho. Abaixo do limite é [aviso baixo](../analisar-edital/references/avisos-do-grupo.md#limite-de-preço-inexequível-aviso-baixo), que não reprova.
 
 ## Lance que soma a verba de peças (revisão do card 6817, 17/12/2026)
 
@@ -293,7 +295,7 @@ Antes de formar o preço, faça a conta básica de cada local de atendimento (ta
 python scripts/cidades_atendidas.py --viabilidade locais.json --base base-custos.json --uf RN --saida analise/viabilidade.json
 ```
 
-- Formato de `locais.json` e das saídas: ver o início do script. `km_mes` informado vale (ex.: rodagem dentro da cidade); sem ele, o km sai da rota até o local, ida e volta, `viagens_mes` vezes.
+- Formato de `locais.json` e das saídas: ver o início do script. `km_mes` informado vale (ex.: rodagem dentro da cidade); sem ele, o km sai da rota da capital do estado até o local, ida e volta, `viagens_mes` vezes. Com equipe local, informe sempre `km_mes`: a rodagem na cidade ou entre as cidades atendidas.
 - O consumo é o `parametros.km_por_litro` da base (padrão do grupo: 12). O preço do litro é o `preco_litro` da base: não use outro.
 - A saída traz `dados_servico`: as linhas "Viabilidade: <local>" prontas para o relatório. Local sem cabimento (horas acima da equipe, km sem rota) é ponto de atenção, não preço.
 - Nada de custo de administração da empresa nesta conta nem no preço.
@@ -310,7 +312,7 @@ python scripts/cidades_atendidas.py --uf PR --base base-custos.json --precificac
 - O script grava `cidades_atendidas` em `precificacao.json` (origem, `km` só de ida, total de ida e volta e combustível pelos `parametros` da base). Não edite os números.
 - `km: null` é cidade sem rota por estrada. Confirme no edital: atendida só por barco ou aeronave é risco muito alto e muda o custo de deslocamento. Leia os `avisos`.
 - Sem o serviço de rotas (saída com erro), não grave o campo e registre a falta em `condicoes[]`.
-- Para uma regra que mede a partir da sede (ex.: instrução "cidades a até 500 km de Brasília"), rode de novo com `--origem "Brasília/DF"` e sem `--precificacao`.
+- Para a distância até Brasília (aviso médio e cenário de comparação até 500 km), rode de novo com `--origem "Brasília/DF"` e sem `--precificacao`.
 - Fora do fluxo do agente, omita `--precificacao` e use a saída.
 
 ## Passo 3: planilha

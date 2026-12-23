@@ -37,6 +37,7 @@ RAIZ = Path(__file__).resolve().parents[3]  # pasta do agente: AGENTS.md e refer
 REGRAS_GRUPO = "precificar-proposta-exequibilidade/scripts/regras_grupo.py"
 APLICAR_PEDIDO = "precificar-proposta-exequibilidade/scripts/aplicar_pedido.py"
 DADO_ESSENCIAL = "analisar-edital/scripts/dado_essencial.py"
+AVISOS_GRUPO = "analisar-edital/scripts/avisos_grupo.py"
 
 
 def arquivo_do_plugin(relativo):
@@ -59,6 +60,7 @@ DO_PAINEL = {"precificacao.margem_minima_pct", "precificacao.tributos_pct",
              "score.pontos.triagem", "score.pontos.lote", "score.pontos.margem"}
 REGRA_PRECO = runpy.run_path(str(arquivo_do_plugin(APLICAR_PEDIDO)))
 ESSENCIAL = runpy.run_path(str(arquivo_do_plugin(DADO_ESSENCIAL)))
+AVISOS = runpy.run_path(str(arquivo_do_plugin(AVISOS_GRUPO)))
 
 
 PADRAO = {
@@ -255,7 +257,7 @@ def resumo_precificacao(prec, params):
 
 
 def piso_do_preco(prec, edital=None):
-    """(situação, texto) do `preco_global` contra o valor orçado, teto e piso; ver `avaliar_orcado`."""
+    """(situação, texto) do `preco_global` contra o valor orçado; ver `avaliar_orcado`. Só acima dele reprova."""
     return REGRA_PRECO["avaliar_orcado"](prec or {}, (prec or {}).get("preco_global"), edital)
 
 
@@ -267,7 +269,7 @@ def motivo_da_reprovacao(prec, edital=None):
 
 
 def classificar_preco(prec, params, edital=None):
-    """`nao` acima do orçado ou abaixo do piso legal; senão `sim`, `no_limite` ou `nao` pela `margem_pct` e pela mínima vigente.
+    """`nao` acima do orçado; senão `sim`, `no_limite` ou `nao` pela `margem_pct` e pela mínima vigente.
     None quando o orçado não reprova e não há margem.
 
     O `exequivel` gravado não é lido: análises antigas o calcularam com outra mínima.
@@ -730,11 +732,11 @@ DECISOES = {
     "nao_disputar": "Não disputar",
     "sem_nota": "Sem nota",
 }
-CAUSAS_PRECO = ("prejuizo_no_teto", "preco_acima_orcado", "preco_abaixo_do_piso")
+CAUSAS_PRECO = ("prejuizo_no_teto", "preco_acima_orcado")
 TEXTO_CAUSA = {
     "prejuizo_no_teto": "Prejuízo no teto do edital",
     "preco_acima_orcado": "Preço acima do valor orçado",
-    "preco_abaixo_do_piso": "Preço abaixo do piso do edital",
+    "preco_abaixo_do_piso": "Preço abaixo do piso do edital",  # só em análise até 23/12/2026; hoje é aviso
     "sem_saida_habilitacao": "Habilitação sem saída a tempo",
     "tecnica_nao_atende": "Análise técnica: não atende",
 }
@@ -1025,14 +1027,12 @@ def conta_lucro(prec, params, maximo, edital=None):
                            pontos - maximo)], None, "Preço ainda não calculado", None, None
     edital = _edital_com_teto(edital)
     minima = params["precificacao"]["margem_minima_pct"]
-    situacao, texto_piso = piso_do_preco(prec, edital)
+    situacao, texto_orcado = piso_do_preco(prec, edital)
     margem_teto = margem_de_referencia(prec, edital)
     destino = {"tipo": "precificacao", "ref": ""}
     if situacao == "nao":
-        causa_trava = "preco_acima_orcado" if texto_piso == REGRA_PRECO["ACIMA_DO_ORCADO"] else "preco_abaixo_do_piso"
-        titulo = "O preço passa do valor orçado" if causa_trava == "preco_acima_orcado" else "O preço está abaixo do piso do edital"
-        return 0, [_j("-", titulo, texto_piso, -maximo, destino=destino)], \
-            {"causa": causa_trava, "motivo": TEXTO_CAUSA[causa_trava]}, None, margem_teto, None
+        return 0, [_j("-", "O preço passa do valor orçado", texto_orcado, -maximo, destino=destino)], \
+            {"causa": "preco_acima_orcado", "motivo": TEXTO_CAUSA["preco_acima_orcado"]}, None, margem_teto, None
     if margem_teto is None:
         pontos = round(maximo / 4)
         return pontos, [_j("-", "A margem ainda não foi calculada", "Sem a margem, esta conta vale um quarto dos pontos",
@@ -1133,6 +1133,7 @@ def calcular_v2(pasta, params, fallbacks=()):
     falta = falta_essencial(edital, tec, prec)
     if falta:
         return topo_sem_nota(falta, edital, tec)
+    tec, prec = AVISOS["sem_distancia"](edital, tec, prec)  # fora de Brasília é aviso e não tira ponto
     maximos = params["score"]["pontos"]
     pp, jp, tp, fp = conta_participar(hab, tec, prec, maximos["triagem"])
     pe, je, te, fe = conta_executar(tec, maximos["lote"])

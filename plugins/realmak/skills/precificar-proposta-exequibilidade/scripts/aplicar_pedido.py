@@ -32,8 +32,9 @@ MODOS = ("preco", "desconto", "margem", "premissas")
 # Reserva (igual à carga inicial do painel). A margem que vale vem de `parametros` do painel quando houver (main/--instrucoes).
 MARGEM_MINIMA_GRUPO = float(regras_grupo.reserva()["margem_minima_pct"])
 # Piso de exequibilidade sobre o valor orçado, por tipo de objeto.
-LIMITE_ENGENHARIA_PCT = 75.0  # Lei 14.133/2021, art. 59, §4º: obra e serviço de engenharia abaixo disso é inexequível
-LIMITE_GERAL_PCT = 50.0  # IN Seges/ME 73/2022, art. 34: bens e serviços em geral, só indício (aviso, não reprova)
+# Preço abaixo do limite é só aviso baixo (Ennio, 23/12/2026; analisar-edital/references/avisos-do-grupo.md).
+LIMITE_ENGENHARIA_PCT = 75.0  # Lei 14.133/2021, art. 59, §4º: obra e serviço de engenharia
+LIMITE_GERAL_PCT = 50.0  # IN Seges/ME 73/2022, art. 34: bens e serviços em geral
 ACIMA_DO_ORCADO = "Preço acima do valor orçado"
 MOTIVO_ACIMA_DO_ORCADO = "acima do valor orçado"
 FOLGA_TETO = 1.0  # reais: sobra de arredondamento do preço mensal vezes os meses não é preço acima do orçado
@@ -173,7 +174,7 @@ def disputa_parcial(prec, edital=None):
 
 
 def base_do_piso(prec, edital=None):
-    """(orçado, percentual, engenharia, mesmo_escopo), ou None sem julgamento por preço ou sem valor orçado.
+    """(orçado, percentual, mesmo_escopo), ou None sem julgamento por preço ou sem valor orçado.
 
     O orçado é o do escopo disputado (`valor_estimado_disputado`); sem ele, o total, que só é comparável
     quando a disputa não é de parte do objeto.
@@ -184,32 +185,25 @@ def base_do_piso(prec, edital=None):
     orcado = disputado if _positivo(disputado) else prec.get("valor_estimado")
     if not _positivo(orcado):
         return None
-    engenharia = servico_de_engenharia(prec, edital)
-    limite = LIMITE_GERAL_PCT if engenharia is False else LIMITE_ENGENHARIA_PCT
-    return orcado, limite, engenharia, _positivo(disputado) or not disputa_parcial(prec, edital)
+    limite = LIMITE_GERAL_PCT if servico_de_engenharia(prec, edital) is False else LIMITE_ENGENHARIA_PCT
+    return orcado, limite, _positivo(disputado) or not disputa_parcial(prec, edital)
 
 
 def avaliar_piso(prec, preco_global, edital=None):
-    """Piso de exequibilidade: a regra única deste script e do `score.py` do analisador.
+    """Limite de preço inexequível: a regra única deste script e do `score.py` do analisador.
 
-    Devolve (situação, texto). "nao": obra ou serviço de engenharia abaixo de 75% no mesmo escopo. "aviso":
-    indício em bens e serviços em geral (abaixo de 50%, só confirmado em diligência), ou piso que não dá para
-    afirmar (falta o orçado da parte disputada, ou o tipo do objeto). (None, None): nada a apontar.
+    Devolve ("aviso", texto) abaixo do limite, em qualquer objeto, ou (None, None). Nunca reprova.
     """
     base = base_do_piso(prec, edital)
     if base is None or not _positivo(preco_global):
         return None, None
-    orcado, limite, engenharia, mesmo_escopo = base
+    orcado, limite, mesmo_escopo = base
     if preco_global >= orcado * limite / 100:
         return None, None
     abaixo = f"Preço abaixo de {limite:.0f}% do valor orçado"
     if not mesmo_escopo:
         return "aviso", f"{abaixo} total, mas a disputa é de parte do objeto: falta o orçado só da parte disputada"
-    if engenharia:
-        return "nao", f"{abaixo} (inexequível)"
-    if engenharia is None:
-        return "aviso", f"{abaixo}: se for obra ou serviço de engenharia, é inexequível"
-    return "aviso", f"{abaixo}: indício de inexequibilidade, a confirmar em diligência"
+    return "aviso", f"{abaixo}: o órgão pode pedir prova de que o preço se paga"
 
 
 def teto_do_preco(prec, edital=None):
@@ -228,7 +222,7 @@ def teto_do_preco(prec, edital=None):
 
 
 def avaliar_orcado(prec, preco_global, edital=None):
-    """(situação, texto) do preço contra o valor orçado: acima dele é "nao"; abaixo, vale o piso (`avaliar_piso`)."""
+    """(situação, texto) do preço contra o valor orçado: acima dele é "nao"; abaixo do limite, só "aviso" (`avaliar_piso`)."""
     teto = teto_do_preco(prec, edital)
     if teto is not None and _positivo(preco_global) and preco_global > teto + FOLGA_TETO:
         return "nao", ACIMA_DO_ORCADO
@@ -236,7 +230,7 @@ def avaliar_orcado(prec, preco_global, edital=None):
 
 
 def classificar(margem_pct, prec, preco_global, margem_minima, edital=None):
-    """Retorna (exequivel, avisos). Inexequível nunca é escondido."""
+    """Retorna (exequivel, avisos). Só margem negativa e preço acima do orçado dão "nao"."""
     avisos = []
     nivel = "sim"
     if margem_pct < 0:
@@ -248,8 +242,7 @@ def classificar(margem_pct, prec, preco_global, margem_minima, edital=None):
     situacao, texto = avaliar_orcado(prec, preco_global, edital)
     if situacao == "nao":
         nivel = "nao"
-        consequencia = "a proposta seria desclassificada" if texto == ACIMA_DO_ORCADO else "exige demonstração de custos"
-        avisos.append(f"{texto}: {consequencia}.")
+        avisos.append(f"{texto}: a proposta seria desclassificada.")
     elif situacao == "aviso":
         avisos.append(f"{texto}.")
     return nivel, avisos
@@ -258,7 +251,7 @@ def classificar(margem_pct, prec, preco_global, margem_minima, edital=None):
 def rotular_exequivel(prec, margem_minima, edital=None):
     """Regrava o `exequivel` do principal e de cada cenário pela regra única (`classificar`). Altera `prec`.
 
-    O rótulo nunca vale como foi escrito: sai da margem do próprio item e do preço contra o orçado (teto e piso).
+    O rótulo nunca vale como foi escrito: sai da margem do próprio item e do preço contra o orçado (o teto).
     Sem margem, só o orçado reprova; senão o item fica sem rótulo. Preço acima do orçado também grava
     `exequivel_motivo`. Devolve as trocas como (nome, antes, depois).
     """
@@ -436,7 +429,7 @@ def calcular(atual, pedido, agora=None, edital=None, margem_minima=None):
          "margem_pct": round(margem_anterior, 2), "exequivel": exeq_anterior, "origem": "anterior"},
     ]
     base_piso = base_do_piso(atual, edital)
-    if base_piso and base_piso[3]:
+    if base_piso and base_piso[2]:
         orcado, limite_pct = base_piso[:2]
         limite_global = orcado * limite_pct / 100
         limite = limite_global / meses

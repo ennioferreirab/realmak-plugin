@@ -165,6 +165,8 @@ Procure especialmente o que costuma tirar a empresa de disputas.
 
 Quando existir `fontes/instrucoes_ia.json`, leia a lista `analise` (instruções do grupo) e aplique o que alcança este edital aos pontos de atenção e ao texto; fora da plataforma ou sem o arquivo, a ferramenta `regras_grupo` traz o mesmo JSON; sem nenhum dos dois, avise o usuário em uma linha. Lista vazia: nada muda.
 
+**Serviço fora de Brasília é risco médio, e limite de preço inexequível é risco baixo.** Um ponto para cada, com a gravidade e o texto da [regra do grupo](references/avisos-do-grupo.md). Nenhum dos dois muda a nota.
+
 **Gravidade `"muito_alta"`** (o card mostra "Muito alto", acima de "Alta"): local de execução ou de entrega atendido só por barco ou aeronave, sem estrada até ele, e os casos que uma instrução de análise do grupo mandar marcar assim. Diga no título o local e o meio de acesso, e no `ponto` de onde veio a informação.
 
 - **Fabricante e terceiros (credenciamento, solidariedade, autorização ou certificado):** siga obrigatoriamente a seção [Credenciamento, autorização ou certificado emitido por terceiro](#credenciamento-autorização-ou-certificado-emitido-por-terceiro) abaixo. Identifique quem emite pelo nome, os equipamentos/itens da planilha com quantidade, capacidade e valor quando o edital der, e o efeito concreto da exigência. Em manutenção, distinga marca e modelo dos ativos instalados, marca exigida para peças e aceitação de equivalentes ou exceções. Compare a restrição com a justificativa e alternativas documentadas. Uma marca no inventário, por si só, não comprova direcionamento.
@@ -208,7 +210,7 @@ Exemplos a verificar no edital e no TR:
 - campo de marca, modelo ou fabricante obrigatório no cadastro, e descrição que precisa reproduzir exatamente a do edital ou do TR (ou que proíbe copiar sem detalhar);
 - forma do preço: unitário ou global, número de casas decimais, unidade de medida, disputa por item ou lote, teto por item ou valor unitário acima do estimado;
 - anexos e planilha exigidos junto com a proposta inicial (no cadastro antes da sessão);
-- regras do lance: intervalo mínimo entre lances, modo de disputa, critério de inexequibilidade, itens com valor fixo ou que não recebem desconto;
+- regras do lance: intervalo mínimo entre lances, modo de disputa, itens com valor fixo ou que não recebem desconto;
 - declarações no sistema com efeito eliminatório (por exemplo, marcação indevida de ME/EPP sem direito ao benefício);
 - validade mínima da proposta e prazos que precisam constar declarados no campo.
 
@@ -352,9 +354,10 @@ A pergunta `especialidades` ("Quais profissionais o edital exige?") vale para to
 
 Estes campos são lidos do edital, do termo e dos anexos, sempre com a fonte, e **nunca presumidos** (sem resposta no documento: "o edital não diz", com o valor `null` ou o enum `edital_nao_diz`):
 
+- **Estado do serviço** (`cabecalho.uf_execucao`, obrigatório): lista com a sigla de cada estado onde o serviço é feito ou o bem é entregue, como `["MG"]` ou `["DF", "GO"]`. Leia no local de execução, não no endereço do órgão.
 - **Critério de julgamento** (`cabecalho.criterio_julgamento`): menor preço, maior desconto, melhor técnica, técnica e preço, maior lance.
 - **O estimado é limite?** (`cabecalho.valor_e_teto`): `e_limite: true` só quando o edital chama o valor de máximo aceitável ou manda desclassificar acima dele; `false` quando é só referência. Registro de preços em que o termo disputa um item e chama o outro de saldo conta como dúvida: grave `null`, diga o que o termo diz e use `divergencias[]`.
-- **Aceitabilidade** (`cabecalho.aceitabilidade`, opcional): preço máximo aceitável, o que o edital chama de preço inexequível (limite e se é só indício até diligência) e quando desclassifica. Sem isso, a análise não confunde inexequível com prejuízo.
+- **Aceitabilidade** (`cabecalho.aceitabilidade`, opcional): preço máximo aceitável, o que o edital chama de preço inexequível (primeiro o [limite que vale para o objeto](references/avisos-do-grupo.md#limite-de-preço-inexequível-aviso-baixo), depois se é só indício até diligência) e quando desclassifica. Sem isso, a análise não confunde inexequível com prejuízo.
 - **Unidade do lance e diferença entre lances** (`cabecalho.unidade_lance`, `cabecalho.diferenca_entre_lances`): lance sobre a mensalidade, o total, o item ou o desconto; e o intervalo mínimo entre lances, quando é tabela por faixa de valor, o valor da faixa que cai no item. Grave também `unidade_lance.inclui_pecas`: `true` quando o edital manda **somar a verba de peças** no valor do lance (ex.: "o valor mensal lançado no sistema é o total de 12 meses dividido por 12, somando os itens a a h, incluindo as peças"), `false` quando diz que o lance é só dos serviços, `null` quando não diz. A precificação segue esse campo: com `true`, lance, teto, faixas e margem são do total.
 - **Quantidade máxima e quantidade garantida** (`registro_precos.quantidade_maxima`, `quantidade_garantida`): em registro de preços, o que o órgão garante comprar. Coluna da ata em branco ou "valor meramente estimativo" é `ha_garantia: null` ("o edital não diz").
 - **Consórcio e subcontratação** (`consorcio`, `subcontratacao`): permitido, vedado, limite e parcela. Decide equipe local e carta de fabricante.
