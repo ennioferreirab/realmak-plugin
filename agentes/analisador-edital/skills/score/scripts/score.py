@@ -12,7 +12,7 @@ do plano 2026-11-16-analise-edital-e-cotacao-sob-demanda.md):
   Podemos participar? (triagem)  aderência da empresa mais aderente em habilitacao.json
   Dá para executar? (lote)       conclusão de tecnica.json
   Dá lucro? (margem)             margem e exequibilidade de precificacao.json
-Falta de dado vale pontos parciais, nunca zera. Grava `relatorio/topo.json` e, sem `--saida`, regrava o
+Falta de dado vale pontos parciais, nunca zera, menos o dado essencial: sem ele não há nota (`falta_essencial`). Grava `relatorio/topo.json` e, sem `--saida`, regrava o
 `exequivel` (principal e cenários) de `analise/precificacao.json` pela regra de preço.
 
 A margem mínima e os pesos da nota são do grupo: vêm de `parametros` em `fontes/instrucoes_ia.json` (versão 2, painel
@@ -36,6 +36,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[3]  # pasta do agente: AGENTS.md e referencias/
 REGRAS_GRUPO = "precificar-proposta-exequibilidade/scripts/regras_grupo.py"
 APLICAR_PEDIDO = "precificar-proposta-exequibilidade/scripts/aplicar_pedido.py"
+DADO_ESSENCIAL = "analisar-edital/scripts/dado_essencial.py"
 
 
 def arquivo_do_plugin(relativo):
@@ -57,6 +58,7 @@ RESERVA = REGRAS["reserva"]()  # valores de hoje, usados quando o painel não os
 DO_PAINEL = {"precificacao.margem_minima_pct", "precificacao.tributos_pct",
              "score.pontos.triagem", "score.pontos.lote", "score.pontos.margem"}
 REGRA_PRECO = runpy.run_path(str(arquivo_do_plugin(APLICAR_PEDIDO)))
+ESSENCIAL = runpy.run_path(str(arquivo_do_plugin(DADO_ESSENCIAL)))
 
 
 PADRAO = {
@@ -726,6 +728,7 @@ DECISOES = {
     "avaliar": "Avaliar com cuidado",
     "nao_disputar_neste_preco": "Não disputar neste preço",
     "nao_disputar": "Não disputar",
+    "sem_nota": "Sem nota",
 }
 CAUSAS_PRECO = ("prejuizo_no_teto", "preco_acima_orcado", "preco_abaixo_do_piso")
 TEXTO_CAUSA = {
@@ -1087,8 +1090,38 @@ def _pontos_lucro_por_margem(margem, minima, maximo):
     return maximo if margem >= minima else round(maximo / 2) if margem >= 0 else 0
 
 
+def falta_essencial(edital, tec, prec):
+    """O que impede a nota: dado que falta no certame ou custo tirado do próprio valor orçado (Ennio, 23/12/2026)."""
+    itens = ESSENCIAL["faltas"](edital, tec)
+    if itens:
+        return {"titulo": ESSENCIAL["titulo"](itens), "itens": itens}
+    if ESSENCIAL["validar"](edital, True):  # análise antiga, sem o campo ou malformado: a conta de antes
+        return None
+    trechos = ESSENCIAL["custo_por_porcentagem"](prec)
+    if not trechos:
+        return None
+    return {"titulo": "falta custo com base real", "itens": [{
+        "documento": None, "dado": "custo com base real", "fonte": "Precificação",
+        "impede": f"confiar no preço: o custo saiu do valor orçado ({_curto(trechos[0], 60)})",
+        "pedir": "refazer a precificação com cotação, base de custos ou tabela oficial", "procurado": "precificação gravada"}]}
+
+
+def topo_sem_nota(falta, edital, tec):
+    return {
+        "versao": 2, "score": None, "soma_contas": None,
+        "decisao": {"codigo": "sem_nota", "rotulo": DECISOES["sem_nota"], "lance_recomendado": None},
+        "falta_essencial": falta, "falta_confirmar": False, "falta_confirmar_motivo": "", "limite_nota": None,
+        "limitou": "", "contas": [], "sintese": _curto(f"Sem preço e sem nota: {falta['titulo']}", 199) + ".",
+        "registro_precos": resumo_registro_precos(edital), "visao_estrategica": visao_estrategica(edital, tec, None),
+        "trava": None, "avisos": [], "hipotese_precificacao": "", "tip_score": f"Sem nota: {falta['titulo']}",
+    }
+
+
 def calcular_v2(pasta, params, fallbacks=()):
     edital, hab, tec, prec = (ler(pasta, n) for n in ("edital", "habilitacao", "tecnica", "precificacao"))
+    falta = falta_essencial(edital, tec, prec)
+    if falta:
+        return topo_sem_nota(falta, edital, tec)
     maximos = params["score"]["pontos"]
     pp, jp, tp, fp = conta_participar(hab, tec, prec, maximos["triagem"])
     pe, je, te, fe = conta_executar(tec, maximos["lote"])
@@ -1238,6 +1271,12 @@ def gravar_decisao_preco(pasta, params, topo):
 def validar_topo_v2(topo, tec=None):
     """Problemas de um `topo.json` versão 2 (lista vazia = ok)."""
     problemas = []
+    if (topo.get("decisao") or {}).get("codigo") == "sem_nota":
+        if topo.get("score") is not None or topo.get("contas") or (topo.get("decisao") or {}).get("lance_recomendado") is not None:
+            problemas.append("sem_nota: score, contas e lance ficam vazios quando falta dado essencial")
+        if not (topo.get("falta_essencial") or {}).get("itens"):
+            problemas.append("sem_nota: falta_essencial precisa dizer o que falta")
+        return problemas
     if not isinstance(topo.get("score"), int) or isinstance(topo.get("score"), bool) or not 0 <= topo["score"] <= 100:
         problemas.append("score deve ser inteiro de 0 a 100")
     for velho in ("nota", "rotulo", "motivos_nota", "termos"):
@@ -1400,7 +1439,12 @@ def main():
     saida.parent.mkdir(parents=True, exist_ok=True)
     saida.write_text(json.dumps(topo, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     if not args.exemplo and not args.saida and not args.v1:
-        gravar_decisao_preco(pasta, params, topo)
+        if topo["decisao"]["codigo"] == "sem_nota":
+            # Preço em cima de suposição não fica à vista: vale mesmo que a precificação tenha gravado números.
+            empresa = (ler(pasta, "precificacao") or {}).get("empresa_precificada") or (ler(pasta, "tecnica") or {}).get("empresa_avaliada")
+            ESSENCIAL["gravar_sem_preco"](pasta / "analise", empresa, topo["falta_essencial"]["itens"])
+        else:
+            gravar_decisao_preco(pasta, params, topo)
     print(json.dumps({"saida": str(saida), "score": topo["score"],
                       **({"nota": topo["nota"]} if args.v1 else {"decisao": topo["decisao"]["codigo"]})}, ensure_ascii=False))
 

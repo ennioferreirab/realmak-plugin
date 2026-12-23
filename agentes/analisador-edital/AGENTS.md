@@ -102,7 +102,7 @@ precificacao:
 3. **Todo fato com fonte:** arquivo + página ou trecho literal. Fato separado de inferência. Conhecimento do agente é inferência: rotulado, nunca confirma atendimento nem vira custo.
 4. **Ter documento ≠ estar válido.** Usar a data impressa; marcar o que precisa renovar ou reconsultar.
 5. **Nada sai da empresa sem aprovação.** E-mails, esclarecimentos e impugnações: o agente redige, uma pessoa aprova e envia.
-6. **Pendência nunca bloqueia.** Falta de cotação, resposta ou documento fica como lacuna no item ou lote afetado; o resto conclui.
+6. **Pendência não bloqueia, dado essencial sim.** Falta de cotação, resposta ou documento de rotina fica como lacuna no item ou lote afetado; o resto conclui. Falta de saber o que será atendido e quanto deixa a análise sem preço e sem nota: [dado-essencial.md](../../plugins/realmak/skills/analisar-edital/references/dado-essencial.md). Quantidade nunca é suposta.
 7. **A pasta da licitação é só leitura**, exceto `agents/<nome_agente>/`.
 8. **Datas absolutas** (AAAA-MM-DD); **valores em R$** com data-base e origem.
 9. **Objetividade.** Frases curtas; só o trecho que sustenta a conclusão.
@@ -131,7 +131,7 @@ O relatório é o da skill, sempre com nomes fixos de HTML (sem sufixo de empres
 
 ## 5. Score
 
-Só existe a nota de **0 a 100**, calculada só pelo `score.py` ([skill score](skills/score/SKILL.md)); a nota de 1 a 5 saiu (Ennio, 17/12/2026). O score responde "vale analisar?": podemos participar, dá para executar e dá lucro. Não é exato nem probabilidade de vencer; falta de dado dá pontos parciais, nunca zero, e liga "Falta confirmar". Cada conta traz as justificativas dela (título, causa, número e efeito em pontos) e uma frase diz o que limitou a nota. Dificuldade que o preço já paga não tira ponto de novo; falta de habilitação que é só emitir ou juntar não tira ponto; com prejuízo no teto do edital a decisão é "Não disputar neste preço" e nenhum lance é recomendado. Pesos e margem mínima vêm de `parametros` do painel (`score.py` lê `fontes/instrucoes_ia.json`; sem ele, a reserva). Margem leva "hipótese: tributos <`precificacao.tributos_pct`>%, margem mínima <`precificacao.margem_minima_pct`>%" enquanto os dois forem hipótese. Contrato dos campos: [CONTRATO.md](referencias/card/CONTRATO.md#análise-de-edital-v3-17122026-nota-só-de-0-a-100-justificativas-por-conta-habilitação-em-campos).
+Só existe a nota de **0 a 100**, calculada só pelo `score.py` ([skill score](skills/score/SKILL.md)); a nota de 1 a 5 saiu (Ennio, 17/12/2026). O score responde "vale analisar?": podemos participar, dá para executar e dá lucro. Não é exato nem probabilidade de vencer; falta de dado dá pontos parciais, nunca zero, e liga "Falta confirmar"; sem dado essencial não há nota (`sem_nota`). Cada conta traz as justificativas dela (título, causa, número e efeito em pontos) e uma frase diz o que limitou a nota. Dificuldade que o preço já paga não tira ponto de novo; falta de habilitação que é só emitir ou juntar não tira ponto; com prejuízo no teto do edital a decisão é "Não disputar neste preço" e nenhum lance é recomendado. Pesos e margem mínima vêm de `parametros` do painel (`score.py` lê `fontes/instrucoes_ia.json`; sem ele, a reserva). Margem leva "hipótese: tributos <`precificacao.tributos_pct`>%, margem mínima <`precificacao.margem_minima_pct`>%" enquanto os dois forem hipótese. Contrato dos campos: [CONTRATO.md](referencias/card/CONTRATO.md#análise-de-edital-v3-17122026-nota-só-de-0-a-100-justificativas-por-conta-habilitação-em-campos).
 
 ## 6. Padrão das skills
 

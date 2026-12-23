@@ -124,6 +124,10 @@ Registro de preços: <sim | não>. Adesão à ata por órgão não participante:
 
 <Quando a leitura não sustentar indício, registre isso em uma linha.>
 
+## Dado essencial que falta
+
+<Só quando faltar: o documento ou dado, onde o edital diz que está, o que impede e o que pedir.>
+
 ## Não lido
 
 <Arquivos sem texto ou que não abriram.>
@@ -383,6 +387,10 @@ Antes de gravar, confira e registre em `edital.json.conferencias_leitura` (uma o
 ## Objeto em blocos de valor
 
 Grave em `edital.json.objeto_blocos` a linha "No termo de referência" do card: até 4 blocos, um por bloco de valor do objeto, com `texto` (o que é, até 90 caracteres, nome comum e sem número de item, ex.: `"24 postos fixos"`, `"11 serviços especializados (geradores, nobreaks, chillers, automação e outros)"`), `valor_anual` (reais por ano), `ate: true` quando o valor é teto sob demanda e `fonte`. Sem "sem BDI". A lista item a item fica na análise técnica.
+
+## Dado essencial
+
+Antes de encerrar, responda: **o conjunto lido diz o que será atendido e quanto?** Siga [references/dado-essencial.md](references/dado-essencial.md): a tabela diz o que é falta, a ordem de busca vem antes de concluir que falta, e o resultado vai sempre em `edital.json.dados_essenciais`. Confira cada remissão a anexo ("detalhado no Estudo Técnico Preliminar", "conforme relação anexa"): o anexo citado que não veio e traz quantidade, porte ou área é falta, mesmo que o resto do edital esteja completo. Com dado faltando, a análise do edital e da habilitação segue inteira, e ninguém calcula hora, custo ou nota.
 
 ## Regras
 

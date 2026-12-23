@@ -269,6 +269,10 @@ def test_score_acha_o_arquivo_do_grupo_na_copia_fixada_e_no_checkout(tmp_path, m
         (destino / arquivo).write_text((origem / arquivo).read_text(encoding="utf-8"), encoding="utf-8")
     reserva = json.loads((origem / "assets/parametros-grupo.json").read_text(encoding="utf-8"))
     (destino / "assets/parametros-grupo.json").write_text(json.dumps({**reserva, "margem_minima_pct": 7}), encoding="utf-8")
+    essencial = tmp_path / skills / "analisar-edital/scripts/dado_essencial.py"
+    essencial.parent.mkdir(parents=True)
+    essencial.write_text((RAIZ / "plugins/realmak/skills/analisar-edital/scripts/dado_essencial.py").read_text(encoding="utf-8"),
+                         encoding="utf-8")
     assert runpy.run_path(str(script))["PADRAO"]["precificacao"]["margem_minima_pct"] == 7
 
 
