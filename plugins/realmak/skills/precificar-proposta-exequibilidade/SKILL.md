@@ -152,7 +152,7 @@ Regras da consulta:
 - **Cenários.** Há um salário só por cargo: o cenário conservador vem de premissas (horas, equipe, corretivas), não de faixa salarial.
 - **Encargos uma vez só:** nunca reaplique encargos ou benefícios sobre o `custo_mensal` calculado (use `C`, `D` e `E`, ou o custo cheio sem multiplicar de novo). Não some tributo ao custo do cargo: o tributo entra uma vez, na formação do preço.
 - **Regime tributário.** Vem da base (`regime_tributario`); não presuma o regime pelo nome da empresa.
-- **Alíquota cadastrada vale.** Com `tributos.aliquota` preenchida, use-a (e `por_tipo` para venda de peças, quando houver) e grave `"tributos_pendente": false`, sem ressalva, seja qual for o número de notas.
+- **Alíquota cadastrada vale.** Com `tributos.aliquota` preenchida, use-a (e `por_tipo` para venda de peças, quando houver) e grave `"tributos_pendente": false`, sem ressalva, seja qual for o número de notas. `por_tipo.servico` é detalhe antigo do cadastro: quando difere de `aliquota`, ignore-o, inclusive em cenário e sensibilidade. Não monte cenário "favorável" com alíquota menor que a cadastrada.
 - **Alíquota ausente:** só quando a empresa precificada (`empresa_precificada`) estiver na `base-custos.json` com `tributos.aliquota == null`:
   - **Não apresente uma margem única como definitiva:** deixe a margem definitiva em aberto (`null` ou condicionada) ou simule explicitamente uma faixa tributária (cenário com a alíquota observada e cenário conservador), sinalizando pendência de confirmação contábil.
   - Grave obrigatoriamente em `analise/precificacao.json`:
