@@ -9,6 +9,10 @@ Atue como engenheiro sênior de manutenção, especialista em formação de pre�
 
 ## Antes de começar
 
+**Sem dado essencial não há preço.** Primeiro passo, sempre: `python3 <pasta_skills>/analisar-edital/scripts/dado_essencial.py <pasta analise> --sem-preco <empresa>`. Se sair 3, falta saber o que será atendido e quanto ([regra](../analisar-edital/references/dado-essencial.md)): o script já gravou `precificacao.json` sem números. Encerre aí, sem planilha, cenário nem reserva. A exceção é o pedido de preço da pessoa no card, em que ela informa o número.
+
+**Custo nunca é porcentagem do valor orçado.** "Peças a 47% do orçado" ou "custo a 70% do referencial" tira o custo do próprio preço. O validador recusa e a nota não sai.
+
 O preço parte do escopo e do dimensionamento de equipe. Procure `analise-manutencao.md` na pasta do processo.
 
 - Se existir, use os números dele. Não refaça contagens nem horas por conta própria, para que análise, proposta e eventual recurso falem dos mesmos dados.
@@ -55,7 +59,7 @@ O pedido tem `modo` (`preco`, `desconto`, `margem` ou `premissas`), os números 
 
 ## O preço é uma base, não uma lista de avisos
 
-A precificação é o ponto de partida para a pessoa seguir (Ennio, 15/12/2026). Use o que está cadastrado e a melhor estimativa, sem transformar isso em aviso, risco ou tarefa. Não escreva em `resumo`, `condicoes[]`, `premissa_motivo` nem em outro texto do card:
+A precificação é o ponto de partida para a pessoa seguir (Ennio, 15/12/2026). Com o dado essencial em mãos, use o que está cadastrado e as cotações, sem transformar isso em aviso, risco ou tarefa. Não escreva em `resumo`, `condicoes[]`, `premissa_motivo` nem em outro texto do card:
 
 - a competência ou a idade da base salarial, nem pedido para atualizar a base;
 - confirmação de tributo com a contabilidade quando há alíquota cadastrada (serviço ou venda de peças);
@@ -76,9 +80,9 @@ A precificação é o ponto de partida para a pessoa seguir (Ennio, 15/12/2026).
 | Distância por estrada até cada cidade atendida | `scripts/cidades_atendidas.py` (seção "Cidades atendidas") |
 | Preço de peças, insumos e materiais em fornecedores | No fluxo do agente, use `fontes/pecas.json`. Na análise manual, use a pesquisa já disponível ou rode `cotar-pecas-materiais-licitacoes` com a Tabela 5 de `analise-manutencao.md` |
 | Preço praticado em compras públicas e valores homologados em certames parecidos | Skill `compras-publicas` |
-| Custos que a base não tem (veículo dedicado, instrumentos, CMMS) | O analista informa; sem o dado, use premissa identificada |
+| Custos que a base não tem (veículo dedicado, instrumentos, CMMS) | O analista informa; sem o dado, use preço pesquisado e identificado |
 
-No fluxo do agente, use as ofertas e estimativas de `fontes/pecas.json` com suas bases, e o custo de cada peça é o `custo_posto` que o `cotacoes.py` gravou (mediana de até 3 anúncios mais 5% de frete e perdas; sem anúncio, o máximo do edital mais 5%): não troque por outro número. Para peças incluídas no lance, multiplique o preço unitário pelo consumo mensal estimado de cada item e some os custos; marque o consumo estimado como **(P)** e declare a cobertura. Exemplo: filtro a R$ 80, consumo estimado de duas unidades por mês, reserva de R$ 160/mês. Na planilha, use quantidade anual equivalente para a aba de peças; o script leva o total à reserva operacional uma vez. Preserve os subtotais das peças com base individual. Para as demais, use uma reserva **(P)** fundamentada para os itens sem base e identifique o que ela cobre, sem duplicar custos. Use verba global quando a composição por item estiver indisponível. A entrega segue com a cobertura disponível.
+No fluxo do agente, use as ofertas e estimativas de `fontes/pecas.json` com suas bases, e o custo de cada peça é o `custo_posto` que o `cotacoes.py` gravou (mediana de até 3 anúncios mais 5% de frete e perdas; sem anúncio, o máximo do edital mais 5%): não troque por outro número. Para peças incluídas no lance, multiplique o preço unitário pelo consumo mensal estimado de cada item e some os custos; marque o consumo estimado como **(P)** e declare a cobertura. Exemplo: filtro a R$ 80, consumo estimado de duas unidades por mês, reserva de R$ 160/mês. Na planilha, use quantidade anual equivalente para a aba de peças; o script leva o total à reserva operacional uma vez. Preserve os subtotais das peças com base individual. Para as demais, a reserva é quantidade conhecida vezes preço de peça comparável, e diz o que cobre, sem duplicar custos; sem quantidade ou sem comparável, a peça fica "a cotar", fora do número. Use verba global quando a composição por item estiver indisponível. A entrega segue com a cobertura disponível.
 
 Preço de referência pública serve para situar a proposta diante do mercado. O custo da empresa vem dos custos reais dela.
 

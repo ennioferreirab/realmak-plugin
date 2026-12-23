@@ -3,7 +3,7 @@
   "agente": "analisador-edital",
   "titulo": "Analisador de Edital",
   "gerado_de": {
-    "plugin_versao": "0.56.0",
+    "plugin_versao": "0.57.0",
     "fluxo_sha256": "b5acd6d558308f60c55c7eb9144c3ab1affea90bd8cd86c1a128be543855b22c"
   },
   "resumo": "Analisa o edital e gera a planilha do TR na triagem; após aprofundar, consulta as 4 empresas ativas no Cérebro, aprofunda somente as elegíveis e calcula execução, preço e score para revisão humana.",
@@ -147,6 +147,8 @@
                 "SKILL.md",
                 "agents/openai.yaml",
                 "assets/temas-termo-contrato.json",
+                "references/dado-essencial.md",
+                "scripts/dado_essencial.py",
                 "scripts/dias_uteis.py",
                 "scripts/ler_planilha_orgao.py",
                 "scripts/validar_card.py"
@@ -191,6 +193,7 @@
               "skill_arquivos": [
                 "SKILL.md",
                 "referencias/DECISOES.md",
+                "scripts/ler_tabela_tr.py",
                 "scripts/planilha_tr.py"
               ],
               "tier": "T1",
@@ -225,6 +228,7 @@
               "skill_arquivos": [
                 "SKILL.md",
                 "referencias/DECISOES.md",
+                "scripts/ler_tabela_tr.py",
                 "scripts/planilha_tr.py"
               ],
               "tier": "T0",

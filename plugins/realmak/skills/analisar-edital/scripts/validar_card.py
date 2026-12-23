@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import json
 import re
+import runpy
 import sys
 from datetime import date
 from html.parser import HTMLParser
@@ -333,6 +334,9 @@ BASTIDOR_PROVA_RE = re.compile(
     r"|[-_ ][0-9a-f]{8}\.(?:pdf|docx?|xlsx?|png|jpe?g)\b|/brain/\S*",
     re.IGNORECASE,
 )
+
+
+ESSENCIAL = runpy.run_path(str(Path(__file__).with_name("dado_essencial.py")))
 
 
 def analise_nova(dados: object) -> bool:
@@ -788,6 +792,7 @@ def validar_cadastro_previo(edital: dict) -> list[str]:
 def validar_edital(edital: dict) -> list[str]:
     erros: list[str] = []
     erros += validar_cadastro_previo(edital)
+    erros += ESSENCIAL["validar"](edital, str(edital.get("gerado_em") or "") >= ESSENCIAL["DESDE"])
     conv = edital.get("convocacao")
     if conv is not None:
         if not isinstance(conv, dict) or conv.get("modo") not in MODOS_CONVOCACAO:
@@ -2142,6 +2147,16 @@ def validar_tecnica(tec: dict, pasta_agente: Path | None = None) -> list[str]:
     erros += validar_visao_estrategica(tec.get("visao_estrategica"), obrigatoria=False)
 
     arquivos = tec.get("arquivos")
+    edital = ESSENCIAL["ler"](pasta_agente / "analise" / "edital.json") if pasta_agente else None
+    erros += ESSENCIAL["validar"](tec, False)
+    if ESSENCIAL["faltas"](edital, tec):
+        # Sem dado essencial não há dimensionamento: hora ou equipe aqui seria suposição.
+        for campo in ("equipe", "dimensionamento"):
+            if tec.get(campo):
+                erros.append(f"{campo}: deixe vazio, falta dado essencial (references/dado-essencial.md)")
+        if (tec.get("conclusao") or {}).get("viavel"):
+            erros.append("conclusao.viavel: deixe null, sem dado essencial não dá para concluir")
+        return erros + (_validar_arquivos_lista(arquivos, pasta_agente, checar_marcadores_html=True)[0] if arquivos else [])
     if not isinstance(arquivos, list) or not arquivos:
         erros.append("arquivos obrigatório e não vazio (liste os relatórios HTML gerados pela skill)")
         return erros
@@ -2421,6 +2436,12 @@ def validar_precificacao(prec: dict, pasta_agente: Path | None = None) -> list[s
         for campo in ("faixas_lance", "testes_risco") if isinstance(prec.get(campo), list)
         for i, x in enumerate(prec[campo]) if isinstance(x, dict)
     ]
+    edital = ESSENCIAL["ler"](pasta_agente / "analise" / "edital.json") if pasta_agente else None
+    if not prec.get("sem_preco") and ESSENCIAL["faltas"](edital, ESSENCIAL["ler"](pasta_agente / "analise" / "tecnica.json") if pasta_agente else None):
+        erros.append("falta dado essencial: não grave preço; rode dado_essencial.py <pasta analise> --sem-preco <empresa>")
+    if str(prec.get("gerado_em") or "") >= ESSENCIAL["DESDE"]:
+        erros += [f"custo como porcentagem do valor orçado é suposição ('{t}'): use cotação, base de custos ou tabela oficial"
+                  for t in ESSENCIAL["custo_por_porcentagem"](prec)]
     erros += validar_faixas_e_testes(prec)
     erros += validar_pecas_itens(prec)
     erros += validar_verba_fora_da_lista(prec)

@@ -32,6 +32,7 @@ O agente grava em `licitacoes/<id>/agents/analisador-edital/analise/`. Toda list
  "avisos": [{"data": "", "tipo": "aviso|esclarecimento|impugnacao|retificacao", "resumo": "", "mudou": ""}],
  "avisos_consultados": true,
  "nao_lido": [{"arquivo": "", "motivo": ""}],
+ "dados_essenciais": {"completo": true, "faltam": [{"documento": "|null", "dado": "", "fonte": "", "impede": "", "pedir": "", "procurado": ""}]},
  "documentos": [{"arquivo": "", "origem": "plataforma|pncp|portal|anexo"}]}
 ```
 
@@ -419,6 +420,7 @@ Pedido de Ennio (decisões A a D, aprovadas em 17/12/2026), combinado com o real
  "sintese": "", "registro_precos": null, "visao_estrategica": [], "trava": null, "avisos": [], "hipotese_precificacao": "", "tip_score": ""}
 ```
 
+- **Sem nota (23/12/2026).** Falta dado essencial ([regra](../../../../plugins/realmak/skills/analisar-edital/references/dado-essencial.md)): `score: null`, `soma_contas: null`, `contas: []`, `decisao: {"codigo": "sem_nota", "rotulo": "Sem nota", "lance_recomendado": null}` e `falta_essencial: {"titulo": "falta Estudo Técnico Preliminar", "itens": [...]}`, com os itens de `dados_essenciais.faltam`. `precificacao.json` vem com `sem_preco: true` e sem números; `tecnica.json`, com `equipe: []`, `dimensionamento: null`, `conclusao.viavel: null` e, se a falta foi vista ali, o próprio `dados_essenciais`. A tela mostra o aviso já na triagem, pelo `edital.json`.
 - `score`: inteiro de 0 a 100, **a única nota**. A nota de 1 a 5 (`nota`, `rotulo`) e a lista curta `motivos_nota` **não existem** na versão 2; a tela, o quadro de licitações e o filtro leem `score`. O gestor continua pedindo `orientacao` de 1 a 5 ao `decidir` por exigência do daemon: é campo interno, derivado do `score` (0 a 29 → 1, 30 a 54 → 2, 55 a 74 → 4, 75 ou mais → 5, trava → 1, `falta_confirmar` → 3), e nunca aparece em texto nem na tela.
 - `contas[]`: três contas, na ordem da tela: `lucro` ("Dá lucro?", máximo 40), `participar` ("Podemos participar?", 30) e `executar` ("Dá para executar?", 30). Os máximos vêm de `pesos_nota` do painel (reserva 30/30/40). `soma_contas` é a soma dos `pontos` das três.
 - `contas[].justificativas[]`: **quantas precisar, sem mínimo nem máximo.** Entram todas as que explicam os pontos, a favor e contra; não se completa a lista com detalhe que não mexe na nota nem se corta uma que mexe. Cada uma tem:

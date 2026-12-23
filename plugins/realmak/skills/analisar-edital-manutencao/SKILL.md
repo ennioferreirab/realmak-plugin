@@ -144,7 +144,9 @@ Quando o edital não disser quem paga uma peça, isso é pendência, porque muda
 
 ## Passo 4: dimensionamento da capacidade
 
-Comece pela memória de dimensionamento do órgão. Leia o TR, o ETP e suas planilhas anexas, inclusive as extraídas dos arquivos compactados. Para o cenário-base, use as horas, reservas, produtividade, equipe e jornada que o órgão forneceu e cite o arquivo e a página, seção ou aba de cada número. Um valor que o órgão chama de “premissa” é **(D)** como referência documental do órgão; registre que é estimativa e que pode não haver histórico. Separe referência de mínimo contratual. Célula vazia, zero usado como marcador, ou unidade sem definição fica como lacuna. Só use **(P)** do agente para dados que o conjunto documental não fornece.
+**Sem dado essencial, não dimensione.** Rode `python3 <pasta_skills>/analisar-edital/scripts/dado_essencial.py <pasta analise>` ou confira pela regra em [dado-essencial.md](../analisar-edital/references/dado-essencial.md). Se falta saber quantos equipamentos, que porte ou que área serão atendidos, pare aqui: entregue requisitos, escopo, prazos de atendimento e pontos de atenção, sem horas, equipe, cobertura nem os arquivos do dimensionamento. Se você descobrir a falta nesta etapa, registre `dados_essenciais` em `tecnica.json`. Nunca deduza horas do valor orçado.
+
+Comece pela memória de dimensionamento do órgão. Leia o TR, o ETP e suas planilhas anexas, inclusive as extraídas dos arquivos compactados. Para o cenário-base, use as horas, reservas, produtividade, equipe e jornada que o órgão forneceu e cite o arquivo e a página, seção ou aba de cada número. Um valor que o órgão chama de “premissa” é **(D)** como referência documental do órgão; registre que é estimativa e que pode não haver histórico. Separe referência de mínimo contratual. Célula vazia, zero usado como marcador, ou unidade sem definição fica como lacuna. Só use **(P)** do agente para o ritmo do serviço (tempo, periodicidade, chamados), nunca para a quantidade ou o porte do que será atendido.
 
 **Regime declarado é a base.** Quando o órgão declara o regime de execução (visitas mínimas por semana ou mês, dias e horário, atividades por equipamento, corretiva nas visitas ou por chamado, prazo de atendimento), dimensione por ele e marque como **(D)**. Procure o regime em todos os documentos antes de dizer que falta: o TR cita um apêndice que muitas vezes está publicado com outro nome (modelo de proposta, planilha de preços, ETP), e coluna de preço mensal por equipamento, atividades por item e quantidade anual de peças também são declaração do órgão. O que ficar omisso dentro de um regime declarado (periodicidade de cada equipamento, número de chamados por ano) é detalhe: para a periodicidade, use a regra da preventiva mensal, abaixo; para os chamados, estime e teste a variação como sensibilidade. Registre o pedido de esclarecimento. Esse detalhe não é premissa decisiva, não vira `premissa_decisiva: true` e não rebaixa a conclusão. Só diga "não informado" citando o que foi declarado e onde procurou.
 
@@ -226,7 +228,7 @@ Diga quais obrigações concentram o risco e quais pontos a analista precisa dec
 
 - cada obrigação do escopo tem frequência, volume e tempo, ou está listada como pendência;
 - cada peça, insumo ou material exigido tem a forma de pagamento indicada, ou virou pendência;
-- o dimensionamento mostra cobertura mensal, horas e pessoas por função, mês mais pesado, primeiro ciclo e pior SLA;
+- o dimensionamento (quando há dado essencial) mostra cobertura mensal, horas e pessoas por função, mês mais pesado, primeiro ciclo e pior SLA;
 - a busca da equipe mínima do edital está registrada em `equipe_edital`;
 - cada exigência de execução tem atividade no escopo ou motivo em `exigencias_sem_atividade`;
 - a conclusão é uma das três opções, com as condições quando houver;
