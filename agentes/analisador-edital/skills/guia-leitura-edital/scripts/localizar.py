@@ -14,6 +14,7 @@ Nunca trava: documento ilegível vira aviso.
 import json
 import os
 import re
+import runpy
 import subprocess
 import sys
 from datetime import datetime
@@ -83,6 +84,32 @@ def paginas(texto):
             continue
         res.append((pag, linha))
     return res
+
+
+LINK_DRIVE = re.compile(r"https://drive\.google\.com/[^\s<>\"')]+")
+
+
+def pastas_nuvem(textos):
+    """Pastas públicas do Google Drive citadas nos documentos, com o link de cada arquivo. A leitura do edital recebe a lista
+    pronta: abrindo a pasta ela via só os nomes e concluía que não dava para baixar."""
+    base = Path(__file__).resolve().parents[5]
+    relativo = "analisar-edital/scripts/listar_pasta_drive.py"
+    candidatos = [base / "skills" / relativo, base / "plugins/realmak/skills" / relativo,
+                  Path(os.environ.get("SKILLS_DIR") or "/nao-existe") / relativo]
+    script = next((c for c in candidatos if c.is_file()), None)
+    drive = runpy.run_path(str(script)) if script else None
+    pastas = {}
+    for link in LINK_DRIVE.findall("\n".join(textos)) if drive else []:
+        achado = drive["_ID"].search(link)
+        if not achado or achado.group(1) in pastas or "/folders/" not in link:
+            continue
+        try:
+            arquivos, falhas = drive["listar"](achado.group(1))
+            erro = f"subpastas não lidas: {'; '.join(falhas)}" if falhas else None
+        except OSError as exc:
+            arquivos, erro = [], f"a pasta não abriu ({exc})"
+        pastas[achado.group(1)] = {"link": link, "erro": erro, "arquivos": [{"nome": n, "link": u} for n, u in arquivos]}
+    return list(pastas.values())
 
 
 def _entradas_disco(base):
@@ -177,10 +204,11 @@ def mapa(lid):
                 break
         infos[inf["chave"]] = {"rotulo": inf["rotulo"], "secoes": inf["secoes"], "ordem": ordem,
                                "achados": achados[:4], "nao_achado": not achados, "nota": inf.get("nota", "")}
+    nuvem = pastas_nuvem(linha for d in docs if d["tipo"] != "documento_interno" for _pag, linha in d["_linhas"])
     for d in docs:
         d.pop("_linhas")
     return {"licitacao_id": str(lid), "gerado_em": datetime.now().isoformat(timespec="seconds"),
-            "documentos": docs, "informacoes": infos, "avisos": avisos}
+            "documentos": docs, "informacoes": infos, "pastas_nuvem": nuvem, "avisos": avisos}
 
 
 def guia():
@@ -230,6 +258,8 @@ def main(argv):
     print(f"  informações localizadas: {len(res['informacoes']) - len(faltam)}/{len(res['informacoes'])}")
     if faltam:
         print("  sem ocorrência: " + "; ".join(faltam))
+    for p in res["pastas_nuvem"]:
+        print(f"  pasta na nuvem: {len(p['arquivos'])} arquivos · {p['link']}" + (f" · {p['erro']}" if p["erro"] else ""))
     for a in res["avisos"]:
         print("  ⚠️", a)
     return 0

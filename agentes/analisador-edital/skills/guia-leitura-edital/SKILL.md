@@ -12,7 +12,7 @@ description: Localiza cada informação nos textos do edital (documento, ordem e
 - Tipo de documento do CRM (`edital`, `termo_referencia`, `estudo_tecnico_preliminar`, `minuta_contrato`, `planilha_precos`, `outros`): lido do início do documento; confirme pelo conteúdo. Resumo IA: só índice.
 
 ## Passos
-1. Gere `agents/<nome_agente>/fontes/mapa_leitura.json` com `python3 scripts/localizar.py <licitacao_id>`: documentos (tipo, origem do tipo, páginas não extraídas, TR embutido) e, por informação, ordem de leitura e até 4 achados.
+1. Gere `agents/<nome_agente>/fontes/mapa_leitura.json` com `python3 scripts/localizar.py <licitacao_id>`: documentos (tipo, origem do tipo, páginas não extraídas, TR embutido) e, por informação, ordem de leitura e até 4 achados. `pastas_nuvem` traz os arquivos de pasta pública do Google Drive citada nos documentos, com o link de download de cada um.
 2. Leia o item completo nas páginas dos achados. Sem achado, siga o catálogo e sinônimos; busca vazia não prova ausência.
 3. Confira páginas não extraídas antes de concluir "edital não exige". Na dúvida, ❓.
 4. Conflito entre documentos: cite os dois, ⚠️, e aplique a precedência do edital; sem regra, edital sobre anexos e a divergência vira ponto de esclarecimento.
