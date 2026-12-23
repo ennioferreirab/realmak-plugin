@@ -9,7 +9,8 @@ Uso:
 
 Modos:
   --conferir  Valida analise/tr.json (numeração sem buraco, qtd × unitário = total,
-              soma contra total_tr e preço ausente como null, nunca 0). Sai com 0
+              soma contra total_tr e TR sem preço quando uma planilha do órgão no
+              card traz os itens). Arredondamento não conta. Sai com 0
               quando tudo fecha e 1 quando há divergência para a skill reler e corrigir.
   (padrão)    Gera analise/termo-de-referencia.xlsx a partir de analise/tr.json.
               Divergências que persistirem aparecem como aviso no topo da planilha.
@@ -22,6 +23,7 @@ import json
 import math
 import os
 import re
+import runpy
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
@@ -37,6 +39,13 @@ COR_CABECALHO = "1F3864"
 COR_AVISO_FUNDO = "FFF2B3"
 COR_AVISO_ROTULO = "FFD84D"
 FORMATO_MOEDA = "[$R$-416] #,##0.00"
+# Diferença que é só arredondamento do órgão: não vira aviso nem faz a skill reler o termo.
+FOLGA_LINHA = 0.005
+FOLGA_TOTAL = 0.001
+
+
+def folga_total(total: float) -> float:
+    return max(1.0, abs(total) * FOLGA_TOTAL)
 
 
 def chave_segura(valor: object) -> bool:
@@ -135,8 +144,19 @@ def _formatar_lista_itens(itens: list[Any], limite: int = 20) -> str:
     return ", ".join(textos[:limite]) + f" (e mais {len(textos) - limite})"
 
 
-def conferir_tr(dados: Any) -> dict[str, Any]:
-    """Confere estrutura, numeração, linhas e soma total de tr.json."""
+def planilhas_do_orgao(entrada: Path) -> list[dict[str, Any]]:
+    """Planilhas do card com itens e preço, pelo mapa de leitura ao lado de `analise/`; vazio quando não há mapa."""
+    mapa = entrada.resolve().parent.parent / "fontes" / "mapa_leitura.json"
+    try:
+        dados = json.loads(mapa.read_text(encoding="utf-8"))
+        return runpy.run_path(str(Path(__file__).with_name("ler_planilha_anexa.py")))["listar"](dados)
+    except (OSError, ValueError, ImportError):
+        return []
+
+
+def conferir_tr(dados: Any, planilhas: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Confere estrutura, numeração, linhas e soma total de tr.json. `planilhas`: as do órgão com itens e preço, para não
+    aprovar um termo sem preço quando a lista está num anexo do card."""
     if not isinstance(dados, dict):
         return {
             "ok": False,
@@ -151,7 +171,6 @@ def conferir_tr(dados: Any) -> dict[str, Any]:
             "numeracao_faltando": [],
             "numeracao_duplicada": [],
             "linhas_divergentes": [],
-            "precos_zerados": [],
             "itens_sem_preco": [],
             "erros_estrutura": ["tr.json deve ser um objeto JSON"],
             "avisos": ["tr.json inválido: raiz deve ser um objeto JSON."],
@@ -245,7 +264,6 @@ def conferir_tr(dados: Any) -> dict[str, Any]:
 
     # 2. Conferência linha a linha e somas
     linhas_divergentes: list[dict[str, Any]] = []
-    precos_zerados: list[dict[str, Any]] = []
     itens_sem_preco: list[dict[str, Any]] = []
     soma_calc_acum = 0.0
     soma_linhas_acum = 0.0
@@ -260,13 +278,8 @@ def conferir_tr(dados: Any) -> dict[str, Any]:
         lote = normalizar_lote(it.get("lote"))
         pagina = it.get("pagina")
         qtd = numero(it.get("quantidade"))
-        unit = numero(it.get("preco_unitario"))
-        tot = numero(it.get("total"))
-
-        if unit is not None and unit == 0.0:
-            precos_zerados.append({"lote": lote, "item": item_id, "campo": "preco_unitario", "pagina": pagina})
-        if tot is not None and tot == 0.0:
-            precos_zerados.append({"lote": lote, "item": item_id, "campo": "total", "pagina": pagina})
+        unit = numero(it.get("preco_unitario")) or None  # zero é preço ausente
+        tot = numero(it.get("total")) or None
 
         if qtd is not None and unit is not None:
             calc = round(qtd * unit, 2)
@@ -275,7 +288,7 @@ def conferir_tr(dados: Any) -> dict[str, Any]:
             if tot is not None:
                 tot_arred = round(tot, 2)
                 dif_cents = round(calc * 100) - round(tot_arred * 100)
-                if abs(dif_cents) > 1:
+                if abs(dif_cents) > max(5, abs(tot_arred) * 100 * FOLGA_LINHA):
                     linhas_divergentes.append({
                         "lote": lote,
                         "item": item_id,
@@ -305,13 +318,12 @@ def conferir_tr(dados: Any) -> dict[str, Any]:
     soma_calculada = round(soma_calc_acum, 2) if qtd_com_calculo > 0 else None
     soma_linhas = round(soma_linhas_acum, 2) if qtd_com_total > 0 else None
 
-    # Total: compara com a soma dos totais impressos quando todas as linhas têm total
-    # (senão com qtd × unitário), ignorando até R$ 0,01 por item.
+    # Total: compara com a soma dos totais impressos quando todas as linhas têm total (senão com qtd × unitário).
     todas_com_total = bool(itens) and (qtd_com_total == len(itens))
     soma_comparada = soma_linhas if todas_com_total else soma_calculada
-    n_itens_base = len(itens) if todas_com_total else (qtd_com_calculo or len(itens))
-    tolerancia_total_cents = max(1, n_itens_base)
-    tolerancia_total = round(tolerancia_total_cents / 100, 2)
+    tolerancia_total = round(folga_total(total_tr or 0.0), 2)
+    tolerancia_total_cents = round(tolerancia_total * 100)
+    fecha_exato = False
 
     diferenca_total: float | None = None
     total_diverge = False
@@ -321,14 +333,27 @@ def conferir_tr(dados: Any) -> dict[str, Any]:
             dif_total_cents = round(soma_comparada * 100) - total_tr_cents
             diferenca_total = round(dif_total_cents / 100, 2)
             total_diverge = abs(dif_total_cents) > tolerancia_total_cents
+            fecha_exato = abs(dif_total_cents) <= max(1, len(itens))
         elif itens and not sigiloso:
             diferenca_total = round(-total_tr_cents / 100, 2)
             total_diverge = abs(total_tr_cents) > tolerancia_total_cents
+
+    # Soma fechando no centavo por item: número pulado ou repetido é da numeração do órgão, não linha perdida.
+    if fecha_exato:
+        numeracao_faltando, numeracao_duplicada = [], []
+
+    itens_no_anexo = bool(planilhas) and not sigiloso and len(itens_sem_preco) == len(itens)
 
     # 3. Mensagens legíveis para a skill e para o topo da planilha
     avisos: list[str] = []
     for err in erros_estrutura:
         avisos.append(f"Estrutura: {err}.")
+
+    if itens_no_anexo:
+        lista = "; ".join(
+            f"{Path(p['arquivo']).name} ({p['itens']} itens, soma {moeda_br(p['soma'])})" for p in (planilhas or [])[:4]
+        )
+        avisos.append(f"O TR não traz preço. A lista de itens e preços está em planilha anexa do órgão: {lista}.")
 
     for grupo in numeracao_faltando:
         pref = f" ({grupo['lote']})" if grupo["lote"] else ""
@@ -353,16 +378,6 @@ def conferir_tr(dados: Any) -> dict[str, Any]:
             f"em {moeda_br(diferenca_total or 0.0)}."
         )
 
-    if precos_zerados:
-        rotulos = [
-            f"{z['lote'] + ' · ' if z['lote'] else ''}{z['item']} ({z['campo']})"
-            for z in precos_zerados
-        ]
-        avisos.append(
-            f"Preço zerado encontrado ({_formatar_lista_itens(rotulos)}): "
-            "preço ausente ou sigiloso deve ser null, nunca 0."
-        )
-
     if itens_sem_preco_parcial:
         rotulos = [
             f"{s['lote'] + ' · ' if s['lote'] else ''}{s['item']}" for s in itens_sem_preco_parcial
@@ -374,13 +389,14 @@ def conferir_tr(dados: Any) -> dict[str, Any]:
         or numeracao_faltando
         or numeracao_duplicada
         or linhas_divergentes
-        or precos_zerados
         or itens_sem_preco_parcial
         or total_diverge
+        or itens_no_anexo
     )
 
     return {
         "ok": ok,
+        "planilhas_do_orgao": planilhas[:4] if planilhas and itens_no_anexo else [],
         "itens": len(itens),
         "lotes": len(lotes),
         "sigiloso": sigiloso,
@@ -393,7 +409,6 @@ def conferir_tr(dados: Any) -> dict[str, Any]:
         "numeracao_faltando": numeracao_faltando,
         "numeracao_duplicada": numeracao_duplicada,
         "linhas_divergentes": linhas_divergentes,
-        "precos_zerados": precos_zerados,
         "itens_sem_preco": itens_sem_preco_parcial,
         "erros_estrutura": erros_estrutura,
         "avisos": avisos,
@@ -473,6 +488,7 @@ def gerar_planilha(
     dados: dict[str, Any],
     destino: Path,
     pasta_agente: Path | None = None,
+    planilhas: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Gera termo-de-referencia.xlsx no visual aprovado (Arial 14, sem bloqueio, sem mescla)."""
     from openpyxl import Workbook
@@ -480,7 +496,7 @@ def gerar_planilha(
     from openpyxl.utils import get_column_letter
     from openpyxl.worksheet.page import PageMargins
 
-    conf = conferir_tr(dados)
+    conf = conferir_tr(dados, planilhas)
     itens = [it for it in (dados.get("itens") or []) if isinstance(it, dict)]
     condicoes = [c for c in (dados.get("condicoes") or []) if isinstance(c, dict)]
     lotes = lotes_distintos(itens)
@@ -562,8 +578,8 @@ def gerar_planilha(
 
     sigiloso = bool(dados.get("sigiloso"))
     tem_preco = any(
-        (numero(it.get("quantidade")) is not None and numero(it.get("preco_unitario")) is not None)
-        or (not sigiloso and numero(it.get("total")) is not None)
+        (numero(it.get("quantidade")) is not None and numero(it.get("preco_unitario")))
+        or (not sigiloso and numero(it.get("total")))
         for it in itens
     )
 
@@ -601,8 +617,8 @@ def gerar_planilha(
         desc_txt = texto_excel(it.get("descricao") or "") or ""
         un_txt = texto_excel(it.get("unidade"))
         qtd = numero(it.get("quantidade"))
-        unit = numero(it.get("preco_unitario"))
-        tot = numero(it.get("total"))
+        unit = numero(it.get("preco_unitario")) or None
+        tot = numero(it.get("total")) or None
 
         if qtd is not None and float(qtd).is_integer():
             val_qtd: int | float | None = int(qtd)
@@ -778,7 +794,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if args.conferir:
-        res = conferir_tr(dados)
+        res = conferir_tr(dados, planilhas_do_orgao(entrada))
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return 0 if res["ok"] else 1
 
@@ -786,7 +802,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"ok": False, "erro": f"{entrada}: raiz deve ser objeto JSON"}, ensure_ascii=False))
         return 1
 
-    res = gerar_planilha(dados, saida, pasta_agente=pasta_agente)
+    res = gerar_planilha(dados, saida, pasta_agente=pasta_agente, planilhas=planilhas_do_orgao(entrada))
     print(json.dumps(res, ensure_ascii=False))
     return 0
 

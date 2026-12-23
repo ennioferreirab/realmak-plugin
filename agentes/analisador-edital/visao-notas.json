@@ -214,8 +214,8 @@
     "tr-itens": {
       "objetivo": "Extrair fielmente todos os itens, quantidades, preços do órgão e condições do Termo de Referência em analise/tr.json.",
       "criterios": [
-        "Lê apenas as páginas do TR apontadas por fontes/mapa_leitura.json, copiando a descrição como está sem resumir, agrupar ou opinar.",
-        "Roda planilha_tr.py --conferir antes de concluir e relê páginas afetadas (especialmente viradas de página) por até 3 voltas."
+        "Lê o TR e, se ele não trouxer a lista ou o preço, a planilha anexa do órgão que está no card, copiando a descrição como está sem resumir, agrupar ou opinar.",
+        "Roda planilha_tr.py --conferir antes de concluir, que recusa TR sem preço quando o anexo tem a lista, e relê páginas afetadas (especialmente viradas de página) por até 3 voltas."
       ],
       "resumo": [
         "Extrai itens e condições do TR em paralelo com edital, gravando preço ausente ou sigiloso como null (nunca 0).",

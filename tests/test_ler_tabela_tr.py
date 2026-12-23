@@ -83,7 +83,7 @@ def test_tabela_com_item_cortado_na_virada_e_rodape_por_cima(tmp_path, capsys):
 
 
 @pytest.mark.parametrize(("linhas", "motivo"), [
-    ([item(1, "Limpeza geral", 2, "10,00", "20,00"), item(3, "Recarga", 1, "30,00", "30,00")], "Numeração faltando"),
+    ([item(1, "Limpeza geral", 2, "10,00", "20,00"), item(3, "Recarga", 1, "20,00", "20,00")], "Numeração faltando"),
     ([item(1, "Limpeza geral", 2, "10,00", "25,00"), item(2, "Recarga", 1, "25,00", "25,00")], "diferença"),
     ([(30, ["1", "Limpeza geral", "UN", "2", "", ""]), item(2, "Recarga", 1, "50,00", "50,00")], "preço não lido"),
     ([item(1, "Limpeza geral", 2, "10,00", "20,00"), (30, ["", "Servico solto", "UN", "", "", ""]), item(2, "Recarga", 1, "30,00", "30,00")],
