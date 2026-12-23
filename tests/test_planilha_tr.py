@@ -97,10 +97,10 @@ def test_item_faltando_acusa_e_corrigido_fecha(tmp_path):
     assert ws.max_column == 6
     assert list(ws.merged_cells.ranges) == []
     assert not ws.protection.sheet
-    assert ws.freeze_panes == "C4"
+    assert ws.freeze_panes == "B4"
     assert ws["F2"].value == "=SUM(F4:F6)"
     assert ws["F4"].value == "=D4*E4"
-    assert ws["B4"].font.name == "Arial" and ws["B4"].font.size == 14
+    assert ws["B4"].font.name == "Arial" and ws["B4"].font.size == 10
 
 
 def test_diferenca_que_persiste_aparece_no_topo(tmp_path):
@@ -123,7 +123,24 @@ def test_diferenca_que_persiste_aparece_no_topo(tmp_path):
     # Cabeçalho e congelamento deslocam para baixo dos avisos
     linha_cab = 2 + len(avisos_topo) + 1
     assert ws.cell(linha_cab, 1).value == "Item"
-    assert ws.freeze_panes == f"C{linha_cab + 1}"
+    assert ws.freeze_panes == f"B{linha_cab + 1}"
+
+
+def test_colunas_e_linhas_do_tamanho_do_conteudo(tmp_path):
+    def gerar(descricao):
+        dados = _base_tr()
+        dados["itens"][0]["descricao"] = descricao
+        saida = tmp_path / "termo-de-referencia.xlsx"
+        MOD.gerar_planilha(dados, saida)
+        ws = load_workbook(saida)["Itens do TR"]
+        return ws.column_dimensions["B"].width, [ws.row_dimensions[r].height for r in (4, 5)]
+
+    curta, (altura, _) = gerar("Limpeza de filtro.")
+    assert curta < 80 and altura <= 20
+    longa, (alta, vizinha) = gerar("Manutenção preventiva com limpeza química e troca de peças. " * 8)
+    assert longa == 80 and 70 < alta < 130 and vizinha <= 20
+    enorme, (maxima, _) = gerar("Especificação técnica completa do equipamento. " * 90)
+    assert enorme == 120 and maxima <= 409
 
 
 def test_preco_sigiloso_escreve_sigiloso_e_deixa_total_em_branco(tmp_path):
@@ -190,7 +207,7 @@ def test_varios_lotes_com_numeracao_reiniciada(tmp_path):
     assert [ws.cell(3, c).value for c in range(1, 8)] == [
         "Lote", "Item", "Descrição no TR", "Unidade", "Qtd.", "Preço unitário do órgão", "Total do órgão"
     ]
-    assert ws.freeze_panes == "D4"
+    assert ws.freeze_panes == "C4"
     assert ws["G2"].value == "=SUM(G4:G8)"
     assert ws["G4"].value == "=E4*F4"
 

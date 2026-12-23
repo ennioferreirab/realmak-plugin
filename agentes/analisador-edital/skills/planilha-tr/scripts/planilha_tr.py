@@ -24,6 +24,7 @@ import math
 import os
 import re
 import runpy
+import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
@@ -34,11 +35,26 @@ CHAVE_SEGURA = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 CONTROLE_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 FONTE = "Arial"
-COR_BORDA = "8C8C8C"
+CORPO = 10
+COR_BORDA = "BFBFBF"
 COR_CABECALHO = "1F3864"
 COR_AVISO_FUNDO = "FFF2B3"
 COR_AVISO_ROTULO = "FFD84D"
 FORMATO_MOEDA = "[$R$-416] #,##0.00"
+# Largura das letras da Arial em milésimos do corpo (acentuada vale a letra sem acento; fora da lista, 556). Diz quanto a
+# coluna precisa e onde o texto quebra: a altura da linha sai certa no Excel, no Google e no LibreOffice.
+LETRAS = {
+    letra: largura
+    for largura, letras in (
+        (191, "'"), (222, "ijl"), (278, " !,./:;I[\\]ft|"), (333, "()-`r{}"), (389, '*"'), (500, "Jcksvxyz"), (584, "+<=>~"),
+        (611, "FTZ"), (667, "&ABEKPSVXY"), (722, "CDHNRUw"), (778, "GOQ"), (833, "Mm"), (889, "%"), (944, "W"), (1015, "@"),
+    )
+    for letra in letras
+}
+LARGURA_DESCRICAO = (36, 80)
+LARGURA_DESCRICAO_LONGA = 120  # só quando, com 80, uma linha passaria da altura máxima
+ALTURA_LINHA = 12.75
+ALTURA_MAXIMA = 409  # limite do Excel
 # Diferença que é só arredondamento do órgão: não vira aviso nem faz a skill reler o termo.
 FOLGA_LINHA = 0.005
 FOLGA_TOTAL = 0.001
@@ -415,11 +431,33 @@ def conferir_tr(dados: Any, planilhas: list[dict[str, Any]] | None = None) -> di
     }
 
 
-def _altura_texto(texto: str | None, chars_por_linha: int, minimo: int = 30) -> int:
-    if not texto:
-        return minimo
-    linhas = sum(max(1, math.ceil(len(par) / chars_por_linha)) for par in str(texto).split("\n"))
-    return max(minimo, 19 * linhas + 8)
+def _px(texto: str) -> float:
+    sem_acento = "".join(c for c in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(c))
+    return sum(LETRAS.get(c, 556) for c in sem_acento) * CORPO * 96 / 72 / 1000
+
+
+def _largura_coluna(textos: list[object], minimo: float, maximo: float) -> float:
+    """Largura (na unidade do Excel, ~7 px) em que o maior texto cabe numa linha, entre `minimo` e `maximo`."""
+    maior = max((_px(par) for x in textos if x is not None for par in str(x).split("\n")), default=0)
+    return min(max(math.ceil((maior * 1.05 + 16) / 7), minimo), maximo)
+
+
+def _altura(celulas: list[tuple[str | None, float]], minimo: float = 18) -> float:
+    """Altura da linha para o texto mais alto de `[(texto, largura da coluna)]`, quebrando por palavra como a planilha."""
+    linhas = 1
+    for texto, largura in celulas:
+        cabe = largura * 7 - 14
+        total = 0
+        for par in str(texto or "").split("\n"):
+            total, usado = total + 1, 0.0
+            for palavra in par.split(" "):
+                tamanho = _px(palavra + " ") * 1.03
+                if usado and usado + tamanho > cabe:
+                    total, usado = total + 1, 0.0
+                total += int(tamanho // cabe)
+                usado += tamanho % cabe
+        linhas = max(linhas, total)
+    return min(max(ALTURA_LINHA * linhas + 7, minimo), ALTURA_MAXIMA)
 
 
 def _titulo_planilha(dados: dict[str, Any], pasta_agente: Path | None = None) -> str:
@@ -490,7 +528,7 @@ def gerar_planilha(
     pasta_agente: Path | None = None,
     planilhas: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Gera termo-de-referencia.xlsx no visual aprovado (Arial 14, sem bloqueio, sem mescla)."""
+    """Gera termo-de-referencia.xlsx em Arial 10, com colunas e linhas do tamanho do conteúdo, sem bloqueio e sem mescla."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
@@ -506,37 +544,38 @@ def gerar_planilha(
     lado = Side(style="thin", color=COR_BORDA)
     borda = Border(left=lado, right=lado, top=lado, bottom=lado)
 
-    def fonte(tam: int = 14, negrito: bool = False, cor: str = "000000") -> Font:
+    def fonte(tam: int = CORPO, negrito: bool = False, cor: str = "000000") -> Font:
         return Font(name=FONTE, size=tam, bold=negrito, color=cor)
 
     def fundo(cor: str) -> PatternFill:
         return PatternFill("solid", fgColor=cor)
 
     wb = Workbook()
+    # A fonte padrão do arquivo mede as colunas e vale para o que a pessoa digita ao lado da tabela.
+    normal = next(estilo for estilo in wb._named_styles if estilo.name == "Normal")
+    normal.font = Font(name=FONTE, size=CORPO)
     ws = wb.active
     ws.title = "Itens do TR"
 
+    def dinheiro(chave: str) -> list[object]:
+        return [f"R$ {valor:,.2f}" for it in itens if (valor := numero(it.get(chave))) is not None]
+
+    descricoes = [texto_excel(it.get("descricao")) for it in itens]
+    larg_desc = _largura_coluna(descricoes + avisos, *LARGURA_DESCRICAO)
+    if any(_altura([(d, larg_desc)]) >= ALTURA_MAXIMA for d in descricoes):
+        larg_desc = LARGURA_DESCRICAO_LONGA
+    soma = sum(numero(it.get("total")) or (numero(it.get("quantidade")) or 0) * (numero(it.get("preco_unitario")) or 0) for it in itens)
+    colunas = [
+        ("Item", _largura_coluna([it.get("item") for it in itens], 8, 14)),
+        ("Descrição no TR", larg_desc),
+        ("Unidade", _largura_coluna([it.get("unidade") for it in itens], 10, 18)),
+        ("Qtd.", _largura_coluna([it.get("quantidade") for it in itens], 8, 14)),
+        ("Preço unitário do órgão", _largura_coluna(dinheiro("preco_unitario"), 16, 22)),
+        ("Total do órgão", _largura_coluna([*dinheiro("total"), f"R$ {soma:,.2f}"], 16, 24)),
+    ]
     if multi_lote:
-        colunas = [
-            ("Lote", 14),
-            ("Item", 8),
-            ("Descrição no TR", 74),
-            ("Unidade", 12),
-            ("Qtd.", 10),
-            ("Preço unitário do órgão", 19),
-            ("Total do órgão", 21),
-        ]
-        col_desc, col_qtd, col_unit, col_tot = 3, 5, 6, 7
-    else:
-        colunas = [
-            ("Item", 8),
-            ("Descrição no TR", 74),
-            ("Unidade", 12),
-            ("Qtd.", 10),
-            ("Preço unitário do órgão", 19),
-            ("Total do órgão", 21),
-        ]
-        col_desc, col_qtd, col_unit, col_tot = 2, 4, 5, 6
+        colunas.insert(0, ("Lote", _largura_coluna(lotes, 8, 22)))
+    col_desc, col_qtd, col_unit, col_tot = (n + multi_lote for n in (2, 4, 5, 6))
 
     n_cols = len(colunas)
     letra_desc = get_column_letter(col_desc)
@@ -549,8 +588,9 @@ def gerar_planilha(
 
     # Linha 1: Título (sem célula mesclada)
     cel_titulo = _escrever_texto(ws, 1, 1, _titulo_planilha(dados, pasta_agente))
-    cel_titulo.font = fonte(18, True)
-    ws.row_dimensions[1].height = 32
+    cel_titulo.font = fonte(12, True)
+    cel_titulo.alignment = Alignment(vertical="center")
+    ws.row_dimensions[1].height = 24
 
     linha_atual = 2
 
@@ -559,15 +599,15 @@ def gerar_planilha(
         for c_idx in range(1, n_cols + 1):
             cel = ws.cell(linha_atual, c_idx)
             cel.fill = fundo(COR_AVISO_FUNDO)
-            cel.border = borda
+            cel.border = Border(top=lado, bottom=lado)
         cel_rot = _escrever_texto(ws, linha_atual, 1, "AVISO")
-        cel_rot.font = fonte(14, True, "000000")
+        cel_rot.font = fonte(negrito=True)
         cel_rot.fill = fundo(COR_AVISO_ROTULO)
         cel_rot.alignment = Alignment(horizontal="center", vertical="center")
         cel_txt = _escrever_texto(ws, linha_atual, col_desc, aviso)
-        cel_txt.font = fonte(14, False, "000000")
+        cel_txt.font = fonte()
         cel_txt.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True, indent=1)
-        ws.row_dimensions[linha_atual].height = _altura_texto(aviso, 62, minimo=32)
+        ws.row_dimensions[linha_atual].height = _altura([(aviso, larg_desc)])
         linha_atual += 1
 
     # Linha TOTAL
@@ -583,26 +623,28 @@ def gerar_planilha(
         for it in itens
     )
 
-    ws[f"{letra_desc}{linha_total}"] = "TOTAL"
-    ws[f"{letra_desc}{linha_total}"].alignment = Alignment(horizontal="right", vertical="center")
-    ws[f"{letra_desc}{linha_total}"].font = fonte(16, True)
+    cel_rot_total = ws[f"{letra_unit}{linha_total}"]
+    cel_rot_total.value = "TOTAL"
+    cel_rot_total.alignment = Alignment(horizontal="right", vertical="center", indent=1)
+    cel_rot_total.font = fonte(negrito=True)
+    cel_rot_total.border = borda
     cel_total = ws[f"{letra_tot}{linha_total}"]
     if itens and tem_preco:
         cel_total.value = f"=SUM({letra_tot}{n0}:{letra_tot}{n1})"
-    cel_total.font = fonte(16, True)
+    cel_total.font = fonte(negrito=True)
     cel_total.number_format = FORMATO_MOEDA
     cel_total.border = borda
-    cel_total.alignment = Alignment(horizontal="right", vertical="center")
-    ws.row_dimensions[linha_total].height = 32
+    cel_total.alignment = Alignment(horizontal="right", vertical="center", indent=1)
+    ws.row_dimensions[linha_total].height = 20
 
     # Linha do cabeçalho da tabela
     for idx, (rotulo, _) in enumerate(colunas, 1):
         cel = _escrever_texto(ws, linha_cab, idx, rotulo)
-        cel.font = fonte(14, True, "FFFFFF")
+        cel.font = fonte(negrito=True, cor="FFFFFF")
         cel.fill = fundo(COR_CABECALHO)
         cel.border = borda
         cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-    ws.row_dimensions[linha_cab].height = 42
+    ws.row_dimensions[linha_cab].height = 32
 
     # Linhas dos itens
     for r, it in enumerate(itens, n0):
@@ -657,7 +699,7 @@ def gerar_planilha(
                 cel = _escrever_texto(ws, r, idx, val)
             else:
                 cel = ws.cell(r, idx, val)
-            cel.font = fonte(14, idx == col_item)
+            cel.font = fonte(negrito=idx == col_item)
             cel.border = borda
             if idx == col_desc:
                 cel.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True, indent=1)
@@ -672,22 +714,30 @@ def gerar_planilha(
             else:
                 cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=(idx != col_item))
 
-        ws.row_dimensions[r].height = _altura_texto(desc_txt, 62, minimo=30)
+        ws.row_dimensions[r].height = _altura(
+            [(desc_txt, larg_desc), (un_txt, colunas[col_desc][1])] + ([(valores[0], colunas[0][1])] if multi_lote else []))
 
-    ws.freeze_panes = f"{get_column_letter(col_desc + 1)}{n0}"
+    # Congela só até o item: com a descrição junto, sobrava pouca tela para as colunas de conta ao lado da tabela.
+    ws.freeze_panes = f"{letra_desc}{n0}"
     ws.print_title_rows = f"{linha_cab}:{linha_cab}"
 
     # Aba 2: Condições do TR
     ws_cond = wb.create_sheet("Condições do TR")
-    for letra, largura in zip("ABCD", (30, 88, 17, 16), strict=True):
+    larg_cond = (
+        _largura_coluna([c.get("assunto") for c in condicoes], 16, 28),
+        _largura_coluna([c.get("texto") for c in condicoes], 40, 100),
+        _largura_coluna([c.get("item_tr") for c in condicoes], 12, 18),
+        _largura_coluna([c.get("pagina") for c in condicoes], 9, 14),
+    )
+    for letra, largura in zip("ABCD", larg_cond, strict=True):
         ws_cond.column_dimensions[letra].width = largura
     for idx, rotulo in enumerate(["Assunto", "O que o TR diz", "Item do TR", "Página"], 1):
         cel = _escrever_texto(ws_cond, 1, idx, rotulo)
-        cel.font = fonte(14, True, "FFFFFF")
+        cel.font = fonte(negrito=True, cor="FFFFFF")
         cel.fill = fundo(COR_CABECALHO)
         cel.border = borda
         cel.alignment = Alignment(horizontal="center", vertical="center")
-    ws_cond.row_dimensions[1].height = 32
+    ws_cond.row_dimensions[1].height = 24
 
     for r, cond in enumerate(condicoes, 2):
         assunto = texto_excel(cond.get("assunto") or "") or ""
@@ -706,7 +756,7 @@ def gerar_planilha(
                 cel = _escrever_texto(ws_cond, r, idx, val)
             else:
                 cel = ws_cond.cell(r, idx, val)
-            cel.font = fonte(14, idx == 1)
+            cel.font = fonte(negrito=idx == 1)
             cel.border = borda
             cel.alignment = Alignment(
                 horizontal="left" if idx < 3 else "center",
@@ -714,7 +764,8 @@ def gerar_planilha(
                 wrap_text=True,
                 indent=1 if idx < 3 else 0,
             )
-        ws_cond.row_dimensions[r].height = max(32, _altura_texto(texto, 72, minimo=32))
+        ws_cond.row_dimensions[r].height = _altura(
+            [(valor, largura) for valor, largura in zip((assunto, texto, item_tr, pag_val), larg_cond, strict=True)])
 
     ws_cond.freeze_panes = "A2"
     ws_cond.print_title_rows = "1:1"
