@@ -517,22 +517,27 @@ def validar_visao_estrategica(lista: object, obrigatoria: bool) -> list[str]:
     return erros
 
 
+PAGO_A_PARTE = ("à parte", "a parte", "verba", "ressarc", "reembols", "demanda", "orçamento")
+NO_PRECO = ("preço", "valor", "inclu", "embut", "mensal", "contratada")
+
+
 def _pecas_coerentes(lista: list) -> list[str]:
-    """Mesma regra de decisão em toda rodada: preço global com peças + pagamento à parte = peças caras 'Indefinido.'."""
+    """Exceção à cláusula geral é resposta ('O órgão.'); 'Indefinido.' só quando os dois trechos disputam a mesma peça."""
     por_id = {i.get("id"): i for i in lista if isinstance(i, dict)}
     prev, caras = por_id.get("preventiva_pecas"), por_id.get("pecas_caras")
     if not (prev and caras):
         return []
     d_prev = str(prev.get("destaque") or "").strip().lower()
     d_caras = str(caras.get("destaque") or "").strip().lower()
-    texto_caras = f"{d_caras} {str(caras.get('resposta') or '').lower()}"
-    if d_prev.startswith(("sim", "inclui")) and d_caras.startswith(("o órgão", "a administração", "a contratante")):
+    resposta = str(caras.get("resposta") or "").lower()
+    a_parte = any(p in f"{d_caras} {resposta}" for p in PAGO_A_PARTE)
+    if d_prev.startswith(("sim", "inclui")) and d_caras.startswith(("o órgão", "a administração", "a contratante")) and not a_parte:
+        return ["pecas_caras: a preventiva inclui peças; diga como o órgão paga as de alto custo à parte"]
+    if d_caras.startswith("indefinido") and not (a_parte and any(p in resposta for p in NO_PRECO)):
         return [
-            "pecas_caras: a preventiva inclui peças pela cláusula geral do preço; se outra cláusula paga peças caras à "
-            "parte, responda 'Indefinido.' com os dois trechos (CONTRATO.md, regra de decisão das peças)"
+            "pecas_caras: 'Indefinido.' diz os dois trechos: o que põe no preço e o que paga à parte. Se o documento tira "
+            "as peças de alto custo do preço, não há dúvida: responda 'O órgão.' (CONTRATO.md, regra de decisão das peças)"
         ]
-    if d_caras.startswith("indefinido") and not any(p in texto_caras for p in ("à parte", "a parte", "verba", "ressarc", "sob demanda")):
-        return ["pecas_caras: 'Indefinido.' diz os dois trechos: o que põe no preço e o que paga à parte"]
     return []
 
 

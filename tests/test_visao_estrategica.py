@@ -352,8 +352,14 @@ def test_item_edital_sem_passos_que_limitem_a_rodada():
 
 def test_pecas_pela_mesma_regra_em_toda_rodada():
     assert vc.validar_visao_estrategica(VISAO_6811, obrigatoria=True) == []
-    orgao = _visao(pecas_caras={"destaque": "O órgão.", "resposta": "Até o teto da verba sob demanda."})
-    assert any("Indefinido." in e for e in vc.validar_visao_estrategica(orgao, obrigatoria=True))
+    # PE 217/2026 (card 7044): o termo põe peças no valor mensal e tira dele o rol de componentes caros.
+    orgao = _visao(pecas_caras={"destaque": "O órgão.", "situacao": "sem_alerta",
+                                "resposta": "Compressores, placas e motores são pagos à parte, por demanda."})
+    assert vc.validar_visao_estrategica(orgao, obrigatoria=True) == []
+    um_lado = _visao(pecas_caras={"resposta": "Compressores, placas e motores são pagos à parte, por demanda."})
+    assert any("responda 'O órgão.'" in e for e in vc.validar_visao_estrategica(um_lado, obrigatoria=True))
+    sem_como = _visao(pecas_caras={"destaque": "O órgão.", "resposta": "Compressores, placas e motores."})
+    assert any("diga como o órgão paga" in e for e in vc.validar_visao_estrategica(sem_como, obrigatoria=True))
     sem_lados = _visao(pecas_caras={"resposta": "As cláusulas divergem."})
     assert any("os dois trechos" in e for e in vc.validar_visao_estrategica(sem_lados, obrigatoria=True))
     so_parte = _visao(preventiva_pecas={"destaque": "Não.", "resposta": "Peças saem da verba sob demanda."},
